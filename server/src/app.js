@@ -57,6 +57,27 @@ if (isProduction) {
   app.set("trust proxy", 1);
 }
 
+app.disable("x-powered-by");
+
+// Baseline security headers. The API only ever answers JSON, so it never
+// needs to be framed, sniffed or to run script: lock all of that down.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'none'; frame-ancestors 'none'"
+  );
+  if (isProduction) {
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
+    );
+  }
+  next();
+});
+
 app.use((req, res, next) => {
   console.log(`[REQ] ${req.method} ${req.url}`);
   next();
@@ -168,8 +189,11 @@ const sessionStore = process.env.DATABASE_URL
   ? new PgSession({
       pool: new pg.Pool({
         connectionString: process.env.DATABASE_URL,
+        // Verify the database's certificate (Neon serves a publicly trusted
+        // one). rejectUnauthorized:false accepted any cert - a MITM on the
+        // path to the DB could read every session.
         ...(isProduction
-          ? { ssl: { rejectUnauthorized: false } }
+          ? { ssl: { rejectUnauthorized: true } }
           : undefined),
       }),
       // Avoid creating a separate migrations system for sessions; pg-simple will
