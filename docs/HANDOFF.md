@@ -1,5 +1,23 @@
 # HANDOFF — current state
 
+> **Dec 2, cloud session (Seth, direct ask: security pass; built in-seat on
+> `claude/laughing-hawking-5jgf10`, NOT on main, NOT seen on a phone):**
+> `61bd25c` CORS preview rule tightened (was any `workout-*.vercel.app`,
+> credentialed; now `workout-db-*-sethysethyseths-projects.vercel.app` +
+> prod `workout-db-psi` pinned), failed-attempt rate limit on /auth/login,
+> /register, /password (20 per IP per 15 min), 5xx no longer echo
+> internals. `1378c1c` npm audit fix both sides, `@cursor/sdk` pinned
+> `~1.0.40` (client 0 advisories; server prod deps: only the Prisma 7
+> CLI chain left, deliberately). `d219428` password change revokes every
+> other token + session (`pv` digest claim, no schema; pre-deploy tokens
+> stay valid until expiry), HS256 pinned, security headers on API +
+> `client/vercel.json`, session-store DB cert verified in prod. Lanes:
+> unit 598, build; integration on a local throwaway Postgres: auth 10/10,
+> rest same 25 pre-existing failures with and without the change (empty
+> catalog). Smoke: sign in on prod frontend + a preview, change password
+> on one device -> the other is signed out, coach reply (cursor SDK
+> bump). Render deploy needed; no migration.
+
 > **Nov 17, cloud session (Seth, direct ask; built in-seat; gate PASS
 > in-seat; MERGED TO MAIN `dad6102` (ff), Render prod live on it; NOT yet
 > seen on a phone):** crown loader ->
