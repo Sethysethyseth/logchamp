@@ -186,9 +186,11 @@ ASK BEFORE RUNNING (the short gate):
    `/push-to-main`. Since Nov 17, 2026 (Seth) that ONE approval covers the
    whole sequence, including the prod-deploying push (item 2): Claude Code
    runs the `push-to-main` skill end to end without per-command approval,
-   halting only on its hard stops (not a fast-forward, schema change, new
-   dependency / prod config, no gate PASS, red lanes). It never covers a
-   migration (item 3). After the push lands, report exactly what was
+   halting only on its hard stops (unpushed or dirty branch, not a
+   fast-forward, red lanes, push rejected). Since Dec 5, 2026 (Seth) it
+   no longer requires a gate PASS or stops on schema / dependency
+   changes - it flags them in the report. It never covers a migration
+   (item 3), so a schema change still needs "migrate prod" for prod. After the push lands, report exactly what was
    merged (commits, SHAs, confirmed `origin/main` HEAD) before considering
    the task done. Cursor never runs it.
 2. PRODUCTION touches - prod Neon (`ep-solitary-sea-an56mioq`), prod Render

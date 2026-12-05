@@ -48,8 +48,9 @@ sweep). Three roles:
   CONTRACT-FIRST - the ritual is the **`author-task-block` skill** -
   plus architecture and planning with the repo in hand; (b) ONE thorough
   review of the
-  accumulated branch diff before any merge to main - nothing ships to main
-  without a frontier-seat pass (ritual: the **`pre-main-review` skill**);
+  accumulated branch diff before a wave merges to main (ritual: the
+  **`pre-main-review` skill**; since Dec 5, 2026 Seth may skip it -
+  `push-to-main` no longer requires a PASS);
   it greps `HANDOFF-ARCHIVE.md` for the wave's
   full session history (accepted deviations, sequencing flags, reviewer
   fixes) as review fuel. In BOTH rituals the frontier seat fans grunt
@@ -150,7 +151,8 @@ history - only the frontier seat (Opus) reads it, when planning or gating.
   fallback ladder), and `pre-main-review` (the gate: wave-end order,
   gate-fuel fan-out, verdict). Cursor never loads skills - anything Cursor needs
   stays in AGENTS.md. Merge-to-main IS a skill since Nov 17, 2026 (Seth):
-  `push-to-main` - one trigger, then automatic, halting on hard stops.
+  `push-to-main` - one trigger, then straight through (Dec 5: no gate,
+  halts only on dirty/unpushed, non-fast-forward, red lanes).
   Deliberately NOT a skill: schema-deploy stays a copy-paste RUNBOOK
   ritual - its friction is a feature.
   `scripts/check-hex.mjs` is the tokens-only tripwire `land-unit` runs
