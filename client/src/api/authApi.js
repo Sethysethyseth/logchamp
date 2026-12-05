@@ -32,9 +32,21 @@ export async function warm() {
   }
 }
 
-export function changePassword({ currentPassword, newPassword }) {
-  return http("/auth/password", {
+/**
+ * A password change signs out every other device and returns a fresh token
+ * for this one - store it, or this device's next request reads as signed out.
+ */
+export async function changePassword({ currentPassword, newPassword }) {
+  const data = await http("/auth/password", {
     method: "PATCH",
     body: { currentPassword, newPassword },
   });
+  if (data && typeof data.token === "string" && data.token) {
+    try {
+      window.localStorage.setItem("authToken", data.token);
+    } catch {
+      // storage blocked (private mode) - the fresh session cookie still works
+    }
+  }
+  return data;
 }

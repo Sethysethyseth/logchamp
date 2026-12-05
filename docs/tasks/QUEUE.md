@@ -4,10 +4,10 @@ Format: `<status> | <file> | <one-line scope> | <notes>`
 Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 (protocol in README.md)
 
-## Active
+## Waves (newest first)
 
 **Block Lens wave (BL), opened November 20, 2026 (Opus seat, cloud session).**
-Branch `claude/wonderful-gauss-xxyvet`. Design of record:
+Branch `claude/wonderful-gauss-xxyvet` (inside `dev` since Dec 5). Design of record:
 `docs/design/mocks/block-lens/` (README; `customize.html` is the running
 prototype for bl5, `arena-in-tab-order.prototype.diff` the running
 prototype for bl1). Authored in-seat: no Cursor recon lanes (cloud
@@ -26,7 +26,13 @@ LANDED b055ba1 | bl4-analytics-block-scope.md | Analytics scope chips (All train
 LANDED a901740 | bl5-appearance-customize.md | Appearance = Look + Customize: hide / show / hold-to-drag reorder / preview Home and Analytics sections, device-local `workoutdb-layout`, motion per the prototype | MODEL opus. AFTER bl2 + bl4. 5/6. MODEL OVERRIDE (Seth, Nov 20): dispatch on `claude-sonnet-5-5-medium`, not opus - Opus lanes were eating the Cursor budget; bl1-bl3 were already mid-run on opus and finish there. Dispatched Nov 20 on the AUTO rung (Seth chose auto), lane `/home/user/worktrees/cursor-lane`, 60-minute hard kill. Auto rung delivered in 16 min. Audited Nov 20: lanes green (build, 604 unit, hex), scope 15/15 files, tokens resolve (--ap-custom-swatch set inline). Cursor drag frames good (press, lift, glide, settle; Home follows). Its Look sheet caught the crown loader, so the reviewer re-drove Look / Customize dock / Preview / Esc in Arena dark champ + Classic light forest: all render, dock above the live-workout bar and clickable, 0 console errors, 412 == 412. Deviations accepted: Preview overlay covers the Arena room (contract said Arena header - gate + smoke item); local LayoutViewTabs (AnalyticsViewTabs outside scope); AnalyticsPage exports its section components; latest-value refs in SortableList trip react-hooks/refs lint x2 (gate note).
 LANDED 0d11d2a | bl-wn-whats-new-release.md | What's New for the wave + app guide | MODEL auto. LAST. 6/6. Dispatched Nov 20 on the auto rung (per its header), lane `/home/user/worktrees/cursor-lane`, 40-minute hard kill. Auto rung, 2.5 min. Audited Nov 20: lanes green, release copy within limits (5 bullets, max 22 words, banned-word grep 0), older entries byte-identical, guide 8.3k chars. Reviewer fix: restored the Strong / Hevy export steps the trim had cut (the coach answers how-to only from this guide). Ledger section moved verbatim to RELEASED.md.
 
-**Motion wave (MX), opened October 9, 2026 (Opus seat; Fable 5.1 via Cursor is the designer).**
+**Every wave below this point is merged to `main`.**
+(two DRAFT units were never built: `bk0-privacy-terms-pages.md` and
+`fp8-pwa-icons.md`, both waiting on Seth - see HANDOFF);
+the MX + ARENA waves merged Nov 16 (`b82ad8c..3a03bc5`, fast-forward,
+code-only). New waves go at the top.
+
+**Motion wave (MX), opened October 9, 2026 (Opus seat; Fable 5.1 via Cursor is the designer).** **MERGED to `main` Nov 16, 2026 (`3a03bc5`) with the ARENA wave. Units still TODO in ROADMAP.md are candidates, not open work.**
 Branch `motion-wave` (cut from `quality-of-life-updates` at `a681217`).
 Design of record: `docs/design/mocks/motion/MOTION-DIRECTION.md` (Seth's
 rulings at the top override the rest) + `ROADMAP.md` beside it (written by
@@ -36,7 +42,7 @@ thinking and its suggestions win. Cursor usage is capped this month: every
 Fable run leaves ROADMAP.md current so a later run (or a cheaper model) can
 pick up. N is open until ROADMAP.md lands (Fable's breakdown is MX1-MX12).
 
-**ARENA wave (AR), opened November 11, 2026** - plan in ROADMAP.md
+**ARENA wave (AR), opened November 11, 2026** - **MERGED to `main` Nov 16, 2026 (`3a03bc5`) after the pre-main gate PASS WITH FIXES; prod verified.** Plan in ROADMAP.md
 "ARENA wave (AR)". Authored from a cloud session (no lane worktrees
 reachable, so recon was done in-seat and nothing is dispatched yet).
 Dispatch AR1 first; AR2 only after AR1 lands. MODEL is `opus` on both

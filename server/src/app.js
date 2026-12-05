@@ -34,6 +34,14 @@ const CONNECTOR_RATE_LIMIT_MAX = 300;
 const CONNECTOR_AUTH_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const CONNECTOR_AUTH_FAILURE_MAX = 600;
 
+/**
+ * Password guessing on the sign-in surface. Counts FAILED attempts only
+ * (a 4xx), per IP, so a normal sign-in never spends budget. Off in the test
+ * env so the integration suite can log in freely.
+ */
+const AUTH_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_FAILURE_MAX = 20;
+
 /** In-app coach budget: each call is a paid model completion. */
 const COACH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const COACH_RATE_LIMIT_MAX = 40;
@@ -48,6 +56,27 @@ if (isProduction && !process.env.SESSION_SECRET) {
 if (isProduction) {
   app.set("trust proxy", 1);
 }
+
+app.disable("x-powered-by");
+
+// Baseline security headers. The API only ever answers JSON, so it never
+// needs to be framed, sniffed or to run script: lock all of that down.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'none'; frame-ancestors 'none'"
+  );
+  if (isProduction) {
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
+    );
+  }
+  next();
+});
 
 app.use((req, res, next) => {
   console.log(`[REQ] ${req.method} ${req.url}`);
@@ -69,13 +98,21 @@ function originsFromEnv(value) {
     .map(normalizeOrigin);
 }
 
+// Vercel preview deploys of OUR project only. The team-scoped suffix matters:
+// a bare "workout-*.vercel.app" check let anyone name their own Vercel project
+// "workout-whatever" and get credentialed CORS against this API. Only our team
+// can mint hosts ending in "-sethysethyseths-projects.vercel.app".
+const VERCEL_PREVIEW_PREFIX = "workout-db-";
+const VERCEL_PREVIEW_TEAM_SUFFIX = "-sethysethyseths-projects.vercel.app";
+
 function isAllowedVercelPreviewOrigin(origin) {
   try {
     const u = new URL(normalizeOrigin(origin));
     return (
       u.protocol === "https:" &&
-      u.hostname.endsWith(".vercel.app") &&
-      u.hostname.startsWith("workout-")
+      !u.port &&
+      u.hostname.startsWith(VERCEL_PREVIEW_PREFIX) &&
+      u.hostname.endsWith(VERCEL_PREVIEW_TEAM_SUFFIX)
     );
   } catch {
     return false;
@@ -85,6 +122,8 @@ function isAllowedVercelPreviewOrigin(origin) {
 const allowedOrigins = [
   ...originsFromEnv(process.env.CLIENT_ORIGIN),
   ...originsFromEnv(process.env.CLIENT_ORIGIN_MOBILE),
+  // Production frontend, pinned so it never depends on the preview rule below.
+  "https://workout-db-psi.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
@@ -150,8 +189,11 @@ const sessionStore = process.env.DATABASE_URL
   ? new PgSession({
       pool: new pg.Pool({
         connectionString: process.env.DATABASE_URL,
+        // Verify the database's certificate (Neon serves a publicly trusted
+        // one). rejectUnauthorized:false accepted any cert - a MITM on the
+        // path to the DB could read every session.
         ...(isProduction
-          ? { ssl: { rejectUnauthorized: false } }
+          ? { ssl: { rejectUnauthorized: true } }
           : undefined),
       }),
       // Avoid creating a separate migrations system for sessions; pg-simple will
@@ -229,6 +271,22 @@ const coachRateLimit = rateLimit({
   },
 });
 
+const authFailureRateLimit = rateLimit({
+  windowMs: AUTH_FAILURE_WINDOW_MS,
+  limit: AUTH_FAILURE_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  skip: () => process.env.NODE_ENV === "test",
+  keyGenerator: ipRateLimitKey,
+  message: {
+    error: "Too many attempts. Try again in a few minutes.",
+  },
+});
+
+app.use("/auth/login", authFailureRateLimit);
+app.use("/auth/register", authFailureRateLimit);
+app.use("/auth/password", authFailureRateLimit);
 app.use("/mcp", connectorAuthFailureRateLimit);
 app.use("/ai", aiRateLimit);
 app.use("/coach", coachRateLimit);

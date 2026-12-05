@@ -14,7 +14,9 @@
       "Bash(git checkout -b *)",
       "Bash(node scripts/check-hex.mjs*)",
       "Skill(land-unit)",
-      "Skill(author-task-block)"
+      "Skill(author-task-block)",
+      "Skill(push-to-main)",
+      "Bash(git push origin main)"
     ]
   }
 }

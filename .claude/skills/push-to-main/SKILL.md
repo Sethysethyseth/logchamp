@@ -1,14 +1,14 @@
 ---
 name: push-to-main
-description: Merge a branch into main and deploy it to prod end to end - preflight, gate check, fresh lanes, ff-only merge, push, deploy verify, report - with NO per-step approval. Use ONLY when Seth types /push-to-main or says "push to main" verbatim.
+description: Fast-forward a branch into main and deploy it to prod end to end - preflight, fresh lanes, ff-only merge, push, deploy verify, report - with NO per-step approval and no gate review. Use ONLY when Seth types /push-to-main or says "push to main" verbatim.
 ---
 
-# Push to main (one approval, then automatic)
+# Push to main (one approval, then straight through)
 
-Seth, Nov 17, 2026: invoking this skill IS the approval for the whole
-merge sequence. Do not stop between steps to ask. The friction moved from
-"approve every command" to the hard stops below - each one is a real
-reason to halt, and anything not listed runs straight through.
+Seth, Dec 5, 2026 (replaces the Nov 17 version): invoking this skill IS
+the approval, and he wants it fast - "just push it to main". No gate
+review, no schema / dependency / prod-config stops. Do not stop between
+steps to ask. The only halts are the ones that protect `main` itself.
 
 Argument: the branch to merge. Default: the current working branch (the
 one the HANDOFF top note names). Never `main` itself.
@@ -19,16 +19,10 @@ one the HANDOFF top note names). Never `main` itself.
   shows anything outside gitignored files), or the branch is not pushed
   (`git log origin/<branch> -1` differs from local).
 - Not a fast-forward: `origin/main` is not an ancestor of
-  `origin/<branch>` (`git merge-base --is-ancestor origin/main
-  origin/<branch>` fails). Never merge-commit, rebase or force main.
-- The diff carries a SCHEMA change (anything under `server/prisma/`
-  migrations or `schema.prisma`). Gate item 3's ordering invariant: prod
-  must be migrated first, behind "migrate prod". Stop and say so.
-- The diff adds a DEPENDENCY (`package.json` deps or a lockfile changed)
-  or NEW PROD CONFIG (a new `process.env.X` read, a new third-party
-  service): RUNBOOK section 10 / step 5b first. Stop and list them.
-- No gate PASS for this diff (step 2) and the seat cannot give one.
-- A lane is red (step 3).
+  `origin/<branch>`. Never merge-commit, rebase or force main.
+- A lane is red (step 2) - it is ~10 seconds and keeps a broken build
+  off prod.
+- The push is rejected (someone moved main). Do not force.
 
 ## 1. Preflight
 
@@ -36,38 +30,24 @@ one the HANDOFF top note names). Never `main` itself.
 git fetch origin
 git status --porcelain --untracked-files=all
 git log origin/main..origin/<branch> --oneline
-git diff origin/main origin/<branch> --stat
+git merge-base --is-ancestor origin/main origin/<branch>
 git diff origin/main origin/<branch> --name-only
 ```
 
-Run the hard-stop checks on that output. Empty commit list = nothing to
-merge: say so and end.
+Empty commit list = nothing to merge: say so and end.
 
-## 2. Gate
+Not stops, but say them in the report: a SCHEMA change in the diff
+(`server/prisma/schema.prisma` or migrations - prod's Render build does
+NOT migrate, so prod needs "migrate prod" or login can break), and any
+package.json / lockfile change.
 
-Nothing reaches main without a frontier-seat PASS (the
-`pre-main-review` skill). Accept either:
-
-- a PASS given in THIS session for exactly these commits, or
-- a PASS recorded in `docs/HANDOFF.md` naming the branch head SHA (or a
-  head whose only later commits are docs / HANDOFF).
-
-Otherwise: if the seat is Opus, run the review now - small diffs
-(roughly < 300 lines, no security / cross-user / auth-model surface)
-inline from the diff; anything bigger runs the full `pre-main-review`
-skill. Seth invoking this skill counts as his smoke sign-off; if he has
-not seen the change on a device, say so in the report, don't stop for
-it. PASS WITH FIXES = land the fixes on the branch first, then continue.
-BLOCKED = hard stop. Sonnet in the seat: hard stop, a frontier seat
-gives the verdict.
-
-## 3. Fresh lanes (never trust an earlier run)
+## 2. Fresh lanes
 
 From `client/`: `npm run build`. From `server/`: `npm run test:unit`.
 Install from lockfiles first only if `node_modules` is missing (`npm
 ci` - never `npm install`, which can rewrite the lockfile).
 
-## 4. Merge and push
+## 3. Merge and push
 
 ```
 git checkout -B main origin/main
@@ -77,31 +57,36 @@ git fetch origin main
 git log origin/main --oneline -3
 ```
 
-`origin/main` HEAD must equal the branch head SHA. If the push is
-rejected, someone moved main: hard stop, do not force.
+`origin/main` HEAD must equal the branch head SHA.
 
-## 5. Verify the deploy
+## 4. Verify the deploy
 
-- Render prod (`workout-db`, `workout-db-l3gc`, deploys from `main`):
-  poll its latest deploy until `live` on the merged SHA (Render API
-  `GET /v1/services/<id>/deploys?limit=1` where reachable, else the
-  Events tab - ask Seth to glance). `build_failed` / `update_failed` =
+- Render prod (`workout-db`, `srv-d7fsvlhj2pic73bq5rd0`,
+  `workout-db-l3gc.onrender.com`, deploys from `main`): poll
+  `GET https://api.render.com/v1/services/srv-d7fsvlhj2pic73bq5rd0/deploys?limit=1`
+  until `live` on the merged SHA - ONLY if the diff touches `server/`.
+  Render's root dir is `server`, so a docs / client-only merge triggers
+  no deploy; then just confirm the live deploy is still `live`. `build_failed` / `update_failed` =
   report at once with the deploy id; do NOT revert main on your own.
-- Vercel prod builds from `main` on its own; note it in the report
-  (Seth checks Deployments if this seat cannot see it).
+- Quick prod smoke (no account, no data): `GET /health` and
+  `GET /health/db` on the prod API answer `{"status":"ok"}`;
+  `https://workout-db-psi.vercel.app/` answers 200.
+- Vercel prod builds from `main` on its own; note it in the report.
 
-## 6. Wrap up
+## 5. Wrap up
 
 - Switch back to the working branch; fast-forward it to `origin/main` if
   it is behind.
 - HANDOFF: top note gets "MERGED TO MAIN `<sha>` (ff), Render prod
-  live" - commit on the working branch, push to staging (never a second
-  push to main just for docs).
-- Staging Render keeps tracking the working branch; repoint it to `main`
-  only if Seth says the wave is over (RUNBOOK section 2, step 7).
+  live" and the merged branch's row leaves the "Open branches" table -
+  commit on the working branch and push it there (never a second push to
+  main just for docs).
+- The merged branch is now dead weight: list it in the report as "prune
+  on desktop" (`node scripts/prune-branches.mjs --apply`; a cloud seat
+  cannot delete branches).
 - Report to Seth: commits merged (SHA + subject), `origin/main` HEAD,
-  Render deploy status, anything he has not seen on a device, and a
-  short phone smoke list for what changed.
+  Render deploy status, the smoke result, any schema / dependency note
+  from step 1, and a short phone smoke list for what changed.
 
 ## Never
 

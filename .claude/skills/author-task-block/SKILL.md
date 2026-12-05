@@ -23,7 +23,7 @@ Seth by hand, same line either way - the file must stand alone.
   wave has an artifact / prototype as its design of record, the block
   may only ask for what the artifact SHOWS - quote it by line. If the
   unit needs a state or a look the artifact does not draw, the design
-  seat (Fable) draws it there first; the block author never fills the
+  seat (Opus) draws it there first; the block author never fills the
   gap with invented visual rules. Every UI block carries a STATE MATRIX
   in its acceptance criteria (idle / live workout / resting / finished;
   keyboard open where there is a text box; each layout mode the surface
@@ -44,9 +44,11 @@ Seth by hand, same line either way - the file must stand alone.
   (`auto` -> Channel B auto rung, free; named tier -> B named rung,
   plan credit - see `dispatch-unit`): `opus` for judgment-heavy units,
   `auto` for mechanical ones. The value is passed verbatim to `--model`,
-  so it must name a LIVE model - never `fable` (departed July 18, 2026;
-  landed blocks still carrying `MODEL: fable` are history, not a pattern
-  to copy).
+  so it must name a model `cursor-agent --list-models` shows TODAY.
+  Don't default to `fable`: it left the frontier seat July 18 and is not
+  a standing dependency (named only when Seth asks and it is listed).
+  Named-rung quota runs out mid-month (Nov 20: Opus + Sonnet spent until
+  Dec 18) - check before authoring a wave of named blocks.
 - MODE line: `1-relay`, or `2-worktree` with explicit path + branch
   (requirements in `docs/tasks/README.md`). Autonomous dispatch runs
   1-relay blocks in the lane worktree regardless - MODE governs the

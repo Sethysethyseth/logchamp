@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
 const prisma = require("../lib/prisma");
-const { signAuthToken } = require("../lib/jwt");
+const { signAuthToken, passwordVersion } = require("../lib/jwt");
 const { normalizeUsername, validateUsername } = require("../lib/username");
 
 const SALT_ROUNDS = 10;
@@ -95,7 +95,11 @@ async function register(req, res, next) {
       }
 
       req.session.userId = user.id;
-      const token = signAuthToken({ userId: user.id });
+      req.session.pv = passwordVersion(user.passwordHash);
+      const token = signAuthToken({
+        userId: user.id,
+        passwordHash: user.passwordHash,
+      });
 
       return res.status(201).json({
         user: sanitizeUser(user),
@@ -146,7 +150,11 @@ async function login(req, res, next) {
       }
 
       req.session.userId = user.id;
-      const token = signAuthToken({ userId: user.id });
+      req.session.pv = passwordVersion(user.passwordHash);
+      const token = signAuthToken({
+        userId: user.id,
+        passwordHash: user.passwordHash,
+      });
 
       return res.status(200).json({
         user: sanitizeUser(user),
@@ -323,8 +331,26 @@ async function changePassword(req, res, next) {
       data: { passwordHash },
     });
 
-    return res.status(200).json({
-      ok: true,
+    // Every token and session carrying the old password version is now dead
+    // (attachAuthUser). Older cookie sessions carry no version, so delete the
+    // user's stored sessions outright; this device gets a fresh one below.
+    try {
+      await prisma.$executeRaw`DELETE FROM "session" WHERE sess->>'userId' = ${userId}`;
+    } catch (err) {
+      console.error("password change: session sweep failed", err && err.code);
+    }
+
+    return req.session.regenerate((err) => {
+      if (err) {
+        return next(err);
+      }
+      req.session.userId = userId;
+      req.session.pv = passwordVersion(passwordHash);
+      const token = signAuthToken({ userId, passwordHash });
+      return res.status(200).json({
+        ok: true,
+        token,
+      });
     });
   } catch (err) {
     return next(err);

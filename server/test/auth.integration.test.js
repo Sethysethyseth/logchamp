@@ -133,13 +133,26 @@ describe("Auth integration", () => {
 
     const registerRes = await register(agent, { email, password });
     expect(registerRes.status).toBe(201);
+    const oldToken = registerRes.body.token;
 
     const patchRes = await agent.patch("/auth/password").send({
       currentPassword: password,
       newPassword: "newpassword456",
     });
     expect(patchRes.status).toBe(200);
-    expect(patchRes.body).toEqual({ ok: true });
+    expect(patchRes.body).toEqual({ ok: true, token: expect.any(String) });
+
+    // The change revokes tokens issued under the old password; the fresh
+    // one (and this agent's regenerated cookie) still work.
+    const staleMe = await request(app)
+      .get("/auth/me")
+      .set("Authorization", `Bearer ${oldToken}`);
+    expect(staleMe.status).toBe(401);
+    const freshMe = await request(app)
+      .get("/auth/me")
+      .set("Authorization", `Bearer ${patchRes.body.token}`);
+    expect(freshMe.status).toBe(200);
+    expect((await agent.get("/auth/me")).status).toBe(200);
 
     await agent.post("/auth/logout").send();
 
