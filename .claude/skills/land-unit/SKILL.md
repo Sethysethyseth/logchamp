@@ -25,8 +25,10 @@ precedent, wave units) or fold it into the HANDOFF session log
   `## <unit-id>` section when units were batched).
 - Delivery arrives one of three ways:
   - **Lane worktree (the v5 backbone):** `dispatch-unit` ran the headless
-    CLI in a pool worktree (`C:\dev\worktrees\cursor-lane`, `-2`, `-3`
-    since v5.2) - uncommitted changes + DELIVERY.md sit in THAT tree,
+    CLI in a pool worktree (desktop `C:\dev\worktrees\cursor-lane`,
+    `-2`, `-3`; cloud `/home/user/worktrees/cursor-lane`, `-2`, `-3` -
+    they die with the container, so land before the session ends) -
+    uncommitted changes + DELIVERY.md sit in THAT tree,
     not this one. Audit and run the lanes
     THERE; land per the lane variant in section 4.
   - **Local relay (hand-relay fallback):** Seth pointed Cursor at the
@@ -37,8 +39,8 @@ precedent, wave units) or fold it into the HANDOFF session log
     the audit passes.
 - Two-agents check: `git status --untracked-files=all` immediately before
   any commit, in whichever tree the commit happens - untracked DIRECTORIES
-  collapse to one line and hide new files. OneDrive lags (main tree only;
-  the lane worktree lives outside OneDrive): a stale-looking file is
+  collapse to one line and hide new files. Desktop only: OneDrive lags
+  (main tree only; the lane worktree lives outside OneDrive): a stale-looking file is
   usually sync lag; let writes settle.
 
 ## 1. Re-run the cheap lanes FRESH
@@ -135,7 +137,8 @@ one of these, so they only get caught by looking):
 - Wave task list (`dispatch-unit` section 2b-2): flip this unit's task to
   `completed`. A BOUNCED unit stays `in_progress` with the bounce reason
   appended to its description - never complete it.
-- `docs/HANDOFF.md`: update, keep capped (~300 lines); move aged session
+- `docs/HANDOFF.md`: update, keep capped (~200 lines); keep this wave
+  branch's row in the "Open branches" table current; move aged session
   logs VERBATIM (never summarized) to `docs/HANDOFF-ARCHIVE.md`,
   newest first.
 - **"Next action (human):" line** (top of HANDOFF, standing): refill it
@@ -205,7 +208,8 @@ wakeup to do it later. Seth smoking the wave comes FIRST, always - his
 findings are review input, and a gate run before smoke gets partly
 re-run after it.
 
-The gate resumes only when Seth signs off (or explicitly waives smoke),
-and it runs under the `pre-main-review` skill in a FRONTIER seat (Opus).
-If this session is Sonnet, say the wave is ready for the gate and hand
-the chair over - Sonnet never runs the gate itself.
+After Seth signs off (or explicitly waives smoke) the next step is his:
+`push-to-main` directly, or first the OPTIONAL gate (`pre-main-review`,
+Opus seat only - recommend it in one line for a relay wave; since Dec 5
+it is no longer required). If this branch is behind `origin/main`, merge
+main into it first - `push-to-main` is fast-forward only.

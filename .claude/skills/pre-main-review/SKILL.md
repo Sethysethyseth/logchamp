@@ -1,18 +1,21 @@
 ---
 name: pre-main-review
-description: The pre-main gate - one thorough frontier review of the whole accumulated wave diff against the specs, with Cursor report lanes as gate fuel. Use when a wave is complete AND Seth has signed off on staging smoke, or when Seth says "review the branch" / "pre-main".
+description: The pre-main gate - one thorough frontier review of the whole accumulated wave diff against the specs, with Cursor report lanes as gate fuel. Optional since Dec 5 - use when Seth says "review the branch" / "pre-main" / asks for the gate, normally after he signs off on a wave's staging smoke.
 ---
 
 # Pre-main review (the gate ritual)
 
-Frontier seat ONLY - that means OPUS (Fable departed July 18, 2026).
-Sonnet does not run this -
-if a wave is complete and no frontier seat is in the chair, STOP and say
-so. This skill produces a VERDICT, not a merge: the merge itself stays
-the `push-to-main` skill behind Seth's verbatim "push to main".
+Frontier seat ONLY - that means OPUS. Sonnet does not run this - if
+asked for a gate and no frontier seat is in the chair, say so. This
+skill produces a VERDICT, not a merge: the merge itself stays the
+`push-to-main` skill behind Seth's verbatim "push to main".
 
-Nothing ships to main without a pass here. The gate has moved (v3: from
-per-unit to once-per-wave) - it has never become optional. It caught a
+**OPTIONAL since Dec 5, 2026 (Seth):** `push-to-main` no longer
+requires a PASS. Run this when Seth asks ("review the branch",
+"pre-main"), and RECOMMEND it (one line, not a blocker) before he ships
+a relay wave or anything touching schema, auth, security or cross-user
+data. A direct in-seat build already verified in its own session does
+not need it. When it does run, it is thorough - it caught a
 real shipped-contract bug on day one.
 
 ## 0. Order of operations - do not reorder

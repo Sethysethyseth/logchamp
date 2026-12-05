@@ -76,8 +76,9 @@ git log origin/main --oneline -3
 - Switch back to the working branch; fast-forward it to `origin/main` if
   it is behind.
 - HANDOFF: top note gets "MERGED TO MAIN `<sha>` (ff), Render prod
-  live" - commit on the working branch and push it there (never a second
-  push to main just for docs).
+  live" and the merged branch's row leaves the "Open branches" table -
+  commit on the working branch and push it there (never a second push to
+  main just for docs).
 - Report to Seth: commits merged (SHA + subject), `origin/main` HEAD,
   Render deploy status, the smoke result, any schema / dependency note
   from step 1, and a short phone smoke list for what changed.

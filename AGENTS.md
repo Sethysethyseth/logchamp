@@ -80,8 +80,10 @@ laptop. GitHub redirects the old URL. The local folder name stays
 - `server/data/` - exercise catalog + muscle-weights curation + rationale
   docs, vendored not hot-linked. Rationale docs update in the SAME commit as
   any value change.
-- `docs/HANDOFF.md` - current state + next unit, rewritten every session,
-  CAPPED (~300 lines). THE work-state channel for all agents.
+- `docs/HANDOFF.md` - current state + next unit, rewritten every session
+  that changes state, CAPPED (~200 lines). THE work-state channel for all
+  agents. It only knows what MERGED: its "Open branches" table plus
+  `node scripts/open-work.mjs` show work living on other branches.
 - `docs/HANDOFF-ARCHIVE.md` - append-only history tier: aged session logs
   move there VERBATIM (never summarized) when HANDOFF is rewritten, newest
   first. The frontier seat (Opus) greps it for pre-main review and
@@ -171,7 +173,10 @@ laptop. GitHub redirects the old URL. The local folder name stays
 - ASCII-only commit messages; hyphens, never em-dashes (PowerShell mangles
   non-ASCII in `-m`).
 - Stage files individually - never `git add .`.
-- OS is Windows + PowerShell: chain with `;` not `&&`.
+- Two environments: DESKTOP = Windows + PowerShell (chain with `;` not
+  `&&`), repo under OneDrive; CLOUD (Claude Code cloud sessions) = Linux +
+  bash, fresh clone, one `claude/*` branch per session. Rules marked
+  "desktop" below don't apply in the cloud.
 
 ## Command-running gate (HANDS-OFF by default)
 
@@ -260,7 +265,7 @@ pre-main review and big-picture work).
   simultaneously, check `git status --untracked-files=all` immediately before
   every commit (untracked directories collapse to one line and hide new
   files), let writes settle, and let only ONE agent commit at a time.
-- The repo lives under OneDrive: expect sync lag on file writes (a
+- Desktop: the repo lives under OneDrive: expect sync lag on file writes (a
   stale-looking file is usually that) and occasional file-lock hangs
   (`git stash` once hung; use `git worktree` for merge mechanics).
 - Never commit `.env` or hardcode secrets. `server/.env` only ever points at
