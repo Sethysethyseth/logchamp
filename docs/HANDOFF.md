@@ -142,7 +142,7 @@ branch's HANDOFF top note.
 - **`claudefiledrop/`**: old smoke drops; deleting them is Seth's call.
 - **Branch prune RAN Dec 5 (desktop):** 35 remote branches deleted, 9 with
   unique commits tagged `archive/<name>` first (incl. `archive/motion-wave`).
-  Remote now: `main`, `dev`, `claude/wonderful-gauss-xxyvet`,
+  Remote now: `main`, `dev` (Block Lens pruned after),
   `ai-connector-wave`, `claude/laughing-hawking-5jgf10`,
   `claude/sweet-meitner-wx80ze`. Rerun the script any time to prune again.
 - **Desktop has no `node` on PATH** (Dec 5): the prune ran with the
