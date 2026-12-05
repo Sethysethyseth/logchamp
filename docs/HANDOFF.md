@@ -16,9 +16,9 @@ else is blocked on you.
 | Branch | State | What happens next |
 |---|---|---|
 | `claude/wonderful-gauss-xxyvet` | **Block Lens wave, 6/6 landed Nov 20**, light smoke 10/10. Staging Render deploys THIS branch (live `e9f32a3`). No migration. | Seth smokes on staging. Then merge `origin/main` INTO it (it is 6 behind main, so not a fast-forward yet; expect HANDOFF / QUEUE / ARCHIVE conflicts - keep both sides), then `push-to-main`. |
-| `motion-wave` | 1 docs commit (Nov 20 crown-hold HANDOFF note), already inside Block Lens. | Nothing. Comes along with Block Lens. |
+| `dev` | **Integration branch, created Dec 5** from the Block Lens tip `e9f32a3` (identical to it today). **GitHub default branch** since Dec 5. | Staging Render still deploys `claude/wonderful-gauss-xxyvet` - repointing it to `dev` is Seth's step (Render -> Settings -> Branch; same commit, so no new migration). |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
-| `claude/festive-volta-wyyzva`, `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization (with the Nov 16 cleanup) - MERGED TO MAIN `bb77683` (ff). | Prune (below). |
+| `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 
 **What Block Lens is (one paragraph):** the arena room now runs in tab
 order (Home, Analytics, History, Library, Profile) and the coach's corner
@@ -114,8 +114,6 @@ branch's HANDOFF top note.
 - "N sets have no RIR" sheet default button ("Finish anyway" vs "Add RIR").
 - R6 tagline pick; FP8 icon PNGs; the `docs/parked/*` ruling; BK0's facts
   (operator name, contact email, US state).
-- Integration branch (`dev` as default branch + staging) - proposed Dec 5,
-  waiting on Seth's go.
 
 ## Stowed (none authored)
 
@@ -142,12 +140,13 @@ branch's HANDOFF top note.
 - **Desktop only:** stale `.git/worktrees/merge-main*` admin dirs (OneDrive
   lock) print `Permission denied` on git ops. Harmless; `git worktree prune`.
 - **`claudefiledrop/`**: old smoke drops; deleting them is Seth's call.
-- **Branch prune APPROVED Dec 5, not yet run** (cloud seat gets 403 on
-  tags / other branches): from the desktop, `node scripts/prune-branches.mjs
-  --keep claude/wonderful-gauss-xxyvet` to preview, then `--apply`. ~35
-  branches go; 11 with unique commits are tagged `archive/<name>` first.
-  Verified Dec 5 with full history: every other old branch is fully on
-  main (a cloud clone is SHALLOW - unshallow before trusting counts).
+- **Branch prune RAN Dec 5 (desktop):** 35 remote branches deleted, 9 with
+  unique commits tagged `archive/<name>` first (incl. `archive/motion-wave`).
+  Remote now: `main`, `dev`, `claude/wonderful-gauss-xxyvet`,
+  `ai-connector-wave`, `claude/laughing-hawking-5jgf10`,
+  `claude/sweet-meitner-wx80ze`. Rerun the script any time to prune again.
+- **Desktop has no `node` on PATH** (Dec 5): the prune ran with the
+  `node.exe` bundled in Visual Studio (MSBuild/Microsoft/VisualStudio/NodeJs).
 
 ## Lanes + verification
 
@@ -170,7 +169,11 @@ branch's HANDOFF top note.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 5, 2026 (cloud session, docs reorganization). Log:
+**Updated:** December 5, 2026 (desktop session, `dev` + prune). Log:
+- Dec 5 (desktop): on Seth's go, created `dev` from Block Lens `e9f32a3`,
+  made it the GitHub default branch, ran `prune-branches.mjs --keep
+  claude/wonderful-gauss-xxyvet --apply` (35 deleted, 9 archive tags).
+  Staging Render NOT repointed yet.
 - Dec 5: Seth asked for a review of skills / handoff / instructions for
   stale state. Found main's HANDOFF stale (Nov 9 footer, no Block Lens,
   the Nov 16 cleanup never merged). Merged `claude/festive-volta-wyyzva`
