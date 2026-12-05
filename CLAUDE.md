@@ -27,7 +27,8 @@
 
 - **Direct, in-seat** (the usual cloud mode since Nov): Seth asks, this
   session builds, verifies (lanes + the cloud smoke rig for UI), commits
-  on its branch, and `push-to-main` ships when Seth says so. No task
+  on its branch, gets it onto `dev` (a cloud seat: PR into `dev`, below),
+  and `push-to-main` ships `dev` when Seth says so. No task
   blocks, no Cursor. A HANDOFF top note records it.
 - **The relay** (waves): Opus authors unit blocks (`author-task-block`),
   Claude Code dispatches them to Cursor (`dispatch-unit`), audits and
@@ -50,7 +51,23 @@ one exception: the wave-end light smoke runs in a Sonnet subagent
 - Branch model (Dec 5): `dev` is home - cut from it, land on it (staging
   deploys it); `main` only ever fast-forwards to `dev` via `push-to-main`.
   Desktop works on `dev` directly; a cloud seat (can push only its own
-  branch) works on a branch cut from `dev` and the desktop merges it in.
+  branch) works on a branch cut from `dev`.
+- **Cloud seat, end of work:** push your branch, then OPEN A PULL REQUEST
+  into `dev` (base `dev`) with a short summary + the smoke list, and give
+  Seth the link - he merges it on GitHub (or a desktop session does). If
+  you cannot open a PR, say so and give him the compare URL
+  `https://github.com/Sethysethyseth/logchamp/compare/dev...<branch>`.
+  Your branch is not "landed" until it is in `dev`.
+- **Cloud seat: NEVER push your branch (or anything but `dev`) to
+  `main`.** Main must never get a commit `dev` lacks, or `dev` stops
+  fast-forwarding into it. `push-to-main` from the cloud runs only once
+  your PR is merged, and ships `origin/dev`.
+- **Cloud seat: migrations go to the desktop.** The cloud has no
+  `server/.env` (staging DB) and no prod secrets file, so it cannot run
+  "migrate staging" or "migrate prod". If the work needs one, say so in
+  the PR and HANDOFF, and tell Seth to run it from a desktop session
+  BEFORE the dependent code deploys (ordering invariant, gate item 3).
+  Same for branch deletion / pruning (desktop only).
   Never commit on another session's branch unless Seth says so.
 - Leaving work off `dev` = add or update its row in HANDOFF "Open
   branches", so the next `open-work` run explains it.

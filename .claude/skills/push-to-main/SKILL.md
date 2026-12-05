@@ -10,8 +10,10 @@ the approval, and he wants it fast - "just push it to main". No gate
 review, no schema / dependency / prod-config stops. Do not stop between
 steps to ask. The only halts are the ones that protect `main` itself.
 
-Argument: the branch to merge. Default: `dev` (the integration branch,
-Dec 5). Another branch only if Seth names it. Never `main` itself.
+Argument: the branch to merge - `dev` (the integration branch, Dec 5).
+Ship anything else only if Seth names it in so many words, and NEVER from
+a cloud seat: a cloud session's own branch goes to `dev` by PR first.
+Never `main` itself. Main must never get a commit `dev` lacks.
 
 ## Hard stops (halt, report why, merge nothing)
 
@@ -23,6 +25,9 @@ Dec 5). Another branch only if Seth names it. Never `main` itself.
 - A lane is red (step 2) - it is ~10 seconds and keeps a broken build
   off prod.
 - The push is rejected (someone moved main). Do not force.
+- Shipping `dev` and an unmerged PR into `dev` exists for THIS session's
+  work: stop and tell Seth to merge it first (otherwise the work he
+  expects is not in the push).
 
 ## 1. Preflight
 

@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// open-work.mjs - which branches carry work that is NOT on main?
+// open-work.mjs - which branches carry work that is NOT on dev?
 //
 // Run at the start of every session, desktop or cloud:
 //   node scripts/open-work.mjs            (last 45 days)
 //   node scripts/open-work.mjs --days 120
 //   node scripts/open-work.mjs --no-fetch
 //
-// docs/HANDOFF.md on main only knows what was merged. Cloud sessions each
-// work on their own claude/* branch, so in-flight state lives there. This
-// lists every origin branch with commits main lacks, newest first, plus the
-// top of that branch's HANDOFF when it differs from main's. Read-only.
+// Dec 5, 2026: `dev` is the integration branch (falls back to main if it
+// is missing). docs/HANDOFF.md on dev only knows what landed there. Cloud
+// sessions each work on their own claude/* branch, so in-flight state lives
+// there. This lists every origin branch with commits dev lacks, newest
+// first, plus the top of that branch's HANDOFF when it differs from dev's,
+// and what dev holds that main (prod) does not yet. Read-only.
 
 import { execFileSync } from 'node:child_process';
 
@@ -34,12 +36,19 @@ if (doFetch) {
   catch (e) { console.log(`(fetch failed - showing last known refs: ${String(e.message).split('\n')[0]})`); }
 }
 
-const MAIN = 'origin/main';
+const MAIN = tryGit('rev-parse', '--verify', '--quiet', 'origin/dev') ? 'origin/dev' : 'origin/main';
+const BASE = MAIN.replace(/^origin\//, '');
 const cutoff = Date.now() / 1000 - days * 86400;
 const mainHandoff = tryGit('show', `${MAIN}:docs/HANDOFF.md`);
 const current = tryGit('rev-parse', '--abbrev-ref', 'HEAD');
 
-console.log(`main = ${git('log', '-1', '--format=%h %cs %s', MAIN)}`);
+console.log(`${BASE} = ${git('log', '-1', '--format=%h %cs %s', MAIN)}`);
+if (MAIN !== 'origin/main') {
+  const unshipped = Number(git('rev-list', '--count', `origin/main..${MAIN}`));
+  const mainAhead = Number(git('rev-list', '--count', `${MAIN}..origin/main`));
+  console.log(`main = ${git('log', '-1', '--format=%h %cs %s', 'origin/main')}`);
+  console.log(`  ${unshipped} commit(s) on ${BASE} not yet on main (prod)` + (mainAhead ? `; WARNING: main has ${mainAhead} commit(s) ${BASE} lacks - push-to-main will not fast-forward` : ''));
+}
 console.log(`you are on: ${current}\n`);
 
 const refs = git('for-each-ref', '--sort=-committerdate',
@@ -47,7 +56,7 @@ const refs = git('for-each-ref', '--sort=-committerdate',
   'refs/remotes/origin')
   .split('\n').filter(Boolean)
   .map((l) => { const [ref, ts, date, ...s] = l.split('|'); return { ref, ts: Number(ts), date, subject: s.join('|') }; })
-  .filter((r) => r.ref !== MAIN && r.ref !== 'origin/HEAD' && r.ref !== 'origin' && r.ts >= cutoff);
+  .filter((r) => r.ref !== MAIN && r.ref !== 'origin/main' && r.ref !== 'origin/HEAD' && r.ref !== 'origin' && r.ts >= cutoff);
 
 let shown = 0;
 for (const r of refs) {
@@ -55,16 +64,16 @@ for (const r of refs) {
   if (ahead === 0) continue;
   const behind = Number(git('rev-list', '--count', `${r.ref}..${MAIN}`));
   shown++;
-  const ff = behind === 0 ? 'fast-forwardable' : `${behind} behind main - NOT a fast-forward`;
+  const ff = behind === 0 ? 'fast-forwardable' : `${behind} behind ${BASE}`;
   console.log(`== ${r.ref.replace(/^origin\//, '')}  (${r.date}, ${ahead} ahead, ${ff})`);
   console.log(`   last: ${r.subject}`);
   const h = tryGit('show', `${r.ref}:docs/HANDOFF.md`);
   if (h && h !== mainHandoff) {
     const top = h.split('\n').slice(1).filter((l) => l.trim()).slice(0, 6);
-    console.log('   HANDOFF top (differs from main):');
+    console.log(`   HANDOFF top (differs from ${BASE}'s):`);
     for (const l of top) console.log(`     ${l}`);
   }
   console.log('');
 }
 
-if (!shown) console.log(`No branch has unmerged commits from the last ${days} days. main's HANDOFF is current.`);
+if (!shown) console.log(`No branch has unmerged commits from the last ${days} days. ${BASE}'s HANDOFF is current.`);

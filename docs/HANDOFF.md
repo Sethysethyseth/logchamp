@@ -6,7 +6,8 @@ Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED December
 else is blocked on you.
 
 > **Read this first, every session (desktop or cloud).** This file only
-> knows what was MERGED. Work in flight lives on other branches. Run
+> knows what is on `dev` (the integration branch; `main` = what is live
+> on prod). Work in flight lives on other branches. Run
 > `node scripts/open-work.mjs` (fetches, then lists every branch with
 > unmerged commits from the last 45 days plus its HANDOFF top note) before
 > trusting anything below. If it shows a branch this file does not list,
@@ -180,6 +181,10 @@ branch's HANDOFF top note.
   + the Fable review notes into `dev` (CI green); rewrote AGENTS.md,
   CLAUDE.md, RUNBOOK section 2 and the land-unit / dispatch-unit /
   pre-main-review / push-to-main skills for the `dev` branch model.
+- Dec 5 (desktop, later still): cloud-seat rules - finish with a PR into
+  `dev`, never push to `main`, hand migrations + pruning to the desktop
+  (CLAUDE.md, AGENTS.md, push-to-main). `open-work.mjs` now compares
+  against `dev` and reports what `dev` holds that prod does not.
 - Dec 5: Seth asked for a review of skills / handoff / instructions for
   stale state. Found main's HANDOFF stale (Nov 9 footer, no Block Lens,
   the Nov 16 cleanup never merged). Merged `claude/festive-volta-wyyzva`
