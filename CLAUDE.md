@@ -47,13 +47,15 @@ one exception: the wave-end light smoke runs in a Sonnet subagent
 
 ## Desktop and cloud must not trip over each other
 
-- One branch per session; never commit on another session's branch
-  unless Seth says so. Merge `origin/main` in before shipping if the
-  branch is behind (`push-to-main` is fast-forward only).
-- Leaving work unmerged = add or update its row in HANDOFF "Open
-  branches" on your branch, so the next `open-work` run explains it.
-- Staging Render deploys ONE branch at a time - check which
-  (HANDOFF deploy state, or the Render API) before repointing it.
+- Branch model (Dec 5): `dev` is home - cut from it, land on it (staging
+  deploys it); `main` only ever fast-forwards to `dev` via `push-to-main`.
+  Desktop works on `dev` directly; a cloud seat (can push only its own
+  branch) works on a branch cut from `dev` and the desktop merges it in.
+  Never commit on another session's branch unless Seth says so.
+- Leaving work off `dev` = add or update its row in HANDOFF "Open
+  branches", so the next `open-work` run explains it.
+- Staging Render stays on `dev`. Point it elsewhere only on Seth's say,
+  and point it back after (check HANDOFF deploy state or the Render API).
 
 ## Claude-Code-specific environment
 

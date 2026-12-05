@@ -35,7 +35,7 @@ precedent, wave units) or fold it into the HANDOFF session log
     block himself - changes sit uncommitted in this working tree.
   - **Cloud branch (Channel A exception):** Cursor pushed a `cursor/<slug>`
     branch + PR, report in the PR body (the NTFIX1 / PR #3 pattern).
-    `git fetch`, audit the PR diff, ff-merge onto the wave branch after
+    `git fetch`, audit the PR diff, ff-merge onto `dev` after
     the audit passes.
 - Two-agents check: `git status --untracked-files=all` immediately before
   any commit, in whichever tree the commit happens - untracked DIRECTORIES
@@ -114,12 +114,12 @@ one of these, so they only get caught by looking):
 - ASCII-only commit message; hyphens, never em-dashes.
 - One commit per unit, even in a batch.
 - Lane-worktree deliveries (NT3 precedent): commit in the LANE on its
-  `cursor/<unit>` branch, then ff-merge onto the wave branch (rebase the
-  lane branch first if the wave moved) and push from the main tree. One
+  `cursor/<unit>` branch, then ff-merge onto `dev` (rebase the
+  lane branch first if `dev` moved) and push from the main tree. One
   commit per unit still holds.
 - SHA verify: `git log --oneline -1`.
-- Push to the staging branch (allowed without asking; prod-bound pushes
-  and main are gated). Confirm arrival:
+- Push to `dev` - staging Render deploys it (allowed without asking;
+  prod-bound pushes and main are gated). Confirm arrival:
   `git log origin/<branch> -1 --oneline` - a redeploy rebuilds the OLD
   HEAD until the push lands.
 
@@ -211,5 +211,5 @@ re-run after it.
 After Seth signs off (or explicitly waives smoke) the next step is his:
 `push-to-main` directly, or first the OPTIONAL gate (`pre-main-review`,
 Opus seat only - recommend it in one line for a relay wave; since Dec 5
-it is no longer required). If this branch is behind `origin/main`, merge
-main into it first - `push-to-main` is fast-forward only.
+it is no longer required). `push-to-main` ships `dev`; main never gets
+commits `dev` lacks, so it is a plain fast-forward.

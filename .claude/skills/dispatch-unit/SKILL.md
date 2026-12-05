@@ -47,7 +47,7 @@ per unit is the crash/hand-relay fallback, not the design.
   `prompt.text` = the standard dispatch line ("Read docs/tasks/<unit>.md
   and execute it exactly...") + "write the delivery report into the PR
   body per the block's STOP CONDITION footer"; `repos[0]` = the GitHub
-  repo at `startingRef` = the wave branch; `model.id` per MODEL header;
+  repo at `startingRef` = `dev`; `model.id` per MODEL header;
   `autoCreatePR: true`.
 - Record agent `id` + `latestRunId`; flip the unit DISPATCHED in
   QUEUE.md with both ids in the notes.
@@ -64,11 +64,11 @@ per unit is the crash/hand-relay fallback, not the design.
 
 - Lane worktree: `C:\dev\worktrees\cursor-lane` (OUTSIDE OneDrive).
   Create once: `git worktree add C:\dev\worktrees\cursor-lane -b
-  cursor/<unit> <wave-branch>`; reuse thereafter (amortizes npm
+  cursor/<unit> dev`; reuse thereafter (amortizes npm
   install). Per dispatch: `git status` MUST be clean in it (dirty = a
   prior delivery isn't landed - that lane is UNAVAILABLE; use another
   pool worktree per 2c, or stop if the dirty delivery is the very unit
-  in question), then `git checkout -B cursor/<unit> <wave-branch>`.
+  in question), then `git checkout -B cursor/<unit> origin/dev` (fetch first).
 - Flip the unit DISPATCHED in QUEUE.md (channel, rung, model in the
   notes) before the run - same bookkeeping as Channel A.
 - Run as a BACKGROUND task with a hard timeout (print mode has a known

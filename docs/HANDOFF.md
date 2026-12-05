@@ -175,6 +175,10 @@ branch's HANDOFF top note.
   made it the GitHub default branch, ran `prune-branches.mjs --keep
   claude/wonderful-gauss-xxyvet --apply` (35 deleted, 9 archive tags).
   Staging Render NOT repointed yet.
+- Dec 5 (desktop, later): merged main (via `claude/sweet-meitner-wx80ze`)
+  + the Fable review notes into `dev` (CI green); rewrote AGENTS.md,
+  CLAUDE.md, RUNBOOK section 2 and the land-unit / dispatch-unit /
+  pre-main-review / push-to-main skills for the `dev` branch model.
 - Dec 5: Seth asked for a review of skills / handoff / instructions for
   stale state. Found main's HANDOFF stale (Nov 9 footer, no Block Lens,
   the Nov 16 cleanup never merged). Merged `claude/festive-volta-wyyzva`

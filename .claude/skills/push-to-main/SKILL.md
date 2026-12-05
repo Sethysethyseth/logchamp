@@ -10,8 +10,8 @@ the approval, and he wants it fast - "just push it to main". No gate
 review, no schema / dependency / prod-config stops. Do not stop between
 steps to ask. The only halts are the ones that protect `main` itself.
 
-Argument: the branch to merge. Default: the current working branch (the
-one the HANDOFF top note names). Never `main` itself.
+Argument: the branch to merge. Default: `dev` (the integration branch,
+Dec 5). Another branch only if Seth names it. Never `main` itself.
 
 ## Hard stops (halt, report why, merge nothing)
 
@@ -81,7 +81,8 @@ git log origin/main --oneline -3
   live" and the merged branch's row leaves the "Open branches" table -
   commit on the working branch and push it there (never a second push to
   main just for docs).
-- The merged branch is now dead weight: list it in the report as "prune
+- `dev` stays (it is the integration branch - never prune it). Any OTHER
+  branch merged this way is dead weight: list it in the report as "prune
   on desktop" (`node scripts/prune-branches.mjs --apply`; a cloud seat
   cannot delete branches).
 - Report to Seth: commits merged (SHA + subject), `origin/main` HEAD,

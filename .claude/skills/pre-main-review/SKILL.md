@@ -73,7 +73,7 @@ Gate-fuel lanes worth dispatching (pick what the wave actually needs):
   to where the diff satisfies it, with file:line evidence, and flag any
   criterion with no corresponding change.
 - **Fresh-lanes verification:** `npm run test:unit` from `server/` plus
-  `npm run build` from `client/` on the wave branch, verbatim output.
+  `npm run build` from `client/` on `dev`, verbatim output.
 - **Cross-doc consistency sweep:** specs vs. AGENTS.md vs. CLAUDE.md vs.
   HANDOFF vs. QUEUE - contradictions and stale state introduced by the
   wave.

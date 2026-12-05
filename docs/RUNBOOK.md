@@ -29,7 +29,7 @@ Then read `docs/HANDOFF.md` and confirm its TODO list against the above before s
 
 ---
 
-## 2. Pre-merge checklist (feature branch → main)
+## 2. Pre-merge checklist (`dev` → main)
 
 ```
 # 1. Cursor reports done → DO NOT trust. Verify commits exist and are pushed:
@@ -40,7 +40,7 @@ git status
 git log origin/<branch> -1 --oneline
 ```
 ```
-# 2. Point staging Render at <branch>; verify deploy SHA in Events.
+# 2. Staging Render deploys `dev` (Dec 5) - verify its deploy SHA in Events.
 # 3. SMOKE on staging/preview IN THE BROWSER, once for the whole wave, against
 #    the consolidated checklist the relay session handed over (build/server
 #    tests do NOT catch React Hook dependency-array errors — exercise the
@@ -63,7 +63,7 @@ git merge --ff-only <branch>
 git push
 ```
 ```
-# 7. Repoint staging Render back to main. Verify redeploy SHA in Events.
+# 7. Staging stays on `dev` - nothing to repoint.
 # 8. Update docs/HANDOFF.md.
 ```
 

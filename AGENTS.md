@@ -45,6 +45,13 @@ laptop. GitHub redirects the old URL. The local folder name stays
   not `package.json`
 - Database: PostgreSQL via Neon - SEPARATE prod and staging projects
 - Repo: Sethysethyseth/logchamp (renamed from workout-db, Nov 10, 2026)
+- Branches (Seth, Dec 5, 2026): **`dev` = the integration branch and the
+  GitHub default**; staging Render deploys it. **`main` = prod only** - it
+  moves solely by fast-forward to `dev` (the `push-to-main` skill), never
+  by a direct commit. New work starts from `dev` and lands on `dev`; a
+  session that cannot push `dev` (cloud) works on its own branch cut from
+  `dev`, and the desktop merges it in. `scripts/prune-branches.mjs`
+  clears dead branches and always keeps `main` + `dev`.
 - Auth: cookie-based sessions (primary) + JWT Bearer (fallback)
 
 ## How to run / test
@@ -142,7 +149,7 @@ laptop. GitHub redirects the old URL. The local folder name stays
 - **Claude Code owns git and state:** audits each delivery report against
   the working tree and the block (re-running the unit lane + client build
   fresh - the report is never trusted for green tests), commits with SHA
-  verification, pushes to staging, and keeps HANDOFF current (aged session
+  verification, pushes to `dev` (= staging), and keeps HANDOFF current (aged session
   logs move verbatim to `docs/HANDOFF-ARCHIVE.md`). Exact ritual: the
   `land-unit` skill in `.claude/skills/` - Claude Code only; Cursor does
   not load skills, which is why this summary stays here.
@@ -241,7 +248,7 @@ ASK BEFORE RUNNING (the short gate):
    (Adding an npm SCRIPT is a normal scoped edit; adding a PACKAGE asks first.)
 
 Everything else - reads, dev server, scoped file edits, branch creation,
-individual staging, local commits, and pushes to staging - runs without asking.
+individual staging, local commits, and pushes to `dev` / staging - runs without asking.
 
 Schema changes: see gate item 3 above - it carries the environment split, the
 trigger phrase, and the ordering invariant in one place.
