@@ -17,7 +17,8 @@ else is blocked on you.
 |---|---|---|
 | `claude/wonderful-gauss-xxyvet` | **Block Lens wave, 6/6 landed Nov 20**, light smoke 10/10. Staging Render deploys THIS branch (live `e9f32a3`). No migration. | Seth smokes on staging. Then merge `origin/main` INTO it (it is 6 behind main, so not a fast-forward yet; expect HANDOFF / QUEUE / ARCHIVE conflicts - keep both sides), then `push-to-main`. |
 | `motion-wave` | 1 docs commit (Nov 20 crown-hold HANDOFF note), already inside Block Lens. | Nothing. Comes along with Block Lens. |
-| `claude/festive-volta-wyyzva` | Nov 16 cleanup. Fully merged into `claude/sweet-meitner-wx80ze` Dec 5. | Delete once this branch reaches main (Seth's OK - gate item 4). |
+| `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
+| `claude/festive-volta-wyyzva` | Nov 16 cleanup. Fully merged into `claude/sweet-meitner-wx80ze` Dec 5. | Pruned with the rest (below). |
 
 **What Block Lens is (one paragraph):** the arena room now runs in tab
 order (Home, Analytics, History, Library, Profile) and the coach's corner
@@ -110,9 +111,8 @@ branch's HANDOFF top note.
 - "N sets have no RIR" sheet default button ("Finish anyway" vs "Add RIR").
 - R6 tagline pick; FP8 icon PNGs; the `docs/parked/*` ruling; BK0's facts
   (operator name, contact email, US state).
-- ~30 stale remote branches (old waves, `stash-preserve/*`, `parked/*`,
-  `cursor/*`) - delete? Never `ai-connector-wave` while the staging WorkOS
-  URI points at its preview.
+- Integration branch (`dev` as default branch + staging) - proposed Dec 5,
+  waiting on Seth's go.
 
 ## Stowed (none authored)
 
@@ -139,6 +139,12 @@ branch's HANDOFF top note.
 - **Desktop only:** stale `.git/worktrees/merge-main*` admin dirs (OneDrive
   lock) print `Permission denied` on git ops. Harmless; `git worktree prune`.
 - **`claudefiledrop/`**: old smoke drops; deleting them is Seth's call.
+- **Branch prune APPROVED Dec 5, not yet run** (cloud seat gets 403 on
+  tags / other branches): from the desktop, `node scripts/prune-branches.mjs
+  --keep claude/wonderful-gauss-xxyvet` to preview, then `--apply`. ~35
+  branches go; 11 with unique commits are tagged `archive/<name>` first.
+  Verified Dec 5 with full history: every other old branch is fully on
+  main (a cloud clone is SHALLOW - unshallow before trusting counts).
 
 ## Lanes + verification
 

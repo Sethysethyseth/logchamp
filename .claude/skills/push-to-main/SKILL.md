@@ -79,6 +79,9 @@ git log origin/main --oneline -3
   live" and the merged branch's row leaves the "Open branches" table -
   commit on the working branch and push it there (never a second push to
   main just for docs).
+- The merged branch is now dead weight: list it in the report as "prune
+  on desktop" (`node scripts/prune-branches.mjs --apply`; a cloud seat
+  cannot delete branches).
 - Report to Seth: commits merged (SHA + subject), `origin/main` HEAD,
   Render deploy status, the smoke result, any schema / dependency note
   from step 1, and a short phone smoke list for what changed.

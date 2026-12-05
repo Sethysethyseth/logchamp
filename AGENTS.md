@@ -173,6 +173,10 @@ laptop. GitHub redirects the old URL. The local folder name stays
 - ASCII-only commit messages; hyphens, never em-dashes (PowerShell mangles
   non-ASCII in `-m`).
 - Stage files individually - never `git add .`.
+- Branch hygiene (Seth, Dec 5, 2026): dead branches get deleted as normal
+  practice - `node scripts/prune-branches.mjs` (preview; `--apply` from
+  the DESKTOP, since cloud sessions can push only their own branch).
+  Anything with commits main lacks is tagged `archive/<name>` first.
 - Two environments: DESKTOP = Windows + PowerShell (chain with `;` not
   `&&`), repo under OneDrive; CLOUD (Claude Code cloud sessions) = Linux +
   bash, fresh clone, one `claude/*` branch per session. Rules marked

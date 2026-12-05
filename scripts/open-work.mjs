@@ -25,7 +25,12 @@ const tryGit = (...a) => {
 };
 
 if (doFetch) {
-  try { git('fetch', '--quiet', '--prune', 'origin'); }
+  try {
+    // Cloud checkouts are shallow (last ~50 commits): ahead/behind counts
+    // are wrong until the full history is here.
+    if (tryGit('rev-parse', '--is-shallow-repository') === 'true') git('fetch', '--quiet', '--unshallow', 'origin');
+    git('fetch', '--quiet', '--prune', 'origin');
+  }
   catch (e) { console.log(`(fetch failed - showing last known refs: ${String(e.message).split('\n')[0]})`); }
 }
 
