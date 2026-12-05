@@ -1,5 +1,13 @@
 # HANDOFF — current state
 
+> **Dec 5, cloud session (Seth): `push-to-main` slimmed (no gate, no
+> schema/dep stops; halts only on dirty/unpushed, non-ff, red lanes,
+> rejected push) + `logchamp` cloud env now allows the prod/staging APIs,
+> prod frontend, WorkOS/AuthKit and api.anthropic.com. MERGED TO MAIN
+> `005c513` (ff); docs/config only, so Render (rootDir `server/`) did not
+> redeploy - prod stays on `8353a8f` code, health + health/db + frontend
+> 200 checked. Phone smoke of the security pass still Seth's.**
+
 > **Dec 2, cloud session (Seth, direct ask: security pass; built in-seat on
 > `claude/laughing-hawking-5jgf10`; gate PASS in-seat Dec 5; MERGED TO
 > MAIN `8353a8f` (ff), Render prod live (`dep-dca8j0s0916s73ddahtg`, Node
