@@ -17,7 +17,6 @@ else is blocked on you.
 | Branch | State | What happens next |
 |---|---|---|
 | `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke Block Lens on staging (now deploying `dev`); then `push-to-main` from `dev`. |
-| `claude/wonderful-gauss-xxyvet` | Block Lens wave branch - fully inside `dev`. Staging moved off it to `dev` Dec 5. | Prune (plain `prune-branches.mjs --apply`, no `--keep`). |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 
@@ -175,6 +174,8 @@ branch's HANDOFF top note.
   made it the GitHub default branch, ran `prune-branches.mjs --keep
   claude/wonderful-gauss-xxyvet --apply` (35 deleted, 9 archive tags).
   Staging Render repointed to `dev` by Seth the same evening.
+  Then pruned `claude/wonderful-gauss-xxyvet` (tag
+  `archive/claude/wonderful-gauss-xxyvet` = `e9f32a3`; all of it is in `dev`).
 - Dec 5 (desktop, later): merged main (via `claude/sweet-meitner-wx80ze`)
   + the Fable review notes into `dev` (CI green); rewrote AGENTS.md,
   CLAUDE.md, RUNBOOK section 2 and the land-unit / dispatch-unit /
