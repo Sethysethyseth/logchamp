@@ -1,7 +1,10 @@
 # HANDOFF — current state
 
 > **Dec 2, cloud session (Seth, direct ask: security pass; built in-seat on
-> `claude/laughing-hawking-5jgf10`, NOT on main, NOT seen on a phone):**
+> `claude/laughing-hawking-5jgf10`; gate PASS in-seat Dec 5; MERGED TO
+> MAIN `8353a8f` (ff), Render prod live (`dep-dca8j0s0916s73ddahtg`, Node
+> 22.23.5, clean boot); NOT seen on a phone - the cloud seat cannot reach
+> onrender.com / vercel.app, so the smoke below is still Seth's):**
 > `61bd25c` CORS preview rule tightened (was any `workout-*.vercel.app`,
 > credentialed; now `workout-db-*-sethysethyseths-projects.vercel.app` +
 > prod `workout-db-psi` pinned), failed-attempt rate limit on /auth/login,
