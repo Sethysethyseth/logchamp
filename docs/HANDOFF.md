@@ -18,7 +18,7 @@ else is blocked on you.
 | `claude/wonderful-gauss-xxyvet` | **Block Lens wave, 6/6 landed Nov 20**, light smoke 10/10. Staging Render deploys THIS branch (live `e9f32a3`). No migration. | Seth smokes on staging. Then merge `origin/main` INTO it (it is 6 behind main, so not a fast-forward yet; expect HANDOFF / QUEUE / ARCHIVE conflicts - keep both sides), then `push-to-main`. |
 | `motion-wave` | 1 docs commit (Nov 20 crown-hold HANDOFF note), already inside Block Lens. | Nothing. Comes along with Block Lens. |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
-| `claude/festive-volta-wyyzva` | Nov 16 cleanup. Fully merged into `claude/sweet-meitner-wx80ze` Dec 5. | Pruned with the rest (below). |
+| `claude/festive-volta-wyyzva`, `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization (with the Nov 16 cleanup) - MERGED TO MAIN `bb77683` (ff). | Prune (below). |
 
 **What Block Lens is (one paragraph):** the arena room now runs in tab
 order (Home, Analytics, History, Library, Profile) and the coach's corner
@@ -33,10 +33,13 @@ branch's HANDOFF top note.
 
 ## Repo / deploy state (verified Dec 5 from the Render API)
 
-- **`main` = `005c513`** (docs/skill commits on top of `8353a8f`). Any push
+- **`main` = `bb77683`** (Dec 5 docs reorganization, ff; client CSS
+  only drops unused rules - nothing visible). Any push
   to `main` is prod-bound (gate 2).
 - **Prod Render** `workout-db` (`srv-d7fsvlhj2pic73bq5rd0`): branch `main`,
-  live on `8353a8f` (Dec 5). Build never migrates.
+  live on `8353a8f` (Dec 5). Build never migrates. Root dir `server`:
+  Render only redeploys when `server/` changes, so docs / client-only
+  merges leave it on the older commit (correct, not a failure).
 - **Staging Render** `workout-db-staging` (`srv-d7gnb2vavr4c73ae3pu0`):
   branch `claude/wonderful-gauss-xxyvet`, live `e9f32a3` (Nov 20). Its
   build runs `prisma migrate deploy` (a staging deploy is a staging

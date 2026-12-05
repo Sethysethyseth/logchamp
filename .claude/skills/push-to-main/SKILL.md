@@ -64,7 +64,9 @@ git log origin/main --oneline -3
 - Render prod (`workout-db`, `srv-d7fsvlhj2pic73bq5rd0`,
   `workout-db-l3gc.onrender.com`, deploys from `main`): poll
   `GET https://api.render.com/v1/services/srv-d7fsvlhj2pic73bq5rd0/deploys?limit=1`
-  until `live` on the merged SHA. `build_failed` / `update_failed` =
+  until `live` on the merged SHA - ONLY if the diff touches `server/`.
+  Render's root dir is `server`, so a docs / client-only merge triggers
+  no deploy; then just confirm the live deploy is still `live`. `build_failed` / `update_failed` =
   report at once with the deploy id; do NOT revert main on your own.
 - Quick prod smoke (no account, no data): `GET /health` and
   `GET /health/db` on the prod API answer `{"status":"ok"}`;
