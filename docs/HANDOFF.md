@@ -1,6 +1,6 @@
 # HANDOFF — current state
 
-**Next action (Seth):** repoint staging Render to `dev`, then smoke the
+**Next action (Seth):** smoke the
 Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED December
 5, 2026 (desktop session, dev merge)") and say ship or park. Nothing
 else is blocked on you.
@@ -16,8 +16,8 @@ else is blocked on you.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: repoint staging Render to `dev` (Settings -> Branch); then smoke Block Lens on staging; then `push-to-main` from `dev`. |
-| `claude/wonderful-gauss-xxyvet` | Block Lens wave branch - fully inside `dev`. Staging Render still deploys it (live `e9f32a3`) until repointed. | Nothing; prune after staging moves to `dev` (drop its `--keep`). |
+| `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke Block Lens on staging (now deploying `dev`); then `push-to-main` from `dev`. |
+| `claude/wonderful-gauss-xxyvet` | Block Lens wave branch - fully inside `dev`. Staging moved off it to `dev` Dec 5. | Prune (plain `prune-branches.mjs --apply`, no `--keep`). |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 
@@ -42,9 +42,9 @@ branch's HANDOFF top note.
   Render only redeploys when `server/` changes, so docs / client-only
   merges leave it on the older commit (correct, not a failure).
 - **Staging Render** `workout-db-staging` (`srv-d7gnb2vavr4c73ae3pu0`):
-  branch `claude/wonderful-gauss-xxyvet`, live `e9f32a3` (Nov 20). Its
-  build runs `prisma migrate deploy` (a staging deploy is a staging
-  migration). After Block Lens merges, repoint it to `main`.
+  branch `dev` (repointed Dec 5 by Seth; first deploy should be `158c940`
+  or later - verify in Events). Its build runs `prisma migrate deploy` (a
+  staging deploy is a staging migration). It STAYS on `dev`.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
 - **No schema change** since `coach_key_and_history` (Oct 9). Prod
   migration-history drift: PICK UP HERE 2.
@@ -174,7 +174,7 @@ branch's HANDOFF top note.
 - Dec 5 (desktop): on Seth's go, created `dev` from Block Lens `e9f32a3`,
   made it the GitHub default branch, ran `prune-branches.mjs --keep
   claude/wonderful-gauss-xxyvet --apply` (35 deleted, 9 archive tags).
-  Staging Render NOT repointed yet.
+  Staging Render repointed to `dev` by Seth the same evening.
 - Dec 5 (desktop, later): merged main (via `claude/sweet-meitner-wx80ze`)
   + the Fable review notes into `dev` (CI green); rewrote AGENTS.md,
   CLAUDE.md, RUNBOOK section 2 and the land-unit / dispatch-unit /
