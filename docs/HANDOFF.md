@@ -20,6 +20,7 @@ else is blocked on you.
 | `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke Block Lens on staging (now deploying `dev`); then `push-to-main` from `dev`. |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
+| `claude/exciting-galileo-a1sro8` | **PARKED Dec 21 (Seth).** Lock screen workout card: idea, spec (`docs/specs/lock-screen-card.md`), tappable preview (`docs/design/mocks/lock-screen/preview.html`). Docs only, nothing built. Draft PR #4 into `dev` - do not merge yet. | Seth finishes his previous branch first, then gives his notes on the design. The spec's three calls are still open. |
 
 **What Block Lens is (one paragraph):** the arena room now runs in tab
 order (Home, Analytics, History, Library, Profile) and the coach's corner
