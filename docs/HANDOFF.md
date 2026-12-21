@@ -1,9 +1,8 @@
 # HANDOFF — current state
 
-**Next action (Seth):** smoke the
-Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED December
-5, 2026 (desktop session, dev merge)") and say ship or park. Nothing
-else is blocked on you.
+**Next action (Seth):** try the free-layout preview (Customize, new feel)
+and say go or what to change. Also still open: smoke the Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED December
+5, 2026 (desktop session, dev merge)") and say ship or park.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -13,6 +12,19 @@ else is blocked on you.
 > trusting anything below. If it shows a branch this file does not list,
 > that branch's own HANDOFF is newer than this one.
 
+> **Dec 21 (desktop, Opus 5.6).** (1) WORKFLOW: Cursor retired; Opus plans
+> and reviews, a Sonnet `builder` agent builds (CLAUDE.md "How we work").
+> Not exercised yet: no block has gone through it. (2) CUSTOMIZE: proposal
+> only, no app code changed. Prototype:
+> `docs/design/mocks/customize-free/index.html` (drag in x + y, two cards
+> share a row, drop on the bar to hide, edit on Home itself). Why it feels
+> stuck today: `SortableList.jsx` `follow()` only ever sets a y offset, and
+> `workoutdb-layout` is a flat list with no notion of a shared row. Building
+> it needs: a row flag in the saved layout (old saves must still load), a
+> half-width version of each Home section, a new drag engine. Analytics
+> would keep full-width cards in the first pass.
+> (3) This desktop has NO Node: install it before dispatching code here.
+
 ## Open branches (work NOT on main) - verified Dec 5 from git + Render
 
 | Branch | State | What happens next |
@@ -20,6 +32,7 @@ else is blocked on you.
 | `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke Block Lens on staging (now deploying `dev`); then `push-to-main` from `dev`. |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
+| `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR #4 into `dev`. | Seth's notes on the design; do not merge yet. |
 
 **What Block Lens is (one paragraph):** the arena room now runs in tab
 order (Home, Analytics, History, Library, Profile) and the coach's corner
@@ -152,17 +165,17 @@ branch's HANDOFF top note.
 ## Lanes + verification
 
 - **Cloud:** smoke rig `scripts/cloud-smoke-up.sh` + `scripts/smoke-rig.cjs`
-  (REFERENCE "Cloud smoke rig"); lane worktrees `/home/user/worktrees/
-  cursor-lane`, `-2`, `-3` (die with the container); Cursor dispatch per
-  `dispatch-unit` 2d. A cloud session cannot reach onrender.com /
+  (REFERENCE "Cloud smoke rig").
+  A cloud session cannot reach onrender.com /
   vercel.app pages - the Render API works.
 - **Desktop (last known Nov 9 - verify before use):** lanes under
   `C:\dev\worktrees\`; lane 2 `server` has its own install with
   `@cursor/sdk`; lane 3 `node_modules` are junctions into lane 1 and it
   holds three untracked mock PNGs - never stage them. Local real-app
   recipe: REFERENCE. `client/.env` = PROD - never use it for testing.
-- **Cursor quota (Nov 20):** Opus + Sonnet named models spent until
-  Dec 18; only the auto rung until then.
+- **Cursor is retired as a BUILDER only.** The live coach still runs on a
+  Cursor API key on prod (`COACH_PROVIDER=cursor`): do not cancel that
+  account or revoke the key before moving the coach to another provider.
 - **Staging accounts:** `test123` / `password` (Seth's - READ-ONLY for
   agents); `demo.critic@example.com` / `CriticDemo!2026` (writable; no
   custom exercises - leave it that way).

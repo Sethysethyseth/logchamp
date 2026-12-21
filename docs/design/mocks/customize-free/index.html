@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogChamp free layout</title>
+<meta name="claude:search" content="Working prototype of a workout app's Home screen you rearrange by hand. Pick up a card, carry it in any direction, set it beside another card to share a row, or drop it on the bar to hide it. A switch compares it with the older up-and-down-only drag. Dark navy with periwinkle accents; similar to phone home screen widget editing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#060913;--s1:#0f1628;--s2:#141f35;--s3:#192744;--line:#34465f;--ink:#f1f5f9;--dim:#a3b1c6;--hi:#8b9bff;--on:#060913;
+--disp:"Chakra Petch",system-ui,sans-serif;--sans:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.card:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+.page{max-width:1000px;margin:auto;padding:22px 16px 40px;display:grid;gap:22px}
+h1{font:700 34px/1.05 var(--disp);margin:0 0 8px;text-wrap:balance}
+h2{font:700 19px/1.2 var(--disp);margin:0 0 6px}
+p{margin:0;color:var(--dim);max-width:60ch}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:12px;color:var(--dim)}
+li b{color:var(--ink);display:block;font-weight:600}
+.notes{display:grid;gap:26px;align-content:start}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--s1);border-radius:14px;margin-top:16px;max-width:420px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--dim);font:700 15px/1 var(--disp)}
+.seg [aria-pressed=true]{background:var(--s3);color:var(--ink)}
+@media(min-width:760px){.page{grid-template-columns:minmax(0,1fr) 412px;grid-template-rows:auto 1fr;gap:28px 44px}.app{grid-column:2;grid-row:1/3}}
+
+.app{width:100%;max-width:412px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:52px;margin-bottom:8px}
+.top strong{font:700 26px/1 var(--disp)}
+.top button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--s1);font:700 15px/1 var(--disp)}
+.edit .top button{background:var(--hi);border-color:var(--hi);color:var(--on)}
+#board{position:relative;transition:height .25s}
+#slot{position:absolute;left:0;top:0;border-radius:16px;border:2px dashed var(--hi);background:color-mix(in srgb,var(--hi) 14%,transparent);opacity:0;pointer-events:none}
+#slot.on{opacity:1}
+.card{position:absolute;left:0;top:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform;border-radius:16px}
+.edit .card{touch-action:pan-y;cursor:grab}
+.box{position:absolute;inset:0;border-radius:16px;background:var(--s1);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden;transition:transform .22s cubic-bezier(.3,1.4,.5,1),box-shadow .22s,border-color .2s}
+.hold .box{transform:scale(.975)}
+.up{z-index:9;cursor:grabbing!important}
+.up .box{transform:scale(1.04);border-color:var(--hi);box-shadow:0 26px 50px -14px #000}
+.gone .box{transform:scale(.6);opacity:.55}
+.face{position:absolute;top:0;left:0;padding:14px 16px;height:100%;transition:opacity .16s;display:flex;flex-direction:column}
+.full{width:var(--W)}.half{width:var(--H);padding:14px}
+.card:not(.is-half) .half,.card.is-half .full{opacity:0;visibility:hidden}
+.min{position:absolute;right:-4px;top:-10px;width:44px;height:44px;border:0;background:none;display:none;place-items:center;z-index:2;padding:0}
+.min i{width:26px;height:26px;border-radius:50%;background:var(--s3);border:1px solid var(--hi);display:grid;place-items:center}
+.min i::before{content:"";width:10px;height:2px;background:var(--hi)}
+.edit .card:not(.up):not([data-lock]) .min{display:grid}
+.t{font:700 15px/1.2 var(--disp);color:var(--dim);margin-bottom:8px}
+.big{font:700 24px/1.1 var(--disp)}
+.num{font:700 34px/1 var(--disp)}
+.sm{font-size:14px;line-height:1.4;color:var(--dim)}
+.go{margin-top:auto;min-height:46px;border-radius:12px;background:var(--hi);color:var(--on);font:700 17px/46px var(--disp);text-align:center}
+.end{margin-top:auto}
+.bar{height:8px;border-radius:4px;background:var(--s3);margin-top:auto;overflow:hidden}.bar i{display:block;height:100%;background:var(--hi)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px;color:var(--dim)}
+.days i{display:block;height:26px;border-radius:7px;background:var(--s3);margin-bottom:3px}.days .y i{background:var(--hi)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);margin-top:auto}.three b{display:block;font:700 24px/1.1 var(--disp)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--s3);font-size:15px}.row:first-of-type{border:0}.row span{color:var(--dim)}
+.dock{position:sticky;bottom:10px;z-index:20;display:none;grid-template-columns:auto auto 1fr;gap:8px;margin-top:16px;padding:8px;border-radius:16px;background:var(--s2);border:1px solid var(--line)}
+.edit .dock{display:grid}
+.dock button{min-height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:none;font-weight:600;font-size:15px}
+.dock button:disabled{opacity:.4;cursor:default}
+#zone{display:grid;place-items:center;border-radius:11px;font-size:14px;color:var(--dim);text-align:center;line-height:1.2;padding:0 6px}
+.lift #zone{border:2px dashed var(--line);color:var(--ink)}
+.over #zone{background:var(--hi);border-color:var(--hi);color:var(--on);font-weight:600}
+#off{display:none;flex-wrap:wrap;gap:8px;margin-top:16px}.edit #off{display:flex}
+#off button{min-height:44px;padding:0 14px;border-radius:12px;border:1px dashed var(--line);background:none;color:var(--dim);font-size:15px}
+#off b{color:var(--hi);margin-right:6px}
+.old .min{top:-10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+<header>
+<h1>Move Home around like it's yours</h1>
+<p>Grab any card and carry it anywhere. Drop it on the left or right of another card and the two share the row.</p>
+<div class="seg" role="group" aria-label="Drag version">
+<button id="mNew" aria-pressed="true">New feel</button>
+<button id="mOld" aria-pressed="false">How dev feels now</button>
+</div>
+</header>
+<section class="app edit" id="app" aria-label="Home screen prototype">
+<div class="top"><strong>Home</strong><button id="done">Done</button></div>
+<div id="board"><div id="slot"></div></div>
+<div id="off" aria-label="Hidden cards"></div>
+<div class="dock"><button id="undo">Undo</button><button id="reset">Reset</button><div id="zone" role="status">Hold a card to lift it</div></div>
+</section>
+<section class="notes">
+<div><h2>What changes</h2><ul>
+<li><b>Cards leave the rail</b>On dev the card only follows your finger up and down. Here it follows in both directions, leans as you swing it, and keeps its speed when you let go.</li>
+<li><b>Two cards can share a row</b>Each card has a smaller version for half width. If its neighbour leaves, it stretches back out, so there are never holes.</li>
+<li><b>Tall cards shrink in your hand</b>You can see where it will land instead of dragging a big block over everything.</li>
+<li><b>Edit on Home itself</b>Tap Done, then hold any card to start again. On dev this lives under Profile, Appearance, Customize.</li>
+</ul></div>
+<p>Workout numbers are samples. The dev version is a close imitation, not the app itself. With a keyboard, focus a card and use the arrow keys; Delete hides it.</p>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),app=$('app'),board=$('board'),slot=$('slot'),zone=$('zone');
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const GAP=12,OPEN=60;
+// f / h: card height at full and half width
+const C={
+start:{n:'Start a workout',lock:1,f:136,h:136,F:'<div class="big">Start a workout</div><div class="sm">Last: Push day, 2 days ago</div><div class="go">Start</div>',H:'<div class="big">Train</div><div class="sm">Push, 2 days ago</div><div class="go">Start</div>'},
+upnext:{n:'Next in your block',f:134,h:150,F:'<div class="t">Next in your block</div><div class="big">Lower body B</div><div class="sm">Week 3, day 2. 5 exercises, 18 sets</div><div class="bar"><i style="width:42%"></i></div>',H:'<div class="t">Next up</div><div class="big">Lower body B</div><div class="sm">Week 3, day 2</div><div class="bar"><i style="width:42%"></i></div>'},
+week:{n:'This week',f:172,h:150,F:'<div class="t">This week</div><div class="days">'+[...'MTWTFSS'].map((d,i)=>`<div class="${[0,2,4].includes(i)?'y':''}"><i></i>${d}</div>`).join('')+'</div><div class="three"><div><b>3</b><span class="sm">workouts</span></div><div><b>52</b><span class="sm">sets</span></div><div><b>2</b><span class="sm">PRs</span></div></div>',H:'<div class="t">This week</div><div class="num">3</div><div class="sm">workouts</div><div class="sm end">52 sets, 2 PRs</div>'},
+beat:{n:'Beat last time',f:112,h:150,F:'<div class="t">Beat last time</div><div class="big">Bench press</div><div class="sm end">Last time 185 lb × 8. Go for 9.</div>',H:'<div class="t">Beat last time</div><div class="num">185<span class="sm"> lb × 8</span></div><div class="sm end">Bench press</div>'},
+highlights:{n:'Highlights',f:112,h:150,F:'<div class="t">Highlights</div><div class="big">Squat 1RM up 10 lb</div><div class="sm end">Now 315 lb, your best yet</div>',H:'<div class="t">Highlights</div><div class="num">+10<span class="sm"> lb</span></div><div class="sm end">Squat 1RM, now 315</div>'},
+recent:{n:'Recent workouts',f:172,h:172,F:'<div class="t">Recent workouts</div><div class="row">Push day<span>2 days ago</span></div><div class="row">Lower body A<span>4 days ago</span></div><div class="row">Pull day<span>6 days ago</span></div>',H:'<div class="t">Recent</div><div class="row">Push<span>2d</span></div><div class="row">Lower A<span>4d</span></div><div class="row">Pull<span>6d</span></div>'},
+due:{n:'Due',f:112,h:150,F:'<div class="t">Due</div><div class="big">Back and hamstrings</div><div class="sm end">Not trained in 6 days</div>',H:'<div class="t">Due</div><div class="num">6<span class="sm"> days</span></div><div class="sm end">Back, hamstrings</div>'}};
+const IDS=Object.keys(C),KEY='lc-free-layout-1';
+const base=()=>[['start'],['upnext'],['week','beat'],['highlights'],['recent']];
+const valid=r=>{const s=new Set();const o=(Array.isArray(r)?r:[]).map(x=>(Array.isArray(x)?x:[]).filter(i=>C[i]&&!s.has(i)&&s.add(i)).slice(0,2)).filter(x=>x.length);return s.has('start')?o:base()};
+let rows=base();try{const s=localStorage.getItem(KEY);if(s)rows=valid(JSON.parse(s))}catch{}
+let old=false,edit=true,undo=[],W=380,d=null,press=null,raf=0,prev=0,stash=null;
+const clone=r=>r.map(x=>[...x]),half=()=>(W-GAP)/2;
+const el={},S={};
+for(const id of IDS){
+  const e=document.createElement('div');e.className='card';e.dataset.id=id;e.tabIndex=0;e.setAttribute('role','group');e.setAttribute('aria-label',C[id].n+' card');
+  if(C[id].lock)e.dataset.lock='';
+  e.innerHTML=`<div class="box"><div class="face full">${C[id].F}</div><div class="face half">${C[id].H}</div></div><button class="min" aria-label="Hide ${C[id].n}"><i></i></button>`;
+  board.append(e);el[id]=e;
+  S[id]={x:0,y:0,w:0,h:0,r:0,vx:0,vy:0,vw:0,vh:0,vr:0,t:null,seen:false};
+}
+// Geometry of a set of rows. open = {at,h}: a gap held open before row `at`.
+function geo(rs,open){
+  const p={},R=[];let y=0;
+  rs.forEach((r,i)=>{
+    if(open&&open.at===i)y+=open.h+GAP;
+    const h=r.length>1?Math.max(...r.map(k=>C[k].h)):C[r[0]].f;
+    r.forEach((k,j)=>p[k]={x:j*(half()+GAP),y,w:r.length>1?half():W,h});
+    R.push({y,h});y+=h+GAP;
+  });
+  if(open&&open.at===rs.length)y+=open.h+GAP;
+  return{p,R,H:Math.max(0,y-GAP)};
+}
+function aim(){ // set every card's target
+  let g;
+  if(d){
+    const c=d.to;
+    if(c.kind==='pair'){
+      const r=clone(d.rest),k=r[c.at][0];
+      r[c.at]=c.side?[k,d.id]:[d.id,k];g=geo(r);show(g.p[d.id]);
+    }else if(c.kind==='row'){
+      const h=old?C[d.id].f:OPEN;g=geo(d.rest,{at:c.at,h});
+      const y=c.at<d.rest.length?g.R[c.at].y-h-GAP:g.H-h;show({x:0,y,w:W,h});
+    }else{g=geo(d.rest);show(null)}
+    board.style.height=Math.max(g.H,d.H)+'px';
+  }else{g=geo(rows);show(null);board.style.height=g.H+'px'}
+  for(const k of IDS){
+    const s=S[k],t=g.p[k];
+    if(d&&k===d.id)continue;
+    el[k].hidden=!t;s.t=t||null;
+    if(!t){s.seen=false;continue}
+    el[k].classList.toggle('is-half',t.w<W-1);
+    if(!s.seen){Object.assign(s,t,{r:0,vx:0,vy:0,vw:0,vh:0,vr:0,seen:true});paint(k)}
+  }
+  wake();
+}
+function show(b){slot.classList.toggle('on',!!b);if(b)Object.assign(slot.style,{transform:`translate(${b.x}px,${b.y}px)`,width:b.w+'px',height:b.h+'px'})}
+function paint(k){const s=S[k];el[k].style.cssText=`transform:translate3d(${s.x}px,${s.y}px,0) rotate(${s.r}deg);width:${s.w}px;height:${s.h}px`+(s.top?';z-index:8':'')}
+function step(s,a,t,K,D,dt){const v='v'+a;s[v]+=((t-s[a])*K-s[v]*D)*dt;s[a]+=s[v]*dt;return Math.abs(t-s[a])>.2||Math.abs(s[v])>4}
+function wake(){if(!raf){prev=performance.now();raf=requestAnimationFrame(tick)}}
+function tick(now){
+  let left=Math.min(40,now-prev)/1000;prev=now;let busy=!!d;
+  if(d){scrollEdge();follow()}
+  while(left>0){const dt=Math.min(.008,left);left-=dt;
+    for(const k of IDS){const s=S[k],t=s.t;if(!t||!s.seen)continue;
+      if(calm.matches){Object.assign(s,t,{r:0});continue}
+      const me=d&&d.id===k,K=me?1100:300,D=me?58:27;let m=false;
+      for(const a of['x','y'])m=step(s,a,t[a],K,D,dt)||m;
+      for(const a of['w','h'])m=step(s,a,t[a],420,38,dt)||m;
+      const lean=me&&!old?Math.max(-7,Math.min(7,s.vx*.006)):0;
+      m=step(s,'r',lean,260,18,dt)||m;
+      if(!m&&!me){Object.assign(s,t,{r:0,vx:0,vy:0,vw:0,vh:0,vr:0});s.top=false}
+      busy=busy||m;
+    }}
+  for(const k of IDS)if(S[k].seen)paint(k);
+  raf=busy?requestAnimationFrame(tick):0;
+}
+function follow(){
+  const b=board.getBoundingClientRect(),s=S[d.id],px=d.cx-b.left,py=d.cy-b.top;
+  const w=old?W:half(),h=old?C[d.id].f:C[d.id].h;
+  s.t={w,h,x:old?0:px-d.gx*w,y:py-d.gy*h};
+  const z=zone.getBoundingClientRect(),over=!old&&d.cy>z.top-14&&d.cx>z.left-10&&d.cx<z.right+10&&d.cy<z.bottom+40;
+  let c;
+  if(over&&!C[d.id].lock)c={kind:'hide'};
+  else c=pick(px,py,s.t.y);
+  app.classList.toggle('over',c.kind==='hide');el[d.id].classList.toggle('gone',c.kind==='hide');
+  const key=JSON.stringify(c);
+  if(key!==d.key){d.key=key;d.to=c;buzz(4);say(c);aim()}
+}
+// Hit-test against the resting layout, which never moves mid-drag, so targets can't run away.
+function pick(px,py,topY){
+  const{R}=d.g;
+  if(old){let at=0;for(const r of R)if(r.y+r.h/2<topY)at++;return{kind:'row',at}}
+  for(let i=0;i<R.length;i++){
+    const r=R[i];if(py>r.y+r.h+GAP/2)continue;
+    const f=(py-r.y)/r.h,two=d.rest[i].length>1;
+    if(two)return{kind:'row',at:f<.5?i:i+1};
+    if(f<.24)return{kind:'row',at:i};
+    if(f>.76)return{kind:'row',at:i+1};
+    return{kind:'pair',at:i,side:px>W/2?1:0};
+  }
+  return{kind:'row',at:R.length};
+}
+function say(c){zone.textContent=c.kind==='hide'?'Let go to hide':old?'Up and down only':C[d.id].lock?'This one always stays':'Drop here to hide'}
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch{}}
+function scrollEdge(){
+  const H=innerHeight,e=90,bottom=H-(old?90:70);
+  const v=d.cy<e?-(e-d.cy)/5:d.cy>bottom&&!app.classList.contains('over')?(d.cy-bottom)/6:0;
+  if(v&&d.moved)scrollBy(0,v);
+}
+function lift(id,e){
+  const s=S[id],b=board.getBoundingClientRect();
+  if(!edit)setEdit(true);
+  const rest=rows.map(r=>r.filter(k=>k!==id)).filter(r=>r.length),i=rows.findIndex(r=>r.includes(id));
+  d={id,pid:e.pointerId,cx:e.clientX,cy:e.clientY,gx:(e.clientX-b.left-s.x)/s.w,gy:(e.clientY-b.top-s.y)/s.h,rest,g:geo(rest),H:geo(rows).H,key:'',from:clone(rows)};
+  d.to=rows[i].length>1&&!old?{kind:'pair',at:i,side:rows[i].indexOf(id)}:{kind:'row',at:i};
+  try{el[id].setPointerCapture(e.pointerId)}catch{}
+  el[id].classList.remove('hold');el[id].classList.add('up');el[id].classList.toggle('is-half',!old);
+  app.classList.add('lift');buzz(10);say(d.to);aim();
+}
+function drop(cancel){
+  if(!d)return;const{id,to,from}=d,s=S[id],r=clone(d.rest);d=null;
+  el[id].classList.remove('up','gone');app.classList.remove('lift','over');s.top=true;
+  if(cancel)rows=from;
+  else{
+    if(to.kind==='row')r.splice(to.at,0,[id]);
+    if(to.kind==='pair')to.side?r[to.at].push(id):r[to.at].unshift(id);
+    commit(r,from);
+  }
+  zone.textContent='Hold a card to lift it';aim();
+}
+function commit(r,from=clone(rows)){
+  if(JSON.stringify(r)!==JSON.stringify(from)){undo.push(from);rows=r;save()}
+  chips();
+}
+function save(){if(!old)try{localStorage.setItem(KEY,JSON.stringify(rows))}catch{}}
+function chips(){
+  const on=rows.flat();$('off').innerHTML=IDS.filter(i=>!on.includes(i)).map(i=>`<button data-add="${i}"><b>+</b>${C[i].n}</button>`).join('');
+  $('undo').disabled=!undo.length;
+}
+function setEdit(v){edit=v;app.classList.toggle('edit',v);$('done').textContent=v?'Done':'Edit'}
+const unpress=()=>{if(press){clearTimeout(press.t);el[press.id].classList.remove('hold');press=null}};
+board.addEventListener('pointerdown',e=>{
+  if(e.button>0||d||press)return;const c=e.target.closest('.card');if(!c||e.target.closest('.min'))return;
+  const id=c.dataset.id,p={pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY};
+  c.classList.add('hold');
+  press={id,p,mouse:e.pointerType==='mouse',x:e.clientX,y:e.clientY,t:setTimeout(()=>{const q=press;press=null;lift(q.id,q.p)},edit&&!old?200:old?320:420)};
+});
+addEventListener('pointermove',e=>{
+  if(press&&e.pointerId===press.p.pointerId){
+    const dx=e.clientX-press.x,dy=e.clientY-press.y;
+    // a mouse drag or a sideways swipe can't be a scroll, so lift at once
+    if(edit&&!old&&(press.mouse?Math.hypot(dx,dy)>4:Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))){const q=press;unpress();lift(q.id,q.p)}
+    else if(Math.hypot(dx,dy)>8)unpress();
+  }
+  if(d&&e.pointerId===d.pid){d.cx=e.clientX;d.cy=e.clientY;d.moved=true;wake()}
+});
+addEventListener('pointerup',e=>{if(press&&e.pointerId===press.p.pointerId)unpress();if(d&&e.pointerId===d.pid){follow();drop()}});
+addEventListener('pointercancel',e=>{if(press&&e.pointerId===press.p.pointerId)unpress();if(d&&e.pointerId===d.pid)drop(true)});
+addEventListener('blur',()=>{unpress();drop(true)});
+document.addEventListener('touchmove',e=>{if(d&&e.cancelable)e.preventDefault()},{passive:false});
+board.addEventListener('contextmenu',e=>e.preventDefault());
+const without=id=>rows.map(r=>r.filter(k=>k!==id)).filter(r=>r.length);
+board.addEventListener('click',e=>{const m=e.target.closest('.min');if(m){commit(without(m.parentNode.dataset.id));aim()}});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&d)return drop(true);
+  const c=e.target.closest?.('.card');if(!c||e.target!==c||!edit||d)return;
+  const id=c.dataset.id,i=rows.findIndex(r=>r.includes(id)),r=clone(rows),j=r[i].indexOf(id),two=r[i].length>1;
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    const up=e.key==='ArrowUp';
+    if(two){r[i].splice(j,1);r.splice(up?i:i+1,0,[id])}
+    else{const k=i+(up?-1:1);if(!r[k])return;[r[i],r[k]]=[r[k],r[i]]}
+  }else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!old){
+    const L=e.key==='ArrowLeft';
+    if(two)r[i]=L?[id,r[i][1-j]]:[r[i][1-j],id];
+    else{const k=r[i+1]?.length===1?i+1:r[i-1]?.length===1?i-1:-1;if(k<0)return;const o=r[k][0];r[Math.min(i,k)]=L?[id,o]:[o,id];r.splice(Math.max(i,k),1)}
+  }else if((e.key==='Delete'||e.key==='Backspace')&&!C[id].lock){commit(without(id));aim();e.preventDefault();return}
+  else return;
+  e.preventDefault();commit(r);aim();
+});
+$('off').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b){commit([...clone(rows),[b.dataset.add]]);aim()}});
+$('undo').onclick=()=>{if(undo.length){rows=undo.pop();save();chips();aim()}};
+$('reset').onclick=()=>{const b=base();commit(old?b.flat().map(i=>[i]):b);aim()};
+$('done').onclick=()=>setEdit(!edit);
+function mode(o){
+  if(o===old)return;
+  if(o){stash={rows,undo};rows=rows.flat().map(i=>[i])}else rows=stash.rows;
+  undo=o?[]:stash.undo;old=o;app.classList.toggle('old',o);
+  $('mNew').setAttribute('aria-pressed',!o);$('mOld').setAttribute('aria-pressed',o);chips();aim();
+}
+$('mNew').onclick=()=>mode(false);$('mOld').onclick=()=>mode(true);
+const fit=()=>{const w=board.clientWidth;if(!w||w===W&&board.dataset.ok)return;W=w;board.dataset.ok=1;board.style.setProperty('--W',W+'px');board.style.setProperty('--H',half()+'px');for(const k of IDS)S[k].seen=false;aim()};
+const ro=new ResizeObserver(fit);ro.observe(board);
+chips();fit();
+}
+</script>
+</body>
+</html>
