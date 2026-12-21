@@ -14,3 +14,6 @@ When you open or wake your phone during a workout, show the current workout on t
 - iPhone: a Live Activity on the lock screen and Dynamic Island
 - Logging from the card should use the same save path as the app so analytics stay correct
 - Inspiration: Seth's lock screen screenshot of the Spotify player on Android, Dec 21, 2026
+
+## Design
+Worked out Dec 21, 2026: `docs/specs/lock-screen-card.md`, with a tappable preview at `docs/design/mocks/lock-screen/preview.html`.
