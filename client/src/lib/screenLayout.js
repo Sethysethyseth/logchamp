@@ -198,33 +198,3 @@ export function setAnalyticsSectionOn(analytics, listKey, id, on) {
   }
   return next;
 }
-
-/**
- * Reorder one analytics list.
- * @param {{ top: {id:string,on:boolean}[], views: Record<string,{id:string,on:boolean}[]> }} analytics
- * @param {"top"|string} listKey
- * @param {string[]} orderIds
- */
-export function reorderAnalyticsList(analytics, listKey, orderIds) {
-  const next = {
-    top: analytics.top.map((r) => ({ ...r })),
-    views: Object.fromEntries(
-      Object.entries(analytics.views).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))])
-    ),
-  };
-  const apply = (rows) => {
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const out = [];
-    for (const id of orderIds) {
-      const row = byId.get(id);
-      if (row) out.push(row);
-    }
-    for (const row of rows) {
-      if (!out.some((r) => r.id === row.id)) out.push(row);
-    }
-    return out;
-  };
-  if (listKey === "top") next.top = apply(next.top);
-  else if (next.views[listKey]) next.views[listKey] = apply(next.views[listKey]);
-  return next;
-}

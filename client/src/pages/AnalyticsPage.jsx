@@ -43,11 +43,17 @@ import { publishArenaFacts } from "../lib/arenaFacts.js";
 import { formatHonestyNote } from "../lib/honestyNoteCopy.js";
 import { formatEstimate, formatWeight } from "../lib/weightDisplay.js";
 import { buildExecutionVerdict, formatPlanActual, formatPlannedSummary, formatActualSummary } from "../lib/executionVerdict.js";
-import { useLayout } from "../lib/layoutPref.js";
+import { resetLayoutScreen, setAnalyticsLayout, useLayout } from "../lib/layoutPref.js";
+import { EditBoard } from "../components/board/EditBoard.jsx";
+import { EditButton, EditDock } from "../components/board/EditDock.jsx";
+import { useLayoutEdit } from "../components/board/useLayoutEdit.js";
 import {
+  ANALYTICS_TOP_SECTIONS,
   ANALYTICS_VIEW_KEYS,
   ANALYTICS_VIEW_LABELS,
+  ANALYTICS_VIEW_SECTIONS,
   resolveOpenAnalyticsView,
+  setAnalyticsSectionOn,
   visibleAnalyticsViews,
 } from "../lib/screenLayout.js";
 
@@ -98,9 +104,8 @@ function LayoutViewTabs({ value, onChange, views }) {
   );
 }
 
-function orderedOnIds(rows) {
-  return (Array.isArray(rows) ? rows : []).filter((r) => r.on).map((r) => r.id);
-}
+/** Data quality is one switch for every view it appears in. */
+const SHARED_NOTES = { quality: "in every view" };
 
 /* Same 1-2 sentence voice as METRIC_INTRO_COPY. */
 const HOW_EFFECTIVE_SETS =
@@ -755,7 +760,11 @@ export function AnalyticsPage() {
   const storedLayout = useLayout();
   /* Block scope ignores Customize layout (bl4 / bl5 contract). */
   const analyticsLayout = storedLayout.analytics;
-  const liveViews = inBlockScope ? ANALYTICS_VIEW_KEYS : visibleAnalyticsViews(analyticsLayout);
+  const edit = useLayoutEdit();
+  const editing = edit.editing && !inBlockScope;
+  const shownViews = visibleAnalyticsViews(analyticsLayout);
+  /* While editing every view is reachable, or one hidden whole could never come back. */
+  const liveViews = inBlockScope || editing ? ANALYTICS_VIEW_KEYS : shownViews;
 
   const [weeks, setWeeks] = useState(() => loadAnalyticsWeeks());
   const [summary, setSummary] = useState(() => peekAnalytics(loadAnalyticsWeeks()));
@@ -780,7 +789,7 @@ export function AnalyticsPage() {
   const quiet = visitQuiet && epoch === 0;
   setAnalyticsQuiet(quiet);
   const rawView = parseAnalyticsView(searchParams);
-  const view = inBlockScope
+  const view = inBlockScope || editing
     ? rawView
     : resolveOpenAnalyticsView(analyticsLayout, rawView);
   /* Shared-axis direction for the view switch: the incoming view slides in
@@ -794,7 +803,7 @@ export function AnalyticsPage() {
 
   /* When Customize hides the open view, land on the first remaining tab. */
   useEffect(() => {
-    if (inBlockScope || view === rawView) return;
+    if (inBlockScope || editing || view === rawView) return;
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -803,7 +812,7 @@ export function AnalyticsPage() {
       },
       { replace: true }
     );
-  }, [inBlockScope, view, rawView, setSearchParams]);
+  }, [inBlockScope, editing, view, rawView, setSearchParams]);
 
   function selectWeeks(nextWeeks) {
     setWeeks(nextWeeks);
@@ -811,6 +820,7 @@ export function AnalyticsPage() {
   }
 
   function selectBlock(nextId) {
+    edit.leave();
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -997,7 +1007,7 @@ export function AnalyticsPage() {
       },
       { rootMargin: "0px 0px -25% 0px" }
     );
-    for (const card of page.querySelectorAll(".analytics-view > *")) {
+    for (const card of page.querySelectorAll(".analytics-view .hb-content > *, .analytics-view > .card")) {
       if (card.hasAttribute("data-seen")) continue;
       card.setAttribute("data-hold", "");
       io.observe(card);
@@ -1026,6 +1036,70 @@ export function AnalyticsPage() {
     () => (summary ? buildSuggestedQuestions(summary, { view }) : []),
     [summary, view]
   );
+
+  /* The page itself is arranged with these (EditBoard). The range, the block
+     chips and the view tabs are not cards: they always stay. */
+  const viewRows = analyticsLayout.views[view];
+  const onRows = viewRows.filter((r) => r.on);
+  /* The last card of the last view cannot go: Analytics is never empty. */
+  const lastCard =
+    shownViews.length === 1 && shownViews[0] === view && onRows.length === 1 ? [onRows[0].id] : [];
+
+  function setViewRows(rows) {
+    let next = { ...analyticsLayout, views: { ...analyticsLayout.views, [view]: rows } };
+    const quality = rows.find((r) => r.id === "quality");
+    if (quality) next = setAnalyticsSectionOn(next, view, "quality", quality.on);
+    setAnalyticsLayout(next);
+  }
+
+  function renderTop(id) {
+    if (id === "tiles") return <StatTiles summary={summary} />;
+    if (id === "coach") {
+      return (
+        <CoachPanel
+          mode="ask"
+          range={coachRange}
+          weeks={weeks}
+          focus={{ type: "view", view }}
+          suggestions={coachSuggestions}
+        />
+      );
+    }
+    return null;
+  }
+
+  function renderCard(id) {
+    switch (id) {
+      case "volume":
+        return (
+          <PerMuscleSection
+            perMuscle={summary.perMuscle}
+            granularity={summary.meta?.seriesGranularity}
+            effortCoverage={summary.meta?.effortCoverage}
+          />
+        );
+      case "balance":
+        return <BalanceSection balance={summary.balance} />;
+      case "trends":
+        return <PerExerciseSection perExercise={summary.perExercise} />;
+      case "explorer":
+        return (
+          <ExercisesView
+            weeks={weeks}
+            range={rangeForWeeks(weeks)}
+            perExercise={summary?.perExercise ?? []}
+            exerciseParam={searchParams.get("exercise")}
+            onExerciseParamChange={setExerciseParam}
+          />
+        );
+      case "execution":
+        return <ExecutionSection execution={summary.execution ?? []} />;
+      case "quality":
+        return <DataQualitySection meta={summary.meta} />;
+      default:
+        return null;
+    }
+  }
 
   const showScopeChips = blockRuns.length > 0;
   const showSkeleton =
@@ -1141,76 +1215,56 @@ export function AnalyticsPage() {
           </Cascade>
         ) : (
           <Cascade key={summaryWeeks} className={`stack analytics-content mx-fade-in${loading ? " is-refreshing" : ""}`}>
-            {orderedOnIds(analyticsLayout.top).map((id) => {
-              if (id === "tiles") return <StatTiles key="tiles" summary={summary} />;
-              if (id === "coach") {
-                return (
-                  <CoachPanel
-                    key="coach"
-                    mode="ask"
-                    range={coachRange}
-                    weeks={weeks}
-                    focus={{ type: "view", view }}
-                    suggestions={coachSuggestions}
-                  />
-                );
-              }
-              return null;
-            })}
+            <EditBoard
+              edit={edit}
+              rows={analyticsLayout.top}
+              sections={ANALYTICS_TOP_SECTIONS}
+              onRows={(top) => setAnalyticsLayout({ ...analyticsLayout, top })}
+              renderSection={renderTop}
+              tall
+            />
             {liveViews.length ? (
               <LayoutViewTabs value={view} onChange={setView} views={liveViews} />
             ) : null}
             {/* Re-keyed per view: the incoming view slides in along the tab
                 order (shared axis) and its cards cascade, then each chart
                 runs its own data draw. */}
-            <Cascade
-              key={view}
-              axis={axis}
-              className="stack analytics-view"
-            >
-              {orderedOnIds(analyticsLayout.views[view]).map((id) => {
-                if (id === "volume") {
-                  return (
-                    <PerMuscleSection
-                      key="volume"
-                      perMuscle={summary.perMuscle}
-                      granularity={summary.meta?.seriesGranularity}
-                      effortCoverage={summary.meta?.effortCoverage}
-                    />
-                  );
+            <div key={view} className="analytics-view">
+              <EditBoard
+                edit={edit}
+                rows={viewRows}
+                sections={ANALYTICS_VIEW_SECTIONS[view]}
+                onRows={setViewRows}
+                renderSection={renderCard}
+                locked={lastCard}
+                notes={SHARED_NOTES}
+                tall
+                className={
+                  edit.touched ? "" : `mx-cascade${axis ? ` mx-axis-${axis}` : ""}`
                 }
-                if (id === "balance") {
-                  return <BalanceSection key="balance" balance={summary.balance} />;
-                }
-                if (id === "trends") {
-                  return <PerExerciseSection key="trends" perExercise={summary.perExercise} />;
-                }
-                if (id === "explorer") {
-                  return (
-                    <ExercisesView
-                      key="explorer"
-                      weeks={weeks}
-                      range={rangeForWeeks(weeks)}
-                      perExercise={summary?.perExercise ?? []}
-                      exerciseParam={searchParams.get("exercise")}
-                      onExerciseParamChange={setExerciseParam}
-                    />
-                  );
-                }
-                if (id === "execution") {
-                  return (
-                    <ExecutionSection key="execution" execution={summary.execution ?? []} />
-                  );
-                }
-                if (id === "quality") {
-                  return <DataQualitySection key="quality" meta={summary.meta} />;
-                }
-                return null;
-              })}
-              {orderedOnIds(analyticsLayout.views[view]).length === 0 ? (
+              />
+              {!editing && !viewRows.some((r) => r.on) ? (
                 <div className="cz-empty">Everything on this view is hidden.</div>
               ) : null}
-            </Cascade>
+            </div>
+            {editing ? null : (
+              <EditButton
+                rows={[...analyticsLayout.top, ...viewRows]}
+                accent={null}
+                onClick={edit.enter}
+              >
+                Edit Analytics
+              </EditButton>
+            )}
+            <EditDock
+              edit={edit}
+              label="Edit Analytics"
+              onReset={() => {
+                edit.flipAll();
+                edit.record(() => resetLayoutScreen("analytics"));
+                edit.say("Analytics reset");
+              }}
+            />
           </Cascade>
         )
       ) : null}

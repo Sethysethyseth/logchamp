@@ -67,6 +67,11 @@ html[data-arena] .home-map--named .home-map__card {
   max-width: 420px;
 }
 
+.home-map-panel__view {
+  display: grid;
+  gap: 6px;
+}
+
 .home-map-panel__copy {
   margin: 0;
 }

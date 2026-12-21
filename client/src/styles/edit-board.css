@@ -1,5 +1,5 @@
-/* Home arranged by hand (HomeBoard). Tokens only. At rest it looks like the
-   old stack: full-width cells with the same gaps. */
+/* A page arranged by hand (components/board/). Tokens only. At rest it looks
+   like a plain stack: full-width cells with the same gaps. */
 
 .hb-board {
   position: relative;
@@ -188,6 +188,53 @@
   background: var(--color-interactive-ink);
 }
 
+/* Tall cards (Analytics): full width always, and folded to a preview while
+   editing, so the whole page can be seen and moved at once. */
+.hb--tall .hb-cell {
+  container: none;
+}
+
+.hb--tall:not([data-edit]) .hb-board {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+.hb--tall:not([data-edit]) .analytics-card-head,
+.hb--tall:not([data-edit]) .analytics-section-title {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.hb--tall[data-edit] .hb-content {
+  max-height: 124px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(black 62%, transparent);
+  mask-image: linear-gradient(black 62%, transparent);
+}
+
+.hb--tall[data-edit] .hb-cell:not(.hb-cell--ghost)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-border);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.hb--tall[data-edit] .hb-cell--carried:not(.hb-cell--ghost)::before {
+  border-color: var(--color-interactive);
+  background: var(--color-surface-2);
+  box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--color-interactive) 45%, transparent);
+}
+
+html[data-arena] .hb--tall[data-edit] .hb-cell--carried:not(.hb-cell--ghost)::before {
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--color-interactive) 40%, transparent);
+}
+
+.hb--tall .hb-cell--carried .hb-content {
+  position: relative;
+}
+
 .hb-slot {
   grid-column: span 2;
   min-height: 60px;
@@ -247,7 +294,7 @@
 }
 
 /* Room under the board so the dock never covers the last card. */
-.hb[data-edit] {
+.hb[data-edit]:last-of-type {
   padding-bottom: 92px;
 }
 
@@ -696,8 +743,13 @@ html[data-arena] .hb-dock button {
   visibility: hidden;
 }
 
-/* A leaning card, or a corner button, never widens the page. */
-.hb[data-edit] .hb-board {
-  overflow: clip;
-  overflow-clip-margin: 14px;
+/* A leaning card, or a corner button, never widens the page. Clipped at the
+   app, not the board, so a carried card can pass over what is around it. */
+.app:has(.hb[data-edit]) {
+  overflow-x: clip;
+}
+
+.hb:has(> .hb-board > .hb-cell--carried) {
+  position: relative;
+  z-index: 5;
 }

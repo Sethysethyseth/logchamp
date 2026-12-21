@@ -9,12 +9,14 @@ import { sceneSignal } from "../../lib/sceneSignal.js";
  * work writes styles straight to the cells, and React state (`drag`) only
  * changes when the target does. No frame loop runs at rest.
  *
- * `api` (read at event time): { editing, lines on screen, locked,
+ * `api` (read at event time): { editing, lines on screen, locked, tall,
  * noJoin, enterEdit(), leaveEdit(), commit(lines, movedId) }.
  */
 
 const HOLD_VIEW_MS = 450;
 const HOLD_EDIT_MS = 200;
+/* On a page of charts, a hold on the chart itself is for reading it. */
+const READING = ".analytics-chart-body, .table-scroll";
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="dialog"]';
 const AT_REST = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -103,6 +105,12 @@ export function useBoardDrag({ boardRef, zoneRef, api }) {
       const board = boardRef.current;
       const cell = cellOf(board, p.id);
       if (!cell) return;
+      const { editing, tall, enterEdit } = apiRef.current;
+      if (tall && !editing) {
+        navigator.vibrate?.(10);
+        enterEdit(p.id);
+        return;
+      }
       const br = board.getBoundingClientRect();
       const cr = cell.getBoundingClientRect();
       const gap = parseFloat(getComputedStyle(board).columnGap) || 0;
@@ -114,7 +122,7 @@ export function useBoardDrag({ boardRef, zoneRef, api }) {
         cy: p.cy,
         gx: clamp((p.x - cr.left) / cr.width, 0.1, 0.9),
         gy: clamp((p.y - cr.top) / cr.height, 0.1, 0.9),
-        w: (br.width - gap) / 2,
+        w: tall ? br.width : (br.width - gap) / 2,
         h: cr.height,
         x: cr.left - br.left,
         y: cr.top - br.top,
@@ -137,7 +145,7 @@ export function useBoardDrag({ boardRef, zoneRef, api }) {
       /* Hold the page's height before the card leaves the grid, or a page
          scrolled to its end jumps under the finger. */
       board.style.minHeight = `${br.height}px`;
-      apiRef.current.enterEdit();
+      enterEdit(p.id);
       setDrag({ id: p.id, to: null });
     },
     [boardRef, flip]
@@ -313,7 +321,7 @@ export function useBoardDrag({ boardRef, zoneRef, api }) {
       if (!d) return;
       const board = boardRef.current;
       const gap = parseFloat(getComputedStyle(board).columnGap) || 0;
-      d.w = (board.clientWidth - gap) / 2;
+      d.w = apiRef.current.tall ? board.clientWidth : (board.clientWidth - gap) / 2;
       d.boxes = null;
       d.key = "";
       setDrag({ id: d.id, to: null });
@@ -344,6 +352,7 @@ export function useBoardDrag({ boardRef, zoneRef, api }) {
       const cell = el.closest("[data-cell]");
       if (!cell) return;
       const { editing } = apiRef.current;
+      if (!editing && el.closest(READING)) return;
       const mouse = e.pointerType === "mouse";
       const p = {
         id: cell.dataset.cell,
@@ -394,8 +403,9 @@ export function useBoardDrag({ boardRef, zoneRef, api }) {
       end(true);
     };
     const key = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       if (run.current) end(true);
+      else if (apiRef.current.carrying.current) return; // another board on the page is mid-carry
       else if (apiRef.current.editing) apiRef.current.leaveEdit();
       else return;
       e.preventDefault();

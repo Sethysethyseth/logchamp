@@ -6,7 +6,7 @@ import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { routeDirection } from "./navOrder.js";
 import { flipSourcePending, takeRouteFade } from "./useFlip.js";
 import { arenaArrivalScroll } from "../../lib/arenaFold.js";
-import { takeTabSwipeNav } from "../../lib/tabSwipe.js";
+import { tabIndexOf, takeTabSwipeNav } from "../../lib/tabSwipe.js";
 import { LoadingState } from "../LoadingState.jsx";
 import { useTabSwipe } from "./useTabSwipe.js";
 
@@ -24,6 +24,9 @@ import { useTabSwipe } from "./useTabSwipe.js";
  *   pointer-events: none (shell-motion.css), so a tap mid-transition lands on
  *   the live page and wins; a second navigation skips the running
  *   transition. Direction rides on `html[data-mx-dir]`.
+ * - Tab to tab on a phone (`html[data-mx-tab]`): both pages cross the full
+ *   width as one push, in step with the Arena's camera. The old page is held
+ *   at its own height on screen (--mx-tab-dy), so nothing drifts up or down.
  * - Without it: the new page is already in the DOM; a WAAPI enter slide runs
  *   on the wrapper (no remount, no key) - old page leaves instantly.
  * - Reduced motion: both paths become a short crossfade (CSS + the WAAPI
@@ -191,9 +194,16 @@ export function RouteTransition() {
     }
     const html = document.documentElement;
     html.dataset.mxDir = dir;
+    const tab =
+      dir !== "fade" && !reduced && tabIndexOf(from) !== -1 && tabIndexOf(pathname) !== -1;
+    if (tab) html.dataset.mxTab = "";
+    else delete html.dataset.mxTab;
+    const topOf = () => wrapperRef.current?.getBoundingClientRect().top ?? 0;
     const commit = () => {
+      const was = topOf();
       flushSync(() => setCommitted(pathname));
       scrollTop();
+      if (tab) html.style.setProperty("--mx-tab-dy", `${Math.round(was - topOf())}px`);
     };
     let transition = null;
     try {
@@ -201,6 +211,7 @@ export function RouteTransition() {
     } catch {
       commit();
       delete html.dataset.mxDir;
+      delete html.dataset.mxTab;
       return undefined;
     }
     vtRef.current = transition;
@@ -209,8 +220,12 @@ export function RouteTransition() {
     transition.finished
       .catch(() => {})
       .finally(() => {
-        if (vtRef.current === transition) vtRef.current = null;
-        if (html.dataset.mxDir === dir) delete html.dataset.mxDir;
+        /* A newer transition owns these now. */
+        if (vtRef.current !== transition) return;
+        vtRef.current = null;
+        delete html.dataset.mxDir;
+        delete html.dataset.mxTab;
+        html.style.removeProperty("--mx-tab-dy");
       });
     return undefined;
   }, [pathname, navType]);

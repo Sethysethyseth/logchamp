@@ -71,6 +71,7 @@ html[data-mx-dir] .mx-route {
 
 .bottom-nav {
   view-transition-name: mx-bottom-nav;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .persistent-workout-bar {
@@ -177,6 +178,59 @@ html[data-mx-dir="back"]::view-transition-new(mx-page) {
   from {
     opacity: 0;
     transform: translateX(-28px);
+  }
+}
+
+/* Tab to tab on a phone: one push. Both pages cross the whole width, solid,
+   on the same curve and length as the Arena's camera (arenaEngine WALK_MS).
+   The group itself never moves; --mx-tab-dy keeps the old page where it was
+   on screen. The folded room stays over both. */
+@media (max-width: 719.98px) {
+  html[data-mx-tab] {
+    --mx-tab: 460ms cubic-bezier(0.25, 1, 0.5, 1) both;
+    --mx-tab-w: calc(100vw + 12px);
+  }
+
+  html[data-mx-tab] .arena-strip {
+    view-transition-name: mx-strip;
+  }
+
+  html[data-mx-tab]::view-transition-group(mx-page),
+  html[data-mx-tab]::view-transition-group(mx-strip),
+  html[data-mx-tab]::view-transition-new(mx-strip) {
+    animation: none;
+  }
+
+  html[data-mx-tab]::view-transition-old(mx-strip) {
+    display: none;
+  }
+
+  html[data-mx-tab]::view-transition-old(mx-page) {
+    animation: mx-tab-out var(--mx-tab);
+  }
+
+  html[data-mx-tab]::view-transition-new(mx-page) {
+    animation: mx-tab-in var(--mx-tab);
+  }
+
+  html[data-mx-tab][data-mx-dir="back"] {
+    --mx-tab-w: calc(-100vw - 12px);
+  }
+}
+
+@keyframes mx-tab-out {
+  from {
+    transform: translate(0, var(--mx-tab-dy, 0));
+  }
+
+  to {
+    transform: translate(calc(-1 * var(--mx-tab-w)), var(--mx-tab-dy, 0));
+  }
+}
+
+@keyframes mx-tab-in {
+  from {
+    transform: translateX(var(--mx-tab-w));
   }
 }
 

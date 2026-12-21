@@ -19,7 +19,7 @@
  * - Reduced motion: the camera and the zoom cut, lights switch, nothing flickers.
  */
 
-import { banners, boardFace, STAND_WEEKS, PLACE_BALCONY, railFace } from "../../lib/arenaBoards.js";
+import { banners, boardFace, STAND_WEEKS, railFace } from "../../lib/arenaBoards.js";
 import { ARENA_RAIL_ROWS, ARENA_ZOOM, clampFocus, ledFit, zoomView } from "../../lib/arenaSheet.js";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 
@@ -61,14 +61,6 @@ const CANS = [
   [RACK_X - 8, "library"],
   [LOCKER_X, "profile"],
 ];
-/* Balcony lettering x (world), one per place. */
-const BALCONY_SX = {
-  home: ARENA_PLACES.home.x,
-  analytics: BOARD_X,
-  history: ARENA_PLACES.history.x,
-  library: RACK_X - 8,
-  profile: LOCKER_X,
-};
 /* The Log: front row of the far stands, in thirds of a pixel. */
 const LOG = ["..#..#..#..", "..#######..", ".ooooooooo.", "obbbbbbbbbo", "obbwbbbwbbo", "obbbbbbbbbo", "obbbmmmbbbo", "obsbbbbbsbo", "obbbbbbbbbo", ".ooooooooo.", "..d.....d.."];
 const LOG_INK = { "#": 8, o: 4, b: 6, w: 8, m: 1, s: 5, d: 4 };
@@ -215,6 +207,10 @@ function readRamp() {
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+/* Tab to tab, the camera and the page (shell-motion.css, --mx-tab) move as one
+   push: same length, same curve (cubic-bezier(0.25, 1, 0.5, 1)). */
+const WALK_MS = 460;
+const outQuart = (p) => 1 - Math.pow(1 - p, 4);
 const inOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 
 export function createArena(canvas, strip) {
@@ -438,7 +434,6 @@ export function createArena(canvas, strip) {
     px(x0, 56, RAMP[2], x1 - x0, 7);
     px(x0, 63, RAMP[0], x1 - x0, 1);
     for (let x = Math.ceil(x0 / 100) * 100; x < x1; x += 100) px(x, 56, RAMP[1], 1, 7);
-    for (const [k, sx] of Object.entries(BALCONY_SX)) mid(PLACE_BALCONY[k], sx, 57, at(k) ? RAMP[8] : RAMP[4]);
   }
 
   function paintFace(f, bx, by, bw, bh) {
@@ -662,7 +657,7 @@ export function createArena(canvas, strip) {
 
     if (cy < 64) house(at, flashing);
     if (rail) {
-      /* Place name is already on the balcony from house(). REST / SAVED / the live logger's clock take the line. */
+      /* REST / SAVED / the live logger's clock take the balcony. */
       const input = faceInput(now);
       if (input.rest || input.saved || input.logging) {
         const face = railFace(input);
@@ -881,11 +876,11 @@ export function createArena(canvas, strip) {
       walk.from = cam.x;
       walk.to = tx;
       walk.t0 = tNow;
-      walk.dur = Math.min(900, 380 + Math.abs(tx - cam.x) * 1.2);
+      walk.dur = WALK_MS;
     }
     if (walk.dur) {
       const p = Math.min(1, (tNow - walk.t0) / walk.dur);
-      cam.x = walk.from + (walk.to - walk.from) * inOut(p);
+      cam.x = walk.from + (walk.to - walk.from) * outQuart(p);
       if (p >= 1) walk.dur = 0;
     }
     // The zoom eases the way the camera walks; reduced motion or a covered stage cuts.
@@ -1030,13 +1025,16 @@ export function createArena(canvas, strip) {
     const cssH = canvas.clientHeight || 600;
     // Phone: 4 css px per pixel. Wide screens: about 190 rows for the full view, so the open sizes keep the board in view.
     const scale = cssW < 720 ? 4 : Math.max(2, Math.round(cssH / 190));
+    const wasW = W;
     W = Math.max(40, Math.round(cssW / scale));
     H = Math.max(24, Math.round(cssH / scale));
     canvas.width = W;
     canvas.height = H;
     // Fixed for this frame size: the floor sits just above the stage's bottom edge.
     cam.y = FLOOR + FLOOR_MARGIN - H;
-    cam.ready = false;
+    /* Only a new width moves where the camera should stand. The stage also
+       changes height between tabs, and that must not cut a walk short. */
+    if (W !== wasW) cam.ready = false;
     if (strip) {
       /* Prefer CSS fold height; for strip mode always derive SH from it so
          room-pixel size matches the open room (4 css px / room px on phone). */

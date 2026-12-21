@@ -1,22 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { resetLayoutScreen, useLayout } from "../../../lib/layoutPref.js";
-import { EyeIcon, GripIcon, MinusIcon, PlusIcon } from "./icons.jsx";
-import { AnalyticsCustomizeCanvas } from "./AnalyticsCustomizeCanvas.jsx";
-import { HomeMap } from "../../home/HomeMap.jsx";
-import { PreviewOverlay } from "./PreviewOverlay.jsx";
+import { useLayout } from "../../../lib/layoutPref.js";
+import { ANALYTICS_VIEW_KEYS, ANALYTICS_VIEW_LABELS } from "../../../lib/screenLayout.js";
+import { LayoutMap } from "../../board/LayoutMap.jsx";
 
 /**
- * Customize tab: Home | Analytics switch. Home is arranged on Home itself,
- * so that side only points there. Analytics keeps the hint, editor canvas
- * and sticky dock. Prototype: phone.src.html ~296-300.
+ * Customize tab: each page as it is laid out now, and the way to edit it.
+ * The editing itself happens on the page (components/board/).
  */
 export function CustomizePanel() {
-  const layout = useLayout();
+  const { home, analytics } = useLayout();
   const navigate = useNavigate();
-  const [czScreen, setCzScreen] = useState("home");
-  const [aView, setAView] = useState("muscles");
-  const [preview, setPreview] = useState(false);
+  const [screen, setScreen] = useState("home");
+  const edit = (to) => navigate(to, { state: { editLayout: true } });
 
   return (
     <div className="ap-panel" role="tabpanel" aria-label="Customize">
@@ -29,73 +25,44 @@ export function CustomizePanel() {
             key={id}
             type="button"
             role="tab"
-            aria-selected={czScreen === id}
-            onClick={() => setCzScreen(id)}
+            aria-selected={screen === id}
+            onClick={() => setScreen(id)}
           >
             {label}
           </button>
         ))}
       </div>
 
-      {czScreen === "home" ? (
+      {screen === "home" ? (
         <div className="home-map-panel">
-          <HomeMap rows={layout.home} named />
+          <LayoutMap rows={home} named />
           <p className="muted small home-map-panel__copy">
             Your Home right now. Move, pair or hide cards right on the page.
           </p>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate("/", { state: { editHome: true } })}>
+          <button type="button" className="btn btn-secondary" onClick={() => edit("/")}>
             Edit Home
           </button>
         </div>
       ) : (
-        <>
-          <p className="cz-hint">
-            <span>
-              <span className="cz-tg">
-                <MinusIcon />
-              </span>
-              hide
-            </span>
-            <span>
-              <span className="cz-tg cz-hint-plus">
-                <PlusIcon />
-              </span>
-              show
-            </span>
-            <span>
-              <span className="cz-grip">
-                <GripIcon />
-              </span>
-              hold or drag to move
-            </span>
+        <div className="home-map-panel">
+          <LayoutMap rows={analytics.top} accent={null} named />
+          {ANALYTICS_VIEW_KEYS.map((key) => (
+            <div key={key} className="home-map-panel__view">
+              <span className="muted small">{ANALYTICS_VIEW_LABELS[key]}</span>
+              {analytics.views[key].some((r) => r.on) ? (
+                <LayoutMap rows={analytics.views[key]} accent={null} named />
+              ) : (
+                <span className="muted small">Hidden</span>
+              )}
+            </div>
+          ))}
+          <p className="muted small home-map-panel__copy">
+            Your Analytics right now. Move or hide cards right on the page.
           </p>
-
-          <div className="cz-canvas">
-            <AnalyticsCustomizeCanvas
-              analytics={layout.analytics}
-              aView={aView}
-              onViewChange={setAView}
-            />
-          </div>
-
-          <div className="cz-dock">
-            <button
-              type="button"
-              className="cz-reset"
-              onClick={() => resetLayoutScreen("analytics")}
-            >
-              Reset
-            </button>
-            <button type="button" className="cz-preview" onClick={() => setPreview(true)}>
-              <EyeIcon />
-              Preview Analytics
-            </button>
-          </div>
-
-          {preview ? (
-            <PreviewOverlay onClose={() => setPreview(false)} />
-          ) : null}
-        </>
+          <button type="button" className="btn btn-secondary" onClick={() => edit("/analytics")}>
+            Edit Analytics
+          </button>
+        </div>
       )}
     </div>
   );

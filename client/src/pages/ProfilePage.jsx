@@ -7,7 +7,7 @@ import { ErrorMessage } from "../components/ErrorMessage.jsx";
 import { canReviewFeedback } from "../lib/reviewerEmails.js";
 import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
 import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
-import { HomeMap } from "../components/home/HomeMap.jsx";
+import { LayoutMap } from "../components/board/LayoutMap.jsx";
 import { useLayout } from "../lib/layoutPref.js";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
 import { countCompleted, countThisWeek, weekStreak } from "../lib/profileStats.js";
@@ -129,13 +129,25 @@ export function ProfilePage() {
               <GlyphIcon name="chevron" />
             </span>
           </Link>
-          <Link className="settings-row settings-row--link" to="/" state={{ editHome: true }}>
+          <Link className="settings-row settings-row--link" to="/" state={{ editLayout: true }}>
             <span className="settings-row__main">
               <span className="settings-row__value">Home layout</span>
               <span className="muted small">Move, pair or hide cards</span>
             </span>
             <span className="settings-row__map">
-              <HomeMap rows={layout.home} />
+              <LayoutMap rows={layout.home} />
+            </span>
+            <span className="settings-row__chevron" aria-hidden="true">
+              <GlyphIcon name="chevron" />
+            </span>
+          </Link>
+          <Link className="settings-row settings-row--link" to="/analytics" state={{ editLayout: true }}>
+            <span className="settings-row__main">
+              <span className="settings-row__value">Analytics layout</span>
+              <span className="muted small">Move or hide cards</span>
+            </span>
+            <span className="settings-row__map">
+              <LayoutMap rows={[...layout.analytics.top, ...layout.analytics.views.muscles]} accent="tiles" />
             </span>
             <span className="settings-row__chevron" aria-hidden="true">
               <GlyphIcon name="chevron" />

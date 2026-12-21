@@ -359,15 +359,6 @@ export function banners(workouts) {
   ];
 }
 
-/** Balcony lettering per place, in tab order (arena-draft-3.html PLACES[].sign). The coach has no place: it stands at Home. */
-export const PLACE_BALCONY = {
-  home: "THE PLATFORM",
-  analytics: "THE SCOREBOARD",
-  history: "THE HOME CROWD",
-  library: "THE PLAYBOOK",
-  profile: "LOCKER ROOM",
-};
-
 /** `m:ss` from a whole number of seconds. */
 export function mmss(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -434,7 +425,7 @@ export function boardFace(input = {}) {
       return { l1: ledFit(lib.label, 9), l2: `${lib.done ?? 0} OF ${lib.total}` };
     }
     const n = lib?.workouts;
-    if (n == null) return { l1: "LIBRARY", l2: "PLAYBOOK" }; // not counted yet: never a blank line
+    if (n == null) return { l1: "LIBRARY", l2: "WORKOUTS" }; // not counted yet: never a blank line
     return { l1: "LIBRARY", l2: ledFit(count(n, "WORKOUT", "WORKOUTS"), 9) };
   }
   if (place === "profile") {
@@ -450,8 +441,8 @@ export function boardFace(input = {}) {
 }
 
 /**
- * The rail's one line. First match wins: resting, saved, else the place's
- * balcony name. Pure.
+ * The rail's one line. First match wins: resting, saved, logging. With
+ * nothing to report the rail is just the balcony, no lettering. Pure.
  *
  * @param {{
  *   rest?: { leftSec: number } | null,
@@ -480,6 +471,5 @@ export function railFace(input = {}) {
         : `${clock} \u00b7 SET ${(Number(log.setsDone) || 0) + 1}`,
     };
   }
-  const place = input.place || "home";
-  return { line: PLACE_BALCONY[place] || PLACE_BALCONY.home };
+  return { line: "" };
 }
