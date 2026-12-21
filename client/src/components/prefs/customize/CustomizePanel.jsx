@@ -49,11 +49,7 @@ export function CustomizePanel() {
           {ANALYTICS_VIEW_KEYS.map((key) => (
             <div key={key} className="home-map-panel__view">
               <span className="muted small">{ANALYTICS_VIEW_LABELS[key]}</span>
-              {analytics.views[key].some((r) => r.on) ? (
-                <LayoutMap rows={analytics.views[key]} accent={null} named />
-              ) : (
-                <span className="muted small">Hidden</span>
-              )}
+              <LayoutMap rows={analytics.views[key]} accent={null} named />
             </div>
           ))}
           <p className="muted small home-map-panel__copy">

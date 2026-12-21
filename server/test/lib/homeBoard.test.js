@@ -9,7 +9,7 @@ function load(name) {
   return new Function(`${src.replace(/^export /gm, "")}\nreturn { ${names.join(", ")} };`)();
 }
 const board = load("homeBoard.js");
-const { HOME_SECTIONS, ANALYTICS_TOP_SECTIONS, resolveLayout } = load("screenLayout.js");
+const { HOME_SECTIONS, ANALYTICS_TOP_SECTIONS, ANALYTICS_VIEW_SECTIONS, resolveLayout, resolveAnalyticsLayout } = load("screenLayout.js");
 
 const resolve = (saved) => resolveLayout(HOME_SECTIONS, saved);
 const joined = (rows) => rows.filter((r) => r.join).map((r) => r.id);
@@ -156,5 +156,24 @@ describe("pickTarget", () => {
     expect(board.pickTarget(boxes, 10, 140)).toEqual({ kind: "row", at: 1 });
     expect(board.pickTarget(boxes, 10, 180)).toEqual({ kind: "row", at: 2 });
     expect(board.pickTarget(boxes, 10, 900)).toEqual({ kind: "row", at: 2 });
+  });
+});
+
+describe("analytics views are permanent", () => {
+  test("a layout saved with everything hidden gets every view's main card back", () => {
+    const views = Object.fromEntries(
+      Object.entries(ANALYTICS_VIEW_SECTIONS).map(([k, list]) => [k, list.map((s) => ({ id: s.id, on: false }))])
+    );
+    const out = resolveAnalyticsLayout({ top: [{ id: "tiles", on: false }], views });
+    const shown = Object.fromEntries(
+      Object.entries(out.views).map(([k, rows]) => [k, rows.filter((r) => r.on).map((r) => r.id)])
+    );
+    expect(shown).toEqual({
+      muscles: ["volume"],
+      strength: ["trends"],
+      exercises: ["explorer"],
+      execution: ["execution"],
+    });
+    expect(out.top.find((r) => r.id === "tiles").on).toBe(false);
   });
 });

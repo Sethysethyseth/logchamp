@@ -244,14 +244,6 @@
   background: var(--color-surface-2);
   color: var(--color-text);
 }
-.cz-empty {
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px dashed var(--color-border);
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  text-align: center;
-}
 
 .ap-tabs button:focus-visible,
 .ap-look:focus-visible,

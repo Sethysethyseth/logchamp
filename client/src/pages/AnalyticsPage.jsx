@@ -52,9 +52,7 @@ import {
   ANALYTICS_VIEW_KEYS,
   ANALYTICS_VIEW_LABELS,
   ANALYTICS_VIEW_SECTIONS,
-  resolveOpenAnalyticsView,
   setAnalyticsSectionOn,
-  visibleAnalyticsViews,
 } from "../lib/screenLayout.js";
 
 const RANGE_PRESETS = [
@@ -78,9 +76,8 @@ function parseAnalyticsView(searchParams) {
 }
 
 /** View tabs filtered by the Customize layout (hidden views drop out). */
-function LayoutViewTabs({ value, onChange, views }) {
+function LayoutViewTabs({ value, onChange }) {
   const hostRef = useRef(null);
-  const options = views.length ? views : ANALYTICS_VIEW_KEYS;
   return (
     <div
       ref={hostRef}
@@ -89,7 +86,7 @@ function LayoutViewTabs({ value, onChange, views }) {
       aria-label="Analytics view"
     >
       <SlidingIndicator containerRef={hostRef} activeKey={value} />
-      {options.map((key) => (
+      {ANALYTICS_VIEW_KEYS.map((key) => (
         <button
           key={key}
           type="button"
@@ -103,6 +100,11 @@ function LayoutViewTabs({ value, onChange, views }) {
     </div>
   );
 }
+
+const LOCKED_CARDS = Object.values(ANALYTICS_VIEW_SECTIONS)
+  .flat()
+  .filter((s) => s.locked)
+  .map((s) => s.id);
 
 /** Data quality is one switch for every view it appears in. */
 const SHARED_NOTES = { quality: "in every view" };
@@ -762,9 +764,6 @@ export function AnalyticsPage() {
   const analyticsLayout = storedLayout.analytics;
   const edit = useLayoutEdit();
   const editing = edit.editing && !inBlockScope;
-  const shownViews = visibleAnalyticsViews(analyticsLayout);
-  /* While editing every view is reachable, or one hidden whole could never come back. */
-  const liveViews = inBlockScope || editing ? ANALYTICS_VIEW_KEYS : shownViews;
 
   const [weeks, setWeeks] = useState(() => loadAnalyticsWeeks());
   const [summary, setSummary] = useState(() => peekAnalytics(loadAnalyticsWeeks()));
@@ -788,10 +787,12 @@ export function AnalyticsPage() {
   const [visitQuiet] = useState(() => hasPlayedEntrance());
   const quiet = visitQuiet && epoch === 0;
   setAnalyticsQuiet(quiet);
-  const rawView = parseAnalyticsView(searchParams);
-  const view = inBlockScope || editing
-    ? rawView
-    : resolveOpenAnalyticsView(analyticsLayout, rawView);
+  const view = parseAnalyticsView(searchParams);
+  /* The view last edited does not replay its entrance after Done. */
+  const [stillView, setStillView] = useState(null);
+  if (editing ? stillView !== view : stillView !== null && stillView !== view) {
+    setStillView(editing ? view : null);
+  }
   /* Shared-axis direction for the view switch: the incoming view slides in
      from the side of the tab the user moved toward. Remembered across the
      render so the Cascade below can read where we came from. */
@@ -800,19 +801,6 @@ export function AnalyticsPage() {
   useEffect(() => {
     prevViewRef.current = view;
   }, [view]);
-
-  /* When Customize hides the open view, land on the first remaining tab. */
-  useEffect(() => {
-    if (inBlockScope || editing || view === rawView) return;
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("view", view);
-        return next;
-      },
-      { replace: true }
-    );
-  }, [inBlockScope, editing, view, rawView, setSearchParams]);
 
   function selectWeeks(nextWeeks) {
     setWeeks(nextWeeks);
@@ -1038,12 +1026,9 @@ export function AnalyticsPage() {
   );
 
   /* The page itself is arranged with these (EditBoard). The range, the block
-     chips and the view tabs are not cards: they always stay. */
+     chips and the view tabs are not cards: they always stay. So does each
+     view's main card (`locked` in screenLayout), which keeps its tab. */
   const viewRows = analyticsLayout.views[view];
-  const onRows = viewRows.filter((r) => r.on);
-  /* The last card of the last view cannot go: Analytics is never empty. */
-  const lastCard =
-    shownViews.length === 1 && shownViews[0] === view && onRows.length === 1 ? [onRows[0].id] : [];
 
   function setViewRows(rows) {
     let next = { ...analyticsLayout, views: { ...analyticsLayout.views, [view]: rows } };
@@ -1152,9 +1137,7 @@ export function AnalyticsPage() {
       {!inBlockScope && !error && summary ? (
         isEmpty && view !== "exercises" ? (
           <Cascade key={summaryWeeks} className={`stack analytics-content mx-fade-in${loading ? " is-refreshing" : ""}`}>
-            {liveViews.length ? (
-              <LayoutViewTabs value={view} onChange={setView} views={liveViews} />
-            ) : null}
+            <LayoutViewTabs value={view} onChange={setView} />
             <Cascade key={view} axis={axis} className="card stack analytics-page-empty analytics-empty-surface">
               {!indexReady ? (
                 <p className="muted small" style={{ margin: 0 }}>
@@ -1223,9 +1206,7 @@ export function AnalyticsPage() {
               renderSection={renderTop}
               tall
             />
-            {liveViews.length ? (
-              <LayoutViewTabs value={view} onChange={setView} views={liveViews} />
-            ) : null}
+            <LayoutViewTabs value={view} onChange={setView} />
             {/* Re-keyed per view: the incoming view slides in along the tab
                 order (shared axis) and its cards cascade, then each chart
                 runs its own data draw. */}
@@ -1236,16 +1217,13 @@ export function AnalyticsPage() {
                 sections={ANALYTICS_VIEW_SECTIONS[view]}
                 onRows={setViewRows}
                 renderSection={renderCard}
-                locked={lastCard}
+                locked={LOCKED_CARDS}
                 notes={SHARED_NOTES}
                 tall
                 className={
-                  edit.touched ? "" : `mx-cascade${axis ? ` mx-axis-${axis}` : ""}`
+                  editing || stillView === view ? "" : `mx-cascade${axis ? ` mx-axis-${axis}` : ""}`
                 }
               />
-              {!editing && !viewRows.some((r) => r.on) ? (
-                <div className="cz-empty">Everything on this view is hidden.</div>
-              ) : null}
             </div>
             {editing ? null : (
               <EditButton

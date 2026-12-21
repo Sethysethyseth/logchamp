@@ -21,21 +21,22 @@ export const ANALYTICS_TOP_SECTIONS = [
 
 /**
  * Per-view Analytics cards. `quality` is ONE switch for every view it
- * appears in (shared: true) - toggling it updates every list.
+ * appears in (shared: true) - toggling it updates every list. Each view's
+ * main card is locked, so a view (and its tab) can never be emptied.
  */
 export const ANALYTICS_VIEW_SECTIONS = {
   muscles: [
-    { id: "volume", label: "Weekly volume by muscle", defaultOn: true },
+    { id: "volume", label: "Weekly volume by muscle", defaultOn: true, locked: true },
     { id: "balance", label: "Balance", defaultOn: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
   ],
   strength: [
-    { id: "trends", label: "Strength trends", defaultOn: true },
+    { id: "trends", label: "Strength trends", defaultOn: true, locked: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
   ],
-  exercises: [{ id: "explorer", label: "Exercise explorer", defaultOn: true }],
+  exercises: [{ id: "explorer", label: "Exercise explorer", defaultOn: true, locked: true }],
   execution: [
-    { id: "execution", label: "Execution", defaultOn: true },
+    { id: "execution", label: "Execution", defaultOn: true, locked: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
   ],
 };
@@ -144,30 +145,6 @@ export function resolveAnalyticsLayout(saved) {
     );
   }
   return { top, views };
-}
-
-/**
- * Views that still have at least one on section. A view with every
- * section hidden drops its tab.
- *
- * @param {{ views: Record<string, { id: string, on: boolean }[]> }} analytics
- * @returns {string[]}
- */
-export function visibleAnalyticsViews(analytics) {
-  return ANALYTICS_VIEW_KEYS.filter((key) => {
-    const rows = analytics?.views?.[key];
-    return Array.isArray(rows) && rows.some((r) => r.on);
-  });
-}
-
-/**
- * Pick the open view: keep `current` if still visible, else the first
- * remaining view (or muscles if somehow none remain).
- */
-export function resolveOpenAnalyticsView(analytics, current) {
-  const live = visibleAnalyticsViews(analytics);
-  if (live.includes(current)) return current;
-  return live[0] || "muscles";
 }
 
 /**

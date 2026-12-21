@@ -24,8 +24,10 @@ December 5, 2026 (desktop session, dev merge)") and say ship or park.
 > path finds no tests (jest testMatch): run it on a copy outside `.claude`.
 > (4) Follow-up, in-seat: the editor is shared (`components/board/`:
 > `EditBoard`, `EditDock`, `useLayoutEdit`), and Analytics is arranged on
-> Analytics. Range, block chips, view tabs and the last visible card always
-> stay; no editing in block scope. The old Customize canvas is deleted.
+> Analytics. Range, block chips, all four view tabs and each view's main
+> card always stay (`locked` in `screenLayout.js`; Seth, Dec 21); only
+> Headline numbers, Ask the coach, Balance and Data quality can be hidden.
+> No editing in block scope. The old Customize canvas is deleted.
 > Arena name signs removed. Phone tab switches: page + camera are one 460ms
 > push (`WALK_MS` in arenaEngine must match `shell-motion.css`).
 

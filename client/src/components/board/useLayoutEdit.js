@@ -13,8 +13,6 @@ export function useLayoutEdit() {
   const navigate = useNavigate();
   const asked = Boolean(location.state?.editLayout);
   const [editing, setEditing] = useState(asked);
-  /* Once a page has been edited its entrance animation never replays. */
-  const [touched, setTouched] = useState(asked);
   const [undo, setUndo] = useState([]);
   const [said, setSaid] = useState("");
   const [back, setBack] = useState(null);
@@ -40,7 +38,6 @@ export function useLayoutEdit() {
 
   return {
     editing,
-    touched,
     said,
     back,
     carry,
@@ -55,7 +52,6 @@ export function useLayoutEdit() {
     enter() {
       if (editing) return;
       setUndo([]);
-      setTouched(true);
       setEditing(true);
     },
     leave() {

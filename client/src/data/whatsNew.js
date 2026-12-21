@@ -78,7 +78,7 @@ export const RELEASES = [
         heading: "Customize Home and Analytics",
         body: [
           "Home is arranged on Home itself. Press and hold a card, or tap Edit Home at the bottom, then drag it anywhere. Drop it on the left or right half of another card to put them side by side. Drag a card to the bar at the bottom, or tap its minus, to hide it. It leaves a thin strip in its place; tap that to bring it back. Start a workout always stays. Undo and Reset are in the same bar.",
-          "Analytics works the same way: hold a card's title, or tap Edit Analytics at the bottom. The cards fold small so you can see them all. The date range and the view tabs always stay. Both layouts are saved on this device.",
+          "Analytics works the same way: hold a card's title, or tap Edit Analytics at the bottom. The cards fold small so you can see them all. The date range, the tabs and each tab's main card always stay. Both layouts are saved on this device.",
         ],
         where: "Home or Analytics, then Edit at the bottom - or Profile, then Home layout",
       },

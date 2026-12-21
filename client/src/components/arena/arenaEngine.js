@@ -229,6 +229,7 @@ export function createArena(canvas, strip) {
   let stripSig = "";
   let dead = false;
   let blink = 0;
+  let bob = 0;
   let dots = 0;
   let lift = 0;
   const cam = { x: 100, y: 0, ready: false };
@@ -603,6 +604,9 @@ export function createArena(canvas, strip) {
     );
   }
 
+  /* How far the bar is off the floor, in whole room pixels. Held, it bobs by one. */
+  const barUp = (now, bobbing) => Math.round(lift * 9 + (bobbing ? Math.sin(now / 170) : 0));
+
   /**
    * Draw the room. `mode`: undefined = full stage; "strip" = scoreboard cut;
    * "rail" = balcony cut. Strip and rail reuse the same lighting and board.
@@ -719,7 +723,7 @@ export function createArena(canvas, strip) {
     // platform and bar; plates load as sets are logged; holding Start lifts it off the floor
     px(132, FLOOR - 2, RAMP[5], 36, 2);
     px(134, FLOOR, RAMP[3], 32, 2);
-    const up = Math.round(lift * 9 + (s.holding && lift > 0.8 && !reduced ? Math.sin(now / 170) : 0));
+    const up = barUp(now, s.holding && lift > 0.8 && !reduced);
     px(134, FLOOR - 6 - up, lit || up ? RAMP[8] : RAMP[6], 32, 1);
     const plates = s.live ? Math.min(4, 1 + Math.floor(s.live.sets / 3)) : 1;
     for (let i = 0; i < plates; i += 1) {
@@ -932,12 +936,24 @@ export function createArena(canvas, strip) {
         cheering(now) ||
         now - s.rain < RAIN_MS ||
         lift !== wantLift ||
-        s.holding ||
         now < s.towerAt[1]);
     if (walk.dur || (easing && !scrub) || flashing || moving) raf = window.requestAnimationFrame(frame);
     else lastT = 0;
     syncBlink(now, reduced);
     syncDots();
+    syncBob(now, visible && !reduced);
+  }
+
+  /* A held bar bobs one pixel a few times a second: one redraw per step from a
+     timer, so dragging a card never pays for a whole room every frame. */
+  function syncBob(now, on) {
+    window.clearTimeout(bob);
+    bob = 0;
+    if (!on || raf || dead || !s.holding) return;
+    const up = barUp(now, true);
+    let wait = 16;
+    while (wait < 1000 && barUp(now + wait, true) === up) wait += 16;
+    bob = window.setTimeout(kick, wait);
   }
 
   /* While an answer streams on the Coach page, the dots step: one redraw per step
@@ -1153,6 +1169,7 @@ export function createArena(canvas, strip) {
       window.cancelAnimationFrame(raf);
       window.clearInterval(clock);
       window.clearTimeout(cycle);
+      window.clearTimeout(bob);
       window.clearTimeout(blink);
       window.clearInterval(dots);
     },
