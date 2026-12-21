@@ -1,7 +1,7 @@
 # AGENTS.md  (LogChamp - shared agent context, SINGLE SOURCE)
 
-> Read by ALL agents. Cursor reads this file directly at session start;
-> Claude Code imports it from CLAUDE.md (`@AGENTS.md`). Shared conventions,
+> Read by ALL agents: Claude Code imports it from CLAUDE.md
+> (`@AGENTS.md`), and the Sonnet builder reads it first. Shared conventions,
 > architecture, and the command-running gate live HERE and ONLY here - do not
 > duplicate them into CLAUDE.md or HANDOFF. Current work-state lives in
 > `docs/HANDOFF.md`, never in this file.
@@ -13,8 +13,8 @@
 LogChamp (formerly WorkoutDB) - an analytics-first weightlifting tracker for
 intermediate lifters. Differentiates on the insight layer (volume analytics, PR
 detection, 1RM estimation, progressive-overload trends), not logging UX. Sole
-dev: Seth. Claude = planning/review partner, Cursor = code-execution agent,
-Claude Code = mechanical jobs + DB inspection + repo hygiene.
+dev: Seth. Opus = planning + review, a Sonnet agent = building (see
+"Division of labor").
 
 Anti-goals worth knowing before adding scope: no max-data-for-its-own-sake, no
 out-featuring Strong/Hevy on logging UX.
@@ -96,19 +96,16 @@ laptop. GitHub redirects the old URL. The local folder name stays
 - `docs/HANDOFF-ARCHIVE.md` - append-only history tier: aged session logs
   move there VERBATIM (never summarized) when HANDOFF is rewritten, newest
   first. The frontier seat (Opus) greps it for pre-main review and
-  big-picture planning; Sonnet and Cursor never load it. Same single
+  big-picture planning; the builder never loads it. Same single
   writer as HANDOFF.
 - `docs/REFERENCE.md` - standing context split out of HANDOFF (Oct 7,
   2026): what still governs from past waves, deploy topology, lane
   lessons, the workflow backlog, and the DURABLE GOTCHAS. Any agent may
   read it; it changes rarely. Same single writer as HANDOFF.
-- `docs/tasks/` - file-dispatched task queue: Claude Code authors unit blocks
-  as files and dispatches them to Cursor itself (relay v5, July 14 - headless
-  CLI in a lane worktree as the backbone, Cloud Agents API as the gated
-  exception; design in `docs/specs/autonomous-cursor-dispatch.md`). Seth
-  pointing Cursor at a block by hand still works - both paths execute the
-  same block verbatim. Protocol in its README; Cursor never edits anything
-  under `docs/tasks/`.
+- `docs/tasks/` - task queue: Opus writes unit blocks as files and hands
+  each to a Sonnet builder. Protocol in its README; the builder never edits
+  anything under `docs/tasks/`. Blocks from before Dec 21, 2026 say
+  "Cursor"; read that as "the builder".
 - `docs/RUNBOOK.md` - copy-paste command rituals (schema deploys, merges, etc.)
 - `docs/specs/` - architecture specs (analytics engine, schema sentinel)
 - `WORKOUTDB_MASTER_PROMPT_17.md` - full stable context for planning work
@@ -136,40 +133,29 @@ laptop. GitHub redirects the old URL. The local folder name stays
 
 ## Division of labor (one writer for git and state)
 
-- **Cursor writes code, self-verifies, and stops.** It does NOT commit,
-  push, or edit `docs/HANDOFF.md` - it implements the current task block,
-  gets tests green, writes the delivery report to `DELIVERY.md` at the repo
-  root (gitignored; files touched, verbatim test output, per-criterion
-  evidence, deviations - format in `cursor-task-block-template.md`), and
-  ends its turn. This holds identically when the block arrives via the
-  autonomous dispatch channel (headless CLI in the lane worktree) - the
-  block's STOP CONDITION footer governs; the cloud-agent channel's
-  `cursor/<slug>` branch + PR-body report is the one accepted delivery
-  exception. (The gate below says local commits are *permitted* without
-  asking; this rule says committing is *Claude Code's job*, so two agents
-  never race one working tree - see the two-agents gotcha.)
-- **Claude Code owns git and state:** audits each delivery report against
-  the working tree and the block (re-running the unit lane + client build
-  fresh - the report is never trusted for green tests), commits with SHA
-  verification, pushes to `dev` (= staging), and keeps HANDOFF current (aged session
-  logs move verbatim to `docs/HANDOFF-ARCHIVE.md`). Exact ritual: the
-  `land-unit` skill in `.claude/skills/` - Claude Code only; Cursor does
-  not load skills, which is why this summary stays here.
-- **Bugs get a Cursor diagnosis block first:** root cause with evidence
-  (file:line, mechanism, why it explains the exact symptom) + proposed fix
-  in `DELIVERY.md`, NO code changes; the reviewer verifies the reasoning,
-  then green-lights a fix block or escalates. Stated exception, so it
-  doesn't drift: when diagnosis was ~95% of the work and the fix is
-  trivial, the diagnosing agent ships it directly - anything where
-  implementation is the bulk of the work goes to Cursor, however small.
-- **Fan-out (relay v5.2, July 18):** multiple Cursor agents may run in
-  PARALLEL - one agent per worktree, always (`C:\dev\worktrees\
-  cursor-lane`, `-2`, `-3`). REPORT lanes (audits, recon, research,
-  diagnosis - report file only, zero repo edits) parallelize freely;
-  CONTENT lanes only when FILES TO TOUCH are fully disjoint (in doubt =
-  collide = serialize). Many hands, ONE gate: all deliveries land
-  serially through the single Claude Code reviewer; width cap 3. Design:
-  `docs/specs/autonomous-cursor-dispatch.md`, "Fan-out (relay v5.2)".
+Since Dec 21, 2026 (Seth): Cursor is no longer used. Opus plans and
+reviews, a Sonnet agent builds.
+
+- **Opus (the session Seth talks to)** owns planning, design, task blocks,
+  review, git and state. It audits each delivery against the working tree
+  and the block, re-runs the unit lane + client build fresh (a report is
+  never trusted for green tests), commits with SHA verification, pushes to
+  `dev` (= staging), and keeps HANDOFF current (aged session logs move
+  verbatim to `docs/HANDOFF-ARCHIVE.md`). Ritual: the `land-unit` skill.
+- **The Sonnet builder** (`.claude/agents/builder.md`) implements one task
+  block in its own worktree, runs the lanes, reports (files touched,
+  verbatim test output, per-criterion evidence, deviations) and stops. It
+  does NOT commit, push, or edit HANDOFF or `docs/tasks/`.
+- **Small work stays in-seat:** when briefing costs more than doing, Opus
+  does it directly.
+- **Bugs get a diagnosis first:** root cause with evidence (file:line,
+  mechanism, why it explains the exact symptom) + proposed fix, no code
+  changes. Opus verifies the reasoning, then sends a fix block - or ships
+  the fix itself when diagnosis was most of the work.
+- **Parallel builders:** one agent per worktree, always. Report-only
+  blocks parallelize freely; code blocks only when FILES TO TOUCH are
+  fully disjoint (in doubt = serialize). Width cap 3; deliveries land one
+  at a time through Opus.
 - Seth personally approves everything the gate marks ask-first (main
   merges, prod, migrations): agents run those only behind the trigger
   phrase, one command at a time, each approved by him.
@@ -193,7 +179,7 @@ laptop. GitHub redirects the old URL. The local folder name stays
 
 ## Command-running gate (HANDS-OFF by default)
 
-Default is HANDS-OFF. Agents (Cursor, Claude Code) run commands freely WITHOUT
+Default is HANDS-OFF. Agents run commands freely WITHOUT
 asking - including staging files, local commits, AND `git push` to staging.
 Only the items below stop and ask first. Everything not listed runs automatically.
 
@@ -210,7 +196,7 @@ ASK BEFORE RUNNING (the short gate):
    changes - it flags them in the report. It never covers a migration
    (item 3), so a schema change still needs "migrate prod" for prod. After the push lands, report exactly what was
    merged (commits, SHAs, confirmed `origin/main` HEAD) before considering
-   the task done. Cursor never runs it.
+   the task done. The builder never runs it.
 2. PRODUCTION touches - prod Neon (`ep-solitary-sea-an56mioq`), prod Render
    (`workout-db-l3gc`), any prod data operation, or any `git push` that deploys
    to production. Staging pushes are fine; prod-bound pushes ask first
@@ -231,7 +217,7 @@ ASK BEFORE RUNNING (the short gate):
      the user says "migrate prod" verbatim. Then Claude Code runs ONE
      command at a time, and Seth approves each one at the permission
      prompt - never batch, never auto-run. Item 2 stacks on top of this.
-     Cursor never touches prod. The prod connection string lives OUTSIDE
+     The builder never touches prod. The prod connection string lives OUTSIDE
      the repo and OneDrive (`C:\dev\secrets\prod-db.env`, Seth's file); it
      is read only at run time, never printed, never copied into the repo or
      `server/.env`. Method is the RUNBOOK "Schema-change deploy" ritual
@@ -274,8 +260,8 @@ pre-main review and big-picture work).
 
 ## Durable gotchas
 
-- **Two agents, one working tree:** if Cursor and Claude Code are active
-  simultaneously, check `git status --untracked-files=all` immediately before
+- **Two agents, one working tree:** builders get their own worktree for
+  this reason. If two agents ever share a tree, check `git status --untracked-files=all` immediately before
   every commit (untracked directories collapse to one line and hide new
   files), let writes settle, and let only ONE agent commit at a time.
 - Desktop: the repo lives under OneDrive: expect sync lag on file writes (a

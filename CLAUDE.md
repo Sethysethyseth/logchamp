@@ -23,28 +23,22 @@
    checkout, `C:\dev\worktrees\` lanes. AGENTS.md marks rules that only
    apply to one of them.
 
-## Two ways to work (Seth picks; both are normal)
+## How we work (Seth, Dec 21, 2026: Cursor is retired)
 
-- **Direct, in-seat** (the usual cloud mode since Nov): Seth asks, this
-  session builds, verifies (lanes + the cloud smoke rig for UI), commits
-  on its branch, gets it onto `dev` (a cloud seat: PR into `dev`, below),
-  and `push-to-main` ships `dev` when Seth says so. No task
-  blocks, no Cursor. A HANDOFF top note records it.
-- **The relay** (waves): Opus authors unit blocks (`author-task-block`),
-  Claude Code dispatches them to Cursor (`dispatch-unit`), audits and
-  lands each delivery (`land-unit`), and at wave end stops for Seth's
-  smoke. Then optionally the gate (`pre-main-review`), then
-  `push-to-main`. Cursor never commits or edits HANDOFF. Full doctrine,
-  seat roles and the v3-v5.3 history: `docs/specs/autonomous-cursor-dispatch.md`
-  (appendix at the end).
-
-Seats: Opus = frontier (block authoring, design, escalations, the gate);
-Sonnet = resident relay driver (audit + land, bounces ambiguity up).
-Fable left the frontier seat July 18; it may still be offered
-as a Cursor model - never plan around it. Grunt search for the
-frontier rituals fans out to CURSOR report lanes, not Claude subagents -
-one exception: the wave-end light smoke runs in a Sonnet subagent
-(`land-unit` section 6).
+- **Opus plans and reviews; a Sonnet agent builds.** The Opus session
+  settles the design, writes the task block (`author-task-block`), hands
+  it to a Sonnet `builder` subagent in its own worktree (`dispatch-unit`),
+  reviews and lands the result on `dev` (`land-unit`), then dispatches the
+  next. At wave end it stops for Seth's smoke. Then optionally the gate
+  (`pre-main-review`), then `push-to-main`.
+- **Small work stays in-seat.** A fix, a doc edit or a design prototype
+  that costs less to do than to brief is done directly by the session
+  Seth is talking to. A HANDOFF top note records it.
+- Seth asked for this split, so launching the builder needs no further
+  ask. Other subagents only when he asks, or for the two jobs the skills
+  name: report blocks and the wave-end light smoke (`land-unit` 6).
+- History of the Cursor relay (v3-v5.3):
+  `docs/specs/autonomous-cursor-dispatch.md`. Not current doctrine.
 
 ## Desktop and cloud must not trip over each other
 
@@ -85,7 +79,7 @@ one exception: the wave-end light smoke runs in a Sonnet subagent
 - Project skills (`.claude/skills/`): `land-unit`, `author-task-block`,
   `dispatch-unit`, `pre-main-review` (optional since Dec 5), `push-to-main`
   (one trigger, then straight through; halts only on dirty / unpushed,
-  non-fast-forward, red lanes, rejected push). Cursor never loads skills -
-  anything Cursor needs stays in AGENTS.md. Schema deploy is deliberately
+  non-fast-forward, red lanes, rejected push). The Sonnet builder is
+  defined in `.claude/agents/builder.md`. Schema deploy is deliberately
   NOT a skill - the RUNBOOK ritual's friction is a feature.
 - `scripts/check-hex.mjs` is the tokens-only tripwire for UI changes.

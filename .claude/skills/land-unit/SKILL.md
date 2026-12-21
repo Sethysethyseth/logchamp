@@ -1,11 +1,11 @@
 ---
 name: land-unit
-description: Audit and land one Cursor delivery - re-run lanes fresh, audit DELIVERY.md against tree and block, commit with SHA verify, push to staging, QUEUE/HANDOFF upkeep. Use when Seth says "review <unit>" or a delivery is awaiting review.
+description: Opus reviews and lands one Sonnet builder delivery - re-run lanes fresh, audit DELIVERY.md against tree and block, commit with SHA verify, push to staging, QUEUE/HANDOFF upkeep. Use when Seth says "review <unit>" or a delivery is awaiting review.
 ---
 
 # Land a unit (the per-unit audit + land ritual)
 
-Claude Code only - Cursor never runs this and never sees it. One unit =
+Opus seat only - the builder never runs this. One unit =
 one commit, even when reviewing a batch. Verify-before-trust holds at
 every step: the delivery report is trusted for narrative, NEVER for
 green tests.
@@ -23,20 +23,9 @@ precedent, wave units) or fold it into the HANDOFF session log
 
 - Read the task block (`docs/tasks/<unit>.md`) and `DELIVERY.md` (the
   `## <unit-id>` section when units were batched).
-- Delivery arrives one of three ways:
-  - **Lane worktree (the v5 backbone):** `dispatch-unit` ran the headless
-    CLI in a pool worktree (desktop `C:\dev\worktrees\cursor-lane`,
-    `-2`, `-3`; cloud `/home/user/worktrees/cursor-lane`, `-2`, `-3` -
-    they die with the container, so land before the session ends) -
-    uncommitted changes + DELIVERY.md sit in THAT tree,
-    not this one. Audit and run the lanes
-    THERE; land per the lane variant in section 4.
-  - **Local relay (hand-relay fallback):** Seth pointed Cursor at the
-    block himself - changes sit uncommitted in this working tree.
-  - **Cloud branch (Channel A exception):** Cursor pushed a `cursor/<slug>`
-    branch + PR, report in the PR body (the NTFIX1 / PR #3 pattern).
-    `git fetch`, audit the PR diff, ff-merge onto `dev` after
-    the audit passes.
+- The delivery sits uncommitted in the builder's own worktree (path in its
+  report; `git worktree list` finds it). Audit and run the lanes THERE.
+  "DELIVERY.md" below means the builder's final report.
 - Two-agents check: `git status --untracked-files=all` immediately before
   any commit, in whichever tree the commit happens - untracked DIRECTORIES
   collapse to one line and hide new files. Desktop only: OneDrive lags
@@ -46,7 +35,7 @@ precedent, wave units) or fold it into the HANDOFF session log
 ## 1. Re-run the cheap lanes FRESH
 
 - Run them in the tree that holds the delivery (the lane worktree for
-  dispatched units, this tree otherwise).
+  dispatched units, this tree otherwise). `npm ci` first if it has none.
 - `npm run test:unit` from `server/` (DB-free lane).
 - `npm run build` from `client/`.
 - NEVER `npm test` on a migration-carrying block (`pretest` runs
@@ -100,11 +89,12 @@ one of these, so they only get caught by looking):
 ## 3. Decide: fix, bounce down, or bounce up
 
 - **Trivia:** fix it yourself; note the fix in the HANDOFF session log.
-- **Rework:** flip the block to BOUNCED in QUEUE.md with what to fix
-  written into the block; back to QUEUED once updated.
+- **Rework:** flip the unit to BOUNCED in QUEUE.md and send the findings
+  to the SAME builder (SendMessage). If the contract itself was wrong,
+  fix the block first.
 - **Ambiguity:** if the delivery and the spec disagree in a way the block
-  doesn't settle, escalate to the frontier seat (Opus) - never settle
-  contract ambiguity in this seat. Other standing escalation triggers: schema/migration design,
+  doesn't settle, Opus rules on it and writes the ruling into the block;
+  a product call goes to Seth. Read directly, never on the report alone: schema/migration design,
   security or cross-user isolation surfaces, prod incidents, root-cause
   debugging that won't close.
 
@@ -113,10 +103,10 @@ one of these, so they only get caught by looking):
 - Stage files INDIVIDUALLY - never `git add .` (untracked junk exists).
 - ASCII-only commit message; hyphens, never em-dashes.
 - One commit per unit, even in a batch.
-- Lane-worktree deliveries (NT3 precedent): commit in the LANE on its
-  `cursor/<unit>` branch, then ff-merge onto `dev` (rebase the
-  lane branch first if `dev` moved) and push from the main tree. One
-  commit per unit still holds.
+- Commit in the builder's worktree on its branch, rebase onto `dev` if
+  `dev` moved (re-run the lanes if it did), then ff-merge onto `dev` and
+  push from the main tree. The leftover worktree and branch are cleaned up
+  under gate item 4 (ask), or later by `prune-branches`.
 - SHA verify: `git log --oneline -1`.
 - Push to `dev` - staging Render deploys it (allowed without asking;
   prod-bound pushes and main are gated). Confirm arrival:
@@ -134,9 +124,6 @@ one of these, so they only get caught by looking):
   sections it consumed VERBATIM to `docs/releases/RELEASED.md` and reset
   the ledger to its header. Spec: `docs/specs/quality-of-life-wave.md`
   section 4.
-- Wave task list (`dispatch-unit` section 2b-2): flip this unit's task to
-  `completed`. A BOUNCED unit stays `in_progress` with the bounce reason
-  appended to its description - never complete it.
 - `docs/HANDOFF.md`: update, keep capped (~200 lines); keep this wave
   branch's row in the "Open branches" table current; move aged session
   logs VERBATIM (never summarized) to `docs/HANDOFF-ARCHIVE.md`,
@@ -155,8 +142,8 @@ one of these, so they only get caught by looking):
 - Wave progress line (Seth's standing ask, July 16): end the landing
   report with "n/N - <one-line result>" where N = the wave's total
   block count in QUEUE.md and n = units landed so far; the final unit
-  says "N/N complete" instead. Matching dispatch-side convention in
-  `dispatch-unit` section 2b.
+  says "N/N complete" instead. Same count as the
+  dispatch message.
 - **Keep the landing report BRIEF.** Seth reads these mid-wave, one per
   unit: what landed (one line), the SHA, anything he needs to know
   (fixes applied, deviations accepted, bounces), the n/N line. Do NOT
@@ -165,11 +152,9 @@ one of these, so they only get caught by looking):
   full read belongs to the pre-main gate. Exception: a bounce or an
   escalation gets the evidence inline, because Seth is being asked to
   judge it.
-- Relay loop: free width remaining (v5.2: 2 default / 3 cap, counting
-  every in-flight lane) and QUEUE.md has a QUEUED unit whose
-  serialization notes allow it -> dispatch it via `dispatch-unit` IN THIS
-  SAME SESSION (one resident session per wave is the norm - spec, "The
-  relay loop").
+- Loop: free width remaining (2 default / 3 cap) and QUEUE.md has a QUEUED unit whose
+  serialization notes allow it -> dispatch it via `dispatch-unit` in this
+  same session.
 
 ## 6. Wave end - HARD STOP for smoke
 
@@ -181,11 +166,10 @@ and a Coach box that could not be typed into reached his phone):**
 before the checklist goes out, run the consolidated smoke list in the
 cloud smoke rig. WHO (Seth, Nov 13): a SONNET subagent (Agent tool,
 `model: sonnet`) runs it and reports back; the reviewer reads its report
-and contact sheets and files the findings - this is the one standing
-exception to the no-Claude-subagents fan-out rule. Run it (REFERENCE, "Cloud smoke rig") on the wave
+and contact sheets and files the findings. Run it (REFERENCE, "Cloud smoke rig") on the wave
 branch's HEAD - with the state matrix (live workout running, keyboard
 open and typing in every text box, resting, finished, full view, strip)
-and side by side with the design of record. Cursor's per-unit
+and side by side with the design of record. The builder's per-unit
 screenshots do NOT count. Defects found go back into the wave as
 diagnosis/fix blocks (or the wave's critique ledger) BEFORE Seth
 smokes; the checklist he gets lists only what a headless browser cannot
@@ -198,10 +182,6 @@ anything you could not reproduce.
   (never local dev), with `origin/<branch>` confirmed so Seth knows the
   deploy has the code.
 - An explicit ask for smoke sign-off.
-- Flip the wave task list's `Seth smoke sign-off` task to `in_progress`
-  and leave it there. The terminal then shows exactly one open item with
-  the gate blocked behind it - the stop, made visible.
-
 Then STOP. Do NOT roll into the pre-main gate, do NOT run
 `/code-review`, do NOT start reading the branch diff, do NOT schedule a
 wakeup to do it later. Seth smoking the wave comes FIRST, always - his

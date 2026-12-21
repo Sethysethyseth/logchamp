@@ -1,5 +1,8 @@
 # Autonomous Cursor dispatch (relay v5 proposal)
 
+> **RETIRED Dec 21, 2026 (Seth): Cursor is no longer used.** Kept as history.
+> Current workflow: CLAUDE.md "How we work" + the `dispatch-unit` skill.
+
 **Status: ADOPTED (July 14, 2026)** - setup complete, probe complete,
 and NT3 landed clean (`98963f6`) as the first autonomous unit, all the
 same day. AGENTS.md/CLAUDE.md now describe relay v5. Probe verdict:

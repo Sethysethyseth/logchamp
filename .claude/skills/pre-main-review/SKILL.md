@@ -1,6 +1,6 @@
 ---
 name: pre-main-review
-description: The pre-main gate - one thorough frontier review of the whole accumulated wave diff against the specs, with Cursor report lanes as gate fuel. Optional since Dec 5 - use when Seth says "review the branch" / "pre-main" / asks for the gate, normally after he signs off on a wave's staging smoke.
+description: The pre-main gate - one thorough frontier review of the whole accumulated wave diff against the specs, with optional Sonnet report agents gathering evidence. Optional since Dec 5 - use when Seth says "review the branch" / "pre-main" / asks for the gate, normally after he signs off on a wave's staging smoke.
 ---
 
 # Pre-main review (the gate ritual)
@@ -38,8 +38,8 @@ finds on the deploy reshapes what the gate reads for, and a review run
 before smoke gets partly re-run after it. Reviewing first burns the
 expensive seat twice.
 
-If Seth reports a smoke defect: it becomes a diagnosis block for Cursor
-(per AGENTS.md), the fix lands through `land-unit`, and the gate entry
+If Seth reports a smoke defect: it becomes a diagnosis block for the
+builder (per AGENTS.md), the fix lands through `land-unit`, and the gate entry
 condition resets to a fresh sign-off.
 
 ## 1. Load the review fuel
@@ -53,19 +53,10 @@ condition resets to a fresh sign-off.
   deviations, sequencing flags, and reviewer fixes are gate fuel; this
   archive is frontier-only reading and this is the moment it exists for.
 
-## 2. Fan out gate fuel to CURSOR - never to Claude subagents
+## 2. Gather gate fuel
 
-Standing rule (spec, "Where Cursor now aids the frontier seats"): when a
-ritual says "spawn agents" - INCLUDING built-ins like `/code-review` -
-the LogChamp reading is dispatch Cursor REPORT lanes on the cheap rung.
-Fanning grunt search out via the Agent tool spends frontier-family tokens
-on exactly the work fan-out exists to move off this seat.
-
-Mechanic: `dispatch-unit` section 2c. One agent per worktree
-(`cursor-lane-2`, `-3`), explicit `--model`, staggered launches, width 2
-default / 3 cap, background tasks with timeouts. These are
-session-scoped report lanes: log them in the HANDOFF session log, NOT in
-QUEUE.md.
+Opus may send report-only Sonnet builders (`dispatch-unit` section 2) to
+collect evidence. Log them in the HANDOFF session log, not QUEUE.md.
 
 Gate-fuel lanes worth dispatching (pick what the wave actually needs):
 
@@ -106,7 +97,7 @@ Give Seth a SHORT verdict, not a transcript:
 
 - **PASS** - ready for the merge ritual. Say so plainly.
 - **PASS WITH FIXES** - name each fix, and whether it is a trivial
-  in-seat fix or a Cursor fix block.
+  in-seat fix or a builder fix block.
 - **BLOCKED** - the defect, the evidence, and what unblocks it.
 
 Findings that need code go out as task blocks via `author-task-block` and

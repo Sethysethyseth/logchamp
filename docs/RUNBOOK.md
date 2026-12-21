@@ -32,7 +32,7 @@ Then read `docs/HANDOFF.md` and confirm its TODO list against the above before s
 ## 2. Pre-merge checklist (`dev` → main)
 
 ```
-# 1. Cursor reports done → DO NOT trust. Verify commits exist and are pushed:
+# 1. The builder reports done → DO NOT trust. Verify commits exist and are pushed:
 ```
 ```powershell
 git log <branch> --oneline -5
@@ -159,8 +159,7 @@ git log -1 --format="%an <%ae>%n%B"
 
 ## 8. Parallel worktree ritual (task-queue Mode 2)
 
-For running Cursor in an isolated checkout while Claude Code works the main
-tree. Protocol + when this is allowed: `docs/tasks/README.md`. Worktrees live
+Manual fallback; `dispatch-unit` normally makes the worktree itself. Protocol + when this is allowed: `docs/tasks/README.md`. Worktrees live
 OUTSIDE OneDrive (avoids sync-lag/file-lock class of bugs).
 
 ### Create (before dispatching the block)
@@ -170,10 +169,8 @@ New-Item -ItemType Directory -Force C:\dev\worktrees
 git worktree add C:\dev\worktrees\<unit-id> -b unit/<unit-id> <base-branch>
 ```
 ```
-# Open Cursor at C:\dev\worktrees\<unit-id> (File -> Open Folder).
 # node_modules are NOT shared - inside the worktree run npm install in
 # server/ and client/ (installs from existing lockfiles; not a gate item).
-# The task block's MODE line must name this path + branch.
 ```
 
 ### Review + land (Claude Code, from the main checkout)
@@ -210,7 +207,7 @@ git worktree remove C:\dev\worktrees\<unit-id>
 - `server/.env` → staging or localhost only. Never prod.
 - Prod connection strings live ONLY in `C:\dev\secrets\prod-db.env` (outside the repo and OneDrive) - never in the repo, `server/.env`, or a transcript. Prod SQL = the Neon SQL editor (Seth), or Claude Code under "migrate prod" reading that file at run time (AGENTS.md gate 3, changed Oct 9, 2026).
 - Never disable `dbHostGuard` to make a test pass. New DB-connecting scripts call `assertSafeForReset(process.env.DATABASE_URL)` at top of `main()`.
-- All main merges: behind Seth's trigger ("push to main" / `/push-to-main`), one approval for the whole `push-to-main` skill run. All prod DB ops: behind "migrate prod", every command approved by him. Never Cursor.
+- All main merges: behind Seth's trigger ("push to main" / `/push-to-main`), one approval for the whole `push-to-main` skill run. All prod DB ops: behind "migrate prod", every command approved by him. Never the builder.
 
 ---
 

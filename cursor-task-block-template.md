@@ -1,5 +1,9 @@
 # Cursor Task-Block Template
 
+> **RETIRED Dec 21, 2026 (Seth): Cursor is no longer used.** Kept as history.
+> Current workflow: CLAUDE.md "How we work" + the `dispatch-unit` skill.
+> Live block format: `docs/tasks/_TEMPLATE.md`.
+
 The drop-in prompt format. Claude emits these; you paste into Cursor (on Auto) with zero edits. Designed so Cursor stays scoped, doesn't wander, and produces a diff you can review in under a minute.
 
 ---
