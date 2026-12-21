@@ -34,7 +34,8 @@ below, and a refresh of the unreleased What's New entry
 > Headline numbers, Ask the coach, Balance and Data quality can be hidden.
 > No editing in block scope. A held card no longer redraws the arena every
 > frame. The old Customize canvas is deleted.
-> Arena name signs removed. Phone tab switches: page + camera are one 460ms
+> Arena name signs removed; Top set / Top gain off the Home scoreboard too
+> (it cycles sets, workouts, records). Phone tab switches: page + camera are one 460ms
 > push (`WALK_MS` in arenaEngine must match `shell-motion.css`).
 
 ## Open branches (work NOT on main) - verified Dec 5 from git + Render
@@ -135,8 +136,6 @@ branch's HANDOFF top note.
 
 ## Open questions for Seth (decisions, not work)
 
-- Block Lens: does "Top set / Top gain leave Home" include the Arena
-  scoreboard's Home faces (`arenaBoards.js` weekFaces still cycles them)?
 - Coach answers: crown on coach answers + the Analytics coach card, or the
   bubble everywhere?
 - `/coach/status` and `/coach/stop` count against the coach limit. OK?

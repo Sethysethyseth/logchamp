@@ -1,14 +1,13 @@
 /**
  * Arena view: what the boards say, from data a page already holds. Pure -
- * no DOM, no React, no fetch. Weights go through an injected `toUnit` and
- * carry an injected unit label; the arena passes the pages' own.
+ * no DOM, no React, no fetch. Weights carry an injected unit label; the
+ * arena passes the pages' own.
  *
  * Lines come back ready for the LED font (A-Z 0-9 : + - . and spaces).
  */
 
 import { ledFit } from "./arenaSheet.js";
 import { buildExecutionVerdict } from "./executionVerdict.js";
-import { pickTopGain } from "./topGain.js";
 
 const NOT_PAIRED = "not enough paired data";
 const ON_PLAN = "executed right on plan";
@@ -30,8 +29,8 @@ function weightText(n) {
   return s.endsWith(".0") ? s.slice(0, -2) : s;
 }
 
-function setText(topSet, toUnit) {
-  const w = weightText(toUnit(Number(topSet.weight)));
+function setText(topSet) {
+  const w = weightText(Number(topSet.weight));
   return topSet.reps != null ? `${w}X${Math.round(Number(topSet.reps))}` : w;
 }
 
@@ -168,7 +167,7 @@ function exercisesFace(summary, unit, selected) {
   const reps = pick.topSet.reps != null ? Math.round(Number(pick.topSet.reps)) : null;
   return {
     title: "EXERCISES",
-    lines: [ledFit(pick.name, 9), setText(pick.topSet, (n) => n)],
+    lines: [ledFit(pick.name, 9), setText(pick.topSet)],
     bar: {
       label: "TOP",
       total: weight,
@@ -207,18 +206,13 @@ export function analyticsFaces(summary, { unit = "LB", selected = null } = {}) {
   return [musclesFace(summary), strengthFace(summary, unit), exercisesFace(summary, unit, selected), executionFace(summary)];
 }
 
-/** Home's week, one face at a time: sets, workouts, then what the 7-day summary has. */
-export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}, { toUnit = (n) => n, unit = "LB" } = {}) {
+/** Home's week, one face at a time: sets, workouts, then records. Top set and Top gain live on Analytics only (Seth, Dec 21). */
+export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}) {
   const faces = [
     ["7 DAYS", count(sets, "SET", "SETS")],
-    ["7 DAYS", count(workouts, "WORKOUT", "WORKOUTS")],
+    ["WORKOUTS", String(workouts)], // "3 WORKOUTS" on one line is wider than the board
   ];
   if (!summary) return faces;
-  const top = withTopSet(summary.perExercise).sort(byTopSet)[0];
-  if (top) faces.push(["TOP SET", setText(top.topSet, toUnit)]);
-  const gain = pickTopGain(list(summary.perExercise));
-  const delta = gain ? Math.round(toUnit(gain.delta)) : 0;
-  if (delta > 0) faces.push(["TOP GAIN", `+${delta} ${unit}`]);
   const records = list(summary.prs).length;
   if (records > 0) faces.push(["RECORDS", String(records)]);
   return faces;

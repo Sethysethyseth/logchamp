@@ -658,8 +658,8 @@ export function ArenaStage() {
   const unit = loadWeightUnit() === "kg" ? "KG" : "LB";
   const weekSummary = published.week?.summary ?? null;
   const homeFaces = useMemo(
-    () => weekFaces({ sets: facts.week.sets, workouts: facts.week.workouts, summary: weekSummary }, { unit }),
-    [facts.week.sets, facts.week.workouts, weekSummary, unit]
+    () => weekFaces({ sets: facts.week.sets, workouts: facts.week.workouts, summary: weekSummary }),
+    [facts.week.sets, facts.week.workouts, weekSummary]
   );
   useEffect(() => {
     arenaRef.current?.set({ homeFaces });

@@ -339,7 +339,7 @@ export function createArena(canvas, strip) {
       ? s.homeFaces
       : [
           ["7 DAYS", count(s.week.sets || 0, "SET", "SETS")],
-          ["7 DAYS", count(s.week.workouts || 0, "WORKOUT", "WORKOUTS")],
+          ["WORKOUTS", String(s.week.workouts || 0)],
         ];
   const weekFace = (now) => {
     const faces = weekFacesNow();
