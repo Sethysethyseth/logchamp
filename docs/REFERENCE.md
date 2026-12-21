@@ -103,7 +103,7 @@ raw touches for holds / drags / pinches). Throwaway local DB only - never
 staging, never prod. Use: at wave end the cloud session runs the smoke
 list headless FIRST and hands Seth only what a headless browser cannot
 judge (feel, frame rate on the phone, haptics, real long-press). It does
-not replace his sign-off (CLAUDE.md workflow step 6).
+not replace his sign-off.
 
 ## Lane worktree lessons
 
@@ -129,7 +129,7 @@ Do them one at a time between waves, never mid-wave:
    `docs/tasks/cursor-task-block-template.md`.
 3. **Preferences -> auto-memory.** `land-unit` carries Seth's standing asks with
    dates; those are user preference, not ritual. The repo contract stays in
-   AGENTS.md because Cursor reads it.
+   AGENTS.md because the builder reads it.
 4. **Trim provenance out of hot paths.** CLAUDE.md's seat history and the dated
    backport notes are archive material in files loaded every session. *A
    `/doctor` pass scoped this to EXACT line-level cuts (~750 est. tokens/session
@@ -149,7 +149,8 @@ Do them one at a time between waves, never mid-wave:
    (b) **no secrets** - `server/.env` / `client/.env` are correctly untracked,
    so no server boot, no integration lane, no DB inspection;
    (c) **the dispatch relay is path-bound** - `dispatch-unit` Channel B drives
-   headless Cursor in `C:\dev\worktrees\cursor-lane`, which exists only here;
+   headless Cursor in `C:\dev\worktrees\cursor-lane`, which exists only here
+   (GONE Dec 21: the builder is a subagent in its own worktree);
    (d) **`.claude/settings.local.json` is per-machine**, so every new device
    re-prompts for permissions this one already allows.
    Shape worth considering: export the durable half of memory into `docs/` as

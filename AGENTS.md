@@ -127,6 +127,10 @@ laptop. GitHub redirects the old URL. The local folder name stays
   it," not a distinct environment).
 - `card--live` (accent L-bar) means exactly one thing: a live in-progress
   workout. Don't reuse it for other emphasis - the semantics are the point.
+- Page layouts (Home, Analytics) are edited on the page through one shared
+  editor, `client/src/components/board/`. What exists and what can never be
+  hidden (`locked`) is the registry in `client/src/lib/screenLayout.js`;
+  ids there are a stored contract. Never build a second editor.
 - Scene layer is a fixed `body::before` (full-viewport, `z-index 0`); `#root`
   is `position: relative; z-index: 1` as the stacking fix - check anything
   rendered via portal (outside `#root`) against this.

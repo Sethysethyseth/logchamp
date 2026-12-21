@@ -234,7 +234,9 @@ errors, at both phone sizes, and the SAVED face is seen.
   sense" and the stands "don't serve a purpose"; a log pile was tried and
   ruled off theme the same day):** History's place is **THE HOME CROWD**,
   Library's is **THE PLAYBOOK**; read those wherever this file or the
-  artifact says THE STANDS / THE RACK. The near stands stay stands, but
+  artifact says THE STANDS / THE RACK. (Dec 21, Seth: all place-name
+  lettering is off the balcony; the rail stays blank unless resting, saved
+  or logging. The places themselves are unchanged.) The near stands stay stands, but
   the crowd is real: one row per week (front row this week, eleven
   rows, rolling 7 days), one fan per workout seated from the platform
   side, empty seats dim, this week's row bright, the open workout's fan

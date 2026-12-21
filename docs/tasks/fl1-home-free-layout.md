@@ -1,6 +1,6 @@
 # TASK fl1: Rearrange Home by hand, on Home, in the Arena
 
-STATUS: QUEUED
+STATUS: LANDED 55013d9 (its files later moved to `client/src/components/board/`)
 MODEL: sonnet
 
 CONTEXT:

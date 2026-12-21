@@ -1,9 +1,14 @@
 # HANDOFF — current state
 
-**Next action (Seth):** on your phone, try Edit Analytics, switching tabs,
-and the Arena without its name signs (Dec 21 note, item 4). Still open:
-smoke the Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED
-December 5, 2026 (desktop session, dev merge)") and say ship or park.
+**Next action:** Seth brings the next task (a UI-look task). Nothing is in
+flight. The free-layout work is CLOSED and on `dev`.
+
+**Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
+push to `main` until he says so - he wants one big update. Before that push:
+his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
+December 5, 2026 (desktop session, dev merge)") and of the Dec 21 work
+below, and a refresh of the unreleased What's New entry
+`2026-12-block-lens` (`whatsNew.js`: its date, plus whatever landed since).
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -27,7 +32,8 @@ December 5, 2026 (desktop session, dev merge)") and say ship or park.
 > Analytics. Range, block chips, all four view tabs and each view's main
 > card always stay (`locked` in `screenLayout.js`; Seth, Dec 21); only
 > Headline numbers, Ask the coach, Balance and Data quality can be hidden.
-> No editing in block scope. The old Customize canvas is deleted.
+> No editing in block scope. A held card no longer redraws the arena every
+> frame. The old Customize canvas is deleted.
 > Arena name signs removed. Phone tab switches: page + camera are one 460ms
 > push (`WALK_MS` in arenaEngine must match `shell-motion.css`).
 
@@ -35,7 +41,7 @@ December 5, 2026 (desktop session, dev merge)") and say ship or park.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke Block Lens on staging (now deploying `dev`); then `push-to-main` from `dev`. |
+| `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke on staging whenever he likes; `push-to-main` only on his word (one big update). |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR #4 into `dev`. | Seth's notes on the design; do not merge yet. |
@@ -46,8 +52,8 @@ is gone (the coach itself stays, on Home's board). Home is built from
 sections (Start / Up next, This week, Beat last time, Highlights, Recent).
 Analytics gets block chips: pick a training block and the page scopes to
 it - progress ring, since-week-1 tiles, sets vs plan, per-lift charts with
-planned lines. Appearance splits into Look and Customize, where you hide,
-show and drag-reorder Home and Analytics sections (saved per device). Plus
+planned lines. Appearance splits into Look and Customize (Customize now opens the on-page
+editors, Dec 21 note). Plus
 its What's New entry. Gate fuel for whoever reviews it is listed in that
 branch's HANDOFF top note.
 
@@ -87,8 +93,12 @@ branch's HANDOFF top note.
 
 ## PICK UP HERE (next session)
 
-1. **Block Lens** - see Open branches. After Seth's smoke: merge main into
-   it, optional `pre-main-review` if Seth asks, then `push-to-main`.
+1. **The big update** - see the shipping plan at the top. `pre-main-review`
+   is optional, if Seth asks.
+   - Known, not fixed: switching main tabs can hitch about 0.1s at the start
+     (Analytics and History most; dev build, headless phone profile). The
+     arena redraws the whole room each frame of the walk (`field()` in
+     `arenaEngine.js`); start there if Seth feels it on his phone.
 2. **Prod migration-history drift. Reconcile under "migrate prod" before
    anyone points `prisma migrate deploy` at prod** (found Oct 9):
    - prod HAS the schema for `20260929120000_blocks_v2` and
@@ -106,8 +116,8 @@ branch's HANDOFF top note.
    small fixes offered Nov 10, not re-checked under the Arena (nav
    highlights History while logging, exercise header truncates early,
    logger X means discard, notes box open by default, RPE helper repeated
-   per set, two near-duplicate Finish hints). Two ways to build - CLAUDE.md
-   "Two ways to work".
+   per set, two near-duplicate Finish hints). How to build:
+   CLAUDE.md "How we work".
 4. **Follow-ups (not blockers, none authored):**
    - Arena: folded strip not keyboard-reachable; login / signup look
      Classic (outside Layout).
@@ -165,8 +175,8 @@ branch's HANDOFF top note.
   Remote now: `main`, `dev` (Block Lens pruned after),
   `ai-connector-wave`, `claude/laughing-hawking-5jgf10`,
   `claude/sweet-meitner-wx80ze`. Rerun the script any time to prune again.
-- **Desktop has no `node` on PATH** (Dec 5): the prune ran with the
-  `node.exe` bundled in Visual Studio (MSBuild/Microsoft/VisualStudio/NodeJs).
+- **Desktop Node:** 22 in `C:\Program Files\nodejs` (Dec 21). An app or
+  shell opened before the install may not see it: restart it, or prefix PATH.
 
 ## Lanes + verification
 
@@ -179,6 +189,15 @@ branch's HANDOFF top note.
   `@cursor/sdk`; lane 3 `node_modules` are junctions into lane 1 and it
   holds three untracked mock PNGs - never stage them. Local real-app
   recipe: REFERENCE. `client/.env` = PROD - never use it for testing.
+- **Desktop test rig (Dec 21), `C:\dev\logchamp-rig` (outside the repo):**
+  throwaway local Postgres + Playwright, never staging or prod. In Git Bash:
+  `. ./env.sh`, `node db.mjs`; then the API from `server/`
+  (`node src/server.js`, `PORT=3001`, `CLIENT_ORIGIN_MOBILE=http://<lan-ip>:5173`);
+  then Vite from `client/` with `VITE_API_URL=http://<lan-ip>:3001`,
+  `--host 0.0.0.0 --port 5173`. Local login `test` / `password`. Seth likes the
+  app open in the side pane while we test. Checks in `fl1/`: `stress3.cjs`
+  (random drags), `ghost.cjs` (hide / show), `lock.cjs` (Analytics; `smooth`
+  = frame times), `misc.cjs` (swipe, desktop, reduced motion), `tabs.cjs`.
 - **Cursor is retired as a BUILDER only.** The live coach still runs on a
   Cursor API key on prod (`COACH_PROVIDER=cursor`): do not cancel that
   account or revoke the key before moving the coach to another provider.
@@ -189,29 +208,8 @@ branch's HANDOFF top note.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 5, 2026 (desktop session, `dev` + prune). Log:
-- Dec 5 (desktop): on Seth's go, created `dev` from Block Lens `e9f32a3`,
-  made it the GitHub default branch, ran `prune-branches.mjs --keep
-  claude/wonderful-gauss-xxyvet --apply` (35 deleted, 9 archive tags).
-  Staging Render repointed to `dev` by Seth the same evening.
-  Then pruned `claude/wonderful-gauss-xxyvet` (tag
-  `archive/claude/wonderful-gauss-xxyvet` = `e9f32a3`; all of it is in `dev`).
-- Dec 5 (desktop, later): merged main (via `claude/sweet-meitner-wx80ze`)
-  + the Fable review notes into `dev` (CI green); rewrote AGENTS.md,
-  CLAUDE.md, RUNBOOK section 2 and the land-unit / dispatch-unit /
-  pre-main-review / push-to-main skills for the `dev` branch model.
-- Dec 5 (desktop, later still): cloud-seat rules - finish with a PR into
-  `dev`, never push to `main`, hand migrations + pruning to the desktop
-  (CLAUDE.md, AGENTS.md, push-to-main). `open-work.mjs` now compares
-  against `dev` and reports what `dev` holds that prod does not.
-- Dec 5: Seth asked for a review of skills / handoff / instructions for
-  stale state. Found main's HANDOFF stale (Nov 9 footer, no Block Lens,
-  the Nov 16 cleanup never merged). Merged `claude/festive-volta-wyyzva`
-  in, rewrote this file from Render + git, moved main's Dec 2 + Nov 17
-  notes verbatim to the archive, added `scripts/open-work.mjs`, slimmed
-  CLAUDE.md (relay history moved verbatim to the dispatch spec), split
-  AGENTS.md OS rules desktop / cloud, aligned the skills with the Dec 5
-  no-gate `push-to-main`.
+**Updated:** December 21, 2026 (desktop session, close-out). Older logs:
+archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
 state, on the branch that session works on; kept CAPPED (~200 lines).

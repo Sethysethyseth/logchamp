@@ -1,3 +1,32 @@
+## ARCHIVED December 21, 2026 (desktop session, free-layout close-out) -
+## HANDOFF's Dec 5 session log, moved verbatim.
+
+**Updated:** December 5, 2026 (desktop session, `dev` + prune). Log:
+- Dec 5 (desktop): on Seth's go, created `dev` from Block Lens `e9f32a3`,
+  made it the GitHub default branch, ran `prune-branches.mjs --keep
+  claude/wonderful-gauss-xxyvet --apply` (35 deleted, 9 archive tags).
+  Staging Render repointed to `dev` by Seth the same evening.
+  Then pruned `claude/wonderful-gauss-xxyvet` (tag
+  `archive/claude/wonderful-gauss-xxyvet` = `e9f32a3`; all of it is in `dev`).
+- Dec 5 (desktop, later): merged main (via `claude/sweet-meitner-wx80ze`)
+  + the Fable review notes into `dev` (CI green); rewrote AGENTS.md,
+  CLAUDE.md, RUNBOOK section 2 and the land-unit / dispatch-unit /
+  pre-main-review / push-to-main skills for the `dev` branch model.
+- Dec 5 (desktop, later still): cloud-seat rules - finish with a PR into
+  `dev`, never push to `main`, hand migrations + pruning to the desktop
+  (CLAUDE.md, AGENTS.md, push-to-main). `open-work.mjs` now compares
+  against `dev` and reports what `dev` holds that prod does not.
+- Dec 5: Seth asked for a review of skills / handoff / instructions for
+  stale state. Found main's HANDOFF stale (Nov 9 footer, no Block Lens,
+  the Nov 16 cleanup never merged). Merged `claude/festive-volta-wyyzva`
+  in, rewrote this file from Render + git, moved main's Dec 2 + Nov 17
+  notes verbatim to the archive, added `scripts/open-work.mjs`, slimmed
+  CLAUDE.md (relay history moved verbatim to the dispatch spec), split
+  AGENTS.md OS rules desktop / cloud, aligned the skills with the Dec 5
+  no-gate `push-to-main`.
+
+---
+
 ## ARCHIVED December 5, 2026 (desktop session, dev merge) - the Block Lens
 ## branch's HANDOFF top notes (Nov 20 relay / design / crown-hold notes,
 ## Nov 17, Nov 13), moved verbatim when main's Dec 5 HANDOFF won the merge

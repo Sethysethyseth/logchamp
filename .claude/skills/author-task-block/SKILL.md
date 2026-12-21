@@ -14,7 +14,7 @@ context beyond the one-line dispatch prompt - the file must stand alone.
 - Wave planning: grep `docs/HANDOFF-ARCHIVE.md` for prior accepted
   deviations, sequencing flags, and reviewer fixes - they are contract fuel.
 - Template: `docs/tasks/_TEMPLATE.md` (standing footer baked in). Format
-  rationale when in doubt: `cursor-task-block-template.md`.
+  rationale when in doubt: `cursor-task-block-template.md` (retired, history).
 
 ## Contract-first rules (v4, carried unchanged into v5)
 

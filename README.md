@@ -13,14 +13,32 @@ Agent and contributor context lives in `AGENTS.md` (conventions, command gate) a
 - **DB**: Postgres (Neon) via Prisma 6 (config in `server/prisma.config.ts`)
 - **Analytics engine**: pure functions in `server/src/analytics/` (no DB)
 
+## What it does
+
+- **Logging**: quick workouts, reusable templates, multi-week blocks with planned sets, rest timer
+- **Analytics**: weekly volume per muscle, strength trends, an exercise explorer, planned vs done, and a single-block view
+- **Your layout**: Home and Analytics cards are moved and hidden on the page itself, saved per device
+- **Looks**: the Arena (default, a pixel gym behind every screen) or Classic (light / dark), five accent palettes or a custom one
+- **AI coach**: answers questions from your own numbers, plus a connector for outside AI apps
+
 ## Repo structure
 
 - `client/`: frontend app
 - `server/`: API, auth, Prisma schema/migrations
+- `server/src/analytics/`: the analytics engine
+- `server/data/`: exercise catalog, muscle weights, and the app guide the coach reads
+- `docs/`: current state, runbook, specs, design references, task queue
+- `scripts/`: repo tools (open work, branch pruning, color check, smoke rig)
+
+## Branches and deploys
+
+- `dev`: default branch. All work lands here, and it deploys to staging.
+- `main`: production only. It moves only by fast-forward to `dev`.
+- Pushing code is not a substitute for running production migrations; see `docs/RUNBOOK.md`.
 
 ## Local development
 
-You run **two** processes (server + client).
+You need Node 22 (22.13 or later, not 23) and a Postgres database. You run **two** processes (server + client).
 
 ### 1) Server
 

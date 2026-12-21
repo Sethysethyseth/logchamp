@@ -45,6 +45,8 @@ What does NOT live here:
 
 ## Who I am and what this project is
 
+(Dec 21: SUPERSEDED - Cursor is retired. Opus plans and reviews, a Sonnet agent builds; see AGENTS.md. Read "Cursor" below as "the builder".)
+
 I'm Sethyseth, sole developer. Claude is my planning and review partner; **Cursor** is the AI coding agent that executes code changes. All git operations (commit, push, merge) and all production database operations are run **by me, manually**, never delegated to Cursor.
 
 **Naming note:** the product is being renamed **WorkoutDB → LogChamp** (a light play on Twitch's PogChamp; not leaned into). **This rename is display-layer only.** See the rename boundary principle. The repo, services, env vars, and internal identifiers all stay `workout-db`/`workoutdb`. When this doc says "the app," it means LogChamp the product; when it says infra names, those are unchanged.

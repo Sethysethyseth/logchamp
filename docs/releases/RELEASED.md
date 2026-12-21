@@ -7,6 +7,12 @@ shipped work to the words users read.
 
 ---
 
+## Folded in Dec 21, 2026 (in-seat) -> RELEASES `2026-12-block-lens` (not on prod yet)
+
+- [fl1] Home is arranged on Home: hold a card or tap Edit Home, move it anywhere, two side by side, hide and bring back, Undo and Reset. | Where: Home, Edit Home | Files: client/src/components/home/HomeBoard.jsx, client/src/components/board/EditBoard.jsx
+- [fl1 follow-up] Analytics is arranged on Analytics the same way; tabs and each tab's main card always stay. | Where: Analytics, Edit Analytics | Files: client/src/pages/AnalyticsPage.jsx
+- Not in the release copy: Arena name signs removed; tab switches on phones are one push.
+
 ## Consumed Nov 20, 2026 by bl-wn -> RELEASES `2026-12-block-lens`
 
 ### -> `2026-12-block-lens`

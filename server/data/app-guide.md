@@ -6,15 +6,15 @@ Home is where a workout starts. On a phone the bottom bar says Home. On a wide s
 
 The wordmark sits at the top with the date under it. Ask the coach (round button) opens the coach.
 
-Home is cards you can rearrange under Profile, then Appearance, then Customize. Start a workout stays on. Start empty workout begins a blank workout. The setup bar on a live workout switches RIR or RPE, Exercise notes, and Repeat last. Edit opens the rest of Logging setup, also under Profile, then Training.
+Home is cards you can rearrange right on Home: press and hold a card, or tap Edit Home at the bottom. Start a workout always stays. Start empty workout begins a blank workout. The setup bar on a live workout switches RIR or RPE, Exercise notes, and Repeat last. Edit opens the rest of Logging setup, also under Profile, then Training.
 
-If a block is running, Next in your block shows the next day. This week is the last seven days: Workouts, PRs, and a link to Analytics. Beat last time shows last time's top set and the one-more-rep target on your next lifts. Highlights covers the last seven days. Recent workouts lists what you finished. Due is off until you turn it on in Customize. Top set and Top gain are on Analytics, not Home.
+If a block is running, Next in your block shows the next day. This week is the last seven days: Workouts, PRs, and a link to Analytics. Beat last time shows last time's top set and the one-more-rep target on your next lifts. Highlights covers the last seven days. Recent workouts lists what you finished. Due is off until you tap its strip in Edit Home. Top set and Top gain are on Analytics, not Home.
 
 A live workout stays until you finish or discard it. Swipe the In progress bar or the coach bar sideways to clear it; the workout stays on Home and the coach's answer still arrives.
 
 # Arena
 
-LogChamp opens in the Arena: a pixel gym at the top of every screen. Tabs are places in tab order: Home (platform), Analytics (standing scoreboard), History (home crowd), Library (playbook), Profile (locker room). Boards show your numbers. The coach talks on the Home scoreboard; Ask the coach still opens from Home.
+LogChamp opens in the Arena: a pixel gym at the top of every screen. The room follows the tabs in order: Home, Analytics, History, Library, Profile. Boards show your numbers. The coach talks on the Home scoreboard; Ask the coach still opens from Home.
 
 Scroll folds the room to a strip or thin rail. Tap the arena for the full view. Hold or pinch to look closer. During a live workout the strip is the clock and rest timer. Prefer Classic? Profile, then Appearance, then Look, then Classic. Theme (Light, Dark, or System) sits under Classic.
 
@@ -85,7 +85,7 @@ Open Profile. Settings is the list under your counts.
 
 Training: Weight unit, Effort scale, Exercise notes, Set notes, Repeat last time's numbers, Rest timer. Logged weights are not converted when you switch units. The setup bar on a live workout matches these choices.
 
-Appearance has Look and Customize. Look: Arena or Classic. Theme (Light, Dark, System) under Classic only. Accent color (Champ, Iron, Forest, Crimson, Chill, or custom). Per device. Customize Home and Analytics: hide or show cards (Hidden; Start a workout stays on), press and hold or drag the grip to reorder, Preview, Back to editing, Reset. Saved on this device.
+Appearance has Look and Customize. Look: Arena or Classic. Theme (Light, Dark, System) under Classic only. Accent color (Champ, Iron, Forest, Crimson, Chill, or custom). Per device. Customize shows both layouts, with Edit Home and Edit Analytics buttons (Profile also has Home layout and Analytics layout rows). Editing happens on the page: drag a card to move it; on Home, drop it on the left or right half of another card to put them side by side. Tap minus, or drag to the bar at the bottom, to hide; tap the strip it leaves to bring it back. Undo, Reset and Done are in the bar. On Analytics the date range, all four tabs and each tab's main card always stay; Headline numbers, Ask the coach, Balance and Data quality can be hidden. Saved on this device.
 
 AI access on lets the coach use your training summary and lets an outside assistant connect. Off still answers how-to from this guide. Use your own Anthropic key saves it once (last four characters shown; Remove key). Connect an outside AI assistant is for Claude, ChatGPT, Grok, or similar.
 
