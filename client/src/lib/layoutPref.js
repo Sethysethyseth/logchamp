@@ -12,7 +12,8 @@ import {
 const KEY = "workoutdb-layout";
 const EVENT = "workoutdb-layout-change";
 
-/** @typedef {{ id: string, on: boolean }} LayoutRow */
+/** `join` is Home only: the row shares its line with the one before it.
+ *  @typedef {{ id: string, on: boolean, join?: boolean }} LayoutRow */
 /** @typedef {{
  *   v: 1,
  *   home: LayoutRow[],
@@ -95,7 +96,7 @@ export function resetLayoutScreen(screen) {
 }
 
 /**
- * Patch Home rows (order + on). Unknown ids ignored by resolveLayout.
+ * Patch Home rows (order + on + join). Unknown ids ignored by resolveLayout.
  * @param {LayoutRow[]} home
  */
 export function setHomeLayout(home) {

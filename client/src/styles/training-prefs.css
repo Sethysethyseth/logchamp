@@ -283,12 +283,6 @@
   cursor: pointer;
 }
 
-@media (min-width: 1024px) {
-  .workout-tab__log-row:not(:has(> .bk-up-next)) > .workout-hero {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .start-workout-picker__sheet.training-prefs-sheet {
     animation: training-prefs-sheet-in 200ms ease-out;

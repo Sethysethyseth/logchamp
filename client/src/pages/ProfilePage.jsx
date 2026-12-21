@@ -7,6 +7,8 @@ import { ErrorMessage } from "../components/ErrorMessage.jsx";
 import { canReviewFeedback } from "../lib/reviewerEmails.js";
 import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
 import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
+import { HomeMap } from "../components/home/HomeMap.jsx";
+import { useLayout } from "../lib/layoutPref.js";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
 import { countCompleted, countThisWeek, weekStreak } from "../lib/profileStats.js";
 
@@ -37,6 +39,7 @@ export function ProfilePage() {
   const { currentUser, logout } = useAuth();
   const { sessions, loading: sessionsLoading } = useActiveSession();
   const navigate = useNavigate();
+  const layout = useLayout();
   const [searchParams] = useSearchParams();
   const whatsNewPreview = isWhatsNewPreview(searchParams.toString());
   const [loggingOut, setLoggingOut] = useState(false);
@@ -121,6 +124,18 @@ export function ProfilePage() {
           <Link className="settings-row settings-row--link" to="/profile/appearance">
             <span className="settings-row__main">
               <span className="settings-row__value">Appearance</span>
+            </span>
+            <span className="settings-row__chevron" aria-hidden="true">
+              <GlyphIcon name="chevron" />
+            </span>
+          </Link>
+          <Link className="settings-row settings-row--link" to="/" state={{ editHome: true }}>
+            <span className="settings-row__main">
+              <span className="settings-row__value">Home layout</span>
+              <span className="muted small">Move, pair or hide cards</span>
+            </span>
+            <span className="settings-row__map">
+              <HomeMap rows={layout.home} />
             </span>
             <span className="settings-row__chevron" aria-hidden="true">
               <GlyphIcon name="chevron" />

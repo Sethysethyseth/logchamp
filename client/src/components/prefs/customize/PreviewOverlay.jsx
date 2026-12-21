@@ -1,14 +1,13 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { DashboardPage } from "../../../pages/DashboardPage.jsx";
 import { AnalyticsPage } from "../../../pages/AnalyticsPage.jsx";
 
 /**
- * Full-screen preview of Home or Analytics as they will render (no gray,
+ * Full-screen preview of Analytics as it will render (no gray,
  * real page components, entrance cascade as on the real screen).
  * Esc or "Back to editing" closes. Prototype: phone.src.html ~356-369.
  */
-export function PreviewOverlay({ screen, onClose }) {
+export function PreviewOverlay({ onClose }) {
   const doneRef = useRef(null);
 
   useEffect(() => {
@@ -35,7 +34,7 @@ export function PreviewOverlay({ screen, onClose }) {
       </div>
       <div className="pv__scroll">
         <main className="container main">
-          {screen === "analytics" ? <AnalyticsPage /> : <DashboardPage />}
+          <AnalyticsPage />
         </main>
       </div>
     </div>,

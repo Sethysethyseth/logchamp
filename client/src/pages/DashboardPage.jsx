@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import * as sessionApi from "../api/sessionApi.js";
 import * as templateApi from "../api/templateApi.js";
@@ -16,6 +16,7 @@ import {
   HomeUpNextSection,
   HomeWeekSection,
 } from "../components/home/index.js";
+import { HomeBoard } from "../components/home/HomeBoard.jsx";
 import { isRunFinished } from "../components/blocks/run/dayStatusTiles.js";
 import { CoachMarkIcon } from "../components/coach/CoachMarkIcon.jsx";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
@@ -403,32 +404,6 @@ export function DashboardPage() {
     }
   }
 
-  /** Sections in layout order. Start sits in the log row; Up next joins it
-      (side by side on desktop) when it directly follows Start as the bold
-      card or its placeholder. Off sections never mount, so Due never fetches. */
-  function renderSections() {
-    const on = layout.filter((s) => s.on).map((s) => s.id);
-    const out = [];
-    for (let i = 0; i < on.length; i += 1) {
-      const id = on[i];
-      if (id === "start") {
-        const pairUpNext =
-          on[i + 1] === "upnext" && (upNextMode === "card" || upNextMode === "placeholder");
-        out.push(
-          <div key="start" className="workout-tab__log-row">
-            {renderSection("start")}
-            {pairUpNext ? renderSection("upnext") : null}
-          </div>
-        );
-        if (pairUpNext) i += 1;
-        continue;
-      }
-      const node = renderSection(id);
-      if (node) out.push(<Fragment key={id}>{node}</Fragment>);
-    }
-    return out;
-  }
-
   return (
     <div className="stack workout-tab">
       <header className="home-masthead">
@@ -479,7 +454,12 @@ export function DashboardPage() {
         </div>
       )}
 
-      {renderSections()}
+      <HomeBoard
+        rows={layout}
+        renderSection={renderSection}
+        upNextMode={upNextMode}
+        live={hasActive}
+      />
 
       <StartWorkoutPicker
         open={pickerOpen && !hasActive}

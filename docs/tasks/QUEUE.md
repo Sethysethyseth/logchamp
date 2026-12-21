@@ -10,7 +10,7 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 unit through the Sonnet builder. Prototype: `docs/design/mocks/customize-free/`.
 N = 1; its What's New entry folds into the unreleased Block Lens release.
 
-- DISPATCHED | fl1-home-free-layout.md | arrange Home on Home: free drag, two cards per line, hide / undo, Arena look | builder, sonnet
+- LANDED | fl1-home-free-layout.md | arrange Home on Home: free drag, two cards per line, hide / undo, Arena look | builder, sonnet
 
 **Block Lens wave (BL), opened November 20, 2026 (Opus seat, cloud session).**
 Branch `claude/wonderful-gauss-xxyvet` (inside `dev` since Dec 5). Design of record:

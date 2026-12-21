@@ -4,13 +4,13 @@
  * Order here is the default order.
  */
 export const HOME_SECTIONS = [
-  { id: "start", label: "Start a workout", defaultOn: true, locked: true },
-  { id: "upnext", label: "Next in your block", defaultOn: true, locked: false },
-  { id: "week", label: "This week", defaultOn: true, locked: false },
-  { id: "beat", label: "Beat last time", defaultOn: true, locked: false },
-  { id: "due", label: "Due", defaultOn: false, locked: false },
-  { id: "highlights", label: "Highlights", defaultOn: true, locked: false },
-  { id: "recent", label: "Recent workouts", defaultOn: true, locked: false },
+  { id: "start", label: "Start a workout", defaultOn: true, locked: true, joinable: true },
+  { id: "upnext", label: "Next in your block", defaultOn: true, locked: false, joinable: true },
+  { id: "week", label: "This week", defaultOn: true, locked: false, joinable: true },
+  { id: "beat", label: "Beat last time", defaultOn: true, locked: false, joinable: true },
+  { id: "due", label: "Due", defaultOn: false, locked: false, joinable: true },
+  { id: "highlights", label: "Highlights", defaultOn: true, locked: false, joinable: true },
+  { id: "recent", label: "Recent workouts", defaultOn: true, locked: false, joinable: true },
 ];
 
 /** Top-of-page Analytics sections (above the view tabs). */
@@ -50,14 +50,19 @@ export const ANALYTICS_VIEW_LABELS = {
 };
 
 /**
- * Ordered `[{ id, on }]` from a registry and a saved layout (or null).
+ * Ordered `[{ id, on, join? }]` from a registry and a saved layout (or null).
  * Saved order wins; unknown and repeated saved ids are dropped; registry
  * ids the saved layout lacks are appended in registry order with their
  * defaults; locked ids are always on.
  *
- * @param {{ id: string, defaultOn: boolean, locked?: boolean }[]} registry
- * @param {{ id: string, on?: boolean }[] | null | undefined} saved
- * @returns {{ id: string, on: boolean }[]}
+ * `join: true` (joinable registries only, i.e. Home) means "shares its line
+ * with the shown row before it, on its right". A join that cannot hold is
+ * dropped: the first shown row, a third card on a line, a hidden row, or a
+ * row right after a hidden one.
+ *
+ * @param {{ id: string, defaultOn: boolean, locked?: boolean, joinable?: boolean }[]} registry
+ * @param {{ id: string, on?: boolean, join?: boolean }[] | null | undefined} saved
+ * @returns {{ id: string, on: boolean, join?: boolean }[]}
  */
 export function resolveLayout(registry, saved) {
   const byId = new Map(registry.map((entry) => [entry.id, entry]));
@@ -68,7 +73,9 @@ export function resolveLayout(registry, saved) {
     const entry = row && byId.get(row.id);
     if (!entry || placed.has(entry.id)) continue;
     placed.add(entry.id);
-    out.push({ id: entry.id, on: entry.locked ? true : row.on !== false });
+    const next = { id: entry.id, on: entry.locked ? true : row.on !== false };
+    if (entry.joinable && row.join === true) next.join = true;
+    out.push(next);
   }
 
   for (const entry of registry) {
@@ -76,7 +83,22 @@ export function resolveLayout(registry, saved) {
     out.push({ id: entry.id, on: entry.locked ? true : Boolean(entry.defaultOn) });
   }
 
+  dropImpossibleJoins(out);
   return out;
+}
+
+function dropImpossibleJoins(rows) {
+  let onLine = 0;
+  let afterHidden = false;
+  for (const row of rows) {
+    if (row.on && row.join && !afterHidden && onLine === 1) {
+      onLine = 2;
+      continue;
+    }
+    delete row.join;
+    afterHidden = !row.on;
+    if (row.on) onLine = 1;
+  }
 }
 
 /** Default analytics layout from the registries. */

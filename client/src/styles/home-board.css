@@ -1,0 +1,703 @@
+/* Home arranged by hand (HomeBoard). Tokens only. At rest it looks like the
+   old stack: full-width cells with the same gaps. */
+
+.hb-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px 10px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (min-width: 640px) {
+  .hb-board {
+    row-gap: 14px;
+  }
+}
+
+.hb-cell {
+  position: relative;
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container: hbcell / inline-size;
+}
+
+.hb-cell--half {
+  grid-column: span 1;
+}
+
+.hb-cell--blank {
+  display: none;
+}
+
+.hb-content {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hb-content:empty {
+  display: none;
+}
+
+.hb-content > * {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.hb-content > .workout-tab-recent {
+  align-content: start;
+}
+
+.recent-row__short,
+.home-highlights__more {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .hb-cell--lg {
+    grid-column: span 1;
+  }
+
+  .hb-cell--start .workout-hero__cta,
+  .hb-cell--start .workout-hero__browse,
+  .hb-cell--upnext.hb-cell--lg .bk-up-next__start {
+    max-width: 420px;
+  }
+}
+
+/* ---------- edit mode ---------- */
+
+.hb[data-edit] .hb-cell {
+  cursor: grab;
+  touch-action: pan-y;
+  border-radius: 16px;
+}
+
+.hb[data-edit] .hb-content {
+  pointer-events: none;
+  transition: transform 180ms ease-out, opacity 180ms ease-out;
+}
+
+.hb-cell:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 3px;
+}
+
+.hb-cell[data-settling] {
+  z-index: 8;
+}
+
+.hb[data-edit] .hb-cell.hb-cell--carried {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  cursor: grabbing;
+  will-change: transform;
+}
+
+.hb-cell--carried .card {
+  border-color: var(--color-interactive);
+  background: var(--color-surface-2);
+  box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--color-interactive) 45%, transparent);
+}
+
+.hb-cell--carried.hb-cell--recent .hb-content {
+  padding: 10px;
+  border: 1px solid var(--color-interactive);
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--color-interactive) 45%, transparent);
+}
+
+.hb-cell--carried.hb-cell--recent .hb-content .card {
+  box-shadow: none;
+}
+
+.hb[data-edit] .hb-cell--over .hb-content {
+  opacity: 0.55;
+  transform: scale(0.7);
+}
+
+.hb-blank {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface-1);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.hb-blank strong {
+  font-family: var(--font-display);
+  color: var(--color-text);
+}
+
+.hb-cell--carried .hb-blank {
+  border-color: var(--color-interactive);
+  background: var(--color-surface-2);
+}
+
+.hb-minus {
+  position: absolute;
+  top: -16px;
+  right: -12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.hb-minus:hover {
+  background: none;
+}
+
+.hb-minus i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-interactive);
+  border-radius: 50%;
+  background: var(--color-surface-3);
+}
+
+.hb-minus i::before {
+  content: "";
+  width: 10px;
+  height: 2px;
+  background: var(--color-interactive-ink);
+}
+
+.hb-slot {
+  grid-column: span 2;
+  min-height: 60px;
+  border: 2px dashed var(--color-interactive);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-interactive) 10%, transparent);
+  pointer-events: none;
+}
+
+.hb-slot--half {
+  grid-column: span 1;
+}
+
+/* The quiet way in, after the last card. It carries its own surface, so it
+   reads over Classic's scenery too. */
+.hb-edit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  min-height: 44px;
+  margin: 18px auto 4px;
+  padding: 0 16px 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-1);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: color 160ms ease-out, border-color 160ms ease-out;
+}
+
+.hb-edit:hover,
+.hb-edit:active {
+  border-color: color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
+  background: var(--color-surface-1);
+  color: var(--color-text);
+}
+
+.hb-edit:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 3px;
+}
+
+/* The little cards part as it is pressed: what the button does. */
+.hb-edit .home-map {
+  transition: gap 160ms ease-out;
+  height: 38px;
+  justify-content: center;
+}
+
+.hb-edit:hover .home-map,
+.hb-edit:active .home-map {
+  gap: 3px;
+}
+
+/* Room under the board so the dock never covers the last card. */
+.hb[data-edit] {
+  padding-bottom: 92px;
+}
+
+/* A hidden card while editing: a thin strip where it was. Tap to show it. */
+.hb-ghost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px dashed var(--color-input-border);
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.hb-ghost:hover,
+.hb-ghost:active {
+  border-color: var(--color-interactive);
+  background: color-mix(in srgb, var(--color-interactive) 10%, transparent);
+}
+
+.hb-ghost__name {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-ghost__state {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.hb-ghost__show {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--color-interactive-ink);
+}
+
+/* Classic has scenery behind the page. */
+html:not([data-arena]) .hb-ghost {
+  background: color-mix(in srgb, var(--color-surface-1) 70%, transparent);
+}
+
+/* A card that was just brought back lights up once. */
+.hb-cell--back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-interactive);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: hb-back 900ms ease-out;
+}
+
+@keyframes hb-back {
+  0%,
+  35% {
+    opacity: 1;
+  }
+}
+
+.hb-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the dock (portaled to <body>) ---------- */
+
+.hb-dock {
+  position: fixed;
+  right: 8px;
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 8px);
+  left: 8px;
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  box-shadow: var(--shadow-card);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+@media (min-width: 720px) {
+  .hb-dock {
+    bottom: 16px;
+  }
+}
+
+.hb-dock button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.hb-dock button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hb-dock .hb-done {
+  border-color: var(--color-interactive);
+  background: var(--color-interactive);
+  color: var(--color-on-interactive);
+}
+
+.hb-zone {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  padding: 0 4px;
+  border: 2px dashed transparent;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.hb-dock.is-carrying .hb-zone {
+  border-color: var(--color-interactive);
+  color: var(--color-text);
+}
+
+.hb-dock .hb-zone.is-over {
+  background: var(--color-interactive);
+  color: var(--color-on-interactive);
+  font-weight: 700;
+}
+
+/* ---------- the Arena: square, outlined, hard shadow ---------- */
+
+html[data-arena] .hb[data-edit] .hb-cell,
+html[data-arena] .hb[data-edit] .hb-cell .hb-content {
+  border-radius: 0;
+}
+
+html[data-arena] .hb[data-edit] .hb-cell:not(.hb-cell--ghost) {
+  background: var(--color-surface-1);
+}
+
+html[data-arena] #root .hb-cell--carried .card {
+  border: 1px solid var(--color-interactive);
+  background: var(--color-surface-2);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--color-interactive) 40%, transparent);
+}
+
+html[data-arena] #root .hb-cell--carried .card.card--live {
+  box-shadow:
+    inset 3px 0 0 0 var(--color-interactive),
+    6px 6px 0 color-mix(in srgb, var(--color-interactive) 40%, transparent);
+}
+
+html[data-arena] #root .hb-cell--carried.hb-cell--recent .hb-content,
+html[data-arena] #root .hb-cell--carried .hb-blank {
+  border: 1px solid var(--color-interactive);
+  background: var(--color-surface-2);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--color-interactive) 40%, transparent);
+}
+
+html[data-arena] #root .hb-cell--carried.hb-cell--recent .hb-content .card {
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+html[data-arena] .hb-slot,
+html[data-arena] .hb-blank,
+html[data-arena] .hb-ghost,
+html[data-arena] .hb-edit,
+html[data-arena] .hb-minus i,
+html[data-arena] .hb-dock button,
+html[data-arena] .hb-zone {
+  border-radius: 0;
+}
+
+html[data-arena] .hb-dock {
+  border: 1px solid var(--color-interactive);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-arena] .hb-dock button {
+  font-family: var(--font-display);
+}
+
+/* ---------- the half-width face ---------- */
+
+@container hbcell (max-width: 300px) {
+  /* minmax(0, ...): a long exercise name shortens instead of widening the card. */
+  .hb-content > .card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .hb-content .workout-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hb-content .workout-hero__eyebrow:not(.workout-hero__eyebrow--saved),
+  .hb-content .workout-hero__face--idle .workout-hero__lead {
+    display: none;
+  }
+
+  .hb-content .workout-hero__faces {
+    min-width: 0;
+    margin-bottom: 4px;
+  }
+
+  .hb-content .workout-hero__face {
+    min-width: 0;
+  }
+
+  .hb-content .workout-hero__title {
+    overflow: hidden;
+    font-size: clamp(0.85rem, 10.4cqi, 1.3rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hb-content .workout-hero__cta {
+    margin-top: auto;
+    padding-inline: 8px;
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+
+  .hb-content .workout-hero__cta::after {
+    display: none;
+  }
+
+  .hb-content .workout-hero__browse {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+
+  .hb-content .bk-up-next__top,
+  .hb-content .bk-up-next__block,
+  .hb-content .bk-up-next__exercises {
+    display: none;
+  }
+
+  .hb-content .bk-up-next__title {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+
+  /* Reads "Start"; the full label stays the accessible name. */
+  .hb-content .bk-up-next__start {
+    margin-top: auto;
+    font-size: 0;
+  }
+
+  .hb-content .bk-up-next__start::after {
+    content: "Start" / "";
+    font-size: 15px;
+  }
+
+  .hb-content .weekly-report {
+    align-content: start;
+  }
+
+  .hb-content .weekly-report__head,
+  .hb-content .workout-tab-recent__head {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .hb-content .weekly-report__title,
+  .hb-content .workout-tab-recent__title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: clamp(0.8rem, 9.4cqi, 0.95rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hb-content .home-section__aside,
+  .hb-content .weekly-report__strip,
+  .hb-content .weekly-report__skel-strip {
+    display: none;
+  }
+
+  .hb-content .weekly-report__link,
+  .hb-content .workout-tab-recent__view-all {
+    font-size: 0;
+  }
+
+  .hb-content .weekly-report__link::after,
+  .hb-content .workout-tab-recent__view-all::after {
+    content: "\2192" / "";
+    font-size: 14px;
+  }
+
+  .hb-content .weekly-report__stats.home-section__stat-pair,
+  .hb-content .home-section__skel-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hb-content .home-beat__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hb-content .home-beat__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .hb-content .home-beat__row:nth-child(n + 3),
+  .hb-content .home-beat__last {
+    display: none;
+  }
+
+  .hb-content .home-beat__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hb-content .home-beat__next {
+    margin: 0;
+  }
+
+  .hb-content .home-due__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .hb-content .home-due__track {
+    display: none;
+  }
+
+  .hb-content .weekly-report__digest {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .hb-content .weekly-report__pr-row ~ .weekly-report__pr-row,
+  .hb-content .weekly-report__pr-overflow,
+  .hb-content .weekly-report__prs ~ .weekly-report__digest-line,
+  .hb-content .weekly-report__digest-line ~ .weekly-report__digest-line {
+    display: none;
+  }
+
+  .hb-content .weekly-report__digest-line--supporting {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* One record per line, so numbers never break apart. */
+  .hb-content .weekly-report__pr-achievements {
+    flex-direction: column;
+    gap: 0;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  .hb-content .weekly-report__pr-achievement::after {
+    content: none;
+  }
+
+  .hb-content .home-highlights__more {
+    display: block;
+    margin: 0;
+  }
+
+  .hb-content .recent-row {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .hb-content .recent-row:nth-child(n + 4),
+  .hb-content .recent-row__block,
+  .hb-content .recent-row__when,
+  .hb-content .recent-row__facts,
+  .hb-content .recent-row__chevron {
+    display: none;
+  }
+
+  .hb-content .recent-row__short {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb[data-edit] .hb-content,
+  .hb-edit,
+  .hb-edit .home-map {
+    transition: none;
+  }
+
+  .hb-cell--back::after {
+    animation: none;
+  }
+}
+
+/* The corner button sits where these are; they are inert while editing. */
+.hb[data-edit] .workout-tab-recent__view-all,
+.hb[data-edit] .home-section__aside,
+.hb[data-edit] .weekly-report__link,
+.hb[data-edit] .bk-up-next__view {
+  visibility: hidden;
+}
+
+/* A leaning card, or a corner button, never widens the page. */
+.hb[data-edit] .hb-board {
+  overflow: clip;
+  overflow-clip-margin: 14px;
+}

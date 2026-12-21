@@ -15,6 +15,12 @@ function formatLoggedWhen(value) {
   });
 }
 
+function formatShortDay(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 /** "Recent workouts": the last five completed sessions. */
 export function HomeRecentSection({ sessions, loading, unit }) {
   return (
@@ -56,6 +62,8 @@ export function HomeRecentSection({ sessions, loading, unit }) {
                   {blockName ? (
                     <span className="recent-row__block muted small">{blockName}</span>
                   ) : null}
+                  {/* Half-width card only (home-board.css). */}
+                  <span className="recent-row__short muted small">{formatShortDay(s.completedAt)}</span>
                   <span className="recent-row__when muted small">
                     {when}
                     {exercises != null ? (

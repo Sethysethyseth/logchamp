@@ -658,39 +658,6 @@
   padding: 0 2px;
 }
 
-/* Home desktop: hero + block card side by side (P3-12). */
-.workout-tab__log-row {
-  display: flex;
-  flex-direction: column;
-  gap: inherit;
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .workout-tab__log-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    align-items: stretch;
-  }
-
-  .workout-tab__log-row:has(> :only-child) {
-    grid-template-columns: 1fr;
-  }
-
-  .workout-tab__log-row > .workout-hero,
-  .workout-tab__log-row > .bk-up-next {
-    height: 100%;
-    min-width: 0;
-  }
-
-  .workout-tab__log-row .workout-hero__cta,
-  .workout-tab__log-row .workout-hero__browse,
-  .workout-tab__log-row .bk-up-next__start {
-    max-width: 420px;
-  }
-}
-
 /* Last-7-days skeleton sized for with/without day strip (P2-3). */
 .weekly-report--skel-no-strip {
   min-height: 168px;

@@ -1,8 +1,9 @@
 # HANDOFF — current state
 
-**Next action (Seth):** try the free-layout preview (Customize, new feel)
-and say go or what to change. Also still open: smoke the Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED December
-5, 2026 (desktop session, dev merge)") and say ship or park.
+**Next action (Seth):** try Home editing (fl1) on your phone, then the
+Arena signs / tab transition / Analytics editing follow-up. Still open:
+smoke the Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED
+December 5, 2026 (desktop session, dev merge)") and say ship or park.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -13,17 +14,14 @@ and say go or what to change. Also still open: smoke the Block Lens wave on stag
 > that branch's own HANDOFF is newer than this one.
 
 > **Dec 21 (desktop, Opus 5.6).** (1) WORKFLOW: Cursor retired; Opus plans
-> and reviews, a Sonnet `builder` agent builds (CLAUDE.md "How we work").
-> Not exercised yet: no block has gone through it. (2) CUSTOMIZE: proposal
-> only, no app code changed. Prototype:
-> `docs/design/mocks/customize-free/index.html` (drag in x + y, two cards
-> share a row, drop on the bar to hide, edit on Home itself). Why it feels
-> stuck today: `SortableList.jsx` `follow()` only ever sets a y offset, and
-> `workoutdb-layout` is a flat list with no notion of a shared row. Building
-> it needs: a row flag in the saved layout (old saves must still load), a
-> half-width version of each Home section, a new drag engine. Analytics
-> would keep full-width cards in the first pass.
-> (3) This desktop has NO Node: install it before dispatching code here.
+> and reviews, a Sonnet `builder` builds (CLAUDE.md "How we work"). First
+> block through it: fl1. (2) fl1 LANDED: Home is arranged on Home. Hold a
+> card (or Edit Home / Profile, Home layout): drag in x + y, two cards per
+> line, drag to the bar to hide. A hidden card keeps its place as a strip
+> while editing. Model: optional `join: true` on a `workoutdb-layout` home
+> row, still `v: 1`; hidden rows keep their order (`lib/homeBoard.js`).
+> (3) This desktop has Node 22 now. Unit lane from a `.claude/worktrees`
+> path finds no tests (jest testMatch): run it on a copy outside `.claude`.
 
 ## Open branches (work NOT on main) - verified Dec 5 from git + Render
 

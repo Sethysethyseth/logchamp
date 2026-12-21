@@ -54,7 +54,7 @@ export const RELEASES = [
       {
         heading: "Your layout",
         items: [
-          "Under Appearance, Customize lets you hide, show, and drag Home and Analytics cards. Look picks Arena or Classic.",
+          "Hold a card on Home to move it anywhere, even two side by side. Analytics cards move under Appearance, Customize.",
           "The Arena walks Home, Analytics, History, Library, Profile. The coach talks on the Home scoreboard.",
         ],
       },
@@ -77,9 +77,10 @@ export const RELEASES = [
       {
         heading: "Customize Home and Analytics",
         body: [
-          "Profile, Appearance has Look and Customize. On Customize, switch Home or Analytics. Minus hides a card (Hidden); plus shows it. Start a workout stays on. Press and hold a card, or drag the grip, to move it. Preview shows the screen; Back to editing returns. Reset restores the defaults. Saved on this device.",
+          "Home is arranged on Home itself. Press and hold a card, or tap Edit Home at the bottom, then drag it anywhere. Drop it on the left or right half of another card to put them side by side. Drag a card to the bar at the bottom, or tap its minus, to hide it. It leaves a thin strip in its place; tap that to bring it back. Start a workout always stays. Undo and Reset are in the same bar.",
+          "Analytics is arranged under Profile, Appearance, Customize: minus hides a card, plus shows it, and holding a card or dragging its grip moves it. Preview shows the screen. Both layouts are saved on this device.",
         ],
-        where: "Profile, then Appearance, then Customize",
+        where: "Home, then Edit Home - or Profile, then Home layout",
       },
       {
         heading: "Look: Arena or Classic",
