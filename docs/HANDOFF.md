@@ -1,7 +1,7 @@
 # HANDOFF — current state
 
-**Next action (Seth):** try Home editing (fl1) on your phone, then the
-Arena signs / tab transition / Analytics editing follow-up. Still open:
+**Next action (Seth):** on your phone, try Edit Analytics, switching tabs,
+and the Arena without its name signs (Dec 21 note, item 4). Still open:
 smoke the Block Lens wave on staging (checklist: HANDOFF-ARCHIVE, "ARCHIVED
 December 5, 2026 (desktop session, dev merge)") and say ship or park.
 
@@ -22,6 +22,12 @@ December 5, 2026 (desktop session, dev merge)") and say ship or park.
 > row, still `v: 1`; hidden rows keep their order (`lib/homeBoard.js`).
 > (3) This desktop has Node 22 now. Unit lane from a `.claude/worktrees`
 > path finds no tests (jest testMatch): run it on a copy outside `.claude`.
+> (4) Follow-up, in-seat: the editor is shared (`components/board/`:
+> `EditBoard`, `EditDock`, `useLayoutEdit`), and Analytics is arranged on
+> Analytics. Range, block chips, view tabs and the last visible card always
+> stay; no editing in block scope. The old Customize canvas is deleted.
+> Arena name signs removed. Phone tab switches: page + camera are one 460ms
+> push (`WALK_MS` in arenaEngine must match `shell-motion.css`).
 
 ## Open branches (work NOT on main) - verified Dec 5 from git + Render
 
