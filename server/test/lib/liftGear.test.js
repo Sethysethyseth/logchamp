@@ -16,9 +16,10 @@ const KINDS = {
     "Side Lateral Raise", "Concentration Curls",
   ],
   bench: [
-    "Barbell Bench Press - Medium Grip", "Barbell Incline Bench Press - Medium Grip", "Decline Barbell Bench Press",
-    "Close-Grip Barbell Bench Press", "Floor Press",
+    "Barbell Bench Press - Medium Grip", "Close-Grip Barbell Bench Press", "Bench Press - Powerlifting", "Board Press",
   ],
+  incline: ["Barbell Incline Bench Press - Medium Grip"],
+  decline: ["Decline Barbell Bench Press", "Wide-Grip Decline Barbell Bench Press"],
   rack: [
     "Barbell Squat", "Barbell Full Squat", "Front Barbell Squat", "Barbell Lunge", "Barbell Step Ups", "Good Morning",
     "Standing Barbell Calf Raise", "Zercher Squats",
@@ -35,7 +36,7 @@ const KINDS = {
   row: ["Seated Cable Rows", "Elevated Cable Rows"],
   floor: [
     "Barbell Deadlift", "Romanian Deadlift", "Bent Over Barbell Row", "Barbell Curl", "EZ-Bar Curl", "Barbell Shrug",
-    "Barbell Hip Thrust", "Clean and Press", "Sumo Deadlift", "Upright Barbell Row",
+    "Barbell Hip Thrust", "Clean and Press", "Sumo Deadlift", "Upright Barbell Row", "Floor Press",
   ],
   peg: [
     "Leg Press", "Machine Bench Press", "Smith Machine Squat", "Cable Chest Press", "Leg Extensions",
@@ -99,6 +100,15 @@ describe("boardName", () => {
     expect(boardName("Barbell Incline Bench Press - Medium Grip")).toBe("INCLINE");
     expect(boardName("Dumbbell Bench Press")).toBe("BENCH");
     expect(boardName("Hyperextensions (Back Extensions)")).toBe("HYPEREXTE");
+  });
+
+  it("shortens long openers instead of cutting them off", () => {
+    expect(boardName("Close-Grip Barbell Bench Press")).toBe("CG BENCH");
+    expect(boardName("Wide-Grip Barbell Bench Press")).toBe("WG BENCH");
+    expect(boardName("Single-Leg Leg Extension")).toBe("1-LEG LEG");
+    expect(boardName("Stiff-Legged Barbell Deadlift")).toBe("STIFF");
+    expect(boardName("Straight-Arm Pulldown")).toBe("PULLDOWN");
+    expect(boardName("Alternating Floor Press")).toBe("FLOOR");
     expect(boardName(undefined)).toBe("");
   });
 

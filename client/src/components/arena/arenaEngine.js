@@ -6,9 +6,11 @@
  * - Home and Analytics are the same room, so going between them is a camera
  *   move (`fly`): the wide shot moves down to the platform. Bowl to hall, and
  *   place to place in the hall, is a sideways walk that matches the page's.
- * - The platform is empty at Home. On Analytics it holds what the view is
- *   about (`stand`): the picked lift's gear, the two figures, or a stack of
- *   plates per planned lift. During a workout Home's holds a bar that loads.
+ * - The platform is always empty at Home, during a workout too. On Analytics
+ *   it holds what the view is about (`stand`): the picked lift's gear, the two
+ *   figures on their board, or a stack of plates per planned lift.
+ * - The gear lands where you can see it: picked while the page is scrolled
+ *   past the stage, it waits and lands when you scroll back up.
  * - The canvas is always the full-view frame, its floor a fixed distance above
  *   the bottom edge. The stage element rides the sheet's edge.
  * - The strip: the bowl cut close to the scoreboard. The rail: the hall cut at
@@ -52,9 +54,9 @@ const TURN_REST_MS = 140;
 
 /* The scoreboard hangs this far above the platform's row, per seat. */
 const HANG = { home: 64, analytics: 68.5 };
-/* What a workout's bar weighs as sets go on: a plate a side every three sets, four at most. */
-const LIVE_LB = [135, 225, 315, 405];
-const LIVE_KG = [70, 120, 170, 220];
+/* The muscle board standing on the platform, in fine pixels: its width, and what shows around the figures. */
+const MUSCLE_BOARD_W = 122;
+const MUSCLE_BOARD_PAD = 4;
 
 /* The Log, front row of the stands: LogChamp's namesake. Thirds of a room pixel up close. */
 const LOG = ["..#..#..#..", "..#######..", ".ooooooooo.", "obbbbbbbbbo", "obbwbbbwbbo", "obbbbbbbbbo", "obbbmmmbbbo", "obsbbbbbsbo", "obbbbbbbbbo", ".ooooooooo.", "..d.....d.."];
@@ -102,7 +104,7 @@ export function createArena(canvas, strip) {
   const cam = { x: 0, ready: false };
   const walk = { from: 0, to: 0, t0: 0, dur: 0 };
   const fly = { f: 0, from: 0, to: 0, t0: 0, dur: 0 }; // 0 = Home's seat, 1 = Analytics'
-  const land = { key: "", t: 1, t0: 0, on: false }; // the platform's gear dropping in
+  const land = { key: "", t: 1, t0: 0, on: false, held: false }; // the platform's gear dropping in; held = waiting to be seen
   const zoom = { z: 1, from: 1, to: 1, t0: 0, dur: 0, focus: { x: 50, y: 40 } };
   const ease = { power: 0.35, wide: 0, stir: 0 };
   const s = {
@@ -264,7 +266,33 @@ export function createArena(canvas, strip) {
     return pics.rect;
   }
 
-  /* Muscles: the front and back figures as one layer, with the map a tap reads. */
+  /* The screen the figures stand against, built like the hung scoreboard: a
+     frame on two feet around a near-black face, so an unworked muscle still
+     reads in every palette. */
+  function muscleBoard(pix, x, y, w, h) {
+    const bar = (a, b, c, d, v) => {
+      for (let j = Math.max(0, b); j < Math.min(pix.h, b + d); j += 1) {
+        for (let i = Math.max(0, a); i < Math.min(pix.w, a + c); i += 1) {
+          pix.data[j * pix.w + i] = v;
+          pix.mask[j * pix.w + i] = 1;
+        }
+      }
+    };
+    for (const fx of [x + 10, x + w - 28]) {
+      bar(fx, y + h, 18, 5, 3);
+      bar(fx, y + h + 1, 18, 1, 6);
+    }
+    bar(x, y, w, h, 4);
+    bar(x, y, w, 1, 7);
+    bar(x, y, 1, h, 5);
+    bar(x + w - 1, y, 1, h, 3);
+    bar(x, y + h - 1, w, 1, 2);
+    bar(x + 2, y + 2, w - 4, h - 4, 0);
+    for (let j = y + 5; j < y + h - 3; j += 4) for (let i = x + 5; i < x + w - 3; i += 4) bar(i, j, 1, 1, 1);
+    bar(x + w / 2, y + 7, 1, h - 14, 2);
+  }
+
+  /* Muscles: the front and back figures on their board as one layer, with the map a tap reads. */
   function bodyLayer(st, item, t) {
     const g = outCubic(t);
     const key = JSON.stringify([W, H, st.oy, item, g]);
@@ -275,8 +303,9 @@ export function createArena(canvas, strip) {
     else hit.map.fill(0);
     const heat = Object.fromEntries(Object.entries(item.heat).map(([m, v]) => [m, v * g]));
     const y = Math.round(st.oy * GS) + 13 - BODY_H + Math.round((1 - g) * -26);
-    drawBody(pix, "front", W - 1 - BODY_W, y, heat, item.selected, hit.map);
-    drawBody(pix, "back", W + 1, y, heat, item.selected, hit.map);
+    muscleBoard(pix, W - MUSCLE_BOARD_W / 2, y - MUSCLE_BOARD_PAD, MUSCLE_BOARD_W, BODY_H + MUSCLE_BOARD_PAD * 2);
+    drawBody(pix, "front", W - 4 - BODY_W, y, heat, item.selected, hit.map);
+    drawBody(pix, "back", W + 4, y, heat, item.selected, hit.map);
     bodies.key = key;
     bodies.layer = { x: 0, y: 0, w: pix.w, h: pix.h, steps: pix.data, mask: pix.mask };
     return bodies.layer;
@@ -285,11 +314,7 @@ export function createArena(canvas, strip) {
   /* What stands on the platform right now, as a layer for the seat, or null. */
   function standLayer(now, st, t, fast) {
     const power = Math.round(ease.power * 100) / 100;
-    if (fly.f === 0) {
-      if (!s.live) return null;
-      const plates = Math.min(3, Math.floor((s.live.sets || 0) / 3));
-      return gearLayer({ kind: "floor", weight: (s.unit === "kg" ? LIVE_KG : LIVE_LB)[plates], unit: s.unit, seat: st, power });
-    }
+    if (fly.f === 0) return null;
     const item = s.stand;
     if (!item) return null;
     if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, unit: s.unit, t, seat: st, power, fast });
@@ -349,10 +374,9 @@ export function createArena(canvas, strip) {
     const leaving = s.stand && fly.f > 0.35 && fly.f < 1;
     if (fly.f === 0 || (fly.f === 1 && land.on)) {
       const turning = now - s.turnedAt < TURN_REST_MS;
-      const layer = standLayer(now, st, land.t, land.t < 1 || turning);
+      const layer = standLayer(now, st, land.t, (land.t < 1 && !land.held) || turning);
       if (s.stand?.bodies && fly.f === 1) {
-        const y = Math.round(st.oy * GS) + 10;
-        for (const x of [W - 27, W + 27]) shadow(fine, x, y, 20, 5);
+        shadow(fine, W + 3, Math.round(st.oy * GS) + 20, MUSCLE_BOARD_W / 2 + 4, 5);
         hit.on = land.t >= 1;
       }
       paintLayer(fine, layer);
@@ -563,18 +587,26 @@ export function createArena(canvas, strip) {
       }
     }
 
-    // The platform's gear lands once the camera is there, and again for a new one.
+    /* The platform's gear lands once the camera is there, and again for a new
+       one. Scrolled out of sight (the fold is over the stage) it waits. */
     const key = s.stand?.key || "";
+    const seen = visible && !s.strip;
     if (fly.f === 1 && !fly.dur) {
       if (!key) land.on = false;
       else if (!land.on || key !== land.key) {
         land.on = true;
         land.key = key;
         land.t0 = tNow;
-        land.t = cut ? 1 : 0;
+        land.held = !reduced && !seen;
+        land.t = land.held || !cut ? 0 : 1;
+      } else if (land.held) {
+        if (reduced || seen) land.held = false;
+        land.t0 = tNow;
+        land.t = reduced ? 1 : 0;
       } else if (land.t < 1) land.t = cut ? 1 : clamp((tNow - land.t0) / LAND_MS, 0, 1);
     } else if (fly.f < 0.35) {
       land.on = false;
+      land.held = false;
       land.t = 1;
     }
 
@@ -624,7 +656,7 @@ export function createArena(canvas, strip) {
       (walk.dur > 0 ||
         fly.dur > 0 ||
         zoom.dur > 0 ||
-        (fly.f === 1 && land.on && land.t < 1) ||
+        (fly.f === 1 && land.on && land.t < 1 && !land.held) ||
         cheering(now) ||
         now - s.rain < RAIN_MS);
     if (moving || (easing && !cut) || flashing || (starting && !reduced)) raf = window.requestAnimationFrame(frame);
