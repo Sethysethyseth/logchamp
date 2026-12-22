@@ -199,7 +199,13 @@ branch's HANDOFF top note.
    logger X means discard, notes box open by default, RPE helper repeated
    per set, two near-duplicate Finish hints). How to build:
    CLAUDE.md "How we work".
-4. **Follow-ups (not blockers, none authored):**
+4. **Update the workout search algorithm** (Seth, Dec 22: "note this for a
+   later chat"). No detail given: ask what feels wrong first (which searches,
+   what came up). Read as the exercise search used while logging and in the
+   block builder: ranking in `server/src/analytics/searchCatalog.js`, called by
+   `searchExercises` in `exerciseController.js`. Take "Exercise search synonyms"
+   (Stowed, below) with it.
+5. **Follow-ups (not blockers, none authored):**
    - Arena: folded strip not keyboard-reachable.
    - `/coach` 2 MB JSON parser (AI file fix) runs before auth.
    - no rate limiter on `/block-templates/import*` or `/block-runs`.
