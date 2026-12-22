@@ -96,12 +96,6 @@ export function stripReveal({ ride, openPx, stripPx }) {
 /* A closer look: how far the full view zooms in, and where it may centre. World units. */
 export const ARENA_ZOOM = 3;
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-
-/** Keeps a closer look inside the room. */
-export function clampFocus({ x, y }) {
-  return { x: clamp(x, 20, 480), y: clamp(y, 48, 152) };
-}
 
 /** The world coordinate at the view's top-left: the camera's frame at 1x, centred on `focus` at ARENA_ZOOM. */
 export function zoomView({ camX, camY, viewW, viewH, focus, zoom }) {

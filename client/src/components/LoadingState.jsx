@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { noteLoaderCrown, stampLoaderCrown } from "./motion/crownIntroStore.js";
+import { useArenaView } from "../lib/arenaPref.js";
 import { PixelCrown } from "./motion/PixelCrown.jsx";
 import { useCrownThrow } from "./motion/useCrownThrow.js";
 import "./motion/crown-play.css";
@@ -198,6 +199,7 @@ export function LoadingState({
   }, [tone, caption]);
   /* Page tone: remember where the crown rests, so the login screen's crown
      can start from it (the loader -> login hand-off). */
+  const night = useArenaView();
   const showCoin = visible && tone === "page";
   /* The same node carries the easter egg: grab the crown and throw it. */
   const coinRef = useCrownThrow(showCoin);
@@ -214,7 +216,7 @@ export function LoadingState({
   if (tone === "page") {
     const showSlow = slow && slowLabel;
     return (
-      <div className="loading-page" role="status" aria-live="polite">
+      <div className={`loading-page${night ? " loading-page--night" : ""}`} role="status" aria-live="polite">
         <div className="loading-page__content">
           {/* The crown intro's coin, as the full-page wait: tossed and
               spinning over its own pixel shadow, wordmark underneath. */}

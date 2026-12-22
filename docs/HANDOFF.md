@@ -1,11 +1,41 @@
 # HANDOFF — current state
 
-**Next action:** Seth's smoke of the UI refresh wave on STAGING (list: "SMOKE
-LIST" below). The wave is COMPLETE on `dev` (ui1-ui8). Fix what he finds,
-land on `dev`. Nothing goes to `main` until he says so.
+> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 5/5 landed, waits on Seth's smoke** on
+> `claude/fervent-edison-4ikq8z` (PR 5 into `dev`, waits on Seth's merge). ui9
+> (arena polish) is in; ui10 (3D rooms for History / Library /
+> Profile: `arena/room/halls.js`, drawn once each and kept) is in; ui11 (Library + History pages) is in, its History pictures need the
+> server half (`sessionExercise` in GET /sessions/mine) deployed; ui12 (login city, open arena,
+> Seth's pick) is in: `arena/cityEngine.js` + `LoginCity.jsx`; ui13 (What's New) is in. Table: `docs/tasks/QUEUE.md`, top. This overrides three old rulings:
+> figures now stand on a board, Home has no live bar, tab order is Strength,
+> Exercises, Muscles, Execution.
+> **Public programs are hidden (Seth, Dec 22):** `client/src/lib/featureFlags.js`
+> `PUBLIC_PROGRAMS = false`; flip it to work on sharing. The server lists still
+> work, now with the author's `displayName`, never the email. PROD still sends
+> emails from `/templates/public` and `/block-templates/public` with no login,
+> until the next push to main.
+> Integration tests run in the cloud: throwaway local Postgres + `prisma/seed.js`
+> (60/60 on Dec 22); don't export JWT_SECRET for the unit lane.
+> A long-running vite dev server can hold two copies of `crownIntroStore.js`
+> after edits (the crown then misses the board): test the opening on a build.
 
-**Staging site:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app
-(always the newest `dev`; asks for Seth's Vercel login once per device).
+**Next action:** Seth merges PR 5 into `dev`, then smokes on STAGING ("SMOKE
+LIST 2", then the older list). Fix what he finds, land on `dev`. Nothing goes
+to `main` until he says so.
+
+## SMOKE LIST 2 - UI refresh 2 (on the phone, after the merge)
+
+1. Close and open the app: throw the crown, let it land on the board. Smooth?
+2. Log out: the city. Log in: the walk down. Any choppiness?
+3. Tap and swipe through all five tabs; pull History, Library, Profile open.
+4. History: a gear picture on each row. Open a workout: its fan stands.
+5. Analytics: Strength, scroll down, pick a lift, scroll up. Bench. Muscles.
+6. Library: no Community, no Make public.
+
+**Staging site = THE preview (Seth, Dec 22):**
+https://workout-db-git-dev-sethysethyseths-projects.vercel.app
+Always the newest `dev`; asks for Seth's Vercel login once per device. Give him
+this link for every smoke. Work not on `dev` yet: the PR's own branch link.
+Never a one-deploy link (`workout-<9 characters>-...`): it is frozen.
 Staging API = `workout-db-staging` on Render, also `dev`.
 
 **Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
@@ -23,48 +53,15 @@ real dates on the two unreleased What's New entries (`whatsNew.js`:
 > trusting anything below. If it shows a branch this file does not list,
 > that branch's own HANDOFF is newer than this one.
 
-> **Dec 21 (desktop, Opus 5.6): UI refresh wave, 8/8 landed.** Design of
-> record: `docs/design/mocks/ui-refresh/` (README, "Round 10" last;
-> `index.html` = clickable preview). Seth's taste, settled there: chunky
-> 8-bit look, today's muscle sprite sharpened, empty ring on Home, less
-> clutter, never lose a feature in a restyle.
-> - **Arena:** Home + Analytics are one 3D room (`arena/room/`, pure
->   modules) seen from two seats; `fly` in `arenaEngine.js` moves between
->   them. History / Library / Profile are the flat `hall.js`. What stands on
->   the platform + what the board says = `lib/arenaPlatform.js`; the lift /
->   muscle shared by pages and arena = `lib/arenaPick.js`; name -> gear =
->   `lib/liftGear.js`. Colours: nine steps mixed from `--color-interactive`
->   (`rampFor`; its one check-hex hit is derived). `WALK_MS` (460) must
->   match `shell-motion.css`.
-> - **Analytics:** Strength first + default; one gain number per lift
->   (`lib/liftGain.js`); Exercises = today's page, e1RM chart first, sorted
->   by gain; Muscles rows open week by week.
-> - **Home:** optional New best card (`best`, off by default).
-> - **Coach chat is gone** (`/coach` -> `/profile/ai`). KEPT: AI file fix, the
->   palette maker (built but HIDDEN since Nov 16, `SHOW_STUDIO` in
->   `AppearancePage.jsx`), `/coach/status|key|palette|import-map|import-fix`, the
->   `CoachConversation` tables.
-> - **AI key, open:** the two kept AI uses run on a Cursor key on prod. Seth
->   is moving to Claude Max (its plan includes API credit); LogChamp takes
->   `COACH_PROVIDER=anthropic` + `COACH_API_KEY`. Seth creates and enters
->   the key himself.
-> - Not done, needs his OK: one real test draft through the connector to his
->   live account (reads tested live, writes only locally).
-> - Light smoke DONE (headless, local rig, 4 testers): arena, Analytics, a
->   whole workout, kg, Edit Home, coach gone, reduced motion, keyboard,
->   palettes, Classic look, 360 layout, Back/Forward PASS after fixes. FIXED: Finish covered the tab bar while scrolling a live workout
->   (ALSO ON PROD since Nov, ships with this wave); Back from a session and
->   Finish both landed scrolled too far down; hidden palette maker still
->   promised in copy; muscle tip covered a row on touch; keyboard focus on
->   the top graph hid under the sticky bars; New best title unreadable in
->   Classic light; leaving the What's New preview landed on Profile.
->   Next: Seth's phone smoke. Not covered: a real phone, running the AI
->   file fix.
-> - Unit lane from a `.claude/worktrees` path finds no tests (jest
->   testMatch): run it on a copy outside `.claude`.
-> - Before that, same day: Cursor retired (CLAUDE.md "How we work"), and Home
->   + Analytics are arranged on the page (`components/board/`). Detail:
->   archive, top entry.
+> **Dec 21 UI refresh wave (ui1-ui8): landed**, detail in HANDOFF-ARCHIVE, top
+> entry. Still open from it:
+> - **AI key:** the two kept AI uses run on a Cursor key on prod. Seth is moving
+>   to Claude Max; LogChamp takes `COACH_PROVIDER=anthropic` + `COACH_API_KEY`.
+>   Seth creates and enters the key himself.
+> - Needs his OK: one real test draft through the connector to his live account.
+> - `WALK_MS` (460) must match `shell-motion.css`.
+> - Home shows "Start a workout" for a moment on load while a workout is live
+>   (sessions still loading). Seen Dec 22, not fixed.
 
 ## SMOKE LIST - UI refresh (staging, on the phone)
 
@@ -79,11 +76,38 @@ real dates on the two unreleased What's New entries (`whatsNew.js`:
 8. Profile, AI access: reads right, connect steps clear.
 9. Your own accent colour if you use one: arena and icons follow it.
 
+## FIXED Dec 22 (cloud), needs Seth's phone: the opening crown can be thrown
+
+Was: touching the crown on app open skipped to the login form (prod still
+does). The boot intro (`CrownIntro.jsx`) covers the loader's throwable crown
+and read every press as "skip". Now a press on its crown swaps in a real one
+on the same physics (`useCrownThrow`, options `canGrab` / `onPlay`), and the
+intro waits for it to land; a tap elsewhere still skips. Also after sign-in.
+Tested on an emulated Pixel 7 with a stubbed API, not on a real phone.
+Smoke: open the app, grab the crown and throw it; open again, tap below it.
+
+Same PR (Seth: keep people on the crown until the server is up): `warm()`
+now retries `/health/db` until it answers (cap 75 s, was one try / 20 s;
+offline is not waited on), Login on a form left open while the
+server slept wakes it and retries (was "Failed to fetch"), a boot `/auth/me` that fails with anything but 401
+is asked again after the wake instead of dropping to login, and `/login` +
+`/register` opened directly wait on the crown too. Tested against simulated
+refused / 502 / 503 servers; which one prod actually does was not measured
+(cloud cannot reach prod). Smoke on prod after the push: open it cold.
+
+Also: the API refused previews opened by their one-deploy link
+(`workout-<9 chars>-...vercel.app`), so every call read "Failed to fetch" and
+the app sat on the crown; only `workout-db-git-...` links worked. Now both do
+(`server/src/lib/previewOrigin.js`). Takes effect once this is on `dev`.
+
+Staging login for smoke: username `test` (8 weeks of workouts to Dec 18).
+
 ## Open branches (work NOT on main) - verified Dec 21 from git + Render
 
 | Branch | State | What happens next |
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave + on-page editors + the UI refresh wave. No migration. `main` is behind it, so shipping is a fast-forward. | Seth: smoke on staging; `push-to-main` only on his word (one big update). |
+| `claude/fervent-edison-4ikq8z` | UI refresh 2 (ui9-ui13), crown fixes, public programs hidden. PR #5 into `dev`. No migration. | Seth merges, then SMOKE LIST 2 on staging. |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR #4 into `dev`. | Seth's notes on the design; do not merge yet. |
@@ -158,8 +182,7 @@ branch's HANDOFF top note.
    per set, two near-duplicate Finish hints). How to build:
    CLAUDE.md "How we work".
 4. **Follow-ups (not blockers, none authored):**
-   - Arena: folded strip not keyboard-reachable; login / signup look
-     Classic (outside Layout).
+   - Arena: folded strip not keyboard-reachable.
    - `/coach` 2 MB JSON parser (AI file fix) runs before auth.
    - no rate limiter on `/block-templates/import*` or `/block-runs`.
    - carried: qol13 cold-server "Loading session" for logged-out visitors;

@@ -1,3 +1,49 @@
+## ARCHIVED December 22, 2026 (cloud session, UI refresh 2) -
+## HANDOFF's Dec 21 UI refresh note, moved verbatim.
+
+> **Dec 21 (desktop, Opus 5.6): UI refresh wave, 8/8 landed.** Design of
+> record: `docs/design/mocks/ui-refresh/` (README, "Round 10" last;
+> `index.html` = clickable preview). Seth's taste, settled there: chunky
+> 8-bit look, today's muscle sprite sharpened, empty ring on Home, less
+> clutter, never lose a feature in a restyle.
+> - **Arena:** Home + Analytics are one 3D room (`arena/room/`, pure
+>   modules) seen from two seats; `fly` in `arenaEngine.js` moves between
+>   them. History / Library / Profile are the flat `hall.js`. What stands on
+>   the platform + what the board says = `lib/arenaPlatform.js`; the lift /
+>   muscle shared by pages and arena = `lib/arenaPick.js`; name -> gear =
+>   `lib/liftGear.js`. Colours: nine steps mixed from `--color-interactive`
+>   (`rampFor`; its one check-hex hit is derived). `WALK_MS` (460) must
+>   match `shell-motion.css`.
+> - **Analytics:** Strength first + default; one gain number per lift
+>   (`lib/liftGain.js`); Exercises = today's page, e1RM chart first, sorted
+>   by gain; Muscles rows open week by week.
+> - **Home:** optional New best card (`best`, off by default).
+> - **Coach chat is gone** (`/coach` -> `/profile/ai`). KEPT: AI file fix, the
+>   palette maker (built but HIDDEN since Nov 16, `SHOW_STUDIO` in
+>   `AppearancePage.jsx`), `/coach/status|key|palette|import-map|import-fix`, the
+>   `CoachConversation` tables.
+> - **AI key, open:** the two kept AI uses run on a Cursor key on prod. Seth
+>   is moving to Claude Max (its plan includes API credit); LogChamp takes
+>   `COACH_PROVIDER=anthropic` + `COACH_API_KEY`. Seth creates and enters
+>   the key himself.
+> - Not done, needs his OK: one real test draft through the connector to his
+>   live account (reads tested live, writes only locally).
+> - Light smoke DONE (headless, local rig, 4 testers): arena, Analytics, a
+>   whole workout, kg, Edit Home, coach gone, reduced motion, keyboard,
+>   palettes, Classic look, 360 layout, Back/Forward PASS after fixes. FIXED: Finish covered the tab bar while scrolling a live workout
+>   (ALSO ON PROD since Nov, ships with this wave); Back from a session and
+>   Finish both landed scrolled too far down; hidden palette maker still
+>   promised in copy; muscle tip covered a row on touch; keyboard focus on
+>   the top graph hid under the sticky bars; New best title unreadable in
+>   Classic light; leaving the What's New preview landed on Profile.
+>   Next: Seth's phone smoke. Not covered: a real phone, running the AI
+>   file fix.
+> - Unit lane from a `.claude/worktrees` path finds no tests (jest
+>   testMatch): run it on a copy outside `.claude`.
+> - Before that, same day: Cursor retired (CLAUDE.md "How we work"), and Home
+>   + Analytics are arranged on the page (`components/board/`). Detail:
+>   archive, top entry.
+
 ## ARCHIVED December 21, 2026 (desktop session, UI refresh close-out) -
 ## HANDOFF's Dec 21 workflow + editor note, moved verbatim.
 

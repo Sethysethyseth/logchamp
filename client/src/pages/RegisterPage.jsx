@@ -36,7 +36,7 @@ export function RegisterPage() {
     try {
       await register({ email, password, username });
       // The crown intro covers the screen first, so Home swaps in unseen.
-      await playCrownIntro();
+      await playCrownIntro(nextUrl);
       navigate(nextUrl, { replace: true });
     } catch (err) {
       setError(err);

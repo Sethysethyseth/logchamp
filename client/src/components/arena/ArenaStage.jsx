@@ -33,6 +33,7 @@ import { sessionDisplayTitle } from "../../lib/sessionDisplay.js";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { CHEER_MS, createArena } from "./arenaEngine.js";
+import { registerCrownBoard } from "../motion/crownIntroStore.js";
 import "./arena.css";
 
 const DAY_MS = 86400000;
@@ -532,6 +533,15 @@ export function ArenaStage() {
     };
     arenaRef.current = arena;
     stageRef.current = st;
+    const offBoard = registerCrownBoard({
+      box: () => {
+        const at = arena.crownAt();
+        const r = canvas.getBoundingClientRect();
+        if (!at || r.top + at.y * r.height < 0) return null;
+        return { x: r.left + at.x * r.width, y: r.top + at.y * r.height, w: at.w * r.width };
+      },
+      land: () => arena.relight(),
+    });
     const unbindLook = bindLook(st, stage, canvas);
     const unbindSwipe = bindSwipe(st, stage);
     arena.resize();
@@ -562,6 +572,7 @@ export function ArenaStage() {
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      offBoard();
       unbindLook();
       unbindSwipe();
       ro.disconnect();
@@ -711,6 +722,9 @@ export function ArenaStage() {
 
   const streak = useMemo(() => weekStreak(sessions, new Date(midnight - 1)), [sessions, midnight]);
   const workoutCount = useMemo(() => countCompleted(sessions), [sessions]);
+  useEffect(() => {
+    arenaRef.current?.set({ streak });
+  }, [streak]);
 
   const progress = published.block?.progress;
   const here = {

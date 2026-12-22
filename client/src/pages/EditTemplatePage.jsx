@@ -14,6 +14,7 @@ import {
   exercisesToTemplateApi,
   templateToBuilderExercises,
 } from "../components/templates/workoutBuilderState.js";
+import { PUBLIC_PROGRAMS } from "../lib/featureFlags.js";
 
 /** Map stored useRIR/useRPE booleans to the either-or signal. RIR wins when both. */
 function storedBooleansToSignal(useRIR, useRPE) {
@@ -170,19 +171,21 @@ export function EditTemplatePage() {
           </label>
         ) : null}
 
-        <label style={{ fontWeight: 600 }}>
-          <span>Public</span>
-          <label className="checkbox-inline" style={{ fontWeight: 600 }}>
-            <input
-              type="checkbox"
-              checked={isPublic}
-              onChange={(e) => setIsPublic(e.target.checked)}
-            />
-            <span className="muted small">
-              Visible to others for clone/start. <strong>Beta:</strong> community sharing is still in progress.
-            </span>
+        {PUBLIC_PROGRAMS ? (
+          <label style={{ fontWeight: 600 }}>
+            <span>Public</span>
+            <label className="checkbox-inline" style={{ fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={isPublic}
+                onChange={(e) => setIsPublic(e.target.checked)}
+              />
+              <span className="muted small">
+                Visible to others for clone/start. <strong>Beta:</strong> community sharing is still in progress.
+              </span>
+            </label>
           </label>
-        </label>
+        ) : null}
 
         <div className="template-options-grid">
           <label className="checkbox-inline">

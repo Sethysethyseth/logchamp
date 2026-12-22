@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LogChamp login city</title>
+<meta name="claude:search" content="A playable phone mock-up of a new login screen for a weightlifting log. A pixel-art night city built from gym gear surrounds a glowing arena, and a crown flies in and switches the lights on. Pick between two scenes, five accent colours, and replay the opening or the walk into the arena.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--a:#8b9bff;--bg:#060913;--card:#0f1628;--line:#34465f;--ink:#f1f5f9;--dim:#a3b1c6}
+[data-p=iron]{--a:#fbbf24;--bg:#171310;--card:#211c17;--line:#43382e;--dim:#b9aa98}
+[data-p=forest]{--a:#4ade80;--bg:#0a140f;--card:#102019;--line:#27483a;--dim:#9fb8a9}
+[data-p=crimson]{--a:#f87171;--bg:#190c0e;--card:#241114;--line:#50292e;--dim:#c3a3a6}
+[data-p=chill]{--a:#7c9fd4;--bg:#0d0f1a;--card:#141826;--line:#313a52;--dim:#a2abc0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
+h1,h2,button{font-family:"Chakra Petch",Inter,sans-serif;font-weight:600}
+#phone{position:relative;width:100%;max-width:440px;height:100%;overflow:hidden;background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+#card,#home{position:absolute;left:0;right:0;bottom:0}
+#card{margin:0 16px 16px;padding:12px 16px 16px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);border-top:2px solid var(--a);transition:transform 520ms cubic-bezier(.16,1,.3,1),opacity 240ms}
+#card.off{transform:translateY(calc(100% + 24px));opacity:0;transition:transform 380ms cubic-bezier(.5,0,.9,.4),opacity 380ms;visibility:hidden}
+#card.off{transition-property:transform,opacity,visibility}
+#card h2{margin:0 0 2px;font-size:22px;text-align:center}
+#card p{margin:0 0 6px;text-align:center;color:var(--dim);font-size:14px}
+.f{display:block;font-size:14px;color:var(--dim);margin-bottom:8px}
+.f span{display:block;margin-top:4px;padding:8px 12px;background:var(--bg);border:1px solid color-mix(in srgb,var(--a) 32%,var(--line));color:var(--ink);font-size:16px}
+button{font-size:15px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer;border-radius:0}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+#go{width:100%;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:17px}
+#home{top:58%;background:var(--bg);border-top:2px solid color-mix(in srgb,var(--a) 60%,var(--line));padding:22px 16px;transition:transform 560ms cubic-bezier(.16,1,.3,1)}
+#home.off{transform:translateY(100%)}
+#home h2{margin:0 0 12px;font-size:26px}
+#home b{display:block;padding:15px 16px;margin-bottom:10px;border:1px solid var(--line);background:var(--card);font:600 17px "Chakra Petch",Inter,sans-serif}
+#home b:first-of-type{background:var(--a);color:var(--bg);border-color:var(--a)}
+#bar{width:100%;max-width:440px;background:var(--card);border-top:1px solid var(--line);padding:8px 12px 10px;display:grid;gap:6px}
+#bar h1{margin:0;font-size:15px}
+.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.r button{flex:1;padding:0 8px;font-size:14px}
+[aria-pressed=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 22%,var(--card))}
+#hue{flex:0 0 52px;display:grid;place-items:center}
+#hue i{width:22px;height:22px;background:var(--a)}
+@media(min-width:900px){body{grid-template:minmax(0,1fr)/auto 320px;justify-content:center;gap:40px;padding:24px}#phone{width:412px;height:min(100%,860px);align-self:center;border:1px solid var(--line)}#bar{align-self:center;border:1px solid var(--line);padding:20px;gap:14px}#bar h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#card,#card.off,#home{transition:none}}
+</style>
+</head>
+<body>
+<main id="phone">
+  <canvas id="c" aria-label="A pixel city at night with the LogChamp arena in the middle"></canvas>
+  <section id="card" class="off">
+    <h2>Login</h2>
+    <p>A picture of the form. Tap Login to walk in.</p>
+    <div class="f">Email or username<span>champ</span></div>
+    <div class="f">Password<span>••••••••</span></div>
+    <button id="go">Login</button>
+  </section>
+  <section id="home" class="off"><h2>Home</h2><b>Start a workout</b><b>Use a saved workout</b></section>
+</main>
+<aside id="bar">
+  <div class="r" id="scene"><button data-s="open" aria-pressed="true">Open arena</button><button data-s="front" aria-pressed="false">Street view</button><button id="hue" aria-label="Next colour"><i></i></button></div>
+  <div class="r"><button id="out">Replay, logged out</button><button id="in">Replay, logged in</button></div>
+</aside>
+<script type="module">
+import { BAY, makePix, blit, rampFor } from "./pix.js";
+import { drawRoom, drawRoof, upscale, boardOver, project, glide, GS } from "./room.js";
+import { sky, skyline, rimLine, arenaFront, pen, clamp } from "./city.js";
+
+const $ = (id) => document.getElementById(id);
+const PAL = { champ: [139, 155, 255], iron: [251, 191, 36], forest: [74, 222, 128], crimson: [248, 113, 113], chill: [124, 159, 212] };
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+const cv = $("c"), G = cv.getContext("2d"), off = document.createElement("canvas"), OG = off.getContext("2d");
+const S = { scene: "open", pal: "champ", mode: "out", t0: 0, W: 100, H: 190 };
+let ramp = rampFor(PAL.champ), room, bare, fine, back, img, raf = 0, idle = 0;
+const mix = (a, b, t) => a + (b - a) * t, seg = (t, a, b) => clamp((t - a) / (b - a)), out3 = (t) => 1 - (1 - t) ** 3;
+
+/* When things happen, in ms from the start of each play. */
+const OPEN = { gather: 650, fly: 1250, land: 2050, lit: 3350, card: 2650 };
+const WALK = { cut: 900, end: 1700, sheet: 1150 };
+
+function size() {
+  const r = cv.getBoundingClientRect();
+  S.W = Math.ceil(r.width / 4); S.H = Math.ceil(r.height / 4);
+  const w = S.W * GS, h = S.H * GS;
+  cv.width = off.width = w; cv.height = off.height = h;
+  room = makePix(S.W, S.H); bare = makePix(S.W, S.H); fine = makePix(w, h); back = makePix(w, h);
+  img = G.createImageData(w, h);
+  S.top = Math.floor((r.height - $("card").offsetHeight - 16) / 4); // the row the card starts on
+}
+
+const seatIn = () => ({ w: S.W, h: S.H, tilt: 30, yaw: 0, zoom: 0.74, oy: Math.max(80, Math.round(S.H * 0.58) - 28), closed: true });
+const seatOut = () => ({ w: S.W, h: S.H, tilt: 27, yaw: 0, zoom: 0.5, oy: S.top - 30, closed: true });
+const wave = (lit, cx, cy, slice) => (x, y, r) => Math.hypot(x - cx, (y - cy) * 0.8) / (S.W * GS * 0.62) < lit * 1.35 - r * 0.25 && Math.abs(Math.sin(x * 9.1 + y * 3.7 + slice)) > 0.012;
+
+/* The bowl. `rimmed`: how much of the city shows over the far stands. Returns the crown's perch in fine pixels. */
+function bowl(st, { power, towers, board, crown, city = 0, lit = 1, roof = false, slice = 0 }) {
+  const by = Math.round(st.oy - mix(35, 64, seg(st.zoom, 0.5, 0.74)));
+  const o = { power, towers, board: { w: 38, y: by, ...board } };
+  const rect = drawRoom(room, st, o);
+  if (!crown) { // the board waits for its crown
+    drawRoom(bare, st, { power, towers });
+    for (let j = Math.max(0, rect[1]); j < rect[1] + 6; j++) for (let i = 0; i < S.W; i++) room.data[j * S.W + i] = bare.data[j * S.W + i];
+  }
+  if (roof) drawRoof(room, st);
+  upscale(fine, room);
+  if (city > 0) {
+    const rim = rimLine(fine.w, st, GS), base = Math.round(project(st, 0, 0, -86)[1] * GS + 6);
+    sky(back, base, { lit });
+    skyline(back, base, { wave: wave(lit, fine.w / 2, base, slice) });
+    for (let x = 0; x < fine.w; x++) for (let y = 0; y < Math.min(fine.h, rim[x]); y++) {
+      const q = y * fine.w + x;
+      if (city >= 1 || ((x * 7 + y * 13) % 17) / 17 < city) fine.data[q] = back.data[q];
+    }
+    boardOver(fine, room, [rect[0], rect[1] + (crown ? 0 : 6), rect[2], rect[3]]);
+    if (crown) for (let y = rect[1] * GS; y < (rect[1] + 6) * GS; y++) for (let x = rect[0] * GS; x < rect[2] * GS; x++) if (room.data[(y >> 1) * S.W + (x >> 1)] < 7 && y >= 0) fine.data[y * fine.w + x] = back.data[y * fine.w + x];
+  }
+  return { x: (Math.round(S.W / 2) + 0.5) * GS, y: rect[1] * GS, z: GS };
+}
+
+function street({ lit, slice, crown }) {
+  const g = Math.min(fine.h - 40, S.top * GS - 26);
+  sky(fine, g - 24, { lit });
+  skyline(fine, g, { size: 1.3, wave: wave(lit, fine.w / 2, g - 40, slice) });
+  const a = arenaFront(fine, g, { lit, sign: seg(lit, 0.1, 0.75), beam: seg(lit, 0.5, 1), sway: slice / 9 });
+  if (crown) pen(fine).crown(a.crown.x, a.crown.y, a.crown.z);
+  return a;
+}
+
+/* Between the doorway and the room: a soft dithered dusk, never a flash. */
+function veil(k) {
+  if (k <= 0) return;
+  for (let y = 0, q = 0; y < fine.h; y++) for (let x = 0; x < fine.w; x++, q++) if (BAY[(y & 3) * 4 + (x & 3)] < k) fine.data[q] = 3;
+}
+
+/* Hold a picture back toward black, dithered. */
+function dim(k) {
+  if (k >= 1) return;
+  const { data, w } = fine;
+  for (let q = 0; q < data.length; q++) { const v = data[q] * k, lo = v | 0; data[q] = v - lo > BAY[((q / w) & 3) * 4 + ((q % w) & 3)] ? lo + 1 : lo; }
+}
+
+function bigCrown(t, to) {
+  const P = pen(fine), cx = fine.w / 2, cy = fine.h * 0.44, z0 = 9;
+  const f = glide(seg(t, OPEN.fly, OPEN.land));
+  if (t < OPEN.gather) {
+    const g = out3(seg(t, 0, OPEN.gather));
+    ["....#....", "#...#...#", "##.###.##", "#########", "#########", ".#######."].forEach((r, b) => [...r].forEach((c, a) => {
+      if (c !== "#") return;
+      const n = Math.sin(a * 91 + b * 47) * 9999, an = (n - Math.floor(n)) * 6.28, d = (1 - g) * fine.w * 0.7;
+      P.rect(cx - 4.5 * z0 + a * z0 + Math.cos(an) * d, cy - 27 + b * z0 + Math.sin(an) * d, z0, z0, g < 0.6 ? 4 : b < 1 ? 8 : 7);
+    }));
+    return;
+  }
+  const bob = Math.sin((t - OPEN.gather) / 170) * 3 * (1 - f);
+  const z = mix(z0, to.z, f), hop = Math.sin(f * Math.PI) * -22;
+  P.crown(mix(cx, to.x, f), mix(cy - 27 + bob, to.y, f) + hop, z);
+}
+
+function frame(now) {
+  raf = 0;
+  const t = calm.matches ? 1e5 : now - S.t0, slice = Math.floor(now / 1400), F = OPEN;
+  let zoom = 1, at = null, going = true;
+  if (S.mode === "out" || S.mode === "in") {
+    const lit = seg(t, F.land, F.lit), landed = t >= F.land, vis = seg(t, F.fly - 150, F.land - 200) * 0.75 + seg(t, F.land, F.land + 250) * 0.25;
+    let perch;
+    if (S.mode === "in") perch = bowl(seatIn(), { power: 0.12 + 0.88 * out3(lit), towers: [landed ? 1 : 0, t > F.land + 260 ? 1 : 0], roof: true, crown: landed, board: { l1: t > F.land + 420 ? "7 DAYS" : "", l2: t > F.land + 620 ? "14 SETS" : "", days: t > F.land + 420 ? [1, 0, 1, 1, 0, 1, 0] : [0, 0, 0, 0, 0, 0, 0] } });
+    else if (S.scene === "open") perch = bowl(seatOut(), { power: 0.1 + 0.9 * out3(lit), towers: [landed ? 1 : 0, t > F.land + 260 ? 1 : 0], city: 1, lit, slice, crown: landed, board: { l1: t > F.land + 420 ? "LOG" : "", l2: t > F.land + 620 ? "CHAMP" : "" } });
+    else perch = street({ lit, slice, crown: landed }).crown;
+    dim(vis);
+    if (landed && t < F.land + 160) pen(fine).rect(perch.x - 24, perch.y + 6 * perch.z, 48, 1, 8);
+    if (!landed) bigCrown(t, perch);
+    $("card").classList.toggle("off", S.mode === "in" || t < F.card);
+    $("home").classList.toggle("off", S.mode === "out" || t < F.card);
+    going = t < F.lit + 100;
+  } else { // walking in
+    $("card").classList.add("off");
+    $("home").classList.toggle("off", t < WALK.sheet);
+    const home = { l1: t > 1250 ? "7 DAYS" : "", l2: t > 1400 ? "14 SETS" : "", days: t > 1250 ? [1, 0, 1, 1, 0, 1, 0] : null };
+    if (S.scene === "open") {
+      const f = glide(seg(t, 100, WALK.end - 200)), a = seatOut(), b = seatIn();
+      bowl({ ...a, tilt: mix(a.tilt, b.tilt, f), zoom: mix(a.zoom, b.zoom, f), oy: mix(a.oy, b.oy, f) }, { power: 1, towers: [1, 1], city: 1 - seg(f, 0.45, 0.95), roof: f > 0.93, crown: true, slice, board: f < 0.5 ? { l1: "LOG", l2: "CHAMP" } : home });
+    } else if (t < WALK.cut) {
+      const p = seg(t, 80, WALK.cut), a = street({ lit: 1, slice, crown: true });
+      zoom = 1 + 11 * p ** 3; at = a.door;
+      const flood = seg(p, 0.55, 1);
+      veil(flood);
+    } else {
+      const f = out3(seg(t, WALK.cut, WALK.end)), b = seatIn();
+      bowl({ ...b, zoom: mix(1.15, b.zoom, f), oy: mix(b.oy + 14, b.oy, f) }, { power: 1, towers: [1, 1], roof: f > 0.93, crown: true, board: home });
+      const flood = 1 - seg(t, WALK.cut, WALK.cut + 320);
+      veil(flood);
+    }
+    going = t < WALK.end + 100;
+  }
+  blit(fine, img, ramp);
+  if (zoom > 1) {
+    OG.putImageData(img, 0, 0);
+    G.imageSmoothingEnabled = false;
+    const w = fine.w / zoom, h = fine.h / zoom, k = seg(zoom, 1, 3);
+    G.drawImage(off, clamp(mix(0, at.x - w / 2, k), 0, fine.w - w), clamp(mix(0, at.y - h / 2, k), 0, fine.h - h), w, h, 0, 0, fine.w, fine.h);
+  } else G.putImageData(img, 0, 0);
+  clearTimeout(idle);
+  if (going) raf = requestAnimationFrame(frame);
+  else if (!calm.matches && S.mode === "out") idle = setTimeout(() => kick(), 1400);
+}
+const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+const play = (mode) => { S.mode = mode; S.t0 = performance.now(); kick(); };
+
+$("hue").onclick = () => {
+  const all = Object.keys(PAL);
+  S.pal = all[(all.indexOf(S.pal) + 1) % all.length]; ramp = rampFor(PAL[S.pal]); document.documentElement.dataset.p = S.pal;
+  kick();
+};
+$("scene").onclick = (e) => {
+  const b = e.target.closest("[data-s]"); if (!b) return;
+  S.scene = b.dataset.s;
+  for (const x of $("scene").querySelectorAll("[data-s]")) x.setAttribute("aria-pressed", x === b);
+  play("out");
+};
+$("out").onclick = () => play("out");
+$("in").onclick = () => play("in");
+$("go").onclick = () => play("walk");
+const ro = new ResizeObserver(() => { size(); kick(); });
+size(); ro.observe(cv);
+play("out");
+window.__at = (mode, scene, ms) => { S.scene = scene; S.mode = mode; S.t0 = performance.now() - ms; const n = performance.now(); frame(n); const cost = performance.now() - n; cancelAnimationFrame(raf); raf = 0; clearTimeout(idle); return cost; };
+</script>
+</body>
+</html>

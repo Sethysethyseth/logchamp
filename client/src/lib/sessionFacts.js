@@ -42,7 +42,11 @@ export function sessionTopSet(session) {
       Number(s.weight) > best.weight ||
       (Number(s.weight) === best.weight && (s.reps ?? 0) > (best.reps ?? 0))
     ) {
-      best = { weight: Number(s.weight), reps: s.reps ?? null };
+      best = {
+        weight: Number(s.weight),
+        reps: s.reps ?? null,
+        name: s.sessionExercise?.exerciseName || null,
+      };
     }
   }
   return best;

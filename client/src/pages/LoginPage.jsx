@@ -32,7 +32,7 @@ export function LoginPage() {
     try {
       await signIn({ login, password });
       // The crown intro covers the screen first, so Home swaps in unseen.
-      await playCrownIntro();
+      await playCrownIntro(nextUrl);
       navigate(nextUrl, { replace: true });
     } catch (err) {
       setError(err);

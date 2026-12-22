@@ -6,6 +6,18 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 
 ## Waves (newest first)
 
+**UI refresh 2 (UI2), opened December 22, 2026 (Opus seat, cloud session).**
+Seth's staging feedback. Base is the cloud branch
+`claude/fervent-edison-4ikq8z` (PR 5 into `dev`), not `dev`. Designs of record:
+`docs/design/mocks/tabs-3d/`, `docs/design/mocks/login-city/`. N = 5.
+ORDER: ui9, ui12 in-seat; ui10 + ui11 in parallel (disjoint); ui13 last.
+
+LANDED 9dc4aec | ui9 arena polish | bench, muscle board, bare Home, gear waits to be seen, Analytics tab order | opus, in-seat. 1/5
+LANDED (see git log "ui10") | ui10-halls-3d.md | History, Library, Profile rooms in 3D | builder, sonnet. Parallel with ui11
+LANDED (see git log "ui11") | ui11-library-history-pages.md | Library and History pages match Home and Analytics | builder, sonnet; Opus added the lift name to GET /sessions/mine and Home's button corners. 3/5
+LANDED (see git log "ui12") | ui12 login city | open arena (Seth's pick): login scene, crown lands on the arena, walk into Home | opus, in-seat. 2/5
+LANDED (see git log "ui13") | ui13 What's New | folded into the unreleased `2026-12-arena-floor` | in-seat. 5/5
+
 **UI refresh (UI), opened December 21, 2026 (Opus seat, desktop).** Design of
 record: `docs/design/mocks/ui-refresh/`. The arena room is built in-seat by
 Opus (judgment-heavy); builders take the rest. N grows as units are authored.

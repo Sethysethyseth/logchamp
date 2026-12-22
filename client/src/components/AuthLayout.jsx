@@ -1,15 +1,57 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useArenaView } from "../lib/arenaPref.js";
+import { LoginCity } from "./arena/LoginCity.jsx";
+import { LoadingState } from "./LoadingState.jsx";
 import "./motion/crown-play.css";
-import { takeLoaderCrown } from "./motion/crownIntroStore.js";
+import { takeLoaderCrown, useCrownInPlay } from "./motion/crownIntroStore.js";
 import wordmarkWhite from "../assets/brand/wordmark_white.png";
 
 /* The crown inside the 1024 x 231 wordmark art: centre and width. */
 const CROWN_CX = 488 / 1024;
 const CROWN_CY = 41 / 231;
 const CROWN_W = 100 / 1024;
+const TAGLINE = "Log your shit dog";
 
+/**
+ * The auth screens. Opened directly (a tab restored on /login) while the
+ * server is still waking, they wait on the crown loader like every other
+ * page: the form cannot work yet. The connector hand-off has its own wait.
+ * Arena look: the form stands in front of the city (LoginCity). Classic, and
+ * the connector hand-off: the wordmark over the form.
+ */
 export function AuthLayout() {
+  const { authLoading } = useAuth();
+  const { pathname } = useLocation();
+  const crownInPlay = useCrownInPlay();
+  const city = useArenaView() && !pathname.startsWith("/connector");
+  const wait = (authLoading || crownInPlay) && !pathname.startsWith("/connector");
+  /* One empty commit between loader and form: the loader stamps its crown as
+     it leaves, and the form's crown reads that stamp as it mounts. */
+  const [open, setOpen] = useState(!wait);
+  useEffect(() => {
+    if (wait) return undefined;
+    const timer = setTimeout(() => setOpen(true), 0);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  if (open) return city ? <LoginCity tagline={TAGLINE} /> : <AuthShell />;
+  if (!wait) return null;
+  return (
+    <div className="app">
+      <main className="container main">
+        <LoadingState
+          tone="page"
+          label="Loading session…"
+          slowLabel="Taking longer than usual…"
+        />
+      </main>
+    </div>
+  );
+}
+
+function AuthShell() {
   const markRef = useRef(null);
   const [from] = useState(takeLoaderCrown);
   const handoff = Boolean(from);
@@ -48,7 +90,7 @@ export function AuthLayout() {
             </span>
           ) : null}
         </div>
-        <p className="muted small auth-tagline">Log your shit dog</p>
+        <p className="muted small auth-tagline">{TAGLINE}</p>
         <Outlet />
       </div>
     </div>

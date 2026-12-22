@@ -29,6 +29,15 @@ export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}) {
   return faces;
 }
 
+/** A hall's hung board, `[line1, line2]`: History, Library or Profile. Library with a block shows its weeks under line 1. */
+export function hallLines(place, { workouts = 0, block = null, streak = 0 } = {}) {
+  if (place === "library") return block ? [block.label, ""] : ["PROGRAMS", "NONE YET"];
+  if (place === "profile") {
+    return streak >= 1 ? ["STREAK", count(streak, "WEEK", "WEEKS")] : ["WORKOUTS", String(workouts)];
+  }
+  return [String(workouts), workouts === 1 ? "WORKOUT" : "WORKOUTS"];
+}
+
 /**
  * The rack's program board. `cells[w][d]`: 2 done, 1 the next day (first
  * not-done day of the current week), 0 otherwise. At most 8 weeks shown.
@@ -75,7 +84,7 @@ export function seatIndex(sessions, selectedId) {
   return i >= 0 ? i : done.length - 1;
 }
 
-/** How many weeks the home crowd shows (arenaEngine draws one row of the stands each). */
+/** How many weeks the home crowd shows (room/halls.js draws one row of the stands each). */
 export const STAND_WEEKS = 11;
 
 /**

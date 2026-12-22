@@ -95,7 +95,10 @@ describe("Block template integration", () => {
     const anon = request(app);
     const list = await anon.get("/block-templates/public").send();
     expect(list.status).toBe(200);
-    expect(list.body.blockTemplates.some((b) => b.id === publicId)).toBe(true);
+    const listed = list.body.blockTemplates.find((b) => b.id === publicId);
+    expect(listed).toBeTruthy();
+    expect(listed.user).toHaveProperty("displayName");
+    expect(listed.user).not.toHaveProperty("email"); // readable without a login
 
     const cloner = request.agent(app);
     await registerAndLogin(cloner, {

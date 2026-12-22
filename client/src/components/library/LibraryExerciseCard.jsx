@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card } from "../blocks/ui/index.js";
+import { GearIcon } from "../analytics/GearIcon.jsx";
+import { useArenaView } from "../../lib/arenaPref.js";
 import { AddExerciseToLibrarySheet } from "../workout/AddExerciseToLibrarySheet.jsx";
 import { summarizeCustomExerciseMuscles } from "./meta.js";
 import "../../styles/blocks/bk-library.css";
@@ -12,6 +14,7 @@ export function LibraryExerciseCard({
   onDelete,
   onUpdated,
 }) {
+  const arenaView = useArenaView();
   const muscleSummary = summarizeCustomExerciseMuscles(x.muscles);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -52,6 +55,7 @@ export function LibraryExerciseCard({
   return (
     <Card className="bk-lib-card">
       <button type="button" className="bk-lib-card__open" onClick={openEdit} disabled={busy}>
+        {arenaView ? <GearIcon name={x.name} /> : null}
         <h2 className="bk-lib-card__title">{x.name}</h2>
         {muscleSummary ? <p className="bk-lib-card__meta">{muscleSummary}</p> : null}
       </button>

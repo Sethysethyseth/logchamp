@@ -33,29 +33,29 @@
 export const RELEASES = [
   {
     id: "2026-12-arena-floor",
-    date: "2026-12-21",
+    date: "2026-12-22",
     title: "Your lifts, on the arena floor",
-    tagline: "The arena has depth now, and Analytics stands on it.",
+    tagline: "Every tab is a room in the arena now, starting at the login screen.",
     action: { label: "See it on Analytics", to: "/analytics" },
     sections: [
       {
         heading: "The Arena",
         items: [
           "Go from Home to Analytics and the view moves down to the platform. Your lift's own gear stands there, loaded to your top set.",
+          "History, Library and Profile are rooms too: the stands with a fan for each recent workout, a weight room, and your locker room.",
+          "Logging in walks you down into the arena, through a city built from gym gear.",
         ],
       },
       {
         heading: "Analytics",
         items: [
           "Strength comes first. Tap a lift for its graph, with one green number: what you gained at the same effort.",
-          "Tap a muscle on the figure or in the list to see its sets week by week.",
         ],
       },
       {
         heading: "Also changed",
         items: [
           "The coach chat is gone. Connect Claude or ChatGPT in AI access and ask about your training there.",
-          "A New best card shows your latest record. Add it with Edit Home.",
         ],
       },
     ],
@@ -63,10 +63,32 @@ export const RELEASES = [
       {
         heading: "The platform on Analytics",
         body: [
-          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around. Muscles shows the figure, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
-          "The scoreboard above names what you are looking at.",
+          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around. Muscles shows the figure on a lit screen, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
+          "If you pick a lift while scrolled down, its gear waits and lands when you scroll back up.",
         ],
         where: "Analytics, any tab, with Arena on",
+      },
+      {
+        heading: "Rooms for History, Library and Profile",
+        body: [
+          "History's stands hold a row for each of your last 11 weeks, with a fan for each workout. Open a workout and its fan stands up. Library's board follows your block. Profile hangs a banner for your first workout, your 100th and your 1,000th.",
+        ],
+        where: "The top of each tab, with Arena on. Pull it down for the full view",
+      },
+      {
+        heading: "The way in",
+        body: [
+          "While LogChamp loads you can throw the crown around. When it is ready, the crown lands on the scoreboard and the app opens from there. Tap to skip.",
+        ],
+        where: "Opening the app, or logging in",
+      },
+      {
+        heading: "Library and History",
+        body: [
+          "History shows each workout's top lift with a picture of its gear. In Library, your own exercises get a picture too.",
+          "Sharing programs is put away until it is ready. Your programs are all still there.",
+        ],
+        where: "History; Library",
       },
       {
         heading: "One green number per lift",

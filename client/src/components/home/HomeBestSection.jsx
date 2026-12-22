@@ -17,7 +17,7 @@ const LAND_MS = 800;
 const TURN_DEG = 0.6; // per css px, as on the arena's platform
 const REST_MS = 140;
 /* A barbell lift shows the bar itself: the rack and the bench are too tall for this cut. */
-const BAR = new Set(["bench", "rack", "stand", "floor"]);
+const BAR = new Set(["bench", "incline", "decline", "rack", "stand", "floor"]);
 const TALL = new Set(["pulldown", "row", "belt", "peg"]);
 
 /** The record's gear on a canvas: lands when first seen, turns under a sideways drag. */

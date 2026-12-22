@@ -30,12 +30,12 @@ export const ANALYTICS_VIEW_SECTIONS = {
     { id: "trends", label: "Strength trends", defaultOn: true, locked: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
   ],
+  exercises: [{ id: "explorer", label: "Exercise explorer", defaultOn: true, locked: true }],
   muscles: [
     { id: "volume", label: "Weekly volume by muscle", defaultOn: true, locked: true },
     { id: "balance", label: "Balance", defaultOn: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
   ],
-  exercises: [{ id: "explorer", label: "Exercise explorer", defaultOn: true, locked: true }],
   execution: [
     { id: "execution", label: "Execution", defaultOn: true, locked: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
@@ -43,12 +43,12 @@ export const ANALYTICS_VIEW_SECTIONS = {
 };
 
 /** Tab order; the first is the page's default view. */
-export const ANALYTICS_VIEW_KEYS = ["strength", "muscles", "exercises", "execution"];
+export const ANALYTICS_VIEW_KEYS = ["strength", "exercises", "muscles", "execution"];
 
 export const ANALYTICS_VIEW_LABELS = {
   strength: "Strength",
-  muscles: "Muscles",
   exercises: "Exercises",
+  muscles: "Muscles",
   execution: "Execution",
 };
 

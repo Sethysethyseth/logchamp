@@ -4,6 +4,7 @@ const cors = require("cors");
 const { rateLimit } = require("express-rate-limit");
 const pg = require("pg");
 const PgSession = require("connect-pg-simple")(session);
+const { isAllowedVercelPreviewOrigin } = require("./lib/previewOrigin");
 const routes = require("./routes");
 const attachAuthUser = require("./middleware/attachAuthUser");
 const connectorAuth = require("./middleware/connectorAuth");
@@ -96,27 +97,6 @@ function originsFromEnv(value) {
     .map((s) => s.trim())
     .filter(Boolean)
     .map(normalizeOrigin);
-}
-
-// Vercel preview deploys of OUR project only. The team-scoped suffix matters:
-// a bare "workout-*.vercel.app" check let anyone name their own Vercel project
-// "workout-whatever" and get credentialed CORS against this API. Only our team
-// can mint hosts ending in "-sethysethyseths-projects.vercel.app".
-const VERCEL_PREVIEW_PREFIX = "workout-db-";
-const VERCEL_PREVIEW_TEAM_SUFFIX = "-sethysethyseths-projects.vercel.app";
-
-function isAllowedVercelPreviewOrigin(origin) {
-  try {
-    const u = new URL(normalizeOrigin(origin));
-    return (
-      u.protocol === "https:" &&
-      !u.port &&
-      u.hostname.startsWith(VERCEL_PREVIEW_PREFIX) &&
-      u.hostname.endsWith(VERCEL_PREVIEW_TEAM_SUFFIX)
-    );
-  } catch {
-    return false;
-  }
 }
 
 const allowedOrigins = [

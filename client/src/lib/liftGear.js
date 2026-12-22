@@ -16,14 +16,21 @@ const NAMED = {
 };
 const LED = new Map(Object.entries(NAMED).map(([name, led]) => [name.toLowerCase(), led]));
 const LED_MAX = 9;
+/* Long openers, shortened so the lift itself still fits. */
+const SHORT = [
+  [/\bCLOSE[- ]GRIP\b/g, "CG"],
+  [/\bWIDE[- ]GRIP\b/g, "WG"],
+  [/\b(SINGLE|ONE)[- ]LEG(GED)?\b/g, "1-LEG"],
+  [/\b(SINGLE|ONE)[- ]ARM(ED)?\b/g, "1-ARM"],
+  [/\bSTIFF[- ]LEG(GED)?\b/g, "STIFF"],
+];
 
-/** The board's name for a lift: at most 9 characters. */
+/** The board's name for a lift: at most 9 characters, never cut inside a word when another word fits. */
 export function boardName(name) {
   const full = String(name ?? "").trim();
   const known = LED.get(full.toLowerCase());
   if (known) return known;
-  const words = full
-    .toUpperCase()
+  const words = SHORT.reduce((text, [long, short]) => text.replace(long, short), full.toUpperCase())
     .replace(/\s-\s(MEDIUM GRIP)\b/g, " ")
     .replace(/\([^)]*\)/g, " ")
     .replace(/\b(BARBELL|DUMBBELLS?|KETTLEBELLS?)\b/g, " ")
@@ -32,6 +39,7 @@ export function boardName(name) {
     .filter((w) => /[A-Z0-9]/.test(w));
   let out = "";
   for (const word of words) {
+    if (!out && word.length > LED_MAX) continue;
     const next = out ? `${out} ${word}` : word;
     if (next.length > LED_MAX) break;
     out = next;
@@ -51,7 +59,7 @@ const PRESS_OVERHEAD = /\b(military|overhead|shoulder|push|strict|bradford)\b.*\
 const BENCH = /bench press|floor press|board press|pin press|\bjm press|\bneck press|^((flat|incline|decline|close[- ]grip|paused) )*bench$/;
 const FROM_FLOOR = /deadlift|\brdl\b|\brows?\b|curl|shrug|hip thrust|glute bridge|rack pull|barbell|ez[- ]?bar|long bar|t-bar|landmine|pullover|stiff[- ]leg|bench pull|straight bar|jammer|rack delivery|car drivers/;
 
-/** The gear a lift is done on: db, bench, rack, stand, belt, pulldown, row, floor or peg. */
+/** The gear a lift is done on: db, bench, incline, decline, rack, stand, belt, pulldown, row, floor or peg. */
 export function gearFor(name) {
   const n = String(name ?? "").toLowerCase();
   if (/dumbbell|kettlebell|\b(db|kb)\b/.test(n)) return "db";
@@ -69,7 +77,8 @@ export function gearFor(name) {
   if (/\bdips?\b/.test(n)) return "belt";
   if (/\b(clean|snatch|jerk)\b/.test(n)) return "floor";
   if (PRESS_OVERHEAD.test(n) && !/triceps|leg press|push[- ]?up/.test(n)) return "stand";
-  if (BENCH.test(n)) return "bench";
+  if (/floor press/.test(n)) return "floor";
+  if (BENCH.test(n)) return /\bincline\b/.test(n) ? "incline" : /\bdecline\b/.test(n) ? "decline" : "bench";
   if (FROM_FLOOR.test(n) && !/leg curl|hamstring curl|ball|inverted|sled|suspended|bodyweight|lower back curl/.test(n)) {
     return "floor";
   }

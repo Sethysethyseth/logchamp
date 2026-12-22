@@ -22,7 +22,29 @@
   image-rendering: pixelated;
 }
 
+/* Takes every press. Its crown stays hidden until it is picked up, then it
+   stands in for the one on the canvas (useCrownThrow). */
+.crown-intro__grab {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.crown-intro__toy {
+  position: absolute;
+  visibility: hidden;
+  color: var(--color-interactive);
+}
+
+.crown-intro__grab[data-thrown] .crown-intro__toy {
+  visibility: visible;
+}
+
 .crown-intro__slow {
+  pointer-events: none;
   position: absolute;
   left: 0;
   right: 0;

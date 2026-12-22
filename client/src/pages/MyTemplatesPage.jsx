@@ -18,8 +18,15 @@ import {
 import { pickLatestActiveSession } from "../lib/activeSession.js";
 import { readCurrentProgram, writeCurrentProgram } from "../lib/currentProgramStorage.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
+import { useArenaView } from "../lib/arenaPref.js";
 import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
 import "../styles/blocks/bk-library.css";
+import "../styles/arena-pages.css";
+import { PUBLIC_PROGRAMS } from "../lib/featureFlags.js";
+
+function countLabel(n, word) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
 
 /** Same hint Home writes, so Library can reserve the Running strip before the run fetch lands. */
 function readRunHint() {
@@ -56,8 +63,9 @@ function sortLibraryBlocks(list, activeRun, leftOffByBlockId) {
 
 export function MyTemplatesPage() {
   const navigate = useNavigate();
+  const arenaView = useArenaView();
   const [searchParams, setSearchParams] = useSearchParams();
-  const area = searchParams.get("area") === "community" ? "community" : "yours";
+  const area = PUBLIC_PROGRAMS && searchParams.get("area") === "community" ? "community" : "yours";
 
   const [workouts, setWorkouts] = useState([]);
   const [blocks, setBlocks] = useState([]);
@@ -446,10 +454,18 @@ export function MyTemplatesPage() {
   const filterLabel =
     visibility === "private" ? "Private" : visibility === "public" ? "Public" : "All";
 
-  return (
-    <div className="bk bk-lib">
+  const allLoaded = [blocksStatus, workoutsStatus, exercisesStatus].every((s) => s === "ready");
+  const header = (
+    <>
       <div className="bk-lib__header">
         <DisplayTitle>Library</DisplayTitle>
+        {arenaView ? (
+          <p className="muted lib-head__line" aria-live="polite">
+            {allLoaded
+              ? `${countLabel(blocks.length, "block")} · ${countLabel(workouts.length, "workout")} · ${countLabel(customExercises.length, "exercise")}`
+              : "Your workouts and blocks"}
+          </p>
+        ) : null}
       </div>
 
       <div className="bk-lib__actions">
@@ -460,6 +476,12 @@ export function MyTemplatesPage() {
           Import
         </Link>
       </div>
+    </>
+  );
+
+  return (
+    <div className="bk bk-lib">
+      {arenaView ? <div className="lib-head">{header}</div> : header}
 
       {area !== "community" && !runsReady && readRunHint() ? (
         <div className="bk-lib-running bk-lib-running--pending" aria-hidden="true">
@@ -478,31 +500,33 @@ export function MyTemplatesPage() {
         />
       ) : null}
 
-      <div className="bk-lib-nav-row">
-        <Segmented
-          className="bk-lib-scope"
-          label="Library scope"
-          value={area}
-          onChange={setArea}
-          options={[
-            { value: "yours", label: "Yours" },
-            { value: "community", label: "Community" },
-          ]}
-        />
-        {area === "yours" && tab !== "exercises" ? (
-          <div className="bk-lib-filter-wrap">
-            <button
-              type="button"
-              className={`bk-lib-filter-toggle${visibility !== "all" || filterOpen ? " bk-lib-filter-toggle--active" : ""}`}
-              aria-expanded={filterOpen}
-              aria-controls="bk-lib-filter-panel"
-              onClick={() => setFilterOpen((open) => !open)}
-            >
-              Filter{visibility !== "all" ? `: ${filterLabel}` : ""}
-            </button>
-          </div>
-        ) : null}
-      </div>
+      {PUBLIC_PROGRAMS ? (
+        <div className="bk-lib-nav-row">
+          <Segmented
+            className="bk-lib-scope"
+            label="Library scope"
+            value={area}
+            onChange={setArea}
+            options={[
+              { value: "yours", label: "Yours" },
+              { value: "community", label: "Community" },
+            ]}
+          />
+          {area === "yours" && tab !== "exercises" ? (
+            <div className="bk-lib-filter-wrap">
+              <button
+                type="button"
+                className={`bk-lib-filter-toggle${visibility !== "all" || filterOpen ? " bk-lib-filter-toggle--active" : ""}`}
+                aria-expanded={filterOpen}
+                aria-controls="bk-lib-filter-panel"
+                onClick={() => setFilterOpen((open) => !open)}
+              >
+                Filter{visibility !== "all" ? `: ${filterLabel}` : ""}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {area === "yours" && tab !== "exercises" && filterOpen ? (
         <div

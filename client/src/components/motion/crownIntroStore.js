@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 
 let host = null;
 let bootPlayed = false;
+let bootOn = false;
+let onBootCrown = null;
 
 export function prefersReducedMotion() {
   try {
@@ -24,13 +26,44 @@ export function registerCrownIntroHost(play) {
   };
 }
 
+/* ---- The login city (components/arena/LoginCity.jsx) ----
+ * While it is up it can be walked into: `view()` is what the walk needs to draw
+ * the very same picture on its own canvas.
+ */
+let city = null;
+
+export function registerLoginCity(view) {
+  city = view;
+  return () => {
+    if (city === view) city = null;
+  };
+}
+
+/** The city's picture right now, or null when another look is on screen. */
+export const loginCityView = () => city?.() ?? null;
+
+/* ---- Where the boot crown comes down ----
+ * The arena's scoreboard answers with the box its crown sits in ({ x, y, w }:
+ * centre and width in css px), or null while no board is on screen.
+ */
+let board = null;
+
+export function registerCrownBoard(b) {
+  board = b;
+  return () => {
+    if (board === b) board = null;
+  };
+}
+
+export const crownBoard = () => board;
+
 /**
  * Start the sign-in intro. Resolves once the screen is fully covered, so the
  * caller can change route underneath without a flash. Resolves at once when
  * nothing will play (reduced motion, no host) - callers never wait on motion
  * that is not coming.
  */
-export function playCrownIntro() {
+export function playCrownIntro(nextUrl = "/") {
   if (!host || prefersReducedMotion()) return Promise.resolve();
   return new Promise((resolve) => {
     let settled = false;
@@ -42,7 +75,7 @@ export function playCrownIntro() {
     /* Never let a stuck frame loop hold a signed-in user on the form. */
     setTimeout(done, 1200);
     try {
-      host(done);
+      host(done, nextUrl);
     } catch {
       done();
     }
@@ -53,7 +86,26 @@ export function playCrownIntro() {
 export function claimBootIntro() {
   if (bootPlayed) return false;
   bootPlayed = true;
+  bootOn = true;
   return true;
+}
+
+/* A login screen that comes up under the boot intro waits for its crown. */
+/** The boot intro is over; `box` is its crown if it should carry on from there. */
+export function endBootIntro(box = null) {
+  bootOn = false;
+  const fn = onBootCrown;
+  onBootCrown = null;
+  fn?.(box);
+}
+
+/** Calls `fn(box | null)` when the boot intro ends. Returns null when none is playing, else a cancel. */
+export function whenBootIntroEnds(fn) {
+  if (!bootOn) return null;
+  onBootCrown = fn;
+  return () => {
+    if (onBootCrown === fn) onBootCrown = null;
+  };
 }
 
 /* ---- Loader -> login hand-off ----

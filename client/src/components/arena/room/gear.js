@@ -79,15 +79,46 @@ function stack(z, n, on, top = 84, y0 = 5) {
 }
 const stackOn = (weight, unit) => Math.min(18, Math.max(1, Math.round(inPounds(weight, unit) / 12.5)));
 
+/* A padded board from `a` to `b` ([y, z] of its middle), made of rolls side by side so it can lean. */
+function pad(a, b, half) {
+  const n = Math.max(2, Math.round(hyp(b[0] - a[0], b[1] - a[1]) / 1.5));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const y = a[0] + ((b[0] - a[0]) * i) / n;
+    const z = a[1] + ((b[1] - a[1]) * i) / n;
+    return cyl([-half, y, z], [half, y, z], 1.5, "vinyl");
+  });
+}
+
+/* The bench station, centred on the platform: the pad runs through between the
+   uprights, head end behind them, the bar racked over the lifter's eyes.
+   `lean` is the back pad's angle in degrees. */
+function benchPress(w, unit, t, lean) {
+  const a = (lean * Math.PI) / 180;
+  const up = 40 + Math.max(0, lean) * 0.42;
+  const o = [
+    post(-19, -12, up), post(19, -12, up), box(-19, 3, -13.2, 19, 5.5, -10.8, "paint"),
+    box(-20.3, 0, -21, -17.7, 2, 3, "paint"), box(17.7, 0, -21, 20.3, 2, 3, "paint"),
+    box(-20.3, up - 2, -11, -17.7, up - 0.5, -6.5, "steel"), box(17.7, up - 2, -11, 20.3, up - 0.5, -6.5, "steel"),
+    box(-1.5, 0, 20, 1.5, 14, 23, "paint"), box(-9, 0, 20, 9, 2, 23, "paint"), box(-1.5, 3, -12, 1.5, 5.5, 21, "paint"),
+  ];
+  if (!lean) o.push(box(-5.5, 15.5, -22, 5.5, 18.5, 26, "vinyl"), box(-1.5, 13.5, -20, 1.5, 15.5, 24, "paint"), box(-1.5, 5, -13, 1.5, 13.5, -11, "paint"));
+  else {
+    const hinge = 9;
+    const L = 30;
+    const top = [17 + Math.sin(a) * L, hinge - Math.cos(a) * L];
+    o.push(...pad([17, hinge], top, 5.5), box(-5.5, 15.5, hinge + 1.5, 5.5, 18.5, 24, "vinyl"), box(-1.5, 13.5, hinge, 1.5, 15.5, 23, "paint"));
+    const mid = [17 + Math.sin(a) * L * 0.6 - 1, hinge - Math.cos(a) * L * 0.6];
+    o.push(cyl([0, 4, mid[1]], [0, mid[0], mid[1]], 1.3, "paint"));
+    if (lean < 0) o.push(cyl([-7, 24, 25], [7, 24, 25], 2.2, "vinyl"), cyl([0, 14, 25], [0, 24, 25], 1.1, "paint"));
+  }
+  return [...o, ...barbell(w, unit, up + 0.6, -8.5, t)];
+}
+
 /* ---------- gear ---------- */
 const GEAR = {
-  bench: (w, unit, t) => [
-    box(-5.5, 15.5, -14, 5.5, 18.5, 34, "vinyl"), box(-1.5, 13.5, -12, 1.5, 15.5, 32, "paint"),
-    box(-1.5, 0, 26, 1.5, 13.5, 29, "paint"), box(-9, 0, 26, 9, 2, 29, "paint"), post(-19, -15, 41), post(19, -15, 41),
-    box(-19, 3, -16.2, 19, 5.5, -13.8, "paint"), box(-20.3, 0, -24, -17.7, 2, 0, "paint"),
-    box(17.7, 0, -24, 20.3, 2, 0, "paint"), box(-20.3, 38, -14, -17.7, 39.5, -9.5, "steel"),
-    box(17.7, 38, -14, 20.3, 39.5, -9.5, "steel"), ...barbell(w, unit, 40.6, -11.5, t),
-  ],
+  bench: (w, unit, t) => benchPress(w, unit, t, 0),
+  incline: (w, unit, t) => benchPress(w, unit, t, 32),
+  decline: (w, unit, t) => benchPress(w, unit, t, -14),
   rack: (w, unit, t) => [
     post(-20, -10, 78), post(20, -10, 78), post(-20, 12, 78), post(20, 12, 78),
     box(-21.3, 75.5, -11, 21.3, 78, -8.7, "paint"), box(-21.3, 75.5, 10.8, 21.3, 78, 13.2, "paint"),
@@ -176,13 +207,16 @@ const GEAR = {
 
 /* How each kind stands on the platform: scale (inches to room units), turn, and how far it is pushed back. */
 const STAND = {
-  floor: [0.67, -34], bench: [0.62, -34, 4], rack: [0.5, -28], stand: [0.6, -24], db: [1.15, -40],
+  floor: [0.67, -34], bench: [0.62, -24, 1], incline: [0.6, -24, 1], decline: [0.62, -24, 1],
+  rack: [0.5, -28], stand: [0.6, -24], db: [1.15, -40],
   belt: [0.46, -20], pulldown: [0.44, -36], row: [0.52, -50, 3], peg: [1.3, -30], plan: [0.52, 0],
 };
 
 /* Each kind's own close-up camera, for the list icons. */
 const ICON_CAMS = {
   bench: { yaw: -34, pitch: 10, d: 190, at: [0, 22, 2], f: 3.45 },
+  incline: { yaw: -34, pitch: 10, d: 190, at: [0, 26, 0], f: 3.3 },
+  decline: { yaw: -34, pitch: 10, d: 190, at: [0, 22, 0], f: 3.45 },
   rack: { yaw: -30, pitch: 9, d: 260, at: [0, 38, 0], f: 3.7 },
   floor: { yaw: -50, pitch: 10, d: 160, at: [-1, 12, 0], f: 3.3 * 1.25 },
   stand: { yaw: -24, pitch: 8, d: 210, at: [0, 24, 0], f: 3.7 },
@@ -668,3 +702,5 @@ export function gearIcon(kind, weight, unit = "lb") {
   paintLayer(pix, shade(GEAR[k](weight, unit, 1), ICON_CAMS[k], { W: ICON_W, H: ICON_H }));
   return pix;
 }
+
+export { shade, cyl, box, post };

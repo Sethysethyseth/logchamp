@@ -28,15 +28,23 @@ const STEP_DEG = 4; // the crown turns in pixel-art steps, not smoothly
  * pivot acceleration), r = pivot -> C. Free, C is a projectile and `a`
  * just turns.
  *
- * Returns a ref for the `.loading-coin` wrapper; `active` is whether the
- * coin is on screen.
+ * Returns a ref for the wrapper that listens for the press; the crown inside
+ * it carries `data-crown`. `active` is whether it is on screen. The crown
+ * intro uses the same toy with two options:
+ * - `canGrab(event)`: false refuses the press (it was not on the crown).
+ * - `onPlay(on)`: the crown was picked up / has landed. The default holds the
+ *   page loader open (crownIntroStore).
  */
-export function useCrownThrow(active) {
+export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay } = {}) {
   const ref = useRef(null);
+  const optsRef = useRef({ canGrab, onPlay });
+  useEffect(() => {
+    optsRef.current = { canGrab, onPlay };
+  });
 
   useEffect(() => {
     const coin = ref.current;
-    const crown = coin?.querySelector(".loading-coin__crown");
+    const crown = coin?.querySelector("[data-crown]");
     if (!active || !coin || !crown || prefersReducedMotion()) return undefined;
 
     let raf = 0;
@@ -63,7 +71,7 @@ export function useCrownThrow(active) {
       crown.style.transformOrigin = "";
       crown.style.visibility = "";
       delete coin.dataset.thrown;
-      setCrownInPlay(false);
+      optsRef.current.onPlay(false);
     };
 
     /* Pivot -> centre, in screen axes, for the current angle. */
@@ -131,8 +139,10 @@ export function useCrownThrow(active) {
 
     const onDown = (e) => {
       if (toy || e.button > 0) return;
+      if (optsRef.current.canGrab && !optsRef.current.canGrab(e)) return;
       const seen = crown.getBoundingClientRect(); // mid-toss, as drawn
       crown.style.animation = "none";
+      crown.style.transform = "none";
       crown.style.transformOrigin = "50% 50%";
       const home = crown.getBoundingClientRect(); // at rest
       const cx0 = home.left + home.width / 2;
@@ -171,7 +181,7 @@ export function useCrownThrow(active) {
         last: now,
       };
       coin.dataset.thrown = "";
-      setCrownInPlay(true);
+      optsRef.current.onPlay(true);
       try {
         coin.setPointerCapture(e.pointerId);
       } catch {

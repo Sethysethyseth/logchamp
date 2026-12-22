@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { PUBLIC_PROGRAMS } from "../../lib/featureFlags.js";
 import { Card, Chip } from "../blocks/ui/index.js";
 import { blockMetaLine } from "./meta.js";
 import "../../styles/blocks/bk-library.css";
@@ -107,7 +108,9 @@ export function LibraryBlockCard({
         ) : null}
         {t.description ? <p className="bk-lib-card__desc">{t.description}</p> : null}
         <div className="bk-lib-card__chips">
-          <Chip tone={t.isPublic ? "accent" : "neutral"}>{t.isPublic ? "Public" : "Private"}</Chip>
+          {PUBLIC_PROGRAMS || t.isPublic ? (
+            <Chip tone={t.isPublic ? "accent" : "neutral"}>{t.isPublic ? "Public" : "Private"}</Chip>
+          ) : null}
           {isDraft ? <Chip tone="warn">Draft</Chip> : null}
           {isActive ? <Chip tone="good">Running</Chip> : null}
           {isPaused ? <Chip tone="warn">Paused</Chip> : null}
@@ -262,18 +265,20 @@ export function LibraryBlockCard({
                 Edit
               </Link>
             ) : null}
-            <button
-              type="button"
-              className="bk-lib-btn bk-lib-btn--ghost"
-              onClick={() => onTogglePublic(t)}
-              disabled={busy || isDraft}
-            >
-              {isActing && actingAction === "toggle"
-                ? "Updating…"
-                : t.isPublic
-                  ? "Make private"
-                  : "Make public"}
-            </button>
+            {PUBLIC_PROGRAMS || t.isPublic ? (
+              <button
+                type="button"
+                className="bk-lib-btn bk-lib-btn--ghost"
+                onClick={() => onTogglePublic(t)}
+                disabled={busy || isDraft}
+              >
+                {isActing && actingAction === "toggle"
+                  ? "Updating…"
+                  : t.isPublic
+                    ? "Make private"
+                    : "Make public"}
+              </button>
+            ) : null}
             <button
               type="button"
               className="bk-lib-btn bk-lib-btn--ghost bk-lib-btn--danger"
