@@ -14,3 +14,4 @@ it):
 Write what a lifter would notice. Internal-only work gets no entry.
 
 ---
+- [smoke fix] While logging, tapping a tab at the bottom no longer lands on Finish workout when that button scrolls behind the tabs. | Where: a live workout, scrolled near the end | Files: client/src/styles/arena-skin.css

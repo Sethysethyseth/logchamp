@@ -166,6 +166,7 @@ html[data-arena] #root .session-detail-page--arena {
 
 html[data-arena] #root .session-detail-page--arena .session-finish-dock {
   position: static;
+  z-index: auto; /* a static grid item still honours z-index: it must pass under the tab bar */
   margin-top: 8px;
   padding: 14px 0 0;
   border-top: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
