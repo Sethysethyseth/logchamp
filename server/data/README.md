@@ -49,3 +49,9 @@ engine's alias tier (`resolveExercise`: exerciseId > exact name > alias >
 plural fold > user exercise). Rationale in `exercise-aliases-rationale.md` -
 same same-commit rule as muscle weights. Aliases are disk-only; they are not
 seeded into the DB.
+
+## `exercise-popularity.json`
+
+How common each lift is (`staple`, `common`, `known`; unlisted = rare), used only
+to order search results. Rationale in `exercise-popularity-rationale.md`, same
+same-commit rule. Disk-only, not seeded into the DB.

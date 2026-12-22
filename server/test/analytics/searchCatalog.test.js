@@ -267,4 +267,109 @@ describe("searchCatalog", () => {
     expect(names[0]).toBe("Barbell Bench Press - Medium Grip");
     expect(names.slice(0, 3)).toContain("Seated Dumbbell Press");
   });
+
+  describe("the plain lift comes first with no history", () => {
+    const catalog = loadCatalog();
+    const first = (q, options) => searchCatalog(catalog, new Map(), q, { limit: 5, ...options }).results[0]?.name;
+
+    test.each([
+      ["bench press", "Barbell Bench Press - Medium Grip"],
+      ["bench", "Barbell Bench Press - Medium Grip"],
+      ["t bar", "T-Bar Row with Handle"],
+      ["incline bench", "Barbell Incline Bench Press - Medium Grip"],
+      ["squat", "Barbell Squat"],
+      ["deadlift", "Barbell Deadlift"],
+      ["curl", "Barbell Curl"],
+      ["pull up", "Pullups"],
+      ["pull u", "Pullups"],
+      ["push-ups", "Pushups"],
+      ["shrug", "Barbell Shrug"],
+      ["calf raise", "Standing Calf Raises"],
+      ["leg curl", "Lying Leg Curls"],
+    ])("%s -> %s", (query, name) => {
+      expect(first(query)).toBe(name);
+    });
+
+    test("press offers the everyday presses, not the rare short names", () => {
+      const names = namesOf(searchCatalog(catalog, new Map(), "press", { limit: 5 }));
+      expect(names).toEqual(expect.arrayContaining(["Leg Press", "Barbell Bench Press - Medium Grip", "Dumbbell Bench Press"]));
+      expect(names).not.toContain("Bent Press");
+    });
+
+    test("row offers the three everyday rows before any sled or suspended row", () => {
+      const names = namesOf(searchCatalog(catalog, new Map(), "row", { limit: 3 }));
+      expect(names.sort()).toEqual(["Bent Over Barbell Row", "One-Arm Dumbbell Row", "Seated Cable Rows"]);
+    });
+  });
+
+  describe("spelling, spacing and shorthand", () => {
+    const catalog = loadCatalog();
+    const search = (q) => searchCatalog(catalog, new Map(), q, { limit: 5 });
+
+    test.each([
+      ["pullup", "pull up"],
+      ["dead lift", "deadlift"],
+      ["latpulldown", "lat pulldown"],
+      ["benchpress", "bench press"],
+      ["bb row", "barbell row"],
+      ["db curls", "dumbbell curl"],
+      ["cable flyes", "cable fly"],
+    ])("%s finds what %s finds", (typed, plain) => {
+      expect(namesOf(search(typed))).toEqual(namesOf(search(plain)));
+      expect(search(typed).fuzzy).toBe(false);
+    });
+
+    test("bb means barbell, never the middle of dumbbell", () => {
+      expect(namesOf(search("bb row")).some((n) => /dumbbell/i.test(n))).toBe(false);
+    });
+
+    test("equipment counts even when the name leaves it out", () => {
+      expect(namesOf(search("dumbbell hammer curl"))).toContain("Hammer Curls");
+      expect(namesOf(search("barbell rdl"))[0]).toBe("Romanian Deadlift");
+    });
+
+    test.each([
+      ["dumbel press", "Dumbbell Bench Press"],
+      ["romainian deadlift", "Romanian Deadlift"],
+      ["sqaut", "Barbell Squat"],
+    ])("typo %s is a guess, marked fuzzy", (typed, name) => {
+      const payload = search(typed);
+      expect(payload.results[0].name).toBe(name);
+      expect(payload.fuzzy).toBe(true);
+    });
+
+    test("a lift the catalog lacks is not guessed into another one", () => {
+      for (const q of ["belt squat", "bulgarian split squat", "nordic curl", "hip abduction", "pendulum squat"]) {
+        expect(search(q).results).toEqual([]);
+      }
+    });
+  });
+
+  describe("your own lifts", () => {
+    const catalog = loadCatalog();
+
+    test("the variant you log beats what the short name usually means", () => {
+      const usageByKey = new Map([["catalog:Dumbbell_Bicep_Curl", 8]]);
+      expect(searchCatalog(catalog, new Map(), "curl", { usageByKey }).results[0].name).toBe("Dumbbell Bicep Curl");
+    });
+
+    test("one old log does not push the plain lift down", () => {
+      const usageByKey = new Map([["catalog:Barbell_Guillotine_Bench_Press", 0.3]]);
+      expect(searchCatalog(catalog, new Map(), "bench press", { usageByKey }).results[0].name).toBe(
+        "Barbell Bench Press - Medium Grip"
+      );
+    });
+
+    test("typing a full name wins over your habits", () => {
+      const usageByKey = new Map([["catalog:Narrow_Stance_Leg_Press", 200]]);
+      expect(searchCatalog(catalog, new Map(), "leg press", { usageByKey }).results[0].name).toBe("Leg Press");
+    });
+  });
+
+  test("popularity list names real lifts, each once", () => {
+    const catalog = loadCatalog();
+    const ids = Object.values(require("../../data/exercise-popularity.json")).flat();
+    expect(ids.filter((id) => !catalog.byId.has(id))).toEqual([]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });

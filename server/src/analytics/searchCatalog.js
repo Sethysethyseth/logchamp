@@ -1,4 +1,5 @@
-const { normalizeExerciseName, foldExerciseNamePlural } = require("./normalize");
+const { normalizeExerciseName } = require("./normalize");
+const { searchWords, compoundParts, splitWord, closestWords } = require("./searchWords");
 
 const LIFTING_CATEGORIES = new Set([
   "strength",
@@ -7,373 +8,289 @@ const LIFTING_CATEGORIES = new Set([
   "strongman",
 ]);
 
-const SOURCE_ORDER = { userExercise: 0, catalog: 1 };
-
-/** Rank tiers (lower = better). Alias-only hits sit after name substring. */
-const RANK = {
-  EXACT: 0,
-  WHOLE_WORD: 1,
-  NAME_PREFIX: 2,
-  WORD_PREFIX: 3,
-  SUBSTRING: 4,
-  ALIAS: 5,
+/* The catalog's equipment field, in the words people type. */
+const EQUIPMENT_WORDS = {
+  "body only": ["bodyweight"],
+  "e-z curl bar": ["ez", "bar"],
+  "exercise ball": ["ball"],
+  other: [],
 };
 
-function tokenize(normalized) {
-  return String(normalized || "")
-    .split(/\s+/)
-    .filter(Boolean);
-}
-
-function wordsEquivalent(a, b) {
-  if (a === b) return true;
-  const fa = foldExerciseNamePlural(a);
-  const fb = foldExerciseNamePlural(b);
-  return fa === b || a === fb || fa === fb;
-}
-
 /**
- * Best rank for a single query token against a normalized name + its words.
- * Returns -1 when the token does not match at all.
+ * Points for one result. Only the gaps matter:
+ * - the full name typed out beats everything;
+ * - a lift you log often beats what a short name usually means ("curl" is
+ *   dumbbell curls if that is what you do), one logged once does not;
+ * - with no history, a common lift beats a rare one, whatever the alphabet says.
  */
-function rankSingleToken(nameKey, nameWords, token) {
-  if (!token) return -1;
-  if (nameKey === token) return RANK.EXACT;
+const POINTS = {
+  fullName: 200,
+  fullAlias: 50,
+  wholeWords: 20,
+  wordStarts: 8,
+  popularity: { staple: 30, common: 18, known: 8 },
+  usageStep: 30, // times log2(1 + uses)
+  usageMax: 90,
+  custom: 30,
+  viaAlias: -4,
+  viaEquipment: -4,
+  extraWord: -2,
+  extraWordsMax: 6,
+  startsWithQuery: 3,
+  endsWithQuery: 3,
+};
 
-  let best = -1;
-  for (const word of nameWords) {
-    if (wordsEquivalent(word, token)) {
-      best = best < 0 ? RANK.WHOLE_WORD : Math.min(best, RANK.WHOLE_WORD);
-      continue;
-    }
-    if (word.startsWith(token)) {
-      best = best < 0 ? RANK.WORD_PREFIX : Math.min(best, RANK.WORD_PREFIX);
-      continue;
-    }
-    if (word.includes(token)) {
-      best = best < 0 ? RANK.SUBSTRING : Math.min(best, RANK.SUBSTRING);
-    }
+/* How well one typed word matches; the worst word decides for the row. */
+const MATCH = { NONE: 0, INSIDE: 1, STARTS: 2, WHOLE: 3 };
+
+/* `typing` = the last word, which may be half typed. Before it, a single letter
+   is a word of its own ("t bar"). */
+function matchWord(typed, words, parts, typing) {
+  if (words.includes(typed)) return MATCH.WHOLE;
+  if (typed.length === 1 && !typing) return MATCH.NONE;
+  let best = MATCH.NONE;
+  for (const w of words) {
+    if (w.startsWith(typed)) best = Math.max(best, MATCH.STARTS);
+    else if (typed.length >= 3 && w.includes(typed)) best = Math.max(best, MATCH.INSIDE);
   }
-
-  if (nameKey.startsWith(token)) {
-    best = best < 0 ? RANK.NAME_PREFIX : Math.min(best, RANK.NAME_PREFIX);
-  } else if (nameKey.includes(token)) {
-    best = best < 0 ? RANK.SUBSTRING : Math.min(best, RANK.SUBSTRING);
-  }
-
+  for (const p of parts) if (p.startsWith(typed)) best = Math.max(best, MATCH.STARTS);
   return best;
 }
 
-/**
- * Rank a catalog/user name against the normalized query.
- * Multi-word queries require every word to match (any order); the worst
- * per-word tier becomes the row's rank.
- */
-function rankNameMatch(nameKey, queryKey) {
-  if (!queryKey || !nameKey) return -1;
-  if (nameKey === queryKey) return RANK.EXACT;
+/* "Barbell Bench Press - Medium Grip" is the plain bench press: the grip can be
+   searched, but it does not count as an extra word. */
+const PLAIN_SUFFIX = /\s+-\s+medium grip$/i;
 
-  const qWords = tokenize(queryKey);
-  const nameWords = tokenize(nameKey);
-  if (qWords.length === 0) return -1;
-
-  if (qWords.length === 1) {
-    return rankSingleToken(nameKey, nameWords, qWords[0]);
-  }
-
-  let worst = RANK.EXACT;
-  for (const qw of qWords) {
-    const r = rankSingleToken(nameKey, nameWords, qw);
-    if (r < 0) return -1;
-    if (r > worst) worst = r;
-  }
-  // Multi-word full-name prefix (rare) still beats a looser all-words match.
-  if (nameKey.startsWith(queryKey)) {
-    return Math.min(worst, RANK.NAME_PREFIX);
-  }
-  return worst;
+function makeText(text) {
+  const words = searchWords(text);
+  const core = searchWords(String(text ?? "").replace(PLAIN_SUFFIX, ""));
+  return { words, core, parts: compoundParts(words), key: core.join(" ") };
 }
 
-function rankAliasMatch(aliasKey, queryKey) {
-  if (!queryKey || !aliasKey) return -1;
-  // Exact alias match is still an alias hit (last name-tier band), but within
-  // the alias band prefer exact over looser alias substring matches.
-  if (aliasKey === queryKey) return RANK.ALIAS;
-  const r = rankNameMatch(aliasKey, queryKey);
-  if (r < 0) return -1;
-  return RANK.ALIAS + r; // 5..9 — always after name substring
+/** Every catalog lift with its name, aliases and equipment as search words. Built once per catalog. */
+const catalogDocs = new WeakMap();
+function docsFor(catalog) {
+  if (!catalog || !catalog.byNormalizedName) return [];
+  const known = catalogDocs.get(catalog);
+  if (known) return known;
+
+  const docs = new Map();
+  for (const entry of catalog.byNormalizedName.values()) {
+    if (!LIFTING_CATEGORIES.has(entry.category)) continue;
+    const equipment = EQUIPMENT_WORDS[entry.equipment] || searchWords(entry.equipment);
+    docs.set(entry.id, {
+      id: `catalog:${entry.id}`,
+      name: makeText(entry.name),
+      aliases: [],
+      equipment,
+      base: POINTS.popularity[catalog.popularity?.get(entry.id)] || 0,
+      row: makeCatalogRow(entry),
+    });
+  }
+  for (const [alias, entry] of (catalog.byAlias || new Map()).entries()) {
+    docs.get(entry.id)?.aliases.push({ ...makeText(alias), text: alias });
+  }
+  const list = [...docs.values()];
+  catalogDocs.set(catalog, list);
+  return list;
 }
 
-function primaryMusclesFromUserEntry(entry) {
-  if (!entry.muscles || typeof entry.muscles !== "object") {
-    return [];
-  }
-  return Object.entries(entry.muscles)
-    .filter(([, designation]) => designation === "primary")
+function musclesFromUserEntry(entry, wanted) {
+  return Object.entries(entry.muscles || {})
+    .filter(([, designation]) => designation === wanted)
     .map(([muscle]) => muscle)
     .sort();
 }
 
-function secondaryMusclesFromUserEntry(entry) {
-  if (!entry.muscles || typeof entry.muscles !== "object") {
-    return [];
-  }
-  return Object.entries(entry.muscles)
-    .filter(([, designation]) => designation === "secondary")
-    .map(([muscle]) => muscle)
-    .sort();
-}
-
-function makeCatalogRow(entry, matchedAlias = null) {
+function makeCatalogRow(entry) {
   return {
     source: "catalog",
     exerciseId: entry.id,
     userExerciseId: null,
     name: entry.name,
-    matchedAlias,
+    matchedAlias: null,
     primaryMuscles: entry.primaryMuscles || [],
     secondaryMuscles: entry.secondaryMuscles || [],
     equipment: entry.equipment ?? null,
   };
 }
 
-function makeUserRow(entry) {
+function makeUserDoc(entry) {
   return {
-    source: "userExercise",
-    exerciseId: null,
-    userExerciseId: entry.id,
-    name: entry.name,
-    matchedAlias: null,
-    primaryMuscles: primaryMusclesFromUserEntry(entry),
-    secondaryMuscles: secondaryMusclesFromUserEntry(entry),
-    equipment: null,
+    id: `user:${entry.id}`,
+    name: makeText(entry.name),
+    aliases: [],
+    equipment: [],
+    base: POINTS.custom,
+    row: {
+      source: "userExercise",
+      exerciseId: null,
+      userExerciseId: entry.id,
+      name: entry.name,
+      matchedAlias: null,
+      primaryMuscles: musclesFromUserEntry(entry, "primary"),
+      secondaryMuscles: musclesFromUserEntry(entry, "secondary"),
+      equipment: null,
+    },
   };
 }
 
-function nameTightness(nameKey, queryKey) {
-  const nameWords = tokenize(nameKey);
-  const qWords = tokenize(queryKey);
-  const last = nameWords[nameWords.length - 1] || "";
-  const tailMatch = qWords.some((qw) => wordsEquivalent(last, qw)) ? 1 : 0;
-  return { tailMatch, wordCount: nameWords.length };
+/** One lift against the typed words, or null when a word is missing from it. */
+function scoreText(doc, text, typed) {
+  let worst = MATCH.WHOLE;
+  let own = 0;
+  let borrowed = 0;
+  for (const [i, word] of typed.entries()) {
+    const typing = i === typed.length - 1;
+    let m = matchWord(word, text.words, text.parts, typing);
+    if (m >= MATCH.STARTS) own += 1;
+    else {
+      // "barbell rdl", "dumbbell hammer curl": the rest may sit in the name or the equipment.
+      const elsewhere = matchWord(word, [...doc.name.words, ...doc.equipment], doc.name.parts, typing);
+      if (elsewhere > m) {
+        m = elsewhere;
+        borrowed += 1;
+      } else if (m > MATCH.NONE) own += 1;
+    }
+    if (m === MATCH.NONE) return null;
+    worst = Math.min(worst, m);
+  }
+  if (!own) return null;
+
+  const { core } = text;
+  const last = typed[typed.length - 1];
+  const extra = Math.min(POINTS.extraWordsMax, Math.max(0, doc.name.core.length - typed.length));
+  const points =
+    (worst === MATCH.WHOLE ? POINTS.wholeWords : POINTS.wordStarts) +
+    borrowed * POINTS.viaEquipment +
+    extra * POINTS.extraWord +
+    (core[0].startsWith(typed[0]) ? POINTS.startsWithQuery : 0) +
+    (core[core.length - 1] === last ? POINTS.endsWithQuery : 0);
+  return { inside: worst === MATCH.INSIDE, points };
 }
 
-function considerHit(hits, dedupeKey, row, rank, meta) {
-  const { usage = 0, tailMatch = 0, wordCount = 99, queryKey = "" } = meta || {};
-  const sourceOrder = SOURCE_ORDER[row.source];
-  const existing = hits.get(dedupeKey);
-  if (!existing) {
-    hits.set(dedupeKey, {
-      rank,
-      sourceOrder,
-      usage,
-      tailMatch,
-      wordCount,
-      queryKey,
-      name: row.name,
-      row,
-    });
-    return;
-  }
+function usagePoints(uses) {
+  const n = Number(uses);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(POINTS.usageMax, POINTS.usageStep * Math.log2(1 + n));
+}
 
-  // Same entry seen again (name + alias paths): keep the better rank, and if
-  // equal, prefer attaching matchedAlias metadata when newly available.
-  if (rank > existing.rank) {
-    if (!existing.row.matchedAlias && row.matchedAlias) {
-      hits.set(dedupeKey, {
-        ...existing,
-        row: { ...existing.row, matchedAlias: row.matchedAlias },
-      });
-    }
-    return;
-  }
+function matchDoc(doc, typed, typedKey, usageByKey) {
+  let best = scoreText(doc, doc.name, typed);
+  if (best && doc.name.key === typedKey) best.points += POINTS.fullName;
 
-  const betterRank = rank < existing.rank;
-  const sameRankBetterSource =
-    rank === existing.rank && sourceOrder < existing.sourceOrder;
-  const sameRankBetterUsage =
-    rank === existing.rank &&
-    sourceOrder === existing.sourceOrder &&
-    usage > existing.usage;
-  const sameRankBetterTail =
-    rank === existing.rank &&
-    sourceOrder === existing.sourceOrder &&
-    usage === existing.usage &&
-    tailMatch > existing.tailMatch;
-  const sameRankFewerWords =
-    rank === existing.rank &&
-    sourceOrder === existing.sourceOrder &&
-    usage === existing.usage &&
-    tailMatch === existing.tailMatch &&
-    wordCount < existing.wordCount;
-  const sameRankEarlierName =
-    rank === existing.rank &&
-    sourceOrder === existing.sourceOrder &&
-    usage === existing.usage &&
-    tailMatch === existing.tailMatch &&
-    wordCount === existing.wordCount &&
-    row.name.localeCompare(existing.name, undefined, { sensitivity: "base" }) < 0;
-
-  if (
-    betterRank ||
-    sameRankBetterSource ||
-    sameRankBetterUsage ||
-    sameRankBetterTail ||
-    sameRankFewerWords ||
-    sameRankEarlierName
-  ) {
-    const nextRow =
-      rank === existing.rank && !row.matchedAlias && existing.row.matchedAlias
-        ? { ...row, matchedAlias: existing.row.matchedAlias }
-        : row.matchedAlias
-          ? row
-          : existing.row.matchedAlias
-            ? { ...row, matchedAlias: existing.row.matchedAlias }
-            : row;
-    hits.set(dedupeKey, {
-      rank,
-      sourceOrder,
-      usage,
-      tailMatch,
-      wordCount,
-      queryKey,
-      name: nextRow.name,
-      row: nextRow,
-    });
-  } else if (!existing.row.matchedAlias && row.matchedAlias) {
-    hits.set(dedupeKey, {
-      ...existing,
-      row: { ...existing.row, matchedAlias: row.matchedAlias },
-    });
+  let alias = null;
+  for (const text of doc.aliases) {
+    const hit = scoreText(doc, text, typed);
+    if (!hit) continue;
+    hit.points += text.key === typedKey ? POINTS.fullAlias : POINTS.viaAlias;
+    if (!alias || hit.points > alias.points) alias = { ...hit, text: text.text };
   }
+  if (!best && !alias) return null;
+  if (!best || (alias && (best.inside > alias.inside || (best.inside === alias.inside && alias.points > best.points)))) {
+    best = alias;
+  }
+  return {
+    inside: best.inside,
+    points: best.points + doc.base + usagePoints(usageByKey?.get?.(doc.id)),
+    row: alias ? { ...doc.row, matchedAlias: alias.text } : doc.row,
+  };
+}
+
+function run(docs, typed, usageByKey) {
+  const key = typed.join(" ");
+  const hits = [];
+  for (const doc of docs) {
+    const hit = matchDoc(doc, typed, key, usageByKey);
+    if (hit) hits.push(hit);
+  }
+  return hits;
 }
 
 /**
- * Search catalog + user exercises by relevance.
- * @returns {{ results: object[], total: number, hasMore: boolean }}
+ * The typed words with run-together ones split ("latpulldown") and, only when
+ * `guess` is set, misspelt ones swapped for the nearest known word.
+ */
+function readings(typed, vocabulary, guess) {
+  let out = [[]];
+  for (const word of typed) {
+    let options = [[word]];
+    let isKnown = false;
+    for (const w of vocabulary) {
+      if (w.startsWith(word)) {
+        isKnown = true;
+        break;
+      }
+    }
+    if (!isKnown) {
+      const split = splitWord(word, vocabulary);
+      if (split) options = [split];
+      else if (guess) {
+        const close = closestWords(word, vocabulary).slice(0, 4);
+        if (close.length) options = close.map((w) => [w]);
+      }
+    }
+    out = out.flatMap((before) => options.map((o) => [...before, ...o])).slice(0, 16);
+  }
+  return out;
+}
+
+/**
+ * Search the catalog and the user's own exercises.
+ * `usageByKey` maps "catalog:<id>" / "user:<id>" to how much this user logs it.
+ * `fuzzy` is true when nothing matched as typed and the rows are spelling
+ * guesses: callers must not pick one without a tap.
+ * @returns {{ results: object[], total: number, hasMore: boolean, fuzzy: boolean }}
  */
 function searchCatalog(catalog, userIndex, query, { limit = 10, usageByKey } = {}) {
-  const normalized = normalizeExerciseName(query);
-  if (!normalized) {
-    return { results: [], total: 0, hasMore: false };
-  }
+  const typed = normalizeExerciseName(query) ? searchWords(query) : [];
+  if (!typed.length) return { results: [], total: 0, hasMore: false, fuzzy: false };
 
   const clampedLimit = Math.max(1, Math.min(50, Number(limit) || 10));
-  const hits = new Map();
-  const usageOf = (key) => {
-    if (!usageByKey || typeof usageByKey.get !== "function") return 0;
-    const n = Number(usageByKey.get(key));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  };
+  const docs = [...docsFor(catalog)];
+  if (userIndex && typeof userIndex.values === "function") {
+    for (const entry of userIndex.values()) docs.push(makeUserDoc(entry));
+  }
 
-  if (catalog && catalog.byNormalizedName) {
-    for (const entry of catalog.byNormalizedName.values()) {
-      if (!LIFTING_CATEGORIES.has(entry.category)) {
-        continue;
+  let fuzzy = false;
+  let hits = run(docs, typed, usageByKey);
+  if (!hits.length) {
+    const vocabulary = new Set();
+    for (const doc of docs) {
+      for (const text of [doc.name, ...doc.aliases]) {
+        for (const w of [...text.words, ...text.parts]) vocabulary.add(w);
       }
-
-      const key = normalizeExerciseName(entry.name);
-      const rank = rankNameMatch(key, normalized);
-      if (rank < 0) {
-        continue;
-      }
-
-      const tight = nameTightness(key, normalized);
-      considerHit(hits, `catalog:${entry.id}`, makeCatalogRow(entry), rank, {
-        usage: usageOf(`catalog:${entry.id}`),
-        ...tight,
-        queryKey: normalized,
-      });
+      for (const w of doc.equipment) vocabulary.add(w);
+    }
+    hits = readings(typed, vocabulary, false).flatMap((words) => run(docs, words, usageByKey));
+    if (!hits.length) {
+      hits = readings(typed, vocabulary, true)
+        .flatMap((words) => run(docs, words, usageByKey))
+        .filter((hit) => !hit.inside);
+      fuzzy = hits.length > 0;
     }
   }
 
-  if (catalog && catalog.byAlias) {
-    for (const [aliasKey, entry] of catalog.byAlias.entries()) {
-      if (!LIFTING_CATEGORIES.has(entry.category)) {
-        continue;
-      }
+  const seen = new Set();
+  const rows = hits
+    .sort(
+      (a, b) =>
+        a.inside - b.inside ||
+        b.points - a.points ||
+        a.row.name.localeCompare(b.row.name, undefined, { sensitivity: "base" })
+    )
+    .map((hit) => hit.row)
+    .filter((row) => {
+      const id = `${row.source}:${row.exerciseId ?? row.userExerciseId}`;
+      return !seen.has(id) && seen.add(id);
+    });
 
-      const rank = rankAliasMatch(aliasKey, normalized);
-      if (rank < 0) {
-        continue;
-      }
-
-      const nameKey = normalizeExerciseName(entry.name);
-      const nameRank = rankNameMatch(nameKey, normalized);
-      const tight = nameTightness(nameKey, normalized);
-      // Exact alias equality boosts tightness for "dumbbell curl" → Bicep Curl.
-      const aliasExact = aliasKey === normalized ? 1 : 0;
-      // If the canonical name already matches, keep the better name rank and
-      // attach the alias as metadata.
-      if (nameRank >= 0 && nameRank <= RANK.SUBSTRING) {
-        considerHit(
-          hits,
-          `catalog:${entry.id}`,
-          makeCatalogRow(entry, aliasKey),
-          nameRank,
-          {
-            usage: usageOf(`catalog:${entry.id}`) + aliasExact * 1000,
-            ...tight,
-            queryKey: normalized,
-          }
-        );
-        continue;
-      }
-
-      considerHit(
-        hits,
-        `catalog:${entry.id}`,
-        makeCatalogRow(entry, aliasKey),
-        rank,
-        {
-          usage: usageOf(`catalog:${entry.id}`) + aliasExact * 1000,
-          ...tight,
-          queryKey: normalized,
-        }
-      );
-    }
-  }
-
-  if (userIndex && typeof userIndex.entries === "function") {
-    for (const [key, entry] of userIndex.entries()) {
-      const rank = rankNameMatch(key, normalized);
-      if (rank < 0) {
-        continue;
-      }
-
-      const tight = nameTightness(key, normalized);
-      considerHit(hits, `user:${entry.id}`, makeUserRow(entry), rank, {
-        usage: usageOf(`user:${entry.id}`),
-        ...tight,
-        queryKey: normalized,
-      });
-    }
-  }
-
-  // Usage tier: a used exact/whole-word hit outranks any unused name match
-  // (including unused exact/short names like "Bent Press" for "press").
-  const usageTierOf = (hit) =>
-    hit.usage > 0 && hit.rank <= RANK.WHOLE_WORD ? 0 : 1;
-
-  const sorted = Array.from(hits.values()).sort((a, b) => {
-    const ua = usageTierOf(a);
-    const ub = usageTierOf(b);
-    if (ua !== ub) return ua - ub;
-    if (a.rank !== b.rank) return a.rank - b.rank;
-    if (a.sourceOrder !== b.sourceOrder) return a.sourceOrder - b.sourceOrder;
-    if (a.usage !== b.usage) return b.usage - a.usage;
-    if (a.tailMatch !== b.tailMatch) return b.tailMatch - a.tailMatch;
-    if (a.wordCount !== b.wordCount) return a.wordCount - b.wordCount;
-    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-  });
-
-  const total = sorted.length;
-  const results = sorted.slice(0, clampedLimit).map((hit) => hit.row);
   return {
-    results,
-    total,
-    hasMore: total > clampedLimit,
+    results: rows.slice(0, clampedLimit),
+    total: rows.length,
+    hasMore: rows.length > clampedLimit,
+    fuzzy,
   };
 }
 
-module.exports = { searchCatalog, RANK };
+module.exports = { searchCatalog };

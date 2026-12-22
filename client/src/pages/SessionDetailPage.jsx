@@ -692,7 +692,8 @@ function SessionExerciseFields({
         const results = Array.isArray(data?.results) ? data.results : [];
         setSuggestions(results);
         setSuggestionsOpen(results.length > 0);
-        setActiveIndex(results.length > 0 ? 0 : -1);
+        // Spelling guesses need a tap: Enter must keep the name as typed.
+        setActiveIndex(results.length > 0 && !data.fuzzy ? 0 : -1);
       } catch {
         if (seq !== searchSeqRef.current) return;
         setSuggestions([]);
