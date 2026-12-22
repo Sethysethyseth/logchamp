@@ -78,14 +78,14 @@ function subscribeStorage(onChange) {
   return () => window.removeEventListener("storage", onChange);
 }
 
-/** What the room shows from real training: the week, eight weeks of sets, the home crowd (workouts per week). */
+/** What the room shows from real training: the week, eight weeks of sets, the stands (each week's workouts by day). */
 function roomFacts(sessions, midnight) {
   const days = [0, 0, 0, 0, 0, 0, 0];
   const bars = [0, 0, 0, 0, 0, 0, 0, 0];
   let weekSets = 0;
   let weekWorkouts = 0;
   let seats = 0;
-  const crowd = Array(STAND_WEEKS).fill(0);
+  const crowd = Array.from({ length: STAND_WEEKS }, () => [0, 0, 0, 0, 0, 0, 0]);
   for (const session of sessions || []) {
     const at = doneAt(session);
     if (at == null) continue;
@@ -98,7 +98,7 @@ function roomFacts(sessions, midnight) {
     }
     const weekAgo = Math.floor(dayAgo / 7);
     if (weekAgo >= 0 && weekAgo < 8) bars[7 - weekAgo] += setsOf(session);
-    if (weekAgo >= 0 && weekAgo < STAND_WEEKS) crowd[STAND_WEEKS - 1 - weekAgo] += 1;
+    if (weekAgo >= 0 && weekAgo < STAND_WEEKS) crowd[STAND_WEEKS - 1 - weekAgo][6 - (dayAgo % 7)] += 1;
   }
   return { week: { days, sets: weekSets, workouts: weekWorkouts }, bars, seats, crowd };
 }
@@ -115,14 +115,14 @@ const viewOf = (search) => {
 function peekLine(place, facts, live, weeks, here) {
   if (live && place === "home") return `In progress · ${plural(live.sets, "set", "sets")} logged`;
   if (place === "history" && here.selected) {
-    return `${here.selected.title} · fan ${here.seat + 1} of ${facts.seats}`;
+    return `${here.selected.title} · workout ${here.seat + 1} of ${facts.seats}`;
   }
   if (place === "library" && here.block) {
     return `${here.block.name || "Your block"} · week ${here.block.week} of ${here.block.weeks}`;
   }
   if (place === "profile") {
     const lead = here.streak >= 1 ? `${here.streak} week streak` : `${plural(facts.seats, "workout", "workouts")} logged`;
-    return `${lead} · ${here.hung} of 3 banners hung`;
+    return `${lead} · ${here.hung} of 3 milestones`;
   }
   if (place === "home") {
     return `Last 7 days: ${plural(facts.week.workouts, "workout", "workouts")} · ${plural(facts.week.sets, "set", "sets")}`;
@@ -131,7 +131,7 @@ function peekLine(place, facts, live, weeks, here) {
     const n = Math.min(weeks, facts.bars.length);
     return `Last ${n} weeks: ${plural(facts.bars.slice(-n).reduce((a, b) => a + b, 0), "set", "sets")}`;
   }
-  if (place === "history") return `${plural(facts.seats, "workout", "workouts")} · one fan each, a row per week`;
+  if (place === "history") return `${plural(facts.seats, "workout", "workouts")} · a row per week, a section per day`;
   if (place === "library") return "Your workouts and blocks";
   return `${plural(facts.seats, "workout", "workouts")} logged`;
 }
@@ -201,7 +201,7 @@ const TURN_DEG = 0.6;
 
 /* Look closer. Hold or pinch out to zoom in where you pressed (it turns the
    full view on first); drag to look around; a tap steps back, unless it
-   lands on the Log; pinch in steps back. On Analytics a sideways drag at 1x
+   lands on the Log or on the platform's gear; pinch in steps back. On Analytics a sideways drag at 1x
    turns the platform (`st.turns`). A tap at 1x is left to the button's
    click, which toggles the full view. Returns the cleanup. */
 function bindLook(st, stage, canvas) {
@@ -299,11 +299,11 @@ function bindLook(st, stage, canvas) {
     const p = press;
     press = null;
     if (!had || !p || p.dead || !st.arena.zoomed()) return;
-    // Up close a tap never toggles the full view: the Log answers it, anything else steps back.
+    // Up close a tap never toggles the full view: the Log or the gear answers it, anything else steps back.
     st.swallow = true;
     if (e.type === "pointerup" && p.moved < TAP_PX) {
       if (st.arena.tapLog(p.point)) st.onCheer();
-      else st.back();
+      else if (!st.arena.tapGear(p.point)) st.back();
     }
   };
   const block = (e) => e.preventDefault();
@@ -870,14 +870,17 @@ export function ArenaStage() {
               st.swallow = false;
               return;
             }
-            if (place === "analytics" && view === "muscles" && e.detail !== 0) {
+            if (place === "analytics" && e.detail !== 0) {
               const r = canvasRef.current.getBoundingClientRect();
-              const hit = st?.arena.muscleAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+              const at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+              const hit = view === "muscles" ? st?.arena.muscleAt(...at) : null;
               if (hit) {
                 const muscle = muscleNamed(summary, hit);
                 setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });
                 return;
               }
+              // The gear does its rep and the view stays as it is; the room around it still toggles the full view.
+              if (st?.arena.tapGear(st.arena.toWorld(...at))) return;
             }
             setArenaTour(!tour);
           }}

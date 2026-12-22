@@ -23,6 +23,47 @@ const shift = (ps, x, y, z) =>
       : { ...p, a: [p.a[0] + x, p.a[1] + y, p.a[2] + z] }
   );
 
+/* ---------- motion ---------- */
+/* Every kind takes `t` 0..1, its landing, and `a` 0..1, one rep of the lift
+   when it is tapped. At t = 1 and a = 0 (or 1) it stands still. */
+
+/* A fall from 1 to 0 that bounces twice. */
+function drop(t) {
+  if (t <= 0) return 1;
+  if (t >= 1) return 0;
+  if (t < 0.5) return 1 - (t / 0.5) ** 2;
+  if (t < 0.8) return 0.2 * (1 - ((t - 0.65) / 0.15) ** 2);
+  return 0.05 * (1 - ((t - 0.9) / 0.1) ** 2);
+}
+const ease = (v) => v * v * (3 - 2 * v);
+/* The value at `a` along [[time, value], ...], eased from stop to stop. */
+function along(a, stops) {
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, v1] = stops[i];
+    if (a > t1) continue;
+    const [t0, v0] = stops[i - 1];
+    return v0 + (v1 - v0) * ease((a - t0) / (t1 - t0));
+  }
+  return stops[stops.length - 1][1];
+}
+/* A swing that dies away: starts and ends at rest. */
+const sway = (v, turns) => Math.sin(v * Math.PI * 2 * turns) * (1 - v) ** 1.6 * Math.min(1, v * 8);
+/* Cylinders turned about the upright line through (cx, cz). */
+const spin = (ps, turn, cx, cz) => {
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  return ps.map((p) => ({
+    ...p,
+    a: [cx + (p.a[0] - cx) * c - (p.a[2] - cz) * s, p.a[1], cz + (p.a[0] - cx) * s + (p.a[2] - cz) * c],
+    d: [p.d[0] * c - p.d[2] * s, p.d[1], p.d[0] * s + p.d[2] * c],
+  }));
+};
+/* One rep off a rack: out of the hooks, `down` and back up, home again. Returns [up, forward]. */
+const racked = (a, out, down) => [
+  along(a, [[0, 0], [0.12, 2.2], [0.26, 2.2], [0.5, 2.2 - down], [0.58, 2.2 - down], [0.78, 2.2], [0.9, 2.2], [1, 0]]),
+  along(a, [[0, 0], [0.1, 0], [0.26, out], [0.78, out], [0.9, 0], [1, 0]]),
+];
+
 /* ---------- plates ---------- */
 /* Every plate is drawn at one of these sizes, named by its weight in pounds. */
 const LB_PLATES = [45, 35, 25, 10, 5, 2.5, 1.25];
@@ -68,13 +109,16 @@ function barbell(weight, unit, y, z, t) {
   return o;
 }
 
-/* A weight stack of `n` slabs with the bottom `on` of them pinned. */
-function stack(z, n, on, top = 84, y0 = 5) {
+/* A weight stack of `n` slabs, the top `on` of them pinned and hanging `up` off the rest. */
+function stack(z, n, on, top = 84, y0 = 5, up = 0) {
   const o = [cyl([-3.2, 0, z], [-3.2, top, z], 0.5, "steel"), cyl([3.2, 0, z], [3.2, top, z], 0.5, "steel")];
   for (let i = 0; i < n; i++) {
-    o.push(box(-6.5, y0 + i * 2.5, z - 3, 6.5, y0 + i * 2.5 + 2.1, z + 3, n - i <= on ? "paint" : "iron"));
+    const pinned = n - i <= on;
+    const y = y0 + i * 2.5 + (pinned ? up : 0);
+    o.push(box(-6.5, y, z - 3, 6.5, y + 2.1, z + 3, pinned ? "paint" : "iron"));
   }
-  o.push(cyl([0, y0 + (n - on) * 2.5 + 1, z + 3], [0, y0 + (n - on) * 2.5 + 1, z + 6], 0.8, "steel"));
+  const pin = y0 + (n - on) * 2.5 + 1 + up;
+  o.push(cyl([0, pin, z + 3], [0, pin, z + 6], 0.8, "steel"));
   return o;
 }
 const stackOn = (weight, unit) => Math.min(18, Math.max(1, Math.round(inPounds(weight, unit) / 12.5)));
@@ -92,7 +136,7 @@ function pad(a, b, half) {
 /* The bench station, centred on the platform: the pad runs through between the
    uprights, head end behind them, the bar racked over the lifter's eyes.
    `lean` is the back pad's angle in degrees. */
-function benchPress(w, unit, t, lean) {
+function benchPress(w, unit, t, lean, a0 = 0) {
   const a = (lean * Math.PI) / 180;
   const up = 40 + Math.max(0, lean) * 0.42;
   const o = [
@@ -111,93 +155,128 @@ function benchPress(w, unit, t, lean) {
     o.push(cyl([0, 4, mid[1]], [0, mid[0], mid[1]], 1.3, "paint"));
     if (lean < 0) o.push(cyl([-7, 24, 25], [7, 24, 25], 2.2, "vinyl"), cyl([0, 14, 25], [0, 24, 25], 1.1, "paint"));
   }
-  return [...o, ...barbell(w, unit, up + 0.6, -8.5, t)];
+  const [y, z] = racked(a0, 9, lean > 0 ? 15 : 12);
+  return [...o, ...barbell(w, unit, up + 0.6 + y, -8.5 + z, t)];
 }
+
+/* How far a cable is pulled, 0..1: it lands with one rep and settles; a tap does a deeper one. */
+const pulled = (t, a) =>
+  along(t, [[0, 0], [0.42, 0.75], [0.55, 0.75], [0.9, 0], [1, 0]]) + along(a, [[0, 0], [0.34, 1], [0.5, 1], [0.86, 0], [1, 0]]);
 
 /* ---------- gear ---------- */
 const GEAR = {
-  bench: (w, unit, t) => benchPress(w, unit, t, 0),
-  incline: (w, unit, t) => benchPress(w, unit, t, 32),
-  decline: (w, unit, t) => benchPress(w, unit, t, -14),
-  rack: (w, unit, t) => [
+  bench: (w, unit, t, a) => benchPress(w, unit, t, 0, a),
+  incline: (w, unit, t, a) => benchPress(w, unit, t, 32, a),
+  decline: (w, unit, t, a) => benchPress(w, unit, t, -14, a),
+  rack: (w, unit, t, a) => [
     post(-20, -10, 78), post(20, -10, 78), post(-20, 12, 78), post(20, 12, 78),
     box(-21.3, 75.5, -11, 21.3, 78, -8.7, "paint"), box(-21.3, 75.5, 10.8, 21.3, 78, 13.2, "paint"),
     box(-21.3, 75.5, -10, -18.7, 78, 12, "paint"), box(18.7, 75.5, -10, 21.3, 78, 12, "paint"),
     box(-21.3, 0, -10, -18.7, 2.5, 12, "paint"), box(18.7, 0, -10, 21.3, 2.5, 12, "paint"),
     box(-21.3, 50, 13, -18.7, 51.5, 18, "steel"), box(18.7, 50, 13, 21.3, 51.5, 18, "steel"),
-    ...barbell(w, unit, 52.6, 15.6, t),
+    ...barbell(w, unit, 52.6 + racked(a, 7, 21)[0], 15.6 + racked(a, 7, 21)[1], t),
   ],
-  floor: (w, unit, t) => barbell(w, unit, 8.9, 0, t),
-  stand: (w, unit, t) => [
+  // pulled to a stop, held, and let go
+  floor: (w, unit, t, a) => barbell(w, unit, 8.9 + (a < 0.58 ? along(a, [[0, 0], [0.36, 19], [0.58, 19]]) : 19 * drop((a - 0.58) / 0.42)), 0, t),
+  stand: (w, unit, t, a) => [
     post(-19, -6, 44), post(19, -6, 44), box(-20.3, 0, -18, -17.7, 2, 10, "paint"),
     box(17.7, 0, -18, 20.3, 2, 10, "paint"), box(-19, 4, -7, 19, 6, -5, "paint"),
     box(-20.3, 42, -5, -17.7, 43.5, 0, "steel"), box(17.7, 42, -5, 20.3, 43.5, 0, "steel"),
-    ...barbell(w, unit, 44.6, -2.3, t),
+    ...barbell(w, unit, 44.6 + racked(a, 7, -20)[0], -2.3 + racked(a, 7, -20)[1], t),
   ],
-  db: (w, unit, t) => {
+  // they drop in one after the other; a tap curls one, then the other, turning as they come up
+  db: (w, unit, t, a) => {
     const o = [];
     const R = 2.5 + inPounds(w, unit) / 45;
     const n = String(Math.floor(w));
-    for (const [cx, z] of [[-1.5, -4.8], [1.5, 5.2]]) {
-      const y = R * 1.06;
-      const j = (1 - t) * 10;
-      o.push(cyl([cx - 3.2, y + j, z], [cx + 3.2, y + j, z], 0.72, "steel", { knurl: 1 }));
+    [[-1.5, -4.8], [1.5, 5.2]].forEach(([cx, z0], i) => {
+      const u = clamp01(t * 1.45 - i * 0.45);
+      const c = clamp01(a * 1.5 - i * 0.5);
+      const curl = c < 0.6 ? along(c, [[0, 0], [0.42, 1], [0.6, 1]]) : drop((c - 0.6) / 0.4);
+      const y = R * 1.06 + drop(u) * 24 + curl * 9;
+      const z = z0 + (i ? 1 : -1) * (1 - ease(clamp01(u * 1.15))) * 5; // and roll the last inch into place
+      const g = [cyl([cx - 3.2, y, z], [cx + 3.2, y, z], 0.72, "steel", { knurl: 1 })];
       for (const q of [-1, 1]) {
-        o.push(
-          cyl([cx + q * 3, y + j, z], [cx + q * 3.7, y + j, z], R * 0.62, "steel"),
-          cyl([cx + q * 3.7, y + j, z], [cx + q * 8, y + j, z], R * 1.05, "iron", { plate: n }),
-          cyl([cx + q * 8, y + j, z], [cx + q * 8.35, y + j, z], R * 0.4, "steel")
+        g.push(
+          cyl([cx + q * 3, y, z], [cx + q * 3.7, y, z], R * 0.62, "steel"),
+          cyl([cx + q * 3.7, y, z], [cx + q * 8, y, z], R * 1.05, "iron", { plate: n }),
+          cyl([cx + q * 8, y, z], [cx + q * 8.35, y, z], R * 0.4, "steel")
         );
       }
-    }
+      const turn = (1 - ease(clamp01(u * 1.2))) * (i ? 0.7 : -0.7) + ease(clamp01(c / 0.9)) * Math.PI;
+      if (u > 0) o.push(...spin(g, c >= 1 ? 0 : turn, cx, z));
+    });
     return o;
   },
   /* the added weight hangs as one stack of plates on the belt */
-  belt: (w, unit, t) => {
+  belt: (w, unit, t, a) => {
     const o = [
       post(-26, 0, 92), post(26, 0, 92), box(-27.3, 0, -14, -24.7, 2.5, 14, "paint"),
       box(24.7, 0, -14, 27.3, 2.5, 14, "paint"), cyl([-26, 90, 0], [26, 90, 0], 0.9, "steel", { knurl: 1 }),
       box(-27.3, 88, -1.5, -24.7, 93, 1.5, "paint"), box(24.7, 88, -1.5, 27.3, 93, 1.5, "paint"),
-      cyl([-7, 90, 0], [0, 46, 0], 0.55, "steel", { chain: 1 }), cyl([7, 90, 0], [0, 46, 0], 0.55, "steel", { chain: 1 }),
     ];
+    /* The belt hangs from the bar like a pendulum: it lands swinging, and a tap
+       pulls it up for a rep and lets it swing again. */
+    const land = clamp01((t - 0.3) / 0.7);
+    const rep = along(a, [[0, 0], [0.3, 1], [0.4, 1], [0.62, 0], [1, 0]]);
+    const lean = 0.3 * sway(land, 1.5) + 0.26 * sway(clamp01((a - 0.45) / 0.55), 1.5);
+    const len = 44 - rep * 17;
+    const hook = [Math.sin(lean) * len, 90 - Math.cos(lean) * len];
+    const mid = [Math.sin(lean) * (len + 6), 90 - Math.cos(lean) * (len + 6)];
+    for (const q of [-7, 7]) o.push(cyl([q, 90, 0], [hook[0], hook[1], 0], 0.55, "steel", { chain: 1 }));
     let z = -2;
-    for (const p of plateSizes(w * 2, unit, 0)) {
-      o.push(cyl([0, 40 + (1 - t) * 8, z], [0, 40 + (1 - t) * 8, z + PT[p]], PR[p] * 1.7, "iron", { plate: String(p) }));
+    const ps = plateSizes(w * 2, unit, 0);
+    ps.forEach((p, i) => {
+      // each plate slides on from the front and shoves the belt
+      const k = clamp01(t * (1.6 + ps.length * 0.3) - i * 0.3);
+      const off = (1 - k) ** 2 * 26;
+      if (k > 0) o.push(cyl([mid[0], mid[1], z + off], [mid[0], mid[1], z + off + PT[p]], PR[p] * 1.7, "iron", { plate: String(p) }));
       z += PT[p] + 0.15;
-    }
-    o.push(cyl([0, 40, -4], [0, 40, z + 2], 1, "steel"));
+    });
+    o.push(cyl([mid[0], mid[1], -4], [mid[0], mid[1], z + 2], 1, "steel"));
     return o;
   },
-  pulldown: (w, unit, t) => [
+  pulldown: (w, unit, t, a) => {
+    const pull = pulled(t, a) * 26;
+    const y = 70 - pull;
+    return [
     post(-10, -26, 86), post(10, -26, 86), box(-11.3, 84, -27, 11.3, 87, -24.5, "paint"),
     box(-1.5, 84, -27, 1.5, 87, 24, "paint"), box(-1.5, 0, -27, 1.5, 2.5, 30, "paint"),
-    box(-11.3, 0, -28, 11.3, 2.5, -24, "paint"), ...stack(-26, 18, stackOn(w, unit)),
-    cyl([0, 50, -26], [0, 84, -26], 0.35, "steel"), cyl([-0.9, 82, -22], [0.9, 82, -22], 3, "steel"),
-    cyl([-0.9, 82, 21], [0.9, 82, 21], 3, "steel"), cyl([0, 82 - (1 - t) * 10, 24], [0, 66, 24], 0.4, "steel"),
-    cyl([-17, 66, 24], [17, 66, 24], 0.85, "steel", { knurl: 1 }), cyl([-17, 66, 24], [-24, 61, 24], 0.85, "steel"),
-    cyl([17, 66, 24], [24, 61, 24], 0.85, "steel"), post(0, 14, 28), box(-7, 17, 14, 7, 20, 30, "vinyl"),
+    box(-11.3, 0, -28, 11.3, 2.5, -24, "paint"), ...stack(-26, 18, stackOn(w, unit), 84, 5, pull),
+    cyl([0, 50 + pull, -26], [0, 84, -26], 0.35, "steel"), cyl([-0.9, 82, -22], [0.9, 82, -22], 3, "steel"),
+    cyl([-0.9, 82, 21], [0.9, 82, 21], 3, "steel"), cyl([0, 82, 24], [0, y, 24], 0.4, "steel"),
+    cyl([-17, y, 24], [17, y, 24], 0.85, "steel", { knurl: 1 }), cyl([-17, y, 24], [-24, y - 5, 24], 0.85, "steel"),
+    cyl([17, y, 24], [24, y - 5, 24], 0.85, "steel"), post(0, 14, 28), box(-7, 17, 14, 7, 20, 30, "vinyl"),
     box(-1.5, 2, 20, 1.5, 17, 23, "paint"), cyl([-9, 27, 13], [9, 27, 13], 2.4, "vinyl"),
-  ],
-  row: (w, unit, t) => [
+    ];
+  },
+  row: (w, unit, t, a) => {
+    const pull = pulled(t, a) * 26;
+    const z = 2 + pull;
+    return [
     post(-10, -36, 66), post(10, -36, 66), box(-11.3, 64, -37.3, 11.3, 67, -34.7, "paint"),
-    box(-11.3, 0, -38, 11.3, 2.5, -34, "paint"), ...stack(-36, 18, stackOn(w, unit), 64),
+    box(-11.3, 0, -38, 11.3, 2.5, -34, "paint"), ...stack(-36, 18, stackOn(w, unit), 64, 5, pull * 0.5),
     box(-1.5, 5, -36, 1.5, 8, 44, "paint"), cyl([-0.9, 17, -28], [0.9, 17, -28], 3, "steel"),
-    cyl([0, 17, -26], [0, 17, 2 + (1 - t) * -10], 0.4, "steel"), cyl([-5, 17, 4], [5, 17, 4], 0.85, "steel", { knurl: 1 }),
-    cyl([-5, 14, 4], [-5, 20, 4], 0.85, "steel"), cyl([5, 14, 4], [5, 20, 4], 0.85, "steel"),
+    cyl([0, 17, -26], [0, 17, z], 0.4, "steel"), cyl([-5, 17, z + 2], [5, 17, z + 2], 0.85, "steel", { knurl: 1 }),
+    cyl([-5, 14, z + 2], [-5, 20, z + 2], 0.85, "steel"), cyl([5, 14, z + 2], [5, 20, z + 2], 0.85, "steel"),
     box(-10, 6, -20, -3, 17, -18.5, "steel"), box(3, 6, -20, 10, 17, -18.5, "steel"),
     box(-6.5, 13, 8, 6.5, 16, 44, "vinyl"), box(-1.5, 0, 38, 1.5, 13, 41, "paint"), box(-9, 0, 38, 9, 2, 41, "paint"),
-  ],
+    ];
+  },
   /* lifts with no gear of their own: one upright peg on a base, the weight stacked on it */
-  peg: (w, unit, t) => {
+  peg: (w, unit, t, a) => {
     const o = [
-      box(-10, 0, -10, 10, 1.6, 10, "paint"), cyl([0, 1.6, 0], [0, 26, 0], 1.02, "steel"),
+      box(-10, 0, -10, 10, 1.6, 10, "vinyl"), cyl([0, 1.6, 0], [0, 26, 0], 1.02, "steel"),
       cyl([0, 1.6, 0], [0, 2.4, 0], 2.4, "steel"),
     ];
     const ps = plateSizes(w * 2, unit, 0);
     let y = 2.4;
     ps.forEach((p, i) => {
-      const k = clamp01(t * (1 + ps.length * 0.35) - i * 0.35);
-      const off = (1 - k) ** 2 * 18;
+      const k = clamp01(t * (1.4 + ps.length * 0.35) - i * 0.35);
+      // a tap hops the stack, top plate highest, and it clacks back down
+      const c = clamp01(a * 1.25 - (ps.length - 1 - i) * 0.04);
+      const hop = (i + 1) * 2.6 * (c < 0.35 ? along(c, [[0, 0], [0.35, 1]]) : drop((c - 0.35) / 0.65));
+      const off = drop(k) * 20 + hop;
       if (k > 0) o.push(cyl([0, y + off, 0], [0, y + off + PT[p], 0], PR[p], "iron", { plate: String(p) }));
       y += PT[p] + 0.18;
     });
@@ -619,13 +698,14 @@ function onPlatform(kind, shapes, s, pow, fast, turn) {
 /**
  * One lift's gear for a room seat, as a fine layer `{ x, y, w, h, steps, mask }`.
  * `t` 0..1 is the landing; `fast` skips smoothing while things move; `turn`
- * overrides how the gear stands (the New best card uses BEST_TURN).
+ * overrides how the gear stands (the New best card uses BEST_TURN). `act` 0..1
+ * is one rep of the lift, for a tap.
  * The layer is cached and shared: do not write to it.
  */
-export function gearLayer({ kind, weight, unit = "lb", t = 1, seat: s, power = 1, fast = false, turn = null }) {
+export function gearLayer({ kind, weight, unit = "lb", t = 1, act = 0, seat: s, power = 1, fast = false, turn = null }) {
   const k = GEAR[kind] ? kind : "peg";
-  const key = JSON.stringify([k, weight, unit, t, seatKey(s), power, fast, turn]);
-  return cached(key, () => onPlatform(k, GEAR[k](weight, unit, t), s, power, fast, turn));
+  const key = JSON.stringify([k, weight, unit, t, act, seatKey(s), power, fast, turn]);
+  return cached(key, () => onPlatform(k, GEAR[k](weight, unit, t, act), s, power, fast, turn));
 }
 
 /** The turn of the bar on the New best card. */
@@ -636,7 +716,7 @@ const FULL = 5; // plates for every planned set
 const BAR_Y = 48;
 
 /* One stack of plates per planned lift, a bar across at the plan. */
-function planShapes(stacks, t) {
+function planShapes(stacks, t, a = 0) {
   const n = stacks.length;
   const gap = Math.min(25, 100 / n);
   const r = Math.min(10.5, gap * 0.42);
@@ -649,7 +729,10 @@ function planShapes(stacks, t) {
     for (let j = 0; j < k; j++) {
       const f = t >= 1 ? 1 : clamp01(t * 2.2 - j * 0.16 - i * 0.1);
       if (f <= 0) continue;
-      const y = (j * BAR_Y) / FULL + (1 - f) ** 2 * 30;
+      // a tap runs a wave along the stacks
+      const c = clamp01(a * 1.6 - i * (0.6 / Math.max(1, n - 1)) * (n > 1 ? 1 : 0));
+      const hop = (j + 1) * 1.7 * (c < 0.35 ? along(c, [[0, 0], [0.35, 1]]) : drop((c - 0.35) / 0.65));
+      const y = (j * BAR_Y) / FULL + drop(f) * 30 + hop;
       const m = s.ok ? "paint" : "iron";
       g.push(
         cyl([x, y, 0], [x, y + BAR_Y / FULL - 2.6, 0], r, m),
@@ -669,11 +752,11 @@ function planShapes(stacks, t) {
  * the planned sets (five plates = all of them), `ok` = on plan (bright).
  * Returns a layer like `gearLayer`'s, or null with nothing to stack.
  */
-export function planLayer({ stacks, t = 1, seat: s, power = 1, fast = false }) {
+export function planLayer({ stacks, t = 1, act = 0, seat: s, power = 1, fast = false }) {
   const list = (stacks ?? []).slice(0, MAX_STACKS).map(({ done, ok }) => ({ done: Number(done) || 0, ok: Boolean(ok) }));
   if (!list.length) return null;
-  const key = JSON.stringify(["plan", list, t, seatKey(s), power, fast]);
-  return cached(key, () => onPlatform("plan", planShapes(list, t), s, power, fast, null));
+  const key = JSON.stringify(["plan", list, t, act, seatKey(s), power, fast]);
+  return cached(key, () => onPlatform("plan", planShapes(list, t, act), s, power, fast, null));
 }
 
 /** Put a layer on a fine picture. */
@@ -699,7 +782,7 @@ export function gearIcon(kind, weight, unit = "lb") {
   const k = GEAR[kind] ? kind : "peg";
   const pix = makePix(ICON_W, ICON_H);
   pix.mask = new Uint8Array(ICON_W * ICON_H);
-  paintLayer(pix, shade(GEAR[k](weight, unit, 1), ICON_CAMS[k], { W: ICON_W, H: ICON_H }));
+  paintLayer(pix, shade(GEAR[k](weight, unit, 1, 0), ICON_CAMS[k], { W: ICON_W, H: ICON_H }));
   return pix;
 }
 

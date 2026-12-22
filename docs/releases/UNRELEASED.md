@@ -14,3 +14,7 @@ it):
 Write what a lifter would notice. Internal-only work gets no entry.
 
 ---
+
+- Tap the lift on the platform (Analytics, Arena on) and it does a rep; dumbbells, pull-ups, cables and stacks land with their own motion. (Dec 22)
+- History, Library and Profile redrawn to match Home; History's seats are a row per week and a section per day. (Dec 22)
+- Profile: settings grouped, one Layout page for Home and Analytics. (Dec 22)

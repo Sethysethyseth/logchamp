@@ -10,7 +10,7 @@ import {
 } from "../../api/coachApi.js";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { AiWait } from "../../components/ai/AiWait.jsx";
-import { CustomizePanel, LookPanel } from "../../components/prefs/customize/index.js";
+import { LookPanel } from "../../components/prefs/customize/index.js";
 import "../../styles/customize.css";
 
 /* "Make your own" (the AI palette studio) is hidden for now (Seth, Nov 16).
@@ -98,7 +98,6 @@ function PaletteStrip({ palette, label }) {
 export function AppearancePage() {
   const { preview, previewPalette, customPalette, setCustomPalette } = useTheme();
 
-  const [apTab, setApTab] = useState("look");
   const inputId = useId();
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState(null);
@@ -355,31 +354,7 @@ export function AppearancePage() {
         <h1 className="settings-page-title">Appearance</h1>
       </header>
 
-      <div className="ap-tabs" role="tablist" data-tab={apTab}>
-        <span className="ap-tabs__ind" aria-hidden="true" />
-        <button
-          type="button"
-          role="tab"
-          aria-selected={apTab === "look"}
-          onClick={() => setApTab("look")}
-        >
-          Look
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={apTab === "customize"}
-          onClick={() => setApTab("customize")}
-        >
-          Customize
-        </button>
-      </div>
-
-      {apTab === "look" ? (
-        <LookPanel onOpenCustomize={() => setApTab("customize")} studioSlot={studioSlot} />
-      ) : (
-        <CustomizePanel />
-      )}
+      <LookPanel studioSlot={studioSlot} />
     </div>
   );
 }

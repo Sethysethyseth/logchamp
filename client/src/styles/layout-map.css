@@ -59,7 +59,7 @@ html[data-arena] .home-map--named .home-map__card {
   border-radius: 0;
 }
 
-/* ---------- Appearance > Customize > Home ---------- */
+/* ---------- Profile > Layout ---------- */
 
 .home-map-panel {
   display: grid;
@@ -72,14 +72,12 @@ html[data-arena] .home-map--named .home-map__card {
   gap: 6px;
 }
 
-.home-map-panel__copy {
-  margin: 0;
-}
-
 /* ---------- Profile row ---------- */
 
 .settings-row__map {
   display: flex;
+  gap: 8px;
+  align-items: flex-end;
   margin-left: auto;
   padding-right: 12px;
   color: var(--color-text-secondary);

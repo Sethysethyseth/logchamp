@@ -44,7 +44,7 @@ export function pen(pix) {
 /* ---------- sky ---------- */
 
 /** Night sky down to `base`: dithered glow behind the skyline, and stars. */
-export function sky(pix, base, { lit = 1 } = {}) {
+export function sky(pix, base, { lit = 1, twinkle = 0 } = {}) {
   const P = pen(pix);
   const cx = pix.w / 2;
   const rows = Math.min(pix.h, Math.ceil(base));
@@ -55,10 +55,14 @@ export function sky(pix, base, { lit = 1 } = {}) {
       P.dith(x, y, 0.12 + up * up * (0.9 + 0.6 * near + 2.5 * near * near * lit));
     }
   }
-  for (let i = 0; i < pix.w * 0.32; i++) {
+  for (let i = 0; i < pix.w * 0.6; i++) {
     const x = Math.floor(hash(i, 3) * pix.w);
-    const y = Math.floor(hash(i, 9) * base * 0.62);
-    P.set(x, y, hash(i, 5) < 0.2 ? 6 : 3);
+    const y = Math.floor(hash(i, 9) * base * 0.74);
+    const m = hash(i, 5);
+    const blink = hash(i, twinkle) < 0.12; // a few change every time the windows do
+    P.set(x, y, m < 0.16 ? (blink ? 4 : 7) : blink ? 5 : 3);
+    if (m > 0.05) continue;
+    for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.set(x + a, y + b, blink ? 3 : 4); // the bright ones
   }
 }
 
@@ -272,7 +276,7 @@ export function skyline(pix, base, { wave = () => true } = {}) {
   const P = pen(pix);
   const copies = Math.max(1, Math.ceil(pix.w / 300));
   const span = pix.w / copies;
-  const fit = clamp((base - 38) / 104, 0.35, 1); // under a short sky the city is lower, so the moon still shows
+  const fit = clamp((base - 74) / 104, 0.35, 1); // the city keeps a third of the picture for the stars and the moon
   for (const layer of [0, 1, 2]) {
     for (let c = 0; c < copies; c++) {
       PLAN.forEach(([kind, at, w, h, l, stand = 0], i) => {

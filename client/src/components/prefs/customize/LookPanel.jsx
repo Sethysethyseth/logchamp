@@ -12,10 +12,10 @@ const PALETTE_OPTIONS = [
 ];
 
 /**
- * Look tab: Arena/Classic picture cards, Theme under Classic, accent
- * swatches, device note, Customize row. Prototype: phone.src.html ~285-294.
+ * Appearance: Arena/Classic picture cards, Theme under Classic, accent
+ * swatches, device note. Prototype: phone.src.html ~285-294.
  */
-export function LookPanel({ onOpenCustomize, studioSlot }) {
+export function LookPanel({ studioSlot }) {
   const arenaView = useArenaView();
   const {
     theme,
@@ -33,7 +33,7 @@ export function LookPanel({ onOpenCustomize, studioSlot }) {
     : null;
 
   return (
-    <div className="ap-panel" role="tabpanel" aria-label="Look">
+    <div className="ap-panel">
       <div>
         <h2 className="ap-h">Look</h2>
         <div className="ap-looks" role="radiogroup" aria-label="Look">
@@ -136,19 +136,6 @@ export function LookPanel({ onOpenCustomize, studioSlot }) {
       </div>
 
       <p className="ap-note">Everything works the same in both looks. This device only.</p>
-
-      <div>
-        <h2 className="ap-h">Layout</h2>
-        <button type="button" className="ap-row-link" onClick={onOpenCustomize}>
-          <span>
-            <b>Customize Home and Analytics</b>
-            <small>Hide, show and reorder what&apos;s on each screen</small>
-          </span>
-          <span className="ap-row-link__chev" aria-hidden="true">
-            ›
-          </span>
-        </button>
-      </div>
 
       {studioSlot}
     </div>
