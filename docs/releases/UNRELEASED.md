@@ -15,3 +15,5 @@ Write what a lifter would notice. Internal-only work gets no entry.
 
 ---
 - [ui1] The coach chat is gone from the app: use your own AI through AI access instead. The palette maker and "Have AI fix this file" are still here. | Where: Profile > AI access | Files: client/src/pages/profile/AiConnectorPage.jsx
+- [ui6] Tap a muscle on the Muscles tab to see its sets week by week and when you last trained it. A muscle trained this morning now says today, not yesterday. | Where: Analytics > Muscles | Files: client/src/components/analytics/MuscleVolumeChart.jsx
+- [ui6] The AI access page now leads with connecting your own AI, with three ready messages to copy. | Where: Profile > AI access | Files: client/src/pages/profile/AiConnectorPage.jsx

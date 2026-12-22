@@ -1,6 +1,6 @@
 # TASK ui6: Muscles rows open week by week, AI access page leads with your own AI
 
-STATUS: DISPATCHED
+STATUS: LANDED
 MODEL: sonnet
 
 CONTEXT:

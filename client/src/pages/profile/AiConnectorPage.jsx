@@ -95,6 +95,18 @@ const CONNECTOR_SETUP_SECTIONS = [
 ];
 
 const COPIED_RESET_MS = 2500;
+const SAY_COPIED_RESET_MS = 1500;
+
+/* Prompts to paste into a connected assistant. `drafts` ones end in a block
+   draft, so they show only while assistants may send one. */
+const THINGS_TO_SAY = [
+  {
+    text: "Build me a 4 week upper / lower block from my last 8 weeks and send it to LogChamp.",
+    drafts: true,
+  },
+  { text: "Here is my old spreadsheet. Turn it into a LogChamp block.", drafts: true },
+  { text: "What stalled this month, and what would you change?", drafts: false },
+];
 
 function formatGrantDate(value) {
   if (!value) return null;
@@ -158,6 +170,7 @@ export function AiConnectorPage() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [copyStatus, setCopyStatus] = useState(null); // null | "copied" | "failed"
+  const [said, setSaid] = useState(null); // null | { text, status: "copied" | "failed" }
   const [coachStatus, setCoachStatus] = useState(null);
   const [keyDraft, setKeyDraft] = useState("");
   const [keyNotice, setKeyNotice] = useState(null);
@@ -215,11 +228,18 @@ export function AiConnectorPage() {
     return () => window.clearTimeout(id);
   }, [copyStatus]);
 
+  useEffect(() => {
+    if (said?.status !== "copied") return;
+    const id = window.setTimeout(() => setSaid(null), SAY_COPIED_RESET_MS);
+    return () => window.clearTimeout(id);
+  }, [said]);
+
   async function onToggle() {
     if (!consent || submitting) return;
     setError(null);
     setSuccess(null);
     setCopyStatus(null);
+    setSaid(null);
     setSubmitting(true);
     try {
       const data = consent.granted
@@ -262,6 +282,16 @@ export function AiConnectorPage() {
       setCopyStatus("copied");
     } catch {
       setCopyStatus("failed");
+    }
+  }
+
+  async function onCopySay(text) {
+    setSaid(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setSaid({ text, status: "copied" });
+    } catch {
+      setSaid({ text, status: "failed" });
     }
   }
 
@@ -349,7 +379,8 @@ export function AiConnectorPage() {
       <header className="settings-page-header">
         <h1 className="settings-page-title">AI access</h1>
         <p className="settings-page-subtitle muted small">
-          One switch for AI in the app and for outside AI assistants.
+          Talk to Claude, or any assistant that takes connectors. It reads your numbers and sends
+          programs here as drafts.
         </p>
       </header>
 
@@ -395,6 +426,166 @@ export function AiConnectorPage() {
         </div>
       </section>
 
+      <section
+        className="settings-section"
+        aria-labelledby="settings-ai-connect-heading"
+      >
+        <h2
+          id="settings-ai-connect-heading"
+          className="settings-section-heading"
+        >
+          Connect your AI
+        </h2>
+        <div className="settings-group settings-security-form">
+          <div className="ai-switch-row">
+            <div className="ai-switch-row__text">
+              <p className="ai-switch-row__title">Let assistants draft blocks</p>
+              <p className="muted small ai-switch-row__sub">
+                {granted
+                  ? "A connected assistant like Claude can add DRAFT blocks to your library. It can't change or delete anything, and nothing is used until you review and save it."
+                  : "Turn on AI access above first."}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={draftsAllowed}
+              aria-label={
+                draftsAllowed
+                  ? "Turn off assistant block drafts"
+                  : "Let assistants draft blocks"
+              }
+              className={`ai-switch${draftsAllowed ? " ai-switch--on" : ""}`}
+              disabled={!granted || draftsSubmitting}
+              onClick={() => void onDraftsToggle()}
+            >
+              <span className="ai-switch__knob" aria-hidden="true" />
+            </button>
+          </div>
+
+          {granted ? (
+            <>
+              <p>
+                Add LogChamp to an AI assistant you already use, then ask it about
+                your training the way you'd ask a coach.
+              </p>
+
+              <div className="ai-address">
+                <p className="settings-row__label ai-address__label">Your LogChamp connector address</p>
+                <div className="ai-address__field">
+                  <code className="ai-address__value" style={{ userSelect: "all" }}>
+                    {connectorUrl}
+                  </code>
+                  <button
+                    className={`ai-address__copy${copyStatus === "copied" ? " ai-address__copy--done" : ""}`}
+                    type="button"
+                    onClick={() => void onCopyAddress()}
+                    aria-label={copyStatus === "copied" ? "Copied" : "Copy address"}
+                    title={copyStatus === "copied" ? "Copied" : "Copy address"}
+                  >
+                    {copyStatus === "copied" ? (
+                      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 8.5l3 3 7-7" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                        <path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+                {copyStatus === "failed" ? (
+                  <p className="muted small" style={{ margin: 0 }}>
+                    Couldn't copy automatically - select the address and copy it.
+                  </p>
+                ) : null}
+              </div>
+
+              <ConnectorSetupAccordion
+                sections={CONNECTOR_SETUP_SECTIONS}
+                defaultOpenIds={["claude"]}
+              />
+
+              <p>
+                Then just ask - "how has my bench press moved this month?"
+              </p>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {granted ? (
+        <section className="settings-section" aria-labelledby="settings-ai-say-heading">
+          <h2 id="settings-ai-say-heading" className="settings-section-heading">
+            Things to say
+          </h2>
+          <div className="settings-group">
+            {THINGS_TO_SAY.filter((say) => draftsAllowed || !say.drafts).map(({ text }) => {
+              const status = said?.text === text ? said.status : null;
+              return (
+                <button
+                  key={text}
+                  type="button"
+                  className="ai-say"
+                  onClick={() => void onCopySay(text)}
+                >
+                  <span className="ai-say__text">{text}</span>
+                  <span className="ai-say__action" aria-live="polite">
+                    {status === "copied" ? "Copied" : status === "failed" ? "Select it" : "Copy"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <section
+        className="settings-section"
+        aria-labelledby="settings-ai-signout-heading"
+      >
+        <h2
+          id="settings-ai-signout-heading"
+          className="settings-section-heading"
+        >
+          Connected assistants
+        </h2>
+        <div className="settings-group settings-security-form">
+          <p className="muted small" style={{ margin: 0 }}>
+            Use this if an assistant is showing the wrong account's data,
+            then reconnect from the assistant.
+          </p>
+          <div className="settings-security-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={signingOut}
+              onClick={() => void onSignOutConnector()}
+            >
+              {signingOut
+                ? "Signing out…"
+                : "Sign out of connected assistants"}
+            </button>
+          </div>
+          {signOutResult ? (
+            <p
+              className={
+                signOutResult.tone === "error"
+                  ? "settings-feedback-inline-error"
+                  : "settings-feedback settings-feedback--success"
+              }
+              role="status"
+              style={{
+                margin: 0,
+                padding: signOutResult.tone === "error" ? 0 : undefined,
+              }}
+            >
+              {signOutResult.text}
+            </p>
+          ) : null}
+        </div>
+      </section>
       {granted ? (
         <section className="settings-section" aria-labelledby="settings-coach-heading">
           <h2 id="settings-coach-heading" className="settings-section-heading">
@@ -480,141 +671,6 @@ export function AiConnectorPage() {
           </div>
         </section>
       ) : null}
-
-      <section
-        className="settings-section"
-        aria-labelledby="settings-ai-connect-heading"
-      >
-        <h2
-          id="settings-ai-connect-heading"
-          className="settings-section-heading"
-        >
-          Connect an outside AI assistant
-        </h2>
-        <div className="settings-group settings-security-form">
-          <div className="ai-switch-row">
-            <div className="ai-switch-row__text">
-              <p className="ai-switch-row__title">Let assistants draft blocks</p>
-              <p className="muted small ai-switch-row__sub">
-                {granted
-                  ? "A connected assistant like Claude can add DRAFT blocks to your library. It can't change or delete anything, and nothing is used until you review and save it."
-                  : "Turn on AI access above first."}
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={draftsAllowed}
-              aria-label={
-                draftsAllowed
-                  ? "Turn off assistant block drafts"
-                  : "Let assistants draft blocks"
-              }
-              className={`ai-switch${draftsAllowed ? " ai-switch--on" : ""}`}
-              disabled={!granted || draftsSubmitting}
-              onClick={() => void onDraftsToggle()}
-            >
-              <span className="ai-switch__knob" aria-hidden="true" />
-            </button>
-          </div>
-
-          {granted ? (
-            <>
-              <p>
-                Add LogChamp to an AI assistant you already use, then ask it about
-                your training the way you'd ask a coach.
-              </p>
-
-              <div className="ai-address">
-                <p className="settings-row__label ai-address__label">Your LogChamp connector address</p>
-                <div className="ai-address__field">
-                  <code className="ai-address__value" style={{ userSelect: "all" }}>
-                    {connectorUrl}
-                  </code>
-                  <button
-                    className={`ai-address__copy${copyStatus === "copied" ? " ai-address__copy--done" : ""}`}
-                    type="button"
-                    onClick={() => void onCopyAddress()}
-                    aria-label={copyStatus === "copied" ? "Copied" : "Copy address"}
-                    title={copyStatus === "copied" ? "Copied" : "Copy address"}
-                  >
-                    {copyStatus === "copied" ? (
-                      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M3 8.5l3 3 7-7" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-                        <path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-                {copyStatus === "failed" ? (
-                  <p className="muted small" style={{ margin: 0 }}>
-                    Couldn't copy automatically - select the address and copy it.
-                  </p>
-                ) : null}
-              </div>
-
-              <ConnectorSetupAccordion
-                sections={CONNECTOR_SETUP_SECTIONS}
-                defaultOpenIds={["claude"]}
-              />
-
-              <p>
-                Then just ask - "how has my bench press moved this month?"
-              </p>
-            </>
-          ) : null}
-        </div>
-      </section>
-
-      <section
-        className="settings-section"
-        aria-labelledby="settings-ai-signout-heading"
-      >
-        <h2
-          id="settings-ai-signout-heading"
-          className="settings-section-heading"
-        >
-          Connected assistants
-        </h2>
-        <div className="settings-group settings-security-form">
-          <p className="muted small" style={{ margin: 0 }}>
-            Use this if an assistant is showing the wrong account's data,
-            then reconnect from the assistant.
-          </p>
-          <div className="settings-security-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={signingOut}
-              onClick={() => void onSignOutConnector()}
-            >
-              {signingOut
-                ? "Signing out…"
-                : "Sign out of connected assistants"}
-            </button>
-          </div>
-          {signOutResult ? (
-            <p
-              className={
-                signOutResult.tone === "error"
-                  ? "settings-feedback-inline-error"
-                  : "settings-feedback settings-feedback--success"
-              }
-              role="status"
-              style={{
-                margin: 0,
-                padding: signOutResult.tone === "error" ? 0 : undefined,
-              }}
-            >
-              {signOutResult.text}
-            </p>
-          ) : null}
-        </div>
-      </section>
       <ConfirmPanel
         open={confirmRemoveKey}
         tone="danger"

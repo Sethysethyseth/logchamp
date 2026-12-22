@@ -103,8 +103,8 @@ describe("aggregateMuscleVolume", () => {
     expect(chest.stimulatingSets).toBe(round2((benchMuscles.chest * 0.95) / 2));
     // frequency: 2 distinct sessions / 2 weeks = 1
     expect(chest.frequency).toBe(1);
-    // daysSinceLast: to (06-15) - last (06-09) = 6
-    expect(chest.daysSinceLast).toBe(6);
+    // daysSinceLast: to (06-15 00:00) - last (06-09, mid-day) = 5 whole days
+    expect(chest.daysSinceLast).toBe(5);
 
     // Sorted alphabetically: chest, shoulders, triceps
     expect(result.map((r) => r.muscle)).toEqual([
@@ -156,6 +156,18 @@ describe("aggregateMuscleVolume", () => {
     const result = aggregateMuscleVolume(sets, { from, to });
     // to (06-15) - last (06-10) = 5 days
     expect(result.find((r) => r.muscle === "chest").daysSinceLast).toBe(5);
+  });
+
+  test("daysSinceLast counts calendar days when the range ends with the day, as the app asks", () => {
+    const end = new Date("2026-06-14T23:59:59.999Z");
+    const days = (performedAt) =>
+      aggregateMuscleVolume([enrichSet({ exerciseName: BENCH, weight: 100, reps: 5, rir: 2, performedAt })], {
+        from,
+        to: end,
+      }).find((r) => r.muscle === "chest").daysSinceLast;
+    expect(days("2026-06-14T07:00:00Z")).toBe(0);
+    expect(days("2026-06-13T21:00:00Z")).toBe(1);
+    expect(days("2026-06-13T06:00:00Z")).toBe(1);
   });
 
   test("set outside [from, to] is excluded entirely", () => {

@@ -40,3 +40,48 @@
 .ai-switch-row .ai-switch:not(.ai-switch--on) .ai-switch__knob {
   background: color-mix(in srgb, var(--color-text) 92%, var(--color-surface-1));
 }
+
+/* Things to say: the whole row copies. The text stays selectable for when the
+   clipboard is refused. */
+.settings-group .ai-say {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-group .ai-say + .ai-say {
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+.settings-group .ai-say:hover {
+  background: var(--color-surface-2);
+}
+
+.settings-group .ai-say:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-interactive) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.ai-say__text {
+  min-width: 0;
+  user-select: text;
+}
+
+.ai-say__action {
+  flex: none;
+  font-weight: 600;
+  color: var(--color-interactive-ink);
+}

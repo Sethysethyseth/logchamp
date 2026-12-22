@@ -140,7 +140,8 @@ function aggregateMuscleVolume(enrichedSets, { from, to, granularity = "week" })
         ? round2(a.stimulatingSetsTotal / weeks)
         : null,
       frequency: round2(a.sessions.size / weeks),
-      daysSinceLast: Math.round((toMs - a.lastPerformedMs) / MS_PER_DAY),
+      // The range ends with the day (23:59:59), so whole days since is a floor: this morning is 0.
+      daysSinceLast: Math.floor((toMs - a.lastPerformedMs) / MS_PER_DAY),
       series: a.buckets.map((bucket, k) => ({
         periodStart: new Date(toMs - (bucketCount - k) * bucketMs),
         periodEnd: new Date(toMs - (bucketCount - k - 1) * bucketMs),
