@@ -9,7 +9,8 @@
 > does. Profile: App / Account / Help groups, `/profile/layout` is the one place
 > for Home + Analytics layout, Appearance has no tabs. Login: wider shot, more
 > sky; three moonshots break the moon, the fourth goes through the gap, around it and home by jetpack
-> (`moonshot.js jetHomeAt`); each new login screen has a whole moon. Login
+> (`moonshot.js jetHomeAt`); the board says MOON STORMED until the crown lands,
+> then static back to LOG CHAMP; each new login screen has a whole moon. Login
 > artifact runs the real code (built from LoginCity, not in the repo).
 > Test account: all its workouts are dated Dec 22, so History shows one section.
 >

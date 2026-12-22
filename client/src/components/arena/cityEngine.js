@@ -11,7 +11,8 @@
  * At rest the crown on the board is the page's (LoginCity.jsx), so it can be
  * picked up; `onCrown` says where it stands. Thrown hard enough it reaches the
  * moon: `hitMoon()` is the bang, and `jet()` draws its jetpack on the way home
- * once the moon is in two. A new login screen has a whole moon.
+ * once the moon is in two. The board says so until `touchdown()`. A new login
+ * screen has a whole moon.
  *
  * Its pixel grid is Home's own (same size, same rows), so the walk ends on the
  * picture the stage is already showing. Reduced motion: lit from the first
@@ -21,7 +22,7 @@ import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { arenaSize } from "../../lib/arenaSheet.js";
 import { readAccent } from "./accent.js";
 import { CROWN as BRAND } from "../motion/crownIntroEngine.js";
-import { clamp, ground, moon, moonAt, pen, rimLine, sky, skyline } from "./room/city.js";
+import { clamp, ground, hash, moon, moonAt, pen, rimLine, sky, skyline } from "./room/city.js";
 import { BAY, blit, makePix, rampFor } from "./room/pix.js";
 import { boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
 
@@ -46,10 +47,10 @@ const CRACK_AT = 90;
 const CRACK_MS = 420;
 const RING_MS = 620;
 const SHAKE_MS = 360;
-const SAY_MS = 2600;
-/* What the scoreboard makes of it: first hit, second, the one that breaks it, and after that. */
-const SAYS = [["MOON", "SHOT"], ["NEW", "MOON PR"], ["MOON", "BROKEN"], ["RIGHT", "THROUGH"]];
-const LANDED = ["SAFE", "LANDING"];
+const STORM_AT = 120;
+/* The scoreboard once the moon is in two, until the crown is back on it; static takes it back to the name. */
+const STORM = { l1: "MOON", l2: "STORMED" };
+const STATIC_MS = 620;
 const BOWL_W = 208 * OUT.zoom; // room pixels the bowl covers; only a wider screen sees the streets
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -86,6 +87,8 @@ export function createCity(canvas, { onCrown } = {}) {
   let crownW = 62; // css px, as it stands on the board
   if (onCrown) moonHits = 0;
   let moonSpot = null;
+  let storm = false; // the board says MOON STORMED
+  let snow = null; // ms into the static, after the crown hit the board
   let bang = null; // { t, spot, broke }: the hit being played
   let jet = null; // the crown on its way home: { x, y, scale, tilt, lit } in css px
   let bits = []; // { x, y, vx, vy, g, t, life, size, top }: fine pixels and seconds
@@ -284,21 +287,41 @@ export function createCity(canvas, { onCrown } = {}) {
     canvas.style.transform = n ? `translate(${step % 2 ? n : -n}px, ${step % 3 ? -n / 2 : n}px)` : "";
   }
 
+  /* The board's picture breaking up: rows torn sideways, and snow that thins out over what comes next. */
+  function drawStatic([x0, , x1, y1]) {
+    const step = Math.floor(snow / 45);
+    const f = snow / STATIC_MS;
+    const much = f < 0.45 ? 0.35 + f * 1.4 : (1 - f) * 1.5;
+    const left = (x0 + 1) * GS;
+    const wide = (x1 - x0 - 2) * GS;
+    const row = new Uint8Array(wide);
+    for (let y = (y1 - 16) * GS; y < (y1 - 1) * GS; y++) {
+      const q = y * fine.w + left;
+      const torn = hash((y / 3) | 0, step) < much * 0.8 ? Math.round((hash(step, (y / 3) | 0) - 0.5) * 14 * much) : 0;
+      for (let i = 0; i < wide; i++) row[i] = fine.data[q + ((i + torn + wide) % wide)];
+      for (let i = 0; i < wide; i++) {
+        const n = hash(i * 1.7 + step * 31, y * 2.3 + step * 7);
+        fine.data[q + i] = n < much * 0.75 ? Math.floor((n / (much * 0.75)) * 8.99) : row[i];
+      }
+    }
+  }
+
   function drawArrive(t, slice) {
     const lit = seg(t, landMs, landMs + LIGHTS_MS);
     const landed = t >= landMs;
     const after = t - landMs;
-    const said = bang && bang.t > 120 && bang.t < SAY_MS ? bang.says : null;
+    const says = storm ? !bang || bang.t > STORM_AT : snow != null && snow < STATIC_MS * 0.35;
     const rect = bowl(outside(), {
       hang: OUT.hang,
       power: Math.round((0.1 + 0.9 * outCubic(lit)) * 50) / 50,
       towers: [landed ? 1 : 0, after > 200 ? 1 : 0],
-      board: said ? { l1: said[0], l2: said[1] } : { l1: after > 300 ? "LOG" : "", l2: after > 460 ? "CHAMP" : "" },
+      board: says ? STORM : { l1: after > 300 ? "LOG" : "", l2: after > 460 ? "CHAMP" : "" },
       crown: false,
       city: 1,
       lit,
       slice,
     });
+    if (snow != null) drawStatic(rect);
     dim(seg(t, 0, landMs) * 0.7 + seg(after, 0, 220) * 0.3);
     const P = pen(fine);
     const k = GS / px; // fine pixels per css px
@@ -347,10 +370,11 @@ export function createCity(canvas, { onCrown } = {}) {
     clock += dt;
     last = now;
     if (bang) bang.t += dt;
+    if (snow != null) snow = snow + dt < STATIC_MS ? snow + dt : null;
     const t = calm && mode !== "walk" ? 1e6 : clock;
     const slice = calm ? 0 : Math.floor(now / WINK_MS);
     let going = false;
-    let wait = WINK_MS - (now % WINK_MS) + 20;
+    const wait = WINK_MS - (now % WINK_MS) + 20;
     if (mode === "wait" && !calm) {
       fine.data.fill(0);
     } else if (mode === "walk") {
@@ -365,9 +389,8 @@ export function createCity(canvas, { onCrown } = {}) {
       if (bits.length) drawBits(dt / 1000);
       if (jet) drawJet(now);
       shake();
-      going = t < landMs + LIGHTS_MS + 60 || Boolean(jet) || bits.length > 0 || Boolean(bang && bang.t < SHAKE_MS + RING_MS);
-      if (bang && !going) wait = Math.max(0, SAY_MS - bang.t) + 20; // then the board says LOG CHAMP again
-      if (bang && bang.t >= SAY_MS) bang = null;
+      going = t < landMs + LIGHTS_MS + 60 || Boolean(jet) || snow != null || bits.length > 0 || Boolean(bang && bang.t < SHAKE_MS + RING_MS);
+      if (!going) bang = null;
     }
     blit(fine, img, ramp);
     G.putImageData(img, 0, 0);
@@ -425,6 +448,13 @@ export function createCity(canvas, { onCrown } = {}) {
       }
       kick();
     },
+    /** The crown is standing on the board again. */
+    touchdown() {
+      if (!storm) return;
+      storm = false;
+      snow = 0;
+      kick();
+    },
     /** The crown on its jetpack, at `p` (moonshot.js jetHomeAt); null = it has just touched down. */
     jet(p) {
       const k = GS / px;
@@ -441,7 +471,6 @@ export function createCity(canvas, { onCrown } = {}) {
           const q = i % 2 ? 1 : -1;
           bits.push({ x: jet.x * k + q * (8 + Math.random() * 10), y: (jet.y - y0 + crownW * 0.32) * k, vx: q * (20 + Math.random() * 60), vy: -8 - Math.random() * 14, g: 40, t: 0, life: 0.3 + Math.random() * 0.4, size: 2, top: 7 });
         }
-        bang = { t: SHAKE_MS + RING_MS, spot: moonSpot, broke: false, says: LANDED };
       }
       jet = p;
       kick();
@@ -450,7 +479,8 @@ export function createCity(canvas, { onCrown } = {}) {
     hitMoon() {
       if (!moonSpot) return;
       const broke = moonHits < 3;
-      bang = { t: 0, spot: moonSpot, broke, says: SAYS[moonHits] };
+      bang = { t: 0, spot: moonSpot, broke };
+      if (moonHits >= 2) storm = true;
       if (broke) {
         moonHits += 1;
         const n = [46, 60, 96][moonHits - 1];

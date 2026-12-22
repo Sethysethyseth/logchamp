@@ -6,7 +6,7 @@
 import { BAY, CROWN } from "./pix.js";
 import { GS, project } from "./room.js";
 
-const hash = (x, y) => {
+export const hash = (x, y) => {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return n - Math.floor(n);
 };
