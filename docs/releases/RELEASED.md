@@ -9,6 +9,7 @@ shipped work to the words users read.
 
 ## Folded in Dec 22, 2026 by ui13 (in-seat) -> RELEASES `2026-12-arena-floor` (not on prod yet)
 
+Also not in the copy, on purpose: the login crown can be thrown at the moon (easter egg, Seth, Dec 22).
 Not in the release copy: the two smoke fixes (users on prod never had the bugs) and the clear platform on Home.
 The muscle tap and New best bullets moved to the in-depth layer to keep five bullets.
 

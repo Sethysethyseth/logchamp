@@ -50,7 +50,8 @@ laptop. GitHub redirects the old URL. The local folder name stays
   moves solely by fast-forward to `dev` (the `push-to-main` skill), never
   by a direct commit. New work starts from `dev` and lands on `dev`; a
   session that cannot push `dev` (cloud) works on its own branch cut from
-  `dev` and opens a PR into `dev` for Seth to merge; it never pushes to
+  `dev`, opens a PR into `dev` and merges it once CI is green (Seth, Dec
+  22, 2026; not when it needs a migration first); it never pushes to
   `main`, and it hands migrations to a desktop session (no DB secrets in
   the cloud). `scripts/prune-branches.mjs`
   clears dead branches and always keeps `main` + `dev`.
