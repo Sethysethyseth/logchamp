@@ -4,7 +4,7 @@
  * holds. Pure - no DOM, no React, no fetch.
  *
  * Strength and Exercises share one: the picked lift's gear, loaded to its top
- * set. Muscles: the figure, front and back. Execution: a stack of plates per
+ * set or to the rep target you tapped. Muscles: the figure, front and back. Execution: a stack of plates per
  * planned lift.
  */
 
@@ -41,6 +41,16 @@ const MUSCLE_LED = {
   abdominals: "ABS",
 };
 const muscleLed = (name) => MUSCLE_LED[figureName(name)] || ledFit(name, 9);
+
+/** The board's two lines for a rep target: "BENCH", "3RM 245". */
+export function targetLines({ name, reps, weight }) {
+  return [boardName(name), `${reps}RM ${short(weight)}`];
+}
+
+function targetStand(target) {
+  const { name, reps, weight } = target;
+  return { key: `target ${name} ${reps} ${weight}`, lines: targetLines(target), gear: gearFor(name), weight, name };
+}
 
 function liftStand(summary, lift) {
   const ex = pickedLift(summary.perExercise, lift);
@@ -98,7 +108,7 @@ export function emptyStand(view, loading = false) {
 
 /**
  * The platform for one Analytics view.
- * `pick` is lib/arenaPick.js's { lift, muscle }.
+ * `pick` is lib/arenaPick.js's { lift, target, muscle }.
  * @returns {{ key: string, lines: [string, string], name?: string,
  *   gear?: string, weight?: number,
  *   bodies?: { heat: Record<string, number>, selected: string | null },
@@ -111,7 +121,9 @@ export function platformFor(view, summary, pick = {}) {
       ? muscleStand(summary, pick.muscle ?? null)
       : view === "execution"
         ? planStand(summary)
-        : liftStand(summary, pick.lift ?? null);
+        : pick.target
+          ? targetStand(pick.target)
+          : liftStand(summary, pick.lift ?? null);
   return stand || emptyStand(view);
 }
 

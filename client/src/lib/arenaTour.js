@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /* Arena view: the full view. In memory only - a reload always lands on the
- * page. Changing tab keeps it; only tapping the arena or the line ends it. */
+ * page. Scrolling up past the top of a page opens it, scrolling down ends it
+ * (ArenaStage.jsx, bindSwipe); so does the nav. Swiping between tabs keeps it. */
 
 const EVENT = "workoutdb-arena-tour-change";
 

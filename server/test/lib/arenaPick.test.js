@@ -39,10 +39,18 @@ describe("the pick store", () => {
     setArenaPick({ lift: "a" });
     setArenaPick({ lift: "a" });
     setArenaPick({ muscle: "chest" });
-    expect(readArenaPick()).toEqual({ lift: "a", muscle: "chest" });
+    expect(readArenaPick()).toEqual({ lift: "a", target: null, muscle: "chest" });
     expect(heard).toHaveBeenCalledTimes(2);
     off();
     setArenaPick({ lift: null });
     expect(heard).toHaveBeenCalledTimes(2);
+  });
+  it("drops the rep target with its lift, and keeps it for anything else", () => {
+    const target = { name: "Barbell Squat", reps: 3, weight: 285 };
+    setArenaPick({ lift: "a", target });
+    setArenaPick({ lift: "a", muscle: "quadriceps" });
+    expect(readArenaPick().target).toBe(target);
+    setArenaPick({ lift: "b" });
+    expect(readArenaPick().target).toBeNull();
   });
 });

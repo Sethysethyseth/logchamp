@@ -68,7 +68,7 @@ html[data-arena-mode="tour"] {
   border-radius: 0;
   appearance: none;
   background: var(--color-bg);
-  cursor: zoom-in;
+  cursor: default;
   /* A vertical drag that starts on the stage still scrolls the page. */
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
@@ -80,7 +80,6 @@ html[data-arena-mode="tour"] {
 /* Full view: nothing behind the stage scrolls, so a drag or a pinch on it
    belongs to the room (a closer look pans; a pinch zooms). */
 .arena-stage[aria-pressed="true"] {
-  cursor: zoom-out;
   touch-action: none;
 }
 
@@ -129,7 +128,6 @@ html[data-arena-mode="tour"] {
   opacity: 0;
   pointer-events: none;
   image-rendering: pixelated;
-  cursor: zoom-in;
   touch-action: pan-y;
   background: transparent;
 }

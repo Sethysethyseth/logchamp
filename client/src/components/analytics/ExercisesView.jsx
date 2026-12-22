@@ -12,6 +12,9 @@ import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { formatEstimate, formatWeight, roundToPlate } from "../../lib/weightDisplay.js";
 import { useReducedMotion } from "../../lib/useReducedMotion.js";
 import { setArenaPick } from "../../lib/arenaPick.js";
+import { targetLines } from "../../lib/arenaPlatform.js";
+import { gearFor } from "../../lib/liftGear.js";
+import { createShow, showRows } from "../arena/gearShow.js";
 import { liftGain } from "../../lib/liftGain.js";
 import { ExercisesEmptyGhost } from "./EmptyStateGhosts.jsx";
 import { GearIcon } from "./GearIcon.jsx";
@@ -252,9 +255,46 @@ function PersonalRecordsCard({ personalRecords }) {
   );
 }
 
-function RepTargetsCard({ repTargets }) {
+/* The picked target on a small arena stage: its plates on the bar, its numbers on the board. */
+function TargetStage({ name, reps, weight, unit }) {
+  const canvasRef = useRef(null);
+  const showRef = useRef(null);
+  const kind = gearFor(name);
+  const load = { weight, lines: targetLines({ name, reps, weight }) };
+  const loadRef = useRef(load);
+  const shown = useRef("");
+  const key = load.lines.join();
+  useEffect(() => {
+    loadRef.current = load;
+    if (showRef.current && shown.current !== key) showRef.current.set(load);
+    shown.current = key;
+  });
+  useEffect(() => {
+    const show = createShow(canvasRef.current, { kind, unit: unit === "kg" ? "kg" : "lb", ...loadRef.current });
+    showRef.current = show;
+    return () => {
+      showRef.current = null;
+      show.destroy();
+    };
+  }, [kind, unit]);
+  return (
+    <canvas
+      ref={canvasRef}
+      className="ex-target-stage"
+      style={{ aspectRatio: `100 / ${showRows(kind, true)}` }}
+      role="img"
+      aria-label={`${name} loaded to ${formatWeight(weight, unit)}`}
+      data-no-tab-swipe=""
+    />
+  );
+}
+
+function RepTargetsCard({ name, repTargets }) {
   const unit = loadWeightUnit();
+  const [reps, setReps] = useState(null);
   const hasExtrapolated = Array.isArray(repTargets) && repTargets.some((r) => r.extrapolated);
+  /* The arena's platform goes back to the top set once the lift closes. */
+  useEffect(() => () => setArenaPick({ target: null }), []);
 
   if (repTargets === null) {
     return (
@@ -268,6 +308,11 @@ function RepTargetsCard({ repTargets }) {
   }
 
   const maxWeight = Math.max(...repTargets.map((r) => r.weight));
+  const picked = repTargets.find((r) => r.reps === reps) ?? repTargets[0];
+  const load = (row) => {
+    setReps(row.reps);
+    setArenaPick({ target: { name, reps: row.reps, weight: roundToPlate(row.weight, unit) } });
+  };
 
   return (
     <section className="card stack ex-rep-targets-card">
@@ -276,26 +321,34 @@ function RepTargetsCard({ repTargets }) {
           Working weight targets{" "}
           <HowCalculatedButton title="Rep targets" copy={HOW_REP_TARGETS} />
         </h2>
-        <p className="muted small analytics-card-sub">Estimated from your best set</p>
+        <p className="muted small analytics-card-sub">Estimated from your best set. Tap a rep max to load it.</p>
       </div>
+      {picked ? (
+        <TargetStage name={name} reps={picked.reps} weight={roundToPlate(picked.weight, unit)} unit={unit} />
+      ) : null}
       <ul className="ex-rep-targets-ladder">
         {repTargets.map((row) => {
           const frac = maxWeight > 0 ? row.weight / maxWeight : 0;
           return (
-            <li
-              key={row.reps}
-              className={`ex-rep-target-row${row.extrapolated ? " ex-rep-target-row--extrapolated" : ""}`}
-            >
-              <span className="ex-rep-target-reps">{row.reps}</span>
-              <span className="ex-rep-target-bar-wrap">
-                <span
-                  className="ex-rep-target-bar"
-                  style={{ width: `${frac * 100}%` }}
-                />
-              </span>
-              <span className="ex-rep-target-weight">
-                {formatWeight(roundToPlate(row.weight, unit), unit)}
-              </span>
+            <li key={row.reps}>
+              <button
+                type="button"
+                className={`ex-rep-target-row${row.extrapolated ? " ex-rep-target-row--extrapolated" : ""}`}
+                aria-pressed={row === picked}
+                aria-label={`${row.reps} rep max, ${formatWeight(roundToPlate(row.weight, unit), unit)}`}
+                onClick={() => load(row)}
+              >
+                <span className="ex-rep-target-reps">{row.reps}RM</span>
+                <span className="ex-rep-target-bar-wrap">
+                  <span
+                    className="ex-rep-target-bar"
+                    style={{ width: `${frac * 100}%` }}
+                  />
+                </span>
+                <span className="ex-rep-target-weight">
+                  {formatWeight(roundToPlate(row.weight, unit), unit)}
+                </span>
+              </button>
             </li>
           );
         })}
@@ -387,7 +440,7 @@ function ExerciseDetailPanel({ id, detail, weeks, loading, error, onClose }) {
         />
       </section>
 
-      <RepTargetsCard repTargets={repTargets} />
+      <RepTargetsCard name={detail.name} repTargets={repTargets} />
 
       <PersonalRecordsCard personalRecords={detail.personalRecords} />
 

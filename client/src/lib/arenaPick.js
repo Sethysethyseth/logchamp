@@ -1,8 +1,9 @@
 /* What an Analytics page has picked for the arena platform: a lift
- * (Strength, Exercises) and a muscle (Muscles). Pages and ArenaStage both read
+ * (Strength, Exercises), one of its rep targets to load instead of its top
+ * set, and a muscle (Muscles). Pages and ArenaStage both read
  * and write it, so a tap in either place shows in the other. In memory only. */
 
-const EMPTY = Object.freeze({ lift: null, muscle: null });
+const EMPTY = Object.freeze({ lift: null, target: null, muscle: null });
 let pick = EMPTY;
 const listeners = new Set();
 
@@ -10,10 +11,12 @@ export function readArenaPick() {
   return pick;
 }
 
-/** Merge { lift } (exerciseId) and / or { muscle } (name). null clears one. */
+/** Merge { lift } (exerciseId), { target } ({ name, reps, weight }) and / or { muscle } (name).
+    null clears one, and another lift clears the target. */
 export function setArenaPick(patch) {
   const next = { ...pick, ...patch };
-  if (next.lift === pick.lift && next.muscle === pick.muscle) return;
+  if (next.lift !== pick.lift && !("target" in patch)) next.target = null;
+  if (next.lift === pick.lift && next.muscle === pick.muscle && next.target === pick.target) return;
   pick = next;
   listeners.forEach((fn) => fn());
 }
