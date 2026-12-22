@@ -1,29 +1,19 @@
 # HANDOFF — current state
 
-**Next action:** UI refresh wave, BUILDING (Seth's go, Dec 21). Design of
-record: `docs/design/mocks/ui-refresh/` (README; `index.html` is the
-clickable preview). Units and order: `docs/tasks/QUEUE.md`. Landed: e1RM
-trend fix, ui1 + ui2 (in-app coach gone; `/coach` redirects to
-`/profile/ai`), ui3 + ui4 (3D arena), ui5 (Strength first, Exercises), ui6
-(Muscles rows, AI access page).
-Also landed: ui7 (New best
-Home card, `id: best`, off by default). Left: ui8 (What's New). KEPT: palette maker, AI file fix,
-`/coach/status|key|palette|import-map|import-fix`, the `CoachConversation`
-tables (no migration). After the wave: light smoke, then stop for Seth's
-smoke.
-Arena now: Home + Analytics are one 3D room (`arena/room/`) seen from two
-seats, `fly` in `arenaEngine.js` moves between them; History / Library /
-Profile are the flat `hall.js`. What stands on the platform and what the
-board says per view = `lib/arenaPlatform.js`; the lift / muscle the pages
-and the arena share = `lib/arenaPick.js`. Colours: nine steps mixed from
-`--color-interactive` (`rampFor`; the one check-hex hit there is derived).
+**Next action:** Seth's smoke of the UI refresh wave on STAGING (list: "SMOKE
+LIST" below). The wave is COMPLETE on `dev` (ui1-ui8). Fix what he finds,
+land on `dev`. Nothing goes to `main` until he says so.
+
+**Staging site:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app
+(always the newest `dev`; asks for Seth's Vercel login once per device).
+Staging API = `workout-db-staging` on Render, also `dev`.
 
 **Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
 push to `main` until he says so - he wants one big update. Before that push:
 his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
-December 5, 2026 (desktop session, dev merge)") and of the Dec 21 work
-below, and a refresh of the unreleased What's New entry
-`2026-12-block-lens` (`whatsNew.js`: its date, plus whatever landed since).
+December 5, 2026 (desktop session, dev merge)") and of the UI refresh, and
+real dates on the two unreleased What's New entries (`whatsNew.js`:
+`2026-12-arena-floor`, `2026-12-block-lens`). No migration is waiting.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -33,31 +23,57 @@ below, and a refresh of the unreleased What's New entry
 > trusting anything below. If it shows a branch this file does not list,
 > that branch's own HANDOFF is newer than this one.
 
-> **Dec 21 (desktop, Opus 5.6).** (1) WORKFLOW: Cursor retired; Opus plans
-> and reviews, a Sonnet `builder` builds (CLAUDE.md "How we work"). First
-> block through it: fl1. (2) fl1 LANDED: Home is arranged on Home. Hold a
-> card (or Edit Home / Profile, Home layout): drag in x + y, two cards per
-> line, drag to the bar to hide. A hidden card keeps its place as a strip
-> while editing. Model: optional `join: true` on a `workoutdb-layout` home
-> row, still `v: 1`; hidden rows keep their order (`lib/homeBoard.js`).
-> (3) This desktop has Node 22 now. Unit lane from a `.claude/worktrees`
-> path finds no tests (jest testMatch): run it on a copy outside `.claude`.
-> (4) Follow-up, in-seat: the editor is shared (`components/board/`:
-> `EditBoard`, `EditDock`, `useLayoutEdit`), and Analytics is arranged on
-> Analytics. Range, block chips, all four view tabs and each view's main
-> card always stay (`locked` in `screenLayout.js`; Seth, Dec 21); only
-> Headline numbers, Balance and Data quality can be hidden.
-> No editing in block scope. A held card no longer redraws the arena every
-> frame. The old Customize canvas is deleted.
-> Arena name signs removed; Top set / Top gain off the Home scoreboard too
-> (it cycles sets, workouts, records). Phone tab switches: page + camera are one 460ms
-> push (`WALK_MS` in arenaEngine must match `shell-motion.css`).
+> **Dec 21 (desktop, Opus 5.6): UI refresh wave, 8/8 landed.** Design of
+> record: `docs/design/mocks/ui-refresh/` (README, "Round 10" last;
+> `index.html` = clickable preview). Seth's taste, settled there: chunky
+> 8-bit look, today's muscle sprite sharpened, empty ring on Home, less
+> clutter, never lose a feature in a restyle.
+> - **Arena:** Home + Analytics are one 3D room (`arena/room/`, pure
+>   modules) seen from two seats; `fly` in `arenaEngine.js` moves between
+>   them. History / Library / Profile are the flat `hall.js`. What stands on
+>   the platform + what the board says = `lib/arenaPlatform.js`; the lift /
+>   muscle shared by pages and arena = `lib/arenaPick.js`; name -> gear =
+>   `lib/liftGear.js`. Colours: nine steps mixed from `--color-interactive`
+>   (`rampFor`; its one check-hex hit is derived). `WALK_MS` (460) must
+>   match `shell-motion.css`.
+> - **Analytics:** Strength first + default; one gain number per lift
+>   (`lib/liftGain.js`); Exercises = today's page, e1RM chart first, sorted
+>   by gain; Muscles rows open week by week.
+> - **Home:** optional New best card (`best`, off by default).
+> - **Coach chat is gone** (`/coach` -> `/profile/ai`). KEPT: palette maker,
+>   AI file fix, `/coach/status|key|palette|import-map|import-fix`, the
+>   `CoachConversation` tables.
+> - **AI key, open:** the two kept AI uses run on a Cursor key on prod. Seth
+>   is moving to Claude Max (its plan includes API credit); LogChamp takes
+>   `COACH_PROVIDER=anthropic` + `COACH_API_KEY`. Seth creates and enters
+>   the key himself.
+> - Not done, needs his OK: one real test draft through the connector to his
+>   live account (reads tested live, writes only locally).
+> - Light smoke (headless, local rig): RUNNING at this commit, no result yet.
+> - Unit lane from a `.claude/worktrees` path finds no tests (jest
+>   testMatch): run it on a copy outside `.claude`.
+> - Before that, same day: Cursor retired (CLAUDE.md "How we work"), and Home
+>   + Analytics are arranged on the page (`components/board/`). Detail:
+>   archive, top entry.
 
-## Open branches (work NOT on main) - verified Dec 5 from git + Render
+## SMOKE LIST - UI refresh (staging, on the phone)
+
+1. Home, tap Analytics, back: the camera move feels smooth, no hitch.
+2. Swipe between all five tabs with a finger; stop half way and let go.
+3. Strength: tap lifts, drag sideways on the arena to turn the gear.
+4. Muscles: tap a muscle on the figure (hits the one you meant?), then a row.
+5. Exercises: open a lift, read the big chart. Execution: the plate stacks.
+6. Hold a Start button on Home (the crowd gets up), start a workout, tick
+   sets, rest timer on the board, finish.
+7. Edit Home, New best, Show: the card, and drag its bar.
+8. Profile, AI access: reads right, connect steps clear.
+9. Your own accent colour if you use one: arena and icons follow it.
+
+## Open branches (work NOT on main) - verified Dec 21 from git + Render
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default (Dec 5).** = Block Lens wave (6/6 landed Nov 20, light smoke 10/10, no migration) + all of `main` (merged in Dec 5, doc conflicts kept both sides) + the Fable review notes. Main is behind it, so shipping is a fast-forward. | Seth: smoke on staging whenever he likes; `push-to-main` only on his word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave + on-page editors + the UI refresh wave. No migration. `main` is behind it, so shipping is a fast-forward. | Seth: smoke on staging; `push-to-main` only on his word (one big update). |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR #4 into `dev`. | Seth's notes on the design; do not merge yet. |
@@ -111,10 +127,8 @@ branch's HANDOFF top note.
 
 1. **The big update** - see the shipping plan at the top. `pre-main-review`
    is optional, if Seth asks.
-   - Known, not fixed: switching main tabs can hitch about 0.1s at the start
-     (Analytics and History most; dev build, headless phone profile). The
-     arena redraws the whole room each frame of the walk (`field()` in
-     `arenaEngine.js`); start there if Seth feels it on his phone.
+   - Tab switches: the Dec 21 arena runs smoother than the old one in the same
+     slowed-down phone test (Home to Analytics 8 -> 46 fps). Judge on a phone.
 2. **Prod migration-history drift. Reconcile under "migrate prod" before
    anyone points `prisma migrate deploy` at prod** (found Oct 9):
    - prod HAS the schema for `20260929120000_blocks_v2` and
@@ -127,8 +141,7 @@ branch's HANDOFF top note.
    - method: RUNBOOK section 3 ritual, one transaction, never print the URL.
 3. **Next wave: Seth picks.** Candidates: MX units still TODO in
    `docs/design/mocks/motion/ROADMAP.md` (re-check each against the Arena
-   first); the Arena's "room to grow" ideas (seats fill with history,
-   plates match the last top set, milestone banners); QUEUE "Candidates";
+   first); QUEUE "Candidates";
    small fixes offered Nov 10, not re-checked under the Arena (nav
    highlights History while logging, exercise header truncates early,
    logger X means discard, notes box open by default, RPE helper repeated
@@ -215,8 +228,8 @@ branch's HANDOFF top note.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 21, 2026 (desktop session, close-out). Older logs:
-archive, top entry.
+**Updated:** December 21, 2026 (desktop session, UI refresh wave close-out).
+Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
 state, on the branch that session works on; kept CAPPED (~200 lines).

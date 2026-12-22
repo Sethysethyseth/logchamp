@@ -1,3 +1,26 @@
+## ARCHIVED December 21, 2026 (desktop session, UI refresh close-out) -
+## HANDOFF's Dec 21 workflow + editor note, moved verbatim.
+
+> **Dec 21 (desktop, Opus 5.6).** (1) WORKFLOW: Cursor retired; Opus plans
+> and reviews, a Sonnet `builder` builds (CLAUDE.md "How we work"). First
+> block through it: fl1. (2) fl1 LANDED: Home is arranged on Home. Hold a
+> card (or Edit Home / Profile, Home layout): drag in x + y, two cards per
+> line, drag to the bar to hide. A hidden card keeps its place as a strip
+> while editing. Model: optional `join: true` on a `workoutdb-layout` home
+> row, still `v: 1`; hidden rows keep their order (`lib/homeBoard.js`).
+> (3) This desktop has Node 22 now. Unit lane from a `.claude/worktrees`
+> path finds no tests (jest testMatch): run it on a copy outside `.claude`.
+> (4) Follow-up, in-seat: the editor is shared (`components/board/`:
+> `EditBoard`, `EditDock`, `useLayoutEdit`), and Analytics is arranged on
+> Analytics. Range, block chips, all four view tabs and each view's main
+> card always stay (`locked` in `screenLayout.js`; Seth, Dec 21); only
+> Headline numbers, Balance and Data quality can be hidden.
+> No editing in block scope. A held card no longer redraws the arena every
+> frame. The old Customize canvas is deleted.
+> Arena name signs removed; Top set / Top gain off the Home scoreboard too
+> (it cycles sets, workouts, records). Phone tab switches: page + camera are one 460ms
+> push (`WALK_MS` in arenaEngine must match `shell-motion.css`).
+
 ## ARCHIVED December 21, 2026 (desktop session, free-layout close-out) -
 ## HANDOFF's Dec 5 session log, moved verbatim.
 
