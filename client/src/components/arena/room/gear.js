@@ -702,3 +702,5 @@ export function gearIcon(kind, weight, unit = "lb") {
   paintLayer(pix, shade(GEAR[k](weight, unit, 1), ICON_CAMS[k], { W: ICON_W, H: ICON_H }));
   return pix;
 }
+
+export { shade, cyl, box, post };

@@ -1,11 +1,12 @@
-/* Arena view - the stage. Two rooms side by side: the bowl (Home and
- * Analytics, one 3D arena seen from two seats; room/) and the hall (History,
- * Library, Profile; hall.js). The camera sits where the current route is.
- * Look of record: docs/design/mocks/ui-refresh/.
+/* Arena view - the stage. Four rooms side by side, each one full view wide:
+ * the bowl (Home and Analytics, one 3D arena seen from two seats; room/), then
+ * History's stands, Library's weight room and Profile's locker room
+ * (room/halls.js), with a wall at every seam. The camera sits where the current
+ * route is. Look of record: docs/design/mocks/ui-refresh/ and tabs-3d/.
  *
  * - Home and Analytics are the same room, so going between them is a camera
  *   move (`fly`): the wide shot moves down to the platform. Bowl to hall, and
- *   place to place in the hall, is a sideways walk that matches the page's.
+ *   hall to hall, is a sideways walk that matches the page's.
  * - The platform is always empty at Home, during a workout too. On Analytics
  *   it holds what the view is about (`stand`): the picked lift's gear, the two
  *   figures on their board, or a stack of plates per planned lift.
@@ -13,28 +14,31 @@
  *   past the stage, it waits and lands when you scroll back up.
  * - The canvas is always the full-view frame, its floor a fixed distance above
  *   the bottom edge. The stage element rides the sheet's edge.
- * - The strip: the bowl cut close to the scoreboard. The rail: the hall cut at
- *   the balcony front (11 rows).
+ * - The strip: the bowl cut close to the scoreboard. The rail: the balcony
+ *   front (hall.js, 11 rows).
  * - Colours: nine steps mixed from --color-interactive at runtime, so every
  *   palette (and a custom one) relights the same rooms. No literals.
  * - Cost: nothing runs at rest. A frame loop exists only while something
- *   moves; a clock redraws once a second. The room and the gear are kept, so a
- *   new clock face or a flash never re-renders them. Rows above the visible
- *   stage are not drawn. Hidden tab or covered stage = no drawing at all.
+ *   moves; a clock redraws once a second. The room, the halls and the gear are
+ *   kept, so a new clock face or a flash never re-renders them; the halls not
+ *   on screen are drawn in idle time. Rows of the bowl above the visible stage
+ *   are not drawn. Hidden tab or covered stage = no drawing at all.
  * - Reduced motion: camera, zoom and landings cut, nothing flickers.
  */
 
-import { boardFace, railFace } from "../../lib/arenaBoards.js";
-import { ARENA_RAIL_ROWS, ARENA_ZOOM, clampFocus, zoomView } from "../../lib/arenaSheet.js";
+import { banners, boardFace, hallLines, railFace } from "../../lib/arenaBoards.js";
+import { ARENA_RAIL_ROWS, ARENA_ZOOM, zoomView } from "../../lib/arenaSheet.js";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { readAccent } from "./accent.js";
-import { createHall, HALL_L, HALL_PLACES, HALL_R } from "./hall.js";
+import { drawRail } from "./hall.js";
 import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
 import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
+import { drawHall } from "./room/halls.js";
 import { blit, CROWN, makePix, rampFor } from "./room/pix.js";
 import { blendSeat, boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
 
-const HALL_MARGIN = 7; // the hall's floor sits this far above the canvas's bottom edge
+/* The halls, in tab order, to the bowl's right. */
+const HALLS = ["history", "library", "profile"];
 const FACE_MS = 4200;
 const ZOOM_MS = 520;
 /** How long the Log cheers. */
@@ -81,8 +85,6 @@ const inBowl = (place) => place === "home" || place === "analytics";
 export function createArena(canvas, strip) {
   const G = canvas.getContext("2d");
   const stripG = strip ? strip.getContext("2d") : null;
-  const hallCanvas = document.createElement("canvas");
-  const hallG = hallCanvas.getContext("2d");
   const bowlCanvas = document.createElement("canvas");
   const bowlG = bowlCanvas.getContext("2d");
   let RAMP = null; // packed words for blit
@@ -100,6 +102,9 @@ export function createArena(canvas, strip) {
   let blink = 0;
   let rest = 0;
   let trim = 0;
+  let idle = 0; // a hall waiting to be drawn in idle time
+  let inkVersion = 0;
+  const halls = {}; // name -> { key, size, pic, canvas, img, ink }
   const pics = { room: null, base: null, fine: null, img: null, roomKey: "", rect: null, strip: null, stripImg: null };
   const hit = { map: null, on: false };
   const bodies = { key: "", layer: null };
@@ -136,10 +141,11 @@ export function createArena(canvas, strip) {
     crowd: [], // workouts per week, oldest first, STAND_WEEKS long (ArenaStage roomFacts)
     spot: null, // { col, row } the open workout's fan (arenaBoards.seatSpot): col = week, row = seat; null = none
     seats: 0, // finished workouts, for the banners
+    streak: 0, // weeks in a row, for the Profile board
   };
-  const hall = createHall(s);
 
   function readInk() {
+    inkVersion += 1;
     RAMP = rampFor(readAccent());
     const bytes = new Uint8Array(RAMP.buffer);
     INK = Array.from({ length: 9 }, (_, i) => `rgb(${bytes[i * 4]} ${bytes[i * 4 + 1]} ${bytes[i * 4 + 2]})`);
@@ -148,19 +154,10 @@ export function createArena(canvas, strip) {
 
   /* ---------- where the camera stands ---------- */
 
-  /* The hall's camera x for a place. Never past its ends on a phone; a view
-     wider than the hall leans toward the place instead. */
-  function hallX(name) {
-    const { x } = HALL_PLACES[name];
-    if (W < HALL_R - HALL_L) return clamp(x - W / 2, HALL_L, HALL_R - W);
-    const m = (HALL_L + HALL_R) / 2;
-    return m + (x - m) * 0.3 - W / 2;
-  }
-  /* The bowl stands one view to the left of where the hall begins. */
-  const door = () => hallX("history");
-  const targetX = (name = s.place) => (inBowl(name) ? door() - W : hallX(name));
-  const bowlShown = () => cam.x < door() - 0.01;
-  const hallShown = () => cam.x > door() - W + 0.01;
+  /* The camera x: place index times one view. */
+  const targetX = (name = s.place) => (inBowl(name) ? 0 : (HALLS.indexOf(name) + 1) * W);
+  const bowlShown = () => cam.x < W - 0.01;
+  const hallShown = () => cam.x > 0.01;
 
   const homeSeat = () => seat("home", { w: W, h: H });
   const seatNow = () => blendSeat(homeSeat(), seat("analytics", { w: W, h: H, yaw: s.yaw }), fly.f);
@@ -171,23 +168,11 @@ export function createArena(canvas, strip) {
     return s.rows ? Math.max(y, H - s.rows + 12) : y;
   }
 
-  /* A closer look stays inside the room it is in. */
-  const focusIn = (point) =>
-    inBowl(s.place)
-      ? { x: clamp(point.x, W / 6, (W * 5) / 6), y: clamp(point.y, H / 6, (H * 5) / 6) }
-      : { ...clampFocus(point), x: clamp(point.x, HALL_L + 24, HALL_R - 24) };
+  /* A closer look stays inside the view. */
+  const focusIn = (point) => ({ x: clamp(point.x, W / 6, (W * 5) / 6), y: clamp(point.y, H / 6, (H * 5) / 6) });
 
-  /** The coordinate at the canvas's top left: room pixels in the bowl, world units in the hall. */
-  const view = () =>
-    zoomView({
-      camX: inBowl(s.place) ? 0 : cam.x,
-      camY: inBowl(s.place) ? 0 : hallTop(),
-      viewW: W,
-      viewH: H,
-      focus: zoom.focus,
-      zoom: zoom.z,
-    });
-  const hallTop = () => 150 + HALL_MARGIN - H;
+  /** The room pixel at the canvas's top left. */
+  const view = () => zoomView({ camX: 0, camY: 0, viewW: W, viewH: H, focus: zoom.focus, zoom: zoom.z });
 
   /* ---------- what the boards say ---------- */
 
@@ -455,6 +440,89 @@ export function createArena(canvas, strip) {
     }
   }
 
+  /* ---------- the halls ---------- */
+
+  /* What a hall's picture is made of. */
+  function hallFacts(name) {
+    const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak });
+    if (name === "history") return { lines, crowd: s.crowd, spot: s.spot };
+    if (name === "library") return { lines, cells: s.block ? s.block.cells : null };
+    return { lines, earned: banners(s.seats).map((b) => b.earned) };
+  }
+
+  const hallKey = (facts) => JSON.stringify([W, H, facts]);
+
+  /* One finished picture per hall, drawn whole and only when its facts or the
+     size change (tens of milliseconds); a new colour only re-blits it. `hold`
+     keeps a stale one of the right size, so a walk never stops to redraw. */
+  function hallPic(name, hold = false) {
+    const facts = hallFacts(name);
+    const key = hallKey(facts);
+    const size = `${W}x${H}`;
+    const had = halls[name] || (halls[name] = { key: "", size: "", pic: null, canvas: document.createElement("canvas"), img: null, ink: 0 });
+    if (had.key !== key && !(hold && had.size === size)) {
+      had.pic = drawHall(name, { w: W, h: H, ...facts });
+      had.key = key;
+      had.ink = 0;
+      if (had.size !== size) {
+        had.size = size;
+        had.canvas.width = W * GS;
+        had.canvas.height = H * GS;
+        had.img = had.canvas.getContext("2d").createImageData(W * GS, H * GS);
+      }
+    }
+    if (had.ink !== inkVersion) {
+      blit(had.pic, had.img, RAMP);
+      had.canvas.getContext("2d").putImageData(had.img, 0, 0);
+      had.ink = inkVersion;
+    }
+    return had;
+  }
+
+  /* Once the arena has settled, draw the halls nobody has asked for yet, one per
+     idle turn, so the first swipe has no hitch. */
+  const whenIdle = window.requestIdleCallback
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
+    : (fn) => window.setTimeout(fn, 200);
+  const cancelIdle = window.requestIdleCallback ? window.cancelIdleCallback.bind(window) : window.clearTimeout.bind(window);
+
+  function predraw() {
+    const busy = () => dead || raf || !cam.ready || s.covered || document.hidden;
+    if (idle || busy()) return;
+    const name = HALLS.find((n) => halls[n]?.key !== hallKey(hallFacts(n)));
+    if (!name) return;
+    idle = whenIdle(() => {
+      idle = 0;
+      if (busy()) return; // the next settled frame asks again
+      hallPic(name);
+      predraw();
+    });
+  }
+
+  /* The halls in view, the walls at the seams, and History's camera flashes. */
+  function drawHalls(off, flashing) {
+    HALLS.forEach((name, i) => {
+      const x = (i + 1) * W - off;
+      if (x <= -W || x >= W) return;
+      const hall = hallPic(name, walk.dur > 0 || Boolean(s.scrub));
+      G.drawImage(hall.canvas, x * GS, 0);
+      if (name !== "history" || !flashing) return;
+      G.fillStyle = INK[8];
+      for (const [hx, hy] of hall.pic.heads) {
+        if (Math.random() < 0.12) G.fillRect(x * GS + hx, hy, 2, 3);
+      }
+    });
+    for (let i = 1; i <= HALLS.length; i += 1) {
+      const x = i * W - off;
+      if (x <= 0 || x >= W) continue;
+      G.fillStyle = INK[0];
+      G.fillRect((x - 2) * GS, 0, 4 * GS, H * GS);
+      G.fillStyle = INK[4];
+      G.fillRect((x - 2) * GS, 0, GS, H * GS);
+      G.fillRect((x + 1) * GS, 0, GS, H * GS);
+    }
+  }
+
   /* ---------- the frame ---------- */
 
   function draw(now, reduced) {
@@ -465,7 +533,7 @@ export function createArena(canvas, strip) {
     const h = H * GS;
     G.imageSmoothingEnabled = false;
     let st = null;
-    const off = Math.round(cam.x - (door() - W)); // room pixels the bowl has slid out by
+    const off = Math.round(cam.x); // room pixels the camera has walked from the bowl
     if (bowl) {
       st = drawBowl(now, reduced, flashing);
       if (inHall) G.drawImage(bowlCanvas, -off * GS, 0);
@@ -475,24 +543,19 @@ export function createArena(canvas, strip) {
       } else G.drawImage(bowlCanvas, 0, 0);
     }
     if (inHall) {
-      const v = inBowl(s.place) || bowl ? { x: cam.x, y: hallTop() } : view();
-      hall.draw(hallG, { ramp: INK, w: W, h: H, view: v, zoom: bowl ? 1 : zoom.z, flashing });
-      const x = bowl ? Math.max(0, W - off) : 0;
-      G.drawImage(hallCanvas, x, 0, W - x, H, x * GS, 0, (W - x) * GS, h);
-      if (bowl) {
-        // the wall between the two rooms
-        G.fillStyle = INK[0];
-        G.fillRect((x - 2) * GS, 0, 4 * GS, h);
-        G.fillStyle = INK[4];
-        G.fillRect((x - 2) * GS, 0, GS, h);
-        G.fillRect((x + 1) * GS, 0, GS, h);
+      // A closer look: the same crop of the room as the bowl's. A walk from the bowl is always at 1x.
+      if (!bowl && zoom.z > 1) {
+        const v = view();
+        G.setTransform(zoom.z, 0, 0, zoom.z, -v.x * GS * zoom.z, -v.y * GS * zoom.z);
       }
+      drawHalls(off, flashing && !reduced);
+      G.setTransform(1, 0, 0, 1, 0, 0);
     }
     if (bowl && !inHall) logChamp(now, reduced, st);
     if (!reduced) crownRain(now);
   }
 
-  /* Folded canvas: strip = the bowl cut at its scoreboard, rail = the hall's balcony. Redraw when the face changes. */
+  /* Folded canvas: strip = the bowl cut at its scoreboard, rail = the balcony front. Redraw when the face changes. */
   function drawFold(now) {
     if (!stripG) return;
     const input = faceInput(now);
@@ -508,7 +571,7 @@ export function createArena(canvas, strip) {
     stripSig = sig;
     if (rail) {
       const busy = input.rest || input.saved || input.logging;
-      hall.rail(stripG, { ramp: INK, w: W, h: ARENA_RAIL_ROWS, face: busy ? face : null, rest: Boolean(input.rest) });
+      drawRail(stripG, { ramp: INK, w: W, h: ARENA_RAIL_ROWS, face: busy ? face : null, rest: Boolean(input.rest) });
       return;
     }
     // The same room, moved so the board and its week lights sit at the bottom of the cut.
@@ -564,7 +627,7 @@ export function createArena(canvas, strip) {
       fly.to = NaN;
       fly.dur = 0;
     } else if (inBowl(s.place)) {
-      if (cut || (!bowlShown() && !scrub) || (walk.dur && walk.from >= door() - 0.01)) {
+      if (cut || (!bowlShown() && !scrub) || (walk.dur && walk.from >= W - 0.01)) {
         fly.f = goal;
         fly.to = goal;
         fly.dur = 0;
@@ -665,6 +728,7 @@ export function createArena(canvas, strip) {
     else lastT = 0;
     syncRest(now);
     syncBlink(now, reduced);
+    if (!raf) predraw();
   }
 
   function kick() {
@@ -753,8 +817,6 @@ export function createArena(canvas, strip) {
       canvas.height = H * GS;
       bowlCanvas.width = W * GS;
       bowlCanvas.height = H * GS;
-      hallCanvas.width = W;
-      hallCanvas.height = H;
       pics.room = makePix(W, H);
       pics.base = makePix(W * GS, H * GS);
       pics.fine = makePix(W * GS, H * GS);
@@ -823,13 +885,13 @@ export function createArena(canvas, strip) {
     },
     /** The hung board's crown on the canvas ({ x, y, w }: centre and width, as fractions), or null while no board shows. */
     crownAt() {
-      if (!inBowl(s.place) || s.covered || s.strip || zoom.to > 1) return null;
-      const row = boardY(seatNow()) - CROWN_UP;
+      if (!cam.ready || s.covered || s.strip || zoom.to > 1) return null;
+      const row = inBowl(s.place) ? boardY(seatNow()) - CROWN_UP : hallPic(s.place, true).pic.crown;
       return { x: (Math.round(W / 2) + 0.5) / W, y: (row + 3) / H, w: 9 / W };
     },
     /** The crown just landed on the board: the lights come up from low, tower by tower. */
     relight() {
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion() || !inBowl(s.place)) return; // the halls have no towers
       ease.power = 0.2;
       s.towerAt = [Date.now() + 80, Date.now() + 340];
       later(80);
@@ -936,6 +998,7 @@ export function createArena(canvas, strip) {
       window.clearTimeout(rest);
       window.clearTimeout(trim);
       window.clearTimeout(blink);
+      cancelIdle(idle);
     },
   };
 }

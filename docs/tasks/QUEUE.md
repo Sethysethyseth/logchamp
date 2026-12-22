@@ -13,7 +13,7 @@ Seth's staging feedback. Base is the cloud branch
 ORDER: ui9, ui12 in-seat; ui10 + ui11 in parallel (disjoint); ui13 last.
 
 LANDED 9dc4aec | ui9 arena polish | bench, muscle board, bare Home, gear waits to be seen, Analytics tab order | opus, in-seat. 1/5
-DISPATCHED | ui10-halls-3d.md | History, Library, Profile rooms in 3D | builder, sonnet. Parallel with ui11
+LANDED (see git log "ui10") | ui10-halls-3d.md | History, Library, Profile rooms in 3D | builder, sonnet. Parallel with ui11
 LANDED (see git log "ui11") | ui11-library-history-pages.md | Library and History pages match Home and Analytics | builder, sonnet; Opus added the lift name to GET /sessions/mine and Home's button corners. 3/5
 LANDED (see git log "ui12") | ui12 login city | open arena (Seth's pick): login scene, crown lands on the arena, walk into Home | opus, in-seat. 2/5
 DRAFT | ui13 What's New | folds into the unreleased `2026-12-arena-floor` | last

@@ -722,6 +722,9 @@ export function ArenaStage() {
 
   const streak = useMemo(() => weekStreak(sessions, new Date(midnight - 1)), [sessions, midnight]);
   const workoutCount = useMemo(() => countCompleted(sessions), [sessions]);
+  useEffect(() => {
+    arenaRef.current?.set({ streak });
+  }, [streak]);
 
   const progress = published.block?.progress;
   const here = {
