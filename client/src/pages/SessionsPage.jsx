@@ -5,6 +5,7 @@ import { peekHistorySessions, putHistorySessions } from "../lib/historySessionCa
 import * as sessionApi from "../api/sessionApi.js";
 import { ErrorMessage } from "../components/ErrorMessage.jsx";
 import { LoadingState } from "../components/LoadingState.jsx";
+import { GearIcon } from "../components/analytics/GearIcon.jsx";
 import { formatRepsValue } from "../lib/repsDisplay.js";
 import {
   compareSessionsByRecentActivity,
@@ -19,6 +20,7 @@ import {
 } from "../lib/sessionFacts.js";
 import { formatWeight } from "../lib/weightDisplay.js";
 import { loadWeightUnit } from "../lib/weightUnitPref.js";
+import "../styles/arena-pages.css";
 
 function dateParts(value) {
   const d = new Date(value);
@@ -211,27 +213,30 @@ export function SessionsPage() {
                   {live ? (
                     <span className="history-row__status history-row__status--live">In progress</span>
                   ) : (
-                    <span className="history-row__facts" aria-label="Workout totals">
-                      <span className="history-row__fact">
-                        <span className="history-row__fact-value">
-                          {top ? (
-                            <>
-                              {formatWeight(top.weight, unit)}
-                              {top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}
-                            </>
-                          ) : (
-                            "—"
-                          )}
+                    <span className="history-row__load">
+                      {top?.name ? <GearIcon name={top.name} weight={top.weight} /> : null}
+                      <span className="history-row__facts" aria-label="Workout totals">
+                        <span className="history-row__fact">
+                          <span className="history-row__fact-value">
+                            {top ? (
+                              <>
+                                {formatWeight(top.weight, unit)}
+                                {top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}
+                              </>
+                            ) : (
+                              "—"
+                            )}
+                          </span>
+                          <span className="history-row__fact-label">top set</span>
                         </span>
-                        <span className="history-row__fact-label">top set</span>
-                      </span>
-                      <span className="history-row__fact">
-                        <span className="history-row__fact-value">{tonnage || "—"}</span>
-                        <span className="history-row__fact-label">volume</span>
-                      </span>
-                      <span className="history-row__fact history-row__fact--duration">
-                        <span className="history-row__fact-value">{duration || "—"}</span>
-                        <span className="history-row__fact-label">time</span>
+                        <span className="history-row__fact">
+                          <span className="history-row__fact-value">{tonnage || "—"}</span>
+                          <span className="history-row__fact-label">volume</span>
+                        </span>
+                        <span className="history-row__fact history-row__fact--duration">
+                          <span className="history-row__fact-value">{duration || "—"}</span>
+                          <span className="history-row__fact-label">time</span>
+                        </span>
                       </span>
                     </span>
                   )}

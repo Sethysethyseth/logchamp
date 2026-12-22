@@ -18,8 +18,14 @@ import {
 import { pickLatestActiveSession } from "../lib/activeSession.js";
 import { readCurrentProgram, writeCurrentProgram } from "../lib/currentProgramStorage.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
+import { useArenaView } from "../lib/arenaPref.js";
 import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
 import "../styles/blocks/bk-library.css";
+import "../styles/arena-pages.css";
+
+function countLabel(n, word) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
 
 /** Same hint Home writes, so Library can reserve the Running strip before the run fetch lands. */
 function readRunHint() {
@@ -56,6 +62,7 @@ function sortLibraryBlocks(list, activeRun, leftOffByBlockId) {
 
 export function MyTemplatesPage() {
   const navigate = useNavigate();
+  const arenaView = useArenaView();
   const [searchParams, setSearchParams] = useSearchParams();
   const area = searchParams.get("area") === "community" ? "community" : "yours";
 
@@ -446,10 +453,18 @@ export function MyTemplatesPage() {
   const filterLabel =
     visibility === "private" ? "Private" : visibility === "public" ? "Public" : "All";
 
-  return (
-    <div className="bk bk-lib">
+  const allLoaded = [blocksStatus, workoutsStatus, exercisesStatus].every((s) => s === "ready");
+  const header = (
+    <>
       <div className="bk-lib__header">
         <DisplayTitle>Library</DisplayTitle>
+        {arenaView ? (
+          <p className="muted lib-head__line" aria-live="polite">
+            {allLoaded
+              ? `${countLabel(blocks.length, "block")} · ${countLabel(workouts.length, "workout")} · ${countLabel(customExercises.length, "exercise")}`
+              : "Your workouts and blocks"}
+          </p>
+        ) : null}
       </div>
 
       <div className="bk-lib__actions">
@@ -460,6 +475,12 @@ export function MyTemplatesPage() {
           Import
         </Link>
       </div>
+    </>
+  );
+
+  return (
+    <div className="bk bk-lib">
+      {arenaView ? <div className="lib-head">{header}</div> : header}
 
       {area !== "community" && !runsReady && readRunHint() ? (
         <div className="bk-lib-running bk-lib-running--pending" aria-hidden="true">

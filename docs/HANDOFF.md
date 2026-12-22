@@ -1,12 +1,15 @@
 # HANDOFF — current state
 
-> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 2/5 landed** on
+> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 3/5 landed** on
 > `claude/fervent-edison-4ikq8z` (PR 5 into `dev`, waits on Seth's merge). ui9
-> (arena polish) is in; ui10 (3D rooms for History / Library / Profile) and
-> ui11 (Library + History pages) are with builders; ui12 (login city, open arena,
+> (arena polish) is in; ui10 (3D rooms for History / Library / Profile) is with
+> a builder; ui11 (Library + History pages) is in, its History pictures need the
+> server half (`sessionExercise` in GET /sessions/mine) deployed; ui12 (login city, open arena,
 > Seth's pick) is in: `arena/cityEngine.js` + `LoginCity.jsx`; ui13 = What's New. Table: `docs/tasks/QUEUE.md`, top. This overrides three old rulings:
 > figures now stand on a board, Home has no live bar, tab order is Strength,
 > Exercises, Muscles, Execution.
+> OPEN, pre-existing: public templates send and show the author's EMAIL
+> (`templateController.js:150`, `blockTemplateController.js:97`); asked Seth.
 
 **Next action:** Seth's smoke of the UI refresh wave on STAGING (list: "SMOKE
 LIST" below). The wave is COMPLETE on `dev` (ui1-ui8). Fix what he finds,
