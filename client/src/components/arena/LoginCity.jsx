@@ -19,8 +19,8 @@ const CROWN_BACK_MS = 1700;
  * before - the page loader's coin or the app-open intro - or drops from above.
  * The form is there and usable from the first moment; it only slides up.
  * Easter egg: the crown on the scoreboard is the loader's, and throws the same
- * way (useCrownThrow). Thrown up hard enough it goes to the moon; once that is
- * broken it goes through the middle and comes home by jetpack.
+ * way (useCrownThrow). Thrown up hard enough it goes to the moon. Once that is in
+ * two it goes through the gap, around the moon and home by jetpack.
  */
 export function LoginCity({ tagline }) {
   const { pathname } = useLocation();
@@ -37,7 +37,7 @@ export function LoginCity({ tagline }) {
     launch: ({ vx, vy, half, home }) => {
       const moon = isMoonshot(vx, vy) ? cityRef.current?.moon() : null;
       if (!moon) return null;
-      const scale = (moon.w * 0.3) / (half * 2);
+      const scale = (moon.w * (moon.open ? 0.24 : 0.3)) / (half * 2);
       const back = {
         ms: JET_MS,
         at: (t) => jetHomeAt({ ...moon, scale }, home, document.documentElement.clientWidth, t),
@@ -51,6 +51,8 @@ export function LoginCity({ tagline }) {
       return {
         x: moon.x,
         y: moon.y,
+        w: moon.w,
+        through: moon.open,
         scale,
         backMs: CROWN_BACK_MS,
         back: moon.open ? back : null,

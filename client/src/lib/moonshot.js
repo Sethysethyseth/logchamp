@@ -13,13 +13,15 @@ export function isMoonshot(vx, vy) {
 
 /**
  * The crown `t` (0..1) of the way: it leaves the way it was thrown, bends to the
- * moon and shrinks with distance. `from` { x, y, vx, vy }, `to` { x, y, scale }.
+ * moon and shrinks with distance. `from` { x, y, vx, vy }, `to` { x, y, scale, w,
+ * through }. `through`: the moon (`w` wide) is in two, so it lines up with the gap
+ * and does not slow down for it.
  */
 export function moonshotAt(from, to, t) {
-  const u = 1 - (1 - Math.min(1, Math.max(0, t))) ** 1.7;
+  const u = 1 - (1 - Math.min(1, Math.max(0, t))) ** (to.through ? 1.1 : 1.7);
   const lead = 0.09; // seconds of the throw it keeps
-  const cx = from.x + from.vx * lead;
-  const cy = Math.max(from.y + from.vy * lead, 24); // never off the top: the flight is the fun part
+  const cx = to.through ? to.x - to.w * 1.2 : from.x + from.vx * lead;
+  const cy = to.through ? to.y + to.w * 1.2 : Math.max(from.y + from.vy * lead, 24); // never off the top: the flight is the fun part
   const a = (1 - u) ** 2;
   const b = 2 * u * (1 - u);
   const c = u * u;
@@ -30,31 +32,36 @@ export function moonshotAt(from, to, t) {
   };
 }
 
-/** The way home, in ms: out behind the broken moon, a loop across the sky, down onto the board. */
-export const JET_MS = 3000;
+/** The way home, in ms: out of the far side of the gap, once around the moon, across the sky, down onto the board. */
+export const JET_MS = 4200;
 
-/* Stops along it: [time, x, y, scale]. x and y are shares: x of the screen, y from the top (0) to the board (1);
-   the first is the moon and the last the crown's place. */
-const JET = [
-  [0.14, 0.93, 0.12, 0.6],
-  [0.3, 0.7, -0.02, 1],
-  [0.46, 0.3, 0.1, 0.42, true],
-  [0.6, 0.13, 0.42, 0.62, true],
-  [0.74, 0.34, 0.5, 0.86, true],
-  [0.87, 0.5, 0.55, 1, true],
+/* Around the moon: [time, x, y, scale]. x and y are in moon radii from its middle, scale in shares of the size it went through at. */
+const ORBIT = [
+  [0.07, 1.15, -1.1, 0.95],
+  [0.16, 1.95, 0.25, 1.1],
+  [0.26, 0.75, 1.75, 1.5],
+  [0.36, -1.15, 1.45, 1.9],
+  [0.45, -1.95, 0.1, 2],
 ];
-const EDGE = 26; // css px the crown's middle keeps from the top of the screen
+/* Then home: x in shares of the screen, y from the top (0) to the board (1), scale in shares of full size. */
+const HOME = [
+  [0.56, 0.32, 0.12, 0.5],
+  [0.67, 0.14, 0.42, 0.66],
+  [0.78, 0.32, 0.52, 0.86],
+  [0.89, 0.5, 0.6, 1],
+];
+const EDGE = 20; // css px the crown's middle keeps from the top of the screen
 
 /**
- * The crown `t` (0..1) of the way back. `moon` { x, y, scale } is where it went
- * through, `home` { x, y } its place on the board, `w` the screen's width. The
- * early stops' scales are shares of the moon's (it is far away), the later ones of
- * full size. `tilt` (radians) leans into the turn; `lit` is whether the pack burns.
+ * The crown `t` (0..1) of the way back. `moon` { x, y, w, scale } is where it
+ * went through, `home` { x, y } its place on the board, `w` the screen's width. `tilt` (radians) leans into the turn; `lit` is whether the pack burns.
  */
 export function jetHomeAt(moon, home, w, t) {
+  const r = moon.w / 2;
   const stops = [
     [0, moon.x, moon.y, moon.scale],
-    ...JET.map(([at, x, y, scale, near]) => [at, x * w, Math.max(EDGE, y * home.y), near ? scale : scale * moon.scale]),
+    ...ORBIT.map(([at, x, y, scale]) => [at, Math.min(w - 12, moon.x + x * r), moon.y + y * r, scale * moon.scale]),
+    ...HOME.map(([at, x, y, scale]) => [at, x * w, y * home.y, scale]),
     [1, home.x, home.y, 1],
   ];
   const k = Math.min(1, Math.max(0, t));
@@ -82,6 +89,6 @@ export function jetHomeAt(moon, home, w, t) {
     y: Math.max(Math.min(EDGE, home.y), at(2)),
     scale: Math.max(0.05, at(3)),
     tilt: Math.max(-0.45, Math.min(0.45, (vx / w) * 0.14)) * Math.min(1, (1 - k) * 6),
-    lit: k > 0.2 && k < 0.985,
+    lit: k > 0.03 && k < 0.985,
   };
 }

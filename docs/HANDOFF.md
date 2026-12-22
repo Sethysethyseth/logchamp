@@ -8,7 +8,7 @@
 > tap on the gear (`tapGear`) never toggles the full view, the room around it
 > does. Profile: App / Account / Help groups, `/profile/layout` is the one place
 > for Home + Analytics layout, Appearance has no tabs. Login: wider shot, more
-> sky; the third moonshot goes through and comes home by jetpack
+> sky; three moonshots break the moon, the fourth goes through the gap, around it and home by jetpack
 > (`moonshot.js jetHomeAt`); each new login screen has a whole moon. Login
 > artifact runs the real code (built from LoginCity, not in the repo).
 > Test account: all its workouts are dated Dec 22, so History shows one section.
@@ -41,8 +41,8 @@ to `main` until he says so.
 ## SMOKE LIST 2 - UI refresh 2 (on the phone)
 
 1. Close and open the app: throw the crown, let it land on the board. Smooth?
-2. Log out: the city. Throw the crown; flick it up hard for the moon, three
-   times (the third comes home by jetpack). Is the flick too hard or too easy? Log in: the walk down.
+2. Log out: the city. Throw the crown; flick it up hard for the moon, four
+   times (three break it, the fourth goes round it and home by jetpack). Is the flick too hard or too easy? Log in: the walk down.
 3. Tap and swipe through all five tabs; pull History, Library, Profile open.
 4. History: a gear picture on each row. Open a workout: its fan stands.
 5. Analytics: Strength, scroll down, pick a lift, scroll up. Bench. Muscles.

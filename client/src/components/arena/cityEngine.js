@@ -83,7 +83,7 @@ export function createCity(canvas, { onCrown } = {}) {
   let wink = 0;
   let dead = false;
   let crownKey = "";
-  let crownW = 75; // css px, as it stands on the board
+  let crownW = 62; // css px, as it stands on the board
   if (onCrown) moonHits = 0;
   let moonSpot = null;
   let bang = null; // { t, spot, broke }: the hit being played
@@ -124,8 +124,8 @@ export function createCity(canvas, { onCrown } = {}) {
 
   const outside = () => ({ w: W, h: H, tilt: OUT.tilt, yaw: 0, zoom: OUT.zoom, oy, closed: true });
 
-  /** Css px per cell of the crown at rest: about half the board's width, less where the sky is short. */
-  const crownCell = (top) => clamp(Math.floor((top - 6) / BRAND_H), 2, Math.max(3, px - 1));
+  /** Css px per cell of the crown at rest: two fifths of the board's width, less where the sky is short. */
+  const crownCell = (top) => clamp(Math.floor(((top - 6) / BRAND_H) * 2) / 2, 1.5, Math.max(2, px - 1.5));
   /* The crown standing on the board, from the board's rectangle: middle, top and width in css px. */
   function crownBox(rect) {
     const foot = y0 + (rect[1] + CROWN_ROWS + 1) * px;
@@ -413,8 +413,8 @@ export function createCity(canvas, { onCrown } = {}) {
       if (mode !== "arrive" || !moonSpot || clock < landMs + LIGHTS_MS * 0.5) return null;
       if (moonSpot.low) return null;
       const k = px / GS;
-      // `open`: this hit breaks it in two, or it already is: the crown goes through
-      return { x: moonSpot.x * k, y: y0 + moonSpot.y * k, w: moonSpot.r * 2 * k, open: moonHits >= 2 };
+      // `open`: it is in two already, so a crown goes through
+      return { x: moonSpot.x * k, y: y0 + moonSpot.y * k, w: moonSpot.r * 2 * k, open: moonHits >= 3 };
     },
     /** A puff behind the flying crown, at a spot in css px. */
     trail(x, y) {
