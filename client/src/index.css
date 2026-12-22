@@ -19,6 +19,8 @@
   --color-interactive-ink: var(--color-interactive);
   /* Foreground that sits ON a --color-interactive fill. */
   --color-on-interactive: #ffffff;
+  /* Text on an arena picture, which is dark in light mode too. */
+  --color-on-picture: #f1f5f9;
   /* Fill behind that foreground. Same as the accent, except chill light,
      where #5878b0 with white is 4.44:1. */
   --color-accent-fill: var(--color-interactive);

@@ -18,7 +18,9 @@ import "../../styles/whats-new.css";
 export function WhatsNewPage() {
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
-  const preview = isWhatsNewPreview(searchParams.toString());
+  /* Read once: on the way to another page this one is still mounted for a
+     moment without ?preview=1, and must not redirect over that navigation. */
+  const [preview] = useState(() => isWhatsNewPreview(searchParams.toString()));
   const targetId = hash.startsWith("#") ? decodeURIComponent(hash.slice(1)) : "";
 
   useEffect(() => {

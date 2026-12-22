@@ -14,7 +14,7 @@ function durationLabel(session) {
   const end = new Date(session?.completedAt || 0).getTime();
   if (!start || !end || end <= start) return null;
   const mins = Math.round((end - start) / 60000);
-  if (mins < 1) return "under a minute";
+  if (mins < 1) return "< 1 min";
   if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
