@@ -79,6 +79,21 @@ real dates on the two unreleased What's New entries (`whatsNew.js`:
 8. Profile, AI access: reads right, connect steps clear.
 9. Your own accent colour if you use one: arena and icons follow it.
 
+## OPEN BUG - the crown can't be grabbed on app open (prod AND dev; Seth's Pixel, Dec 22)
+
+Touching the crown on the opening screen goes to the login form. Two crowns
+look alike: the boot intro (`CrownIntro.jsx`, full-screen canvas, z 2000,
+plays when an `authToken` is stored) and the page loader's throwable one
+(`useCrownThrow.js`) UNDER it. The intro's `onPointerDown` = `skip()`, so a
+touch wipes it and shows what is below: the login form if the session check
+already failed. Reproduced on `main`'s client, emulated Pixel 7 + stubbed
+API (dead token, fast answers); the loader's own crown throws fine there.
+Not confirmed on his phone. Proposed fix: a press ON the intro's crown grabs
+it (same physics, intro waits for it to land); a tap elsewhere still skips.
+Not started. Ships with the big update.
+
+Staging login for smoke: username `test` (8 weeks of workouts to Dec 18).
+
 ## Open branches (work NOT on main) - verified Dec 21 from git + Render
 
 | Branch | State | What happens next |
