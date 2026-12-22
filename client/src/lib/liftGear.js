@@ -1,0 +1,77 @@
+/* What goes on the arena's platform for a lift, and what the LED board calls
+ * it, both read from the exercise's name alone. Imports nothing. */
+
+const NAMED = {
+  "Barbell Bench Press": "BENCH",
+  "Barbell Squat": "SQUAT",
+  "Barbell Deadlift": "DEADLIFT",
+  "Bent Over Barbell Row": "ROW",
+  "Close-Grip Bench Press": "CG BENCH",
+  "Romanian Deadlift": "RDL",
+  "Standing Military Press": "PRESS",
+  "Incline Dumbbell Press": "INC PRESS",
+  Pullups: "PULLUPS",
+  "Seated Cable Rows": "CABLE ROW",
+  "Wide-Grip Lat Pulldown": "PULLDOWN",
+};
+const LED = new Map(Object.entries(NAMED).map(([name, led]) => [name.toLowerCase(), led]));
+const LED_MAX = 9;
+
+/** The board's name for a lift: at most 9 characters. */
+export function boardName(name) {
+  const full = String(name ?? "").trim();
+  const known = LED.get(full.toLowerCase());
+  if (known) return known;
+  const words = full
+    .toUpperCase()
+    .replace(/\s-\s(MEDIUM GRIP)\b/g, " ")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\b(BARBELL|DUMBBELLS?|KETTLEBELLS?)\b/g, " ")
+    .replace(/[^A-Z0-9+.':\-\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => /[A-Z0-9]/.test(w));
+  let out = "";
+  for (const word of words) {
+    const next = out ? `${out} ${word}` : word;
+    if (next.length > LED_MAX) break;
+    out = next;
+  }
+  return out || (words[0] ?? "").slice(0, LED_MAX);
+}
+
+const PULLUP = /pull[- ]?ups?\b|chin[- ]?ups?\b|\bchins?\b/;
+const PULLDOWN = /pull[- ]?downs?\b|push[- ]?downs?\b|high[- ](pulley|cable)|face pull|overhead cable|cable crunch|rope crunch/;
+const CROSSOVER = /cable cross[- ]?over/;
+const SEATED_ROW = /(seated|elevated).*\brows?\b|cable rows?$/;
+/* Lifts done with dumbbells that do not say so. */
+const UNNAMED_DUMBBELL =
+  /hammer curl|concentration curl|inner[- ]biceps|zottman|goblet|\barnold\b|lateral raise|side lateral|rear delt raise|deltoid raise|reverse fly|cuban press|see-saw press|tate press|seated triceps press|middle back shrug/;
+const NOT_RACKED = /bodyweight|body weight|freehand|^(?!.*weighted).*sissy|^(narrow stance )?hack squats?|sit squat|^split squats?$|pistol|suspended|single-leg|\bair squat/;
+const PRESS_OVERHEAD = /\b(military|overhead|shoulder|push|strict|bradford)\b.*\bpress|press behind|bradford|\bohp\b/;
+const BENCH = /bench press|floor press|board press|pin press|\bjm press|\bneck press|^((flat|incline|decline|close[- ]grip|paused) )*bench$/;
+const FROM_FLOOR = /deadlift|\brdl\b|\brows?\b|curl|shrug|hip thrust|glute bridge|rack pull|barbell|ez[- ]?bar|long bar|t-bar|landmine|pullover|stiff[- ]leg|bench pull|straight bar|jammer|rack delivery|car drivers/;
+
+/** The gear a lift is done on: db, bench, rack, stand, belt, pulldown, row, floor or peg. */
+export function gearFor(name) {
+  const n = String(name ?? "").toLowerCase();
+  if (/dumbbell|kettlebell|\b(db|kb)\b/.test(n)) return "db";
+  if (/machine|smith|leverage|^band\b|- with bands/.test(n)) return PULLDOWN.test(n) ? "pulldown" : "peg";
+  if (PULLUP.test(n) && !/\bto chin\b|chin to\b/.test(n)) return "belt";
+  if (PULLDOWN.test(n) || (CROSSOVER.test(n) && !/\blow\b/.test(n))) return "pulldown";
+  if (SEATED_ROW.test(n) && !/inverted|sled|upright/.test(n)) return "row";
+  if (/cable|pulley/.test(n)) return "peg";
+  if (UNNAMED_DUMBBELL.test(n) && !/barbell/.test(n)) return "db";
+
+  if (!NOT_RACKED.test(n)) {
+    if (/squat|good[- ]?morning/.test(n)) return "rack";
+    if (/barbell.*(lunge|step[- ]?up|calf raise)|(lunge|step[- ]?up).*barbell|back lunge/.test(n)) return "rack";
+  }
+  if (/\bdips?\b/.test(n)) return "belt";
+  if (/\b(clean|snatch|jerk)\b/.test(n)) return "floor";
+  if (PRESS_OVERHEAD.test(n) && !/triceps|leg press|push[- ]?up/.test(n)) return "stand";
+  if (BENCH.test(n)) return "bench";
+  if (FROM_FLOOR.test(n) && !/leg curl|hamstring curl|ball|inverted|sled|suspended|bodyweight|lower back curl/.test(n)) {
+    return "floor";
+  }
+  return "peg";
+}

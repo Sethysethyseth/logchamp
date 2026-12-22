@@ -1,0 +1,670 @@
+/* The gear on the platform: real shapes in inches, ray traced, lit and cut
+ * down to the room's nine steps. Ported from the UI refresh preview. Gear is
+ * rendered into its own fine layer (steps plus a mask) so a still picture is
+ * traced once. Pure: no DOM, the same input always gives the same picture. */
+
+import { BAY, makePix } from "./pix.js";
+import { GS, HD, PLAT, PX, PZ } from "./room.js";
+
+const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+/* ---------- shapes ---------- */
+const cyl = (a, b, r, m, extra = {}) => {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  return { cy: 1, a, d, q: d[0] ** 2 + d[1] ** 2 + d[2] ** 2, r, m, ...extra };
+};
+const box = (x0, y0, z0, x1, y1, z1, m) => ({ lo: [x0, y0, z0], hi: [x1, y1, z1], m });
+const post = (x, z, h, m = "paint") => box(x - 1.3, 0, z - 1.3, x + 1.3, h, z + 1.3, m);
+const shift = (ps, x, y, z) =>
+  ps.map((p) =>
+    p.lo
+      ? { ...p, lo: [p.lo[0] + x, p.lo[1] + y, p.lo[2] + z], hi: [p.hi[0] + x, p.hi[1] + y, p.hi[2] + z] }
+      : { ...p, a: [p.a[0] + x, p.a[1] + y, p.a[2] + z] }
+  );
+
+/* ---------- plates ---------- */
+/* Every plate is drawn at one of these sizes, named by its weight in pounds. */
+const LB_PLATES = [45, 35, 25, 10, 5, 2.5, 1.25];
+const PR = { 45: 8.9, 35: 7.5, 25: 6.1, 10: 4.7, 5: 3.8, 2.5: 3.1, 1.25: 2.5 };
+const PT = { 45: 2.3, 35: 2, 25: 1.7, 10: 1.4, 5: 1.1, 2.5: 0.9, 1.25: 0.7 };
+const KG_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+const LB_PER_KG = 2.20462;
+const MAX_PLATES = 8;
+
+const inPounds = (weight, unit) => (unit === "kg" ? weight * LB_PER_KG : weight);
+const sizeOf = (kg) =>
+  LB_PLATES.reduce((best, lb) => (Math.abs(lb - kg * LB_PER_KG) < Math.abs(best - kg * LB_PER_KG) ? lb : best));
+
+/* The plate sizes on one side of a `bar` holding `total`; below the bar there are none. */
+function plateSizes(total, unit, bar) {
+  const set = unit === "kg" ? KG_PLATES : LB_PLATES;
+  let side = (total - bar) / 2;
+  const out = [];
+  for (const p of set) {
+    while (side >= p - 0.01 && out.length < MAX_PLATES) {
+      out.push(unit === "kg" ? sizeOf(p) : p);
+      side -= p;
+    }
+  }
+  return out;
+}
+
+/* A loaded bar; `t` 0..1 slides the plates on one after another. */
+function barbell(weight, unit, y, z, t) {
+  const o = [cyl([-25.6, y, z], [25.6, y, z], 0.62, "steel", { knurl: 1 })];
+  const ps = plateSizes(weight, unit, unit === "kg" ? 20 : 45);
+  for (const s of [-1, 1]) {
+    o.push(cyl([s * 25.4, y, z], [s * 26.8, y, z], 1.7, "steel"), cyl([s * 26.6, y, z], [s * 43, y, z], 1.02, "steel"));
+    let x = 27;
+    ps.forEach((p, i) => {
+      const k = clamp01(t * (1 + ps.length * 0.35) - i * 0.35);
+      const off = (1 - k) ** 2 * 26;
+      if (k > 0) o.push(cyl([s * (x + off), y, z], [s * (x + off + PT[p]), y, z], PR[p], "iron", { plate: String(p) }));
+      x += PT[p] + 0.18;
+    });
+    if (ps.length && t >= 1) o.push(cyl([s * x, y, z], [s * (x + 1.3), y, z], 1.9, "paint"));
+  }
+  return o;
+}
+
+/* A weight stack of `n` slabs with the bottom `on` of them pinned. */
+function stack(z, n, on, top = 84, y0 = 5) {
+  const o = [cyl([-3.2, 0, z], [-3.2, top, z], 0.5, "steel"), cyl([3.2, 0, z], [3.2, top, z], 0.5, "steel")];
+  for (let i = 0; i < n; i++) {
+    o.push(box(-6.5, y0 + i * 2.5, z - 3, 6.5, y0 + i * 2.5 + 2.1, z + 3, n - i <= on ? "paint" : "iron"));
+  }
+  o.push(cyl([0, y0 + (n - on) * 2.5 + 1, z + 3], [0, y0 + (n - on) * 2.5 + 1, z + 6], 0.8, "steel"));
+  return o;
+}
+const stackOn = (weight, unit) => Math.min(18, Math.max(1, Math.round(inPounds(weight, unit) / 12.5)));
+
+/* ---------- gear ---------- */
+const GEAR = {
+  bench: (w, unit, t) => [
+    box(-5.5, 15.5, -14, 5.5, 18.5, 34, "vinyl"), box(-1.5, 13.5, -12, 1.5, 15.5, 32, "paint"),
+    box(-1.5, 0, 26, 1.5, 13.5, 29, "paint"), box(-9, 0, 26, 9, 2, 29, "paint"), post(-19, -15, 41), post(19, -15, 41),
+    box(-19, 3, -16.2, 19, 5.5, -13.8, "paint"), box(-20.3, 0, -24, -17.7, 2, 0, "paint"),
+    box(17.7, 0, -24, 20.3, 2, 0, "paint"), box(-20.3, 38, -14, -17.7, 39.5, -9.5, "steel"),
+    box(17.7, 38, -14, 20.3, 39.5, -9.5, "steel"), ...barbell(w, unit, 40.6, -11.5, t),
+  ],
+  rack: (w, unit, t) => [
+    post(-20, -10, 78), post(20, -10, 78), post(-20, 12, 78), post(20, 12, 78),
+    box(-21.3, 75.5, -11, 21.3, 78, -8.7, "paint"), box(-21.3, 75.5, 10.8, 21.3, 78, 13.2, "paint"),
+    box(-21.3, 75.5, -10, -18.7, 78, 12, "paint"), box(18.7, 75.5, -10, 21.3, 78, 12, "paint"),
+    box(-21.3, 0, -10, -18.7, 2.5, 12, "paint"), box(18.7, 0, -10, 21.3, 2.5, 12, "paint"),
+    box(-21.3, 50, 13, -18.7, 51.5, 18, "steel"), box(18.7, 50, 13, 21.3, 51.5, 18, "steel"),
+    ...barbell(w, unit, 52.6, 15.6, t),
+  ],
+  floor: (w, unit, t) => barbell(w, unit, 8.9, 0, t),
+  stand: (w, unit, t) => [
+    post(-19, -6, 44), post(19, -6, 44), box(-20.3, 0, -18, -17.7, 2, 10, "paint"),
+    box(17.7, 0, -18, 20.3, 2, 10, "paint"), box(-19, 4, -7, 19, 6, -5, "paint"),
+    box(-20.3, 42, -5, -17.7, 43.5, 0, "steel"), box(17.7, 42, -5, 20.3, 43.5, 0, "steel"),
+    ...barbell(w, unit, 44.6, -2.3, t),
+  ],
+  db: (w, unit, t) => {
+    const o = [];
+    const R = 2.5 + inPounds(w, unit) / 45;
+    const n = String(Math.floor(w));
+    for (const [cx, z] of [[-1.5, -4.8], [1.5, 5.2]]) {
+      const y = R * 1.06;
+      const j = (1 - t) * 10;
+      o.push(cyl([cx - 3.2, y + j, z], [cx + 3.2, y + j, z], 0.72, "steel", { knurl: 1 }));
+      for (const q of [-1, 1]) {
+        o.push(
+          cyl([cx + q * 3, y + j, z], [cx + q * 3.7, y + j, z], R * 0.62, "steel"),
+          cyl([cx + q * 3.7, y + j, z], [cx + q * 8, y + j, z], R * 1.05, "iron", { plate: n }),
+          cyl([cx + q * 8, y + j, z], [cx + q * 8.35, y + j, z], R * 0.4, "steel")
+        );
+      }
+    }
+    return o;
+  },
+  /* the added weight hangs as one stack of plates on the belt */
+  belt: (w, unit, t) => {
+    const o = [
+      post(-26, 0, 92), post(26, 0, 92), box(-27.3, 0, -14, -24.7, 2.5, 14, "paint"),
+      box(24.7, 0, -14, 27.3, 2.5, 14, "paint"), cyl([-26, 90, 0], [26, 90, 0], 0.9, "steel", { knurl: 1 }),
+      box(-27.3, 88, -1.5, -24.7, 93, 1.5, "paint"), box(24.7, 88, -1.5, 27.3, 93, 1.5, "paint"),
+      cyl([-7, 90, 0], [0, 46, 0], 0.55, "steel", { chain: 1 }), cyl([7, 90, 0], [0, 46, 0], 0.55, "steel", { chain: 1 }),
+    ];
+    let z = -2;
+    for (const p of plateSizes(w * 2, unit, 0)) {
+      o.push(cyl([0, 40 + (1 - t) * 8, z], [0, 40 + (1 - t) * 8, z + PT[p]], PR[p] * 1.7, "iron", { plate: String(p) }));
+      z += PT[p] + 0.15;
+    }
+    o.push(cyl([0, 40, -4], [0, 40, z + 2], 1, "steel"));
+    return o;
+  },
+  pulldown: (w, unit, t) => [
+    post(-10, -26, 86), post(10, -26, 86), box(-11.3, 84, -27, 11.3, 87, -24.5, "paint"),
+    box(-1.5, 84, -27, 1.5, 87, 24, "paint"), box(-1.5, 0, -27, 1.5, 2.5, 30, "paint"),
+    box(-11.3, 0, -28, 11.3, 2.5, -24, "paint"), ...stack(-26, 18, stackOn(w, unit)),
+    cyl([0, 50, -26], [0, 84, -26], 0.35, "steel"), cyl([-0.9, 82, -22], [0.9, 82, -22], 3, "steel"),
+    cyl([-0.9, 82, 21], [0.9, 82, 21], 3, "steel"), cyl([0, 82 - (1 - t) * 10, 24], [0, 66, 24], 0.4, "steel"),
+    cyl([-17, 66, 24], [17, 66, 24], 0.85, "steel", { knurl: 1 }), cyl([-17, 66, 24], [-24, 61, 24], 0.85, "steel"),
+    cyl([17, 66, 24], [24, 61, 24], 0.85, "steel"), post(0, 14, 28), box(-7, 17, 14, 7, 20, 30, "vinyl"),
+    box(-1.5, 2, 20, 1.5, 17, 23, "paint"), cyl([-9, 27, 13], [9, 27, 13], 2.4, "vinyl"),
+  ],
+  row: (w, unit, t) => [
+    post(-10, -36, 66), post(10, -36, 66), box(-11.3, 64, -37.3, 11.3, 67, -34.7, "paint"),
+    box(-11.3, 0, -38, 11.3, 2.5, -34, "paint"), ...stack(-36, 18, stackOn(w, unit), 64),
+    box(-1.5, 5, -36, 1.5, 8, 44, "paint"), cyl([-0.9, 17, -28], [0.9, 17, -28], 3, "steel"),
+    cyl([0, 17, -26], [0, 17, 2 + (1 - t) * -10], 0.4, "steel"), cyl([-5, 17, 4], [5, 17, 4], 0.85, "steel", { knurl: 1 }),
+    cyl([-5, 14, 4], [-5, 20, 4], 0.85, "steel"), cyl([5, 14, 4], [5, 20, 4], 0.85, "steel"),
+    box(-10, 6, -20, -3, 17, -18.5, "steel"), box(3, 6, -20, 10, 17, -18.5, "steel"),
+    box(-6.5, 13, 8, 6.5, 16, 44, "vinyl"), box(-1.5, 0, 38, 1.5, 13, 41, "paint"), box(-9, 0, 38, 9, 2, 41, "paint"),
+  ],
+  /* lifts with no gear of their own: one upright peg on a base, the weight stacked on it */
+  peg: (w, unit, t) => {
+    const o = [
+      box(-10, 0, -10, 10, 1.6, 10, "paint"), cyl([0, 1.6, 0], [0, 26, 0], 1.02, "steel"),
+      cyl([0, 1.6, 0], [0, 2.4, 0], 2.4, "steel"),
+    ];
+    const ps = plateSizes(w * 2, unit, 0);
+    let y = 2.4;
+    ps.forEach((p, i) => {
+      const k = clamp01(t * (1 + ps.length * 0.35) - i * 0.35);
+      const off = (1 - k) ** 2 * 18;
+      if (k > 0) o.push(cyl([0, y + off, 0], [0, y + off + PT[p], 0], PR[p], "iron", { plate: String(p) }));
+      y += PT[p] + 0.18;
+    });
+    return o;
+  },
+};
+
+/* How each kind stands on the platform: scale (inches to room units), turn, and how far it is pushed back. */
+const STAND = {
+  floor: [0.67, -34], bench: [0.62, -34, 4], rack: [0.5, -28], stand: [0.6, -24], db: [1.15, -40],
+  belt: [0.46, -20], pulldown: [0.44, -36], row: [0.52, -50, 3], peg: [1.3, -30], plan: [0.52, 0],
+};
+
+/* Each kind's own close-up camera, for the list icons. */
+const ICON_CAMS = {
+  bench: { yaw: -34, pitch: 10, d: 190, at: [0, 22, 2], f: 3.45 },
+  rack: { yaw: -30, pitch: 9, d: 260, at: [0, 38, 0], f: 3.7 },
+  floor: { yaw: -50, pitch: 10, d: 160, at: [-1, 12, 0], f: 3.3 * 1.25 },
+  stand: { yaw: -24, pitch: 8, d: 210, at: [0, 24, 0], f: 3.7 },
+  db: { yaw: -42, pitch: 13, d: 70, at: [0, 4, 0], f: 3.6 * 1.05 },
+  belt: { yaw: -22, pitch: 5, d: 270, at: [0, 46, 0], f: 3.3 },
+  pulldown: { yaw: -38, pitch: 9, d: 270, at: [0, 43, 0], f: 3.4 },
+  row: { yaw: -56, pitch: 10, d: 240, at: [0, 30, 0], f: 3.35 },
+  peg: { yaw: -30, pitch: 16, d: 110, at: [0, 12, 0], f: 4 },
+};
+
+/* ---------- tracer ---------- */
+/* The nearest hit so far: distance, normal, shape, whether it is a flat end. */
+let ht, hx, hy, hz, hp, hcap;
+
+/* A group is skipped whole when the ray misses the ball around it. */
+function scan(ox, oy, oz, dx, dy, dz, ps, any) {
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    if (p.g) {
+      const x = ox - p.c[0];
+      const y = oy - p.c[1];
+      const z = oz - p.c[2];
+      const b = x * dx + y * dy + z * dz;
+      const c = x * x + y * y + z * z - p.r * p.r;
+      if (b * b - c < 0 || (c > 0 && b > 0)) continue;
+      if (scan(ox, oy, oz, dx, dy, dz, p.g, any)) return true;
+    } else if (p.cy) {
+      const a = p.a;
+      const b = p.d;
+      const x = ox - a[0];
+      const y = oy - a[1];
+      const z = oz - a[2];
+      const bd = b[0] * dx + b[1] * dy + b[2] * dz;
+      const bo = b[0] * x + b[1] * y + b[2] * z;
+      const q = p.q;
+      const k2 = q - bd * bd + 1e-9;
+      const k1 = q * (x * dx + y * dy + z * dz) - bo * bd;
+      const k0 = q * (x * x + y * y + z * z) - bo * bo - p.r * p.r * q;
+      let h = k1 * k1 - k2 * k0;
+      if (h < 0) continue;
+      h = Math.sqrt(h);
+      let t = (-k1 - h) / k2;
+      const v = bo + t * bd;
+      if (v > 0 && v < q) {
+        if (t > 0.02 && t < ht) {
+          ht = t;
+          hp = p;
+          hcap = 0;
+          hx = (x + t * dx - (b[0] * v) / q) / p.r;
+          hy = (y + t * dy - (b[1] * v) / q) / p.r;
+          hz = (z + t * dz - (b[2] * v) / q) / p.r;
+          if (any) return true;
+        }
+      } else {
+        t = ((v < 0 ? 0 : q) - bo) / bd;
+        if (Math.abs(k1 + k2 * t) < h && t > 0.02 && t < ht) {
+          const s = (v < 0 ? -1 : 1) / Math.sqrt(q);
+          ht = t;
+          hp = p;
+          hcap = 1;
+          hx = b[0] * s;
+          hy = b[1] * s;
+          hz = b[2] * s;
+          if (any) return true;
+        }
+      }
+    } else {
+      const l = p.lo;
+      const u = p.hi;
+      let n = -1e9;
+      let f = 1e9;
+      let ax = 0;
+      let inv = 1 / (dx || 1e-9);
+      let a = (l[0] - ox) * inv;
+      let b = (u[0] - ox) * inv;
+      if (a > b) { const c = a; a = b; b = c; }
+      if (a > n) n = a;
+      if (b < f) f = b;
+      inv = 1 / (dy || 1e-9);
+      a = (l[1] - oy) * inv;
+      b = (u[1] - oy) * inv;
+      if (a > b) { const c = a; a = b; b = c; }
+      if (a > n) { n = a; ax = 1; }
+      if (b < f) f = b;
+      inv = 1 / (dz || 1e-9);
+      a = (l[2] - oz) * inv;
+      b = (u[2] - oz) * inv;
+      if (a > b) { const c = a; a = b; b = c; }
+      if (a > n) { n = a; ax = 2; }
+      if (b < f) f = b;
+      if (n < f && n > 0.02 && n < ht) {
+        ht = n;
+        hp = p;
+        hcap = 0;
+        hx = ax === 0 ? -Math.sign(dx) : 0;
+        hy = ax === 1 ? -Math.sign(dy) : 0;
+        hz = ax === 2 ? -Math.sign(dz) : 0;
+        if (any) return true;
+      }
+    }
+  }
+  return false;
+}
+const trace = (ox, oy, oz, dx, dy, dz, ps, any) => {
+  ht = 1e9;
+  hp = null;
+  return scan(ox, oy, oz, dx, dy, dz, ps, any) || hp !== null;
+};
+
+/* The loose shapes go inside one ball, so most rays skip them all at once. */
+function bundle(ps) {
+  const groups = ps.filter((p) => p.g);
+  const loose = ps.filter((p) => !p.g);
+  if (loose.length < 4) return ps;
+  const a = [1e9, 1e9, 1e9];
+  const b = [-1e9, -1e9, -1e9];
+  for (const p of loose) {
+    for (let i = 0; i < 3; i++) {
+      a[i] = Math.min(a[i], p.lo ? p.lo[i] : Math.min(p.a[i], p.a[i] + p.d[i]) - p.r);
+      b[i] = Math.max(b[i], p.hi ? p.hi[i] : Math.max(p.a[i], p.a[i] + p.d[i]) + p.r);
+    }
+  }
+  return [
+    ...groups,
+    { g: loose, c: [0, 1, 2].map((i) => (a[i] + b[i]) / 2), r: hyp(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 },
+  ];
+}
+
+const nrm = (v) => {
+  const l = hyp(...v);
+  return v.map((x) => x / l);
+};
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+function eye(cam) {
+  const yw = (cam.yaw * Math.PI) / 180;
+  const pt = (cam.pitch * Math.PI) / 180;
+  const o = [
+    cam.at[0] + cam.d * Math.sin(yw) * Math.cos(pt),
+    cam.at[1] + cam.d * Math.sin(pt),
+    cam.at[2] + cam.d * Math.cos(yw) * Math.cos(pt),
+  ];
+  const F = nrm([0, 1, 2].map((i) => cam.at[i] - o[i]));
+  const R = nrm(cross(F, [0, 1, 0]));
+  return { o, F, R, U: cross(R, F) };
+}
+
+/* Which shapes can a pixel's rays reach? Each shape's box is projected (and,
+   for the floor shadow, slid down the key light onto the floor), so rays are
+   only cast where something can be and only against what is there. */
+const TILE = 8;
+function coverage(ps, o, F, R, U, W, H, f, oy, up) {
+  const cols = Math.ceil(W / TILE);
+  const rows = Math.ceil(H / TILE);
+  const tiles = Array.from({ length: cols * rows }, () => []);
+  const near = new Uint8Array(W * H);
+  const leaves = [];
+  const walk = (list) => list.forEach((p) => (p.g ? walk(p.g) : leaves.push(p)));
+  walk(ps);
+  const rect = (points) => {
+    let x0 = 1e9;
+    let y0 = 1e9;
+    let x1 = -1e9;
+    let y1 = -1e9;
+    for (const c of points) {
+      const d = [c[0] - o[0], c[1] - o[1], c[2] - o[2]];
+      const z = dot(d, F);
+      if (z <= 0.02) return [0, 0, W, H];
+      const x = W / 2 + (dot(d, R) / z) * f * (W / 2);
+      const y = oy - (dot(d, U) / z) * f * (W / 2);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+    return [Math.max(0, Math.floor(x0) - 2), Math.max(0, Math.floor(y0) - 2), Math.min(W, Math.ceil(x1) + 2), Math.min(H, Math.ceil(y1) + 2)];
+  };
+  const fill = ([x0, y0, x1, y1]) => {
+    for (let j = y0; j < y1; j++) if (x1 > x0) near.fill(1, j * W + x0, j * W + x1);
+  };
+  for (const p of leaves) {
+    const lo = p.lo ? p.lo : [0, 1, 2].map((i) => Math.min(p.a[i], p.a[i] + p.d[i]) - p.r);
+    const hi = p.hi ? p.hi : [0, 1, 2].map((i) => Math.max(p.a[i], p.a[i] + p.d[i]) + p.r);
+    const corners = [];
+    for (let k = 0; k < 8; k++) corners.push([k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]]);
+    const seen = rect(corners);
+    fill(seen);
+    const [x0, y0, x1, y1] = seen;
+    if (x1 > x0 && y1 > y0) {
+      for (let j = (y0 / TILE) | 0; j <= ((y1 - 1) / TILE) | 0; j++) {
+        for (let i = (x0 / TILE) | 0; i <= ((x1 - 1) / TILE) | 0; i++) tiles[j * cols + i].push(p);
+      }
+    }
+    if (up) {
+      fill(
+        rect(
+          corners.map((c) => {
+            const t = (Math.max(c[1], 0.05) - 0.05) / up[1];
+            return [c[0] - up[0] * t, 0, c[2] - up[2] * t];
+          })
+        )
+      );
+    }
+  }
+  return { near, at: (i, j) => tiles[((j / TILE) | 0) * cols + ((i / TILE) | 0)] };
+}
+
+const AA = [[0.28, 0.22], [0.78, 0.3], [0.22, 0.72], [0.72, 0.8]];
+
+/* Trace shapes on a W x H fine picture and keep just the part that was painted. */
+function shade(shapes, cam, { W, H, oy = H / 2, pow = 1, fast = false, boards = null }) {
+  const f = cam.f;
+  const ps = bundle(shapes);
+  const { o, F, R, U } = eye(cam);
+  const K = nrm([0, 1, 2].map((i) => -R[i] * 0.45 + U[i] * 0.8 - F[i] * 0.55));
+  const Hv = nrm([0, 1, 2].map((i) => K[i] - F[i]));
+  const UP = nrm([K[0] * 0.35, 1, K[2] * 0.35]);
+  const cover = coverage(ps, o, F, R, U, W, H, f, oy, boards ? UP : null);
+  let kind = 0;
+  let part = null;
+
+  /* the light at a point of pixel (pi, pj): -1 for nothing, 1.7 for floor shadow */
+  const one = (i, j, pi, pj) => {
+    const u = (i - W / 2) / (W / 2) / f;
+    const v = (oy - j) / (W / 2) / f;
+    let dx = F[0] + R[0] * u + U[0] * v;
+    let dy = F[1] + R[1] * u + U[1] * v;
+    let dz = F[2] + R[2] * u + U[2] * v;
+    const n = 1 / hyp(dx, dy, dz);
+    dx *= n;
+    dy *= n;
+    dz *= n;
+    kind = 0;
+    part = null;
+    if (!trace(o[0], o[1], o[2], dx, dy, dz, cover.at(pi, pj))) {
+      const s = -o[1] / dy;
+      if (boards && s > 0) {
+        const X = o[0] + dx * s;
+        const Z = o[2] + dz * s;
+        if (boards(X, Z) && trace(X, 0.05, Z, UP[0], UP[1], UP[2], ps, true)) {
+          kind = 1;
+          return 1.7;
+        }
+      }
+      return -1;
+    }
+    const s = ht;
+    const q = hp;
+    const n0 = hx;
+    const n1 = hy;
+    const n2 = hz;
+    const cap = hcap;
+    const X = o[0] + dx * s;
+    const Y = o[1] + dy * s;
+    const Z = o[2] + dz * s;
+    const m = q.m;
+    let dif = Math.max(0, n0 * K[0] + n1 * K[1] + n2 * K[2]);
+    const sp = Math.max(0, n0 * Hv[0] + n1 * Hv[1] + n2 * Hv[2]) ** (m === "steel" ? 18 : 10);
+    if (dif > 0 && trace(X + n0 * 0.06, Y + n1 * 0.06, Z + n2 * 0.06, K[0], K[1], K[2], ps, true)) dif *= 0.3;
+    kind = 2;
+    part = q;
+    if (m === "steel") return 6.1 + dif * 2 + sp * 1.5 - (q.chain && ((Y * 0.5) | 0) & 1 ? 2.5 : 0);
+    if (m === "iron") {
+      let l = 3 + dif * 2.8 + sp * 1.5;
+      if (cap && q.plate) {
+        const a = X - q.a[0];
+        const b = Y - q.a[1];
+        const c = Z - q.a[2];
+        const h = a * n0 + b * n1 + c * n2;
+        const e = hyp(a - n0 * h, b - n1 * h, c - n2 * h) / q.r;
+        if (e > 0.85) l = Math.max(l + 2.6, 7.1);
+        else if (e > 0.72) l -= 1.2;
+        else if (e < 0.3) l += 1.7;
+      } else if (!cap) l += 1;
+      return l;
+    }
+    return m === "paint" ? 4.5 + dif * 3.7 + sp : 3 + dif * 2.6 + sp;
+  };
+
+  const V = new Float32Array(W * H).fill(-1);
+  const O = new Uint8Array(W * H);
+  const Q = new Array(W * H).fill(null);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const q = j * W + i;
+      if (!cover.near[q]) continue;
+      V[q] = one(i + 0.5, j + 0.5, i, j);
+      O[q] = kind;
+      Q[q] = part;
+    }
+  }
+  /* smooth only where one shape meets another or the air */
+  if (!fast) {
+    for (let j = 1; j < H - 1; j++) {
+      for (let i = 1; i < W - 1; i++) {
+        const q = j * W + i;
+        const a0 = q - 1;
+        const a1 = q + 1;
+        const a2 = q - W;
+        const a3 = q + W;
+        if (O[q] === 2) {
+          if (O[a0] === 2 && O[a1] === 2 && O[a2] === 2 && O[a3] === 2 && Q[a0] === Q[q] && Q[a1] === Q[q] && Q[a2] === Q[q] && Q[a3] === Q[q]) continue;
+        } else if (O[a0] !== 2 && O[a1] !== 2 && O[a2] !== 2 && O[a3] !== 2) continue;
+        let n = 0;
+        let sum = 0;
+        let last = null;
+        for (const [a, c] of AA) {
+          const e = one(i + a, j + c, i, j);
+          if (kind === 2) {
+            n++;
+            sum += e;
+            last = part;
+          }
+        }
+        if (n > 1) {
+          V[q] = sum / n;
+          O[q] = 2;
+          Q[q] = last;
+        } else if (!n && O[q] === 2) {
+          O[q] = 0;
+          V[q] = -1;
+        }
+      }
+    }
+  }
+
+  const steps = new Uint8Array(W * H);
+  const mask = new Uint8Array(W * H);
+  let x0 = W;
+  let y0 = H;
+  let x1 = 0;
+  let y1 = 0;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const q = j * W + i;
+      const c = O[q];
+      let v;
+      if (c === 2) {
+        v = Math.max(1, Math.min(8, Math.floor(V[q] * (0.45 + 0.55 * pow) + 0.5 + (BAY[(j & 3) * 4 + (i & 3)] - 0.5) * 0.5)));
+      } else if ((i && O[q - 1] === 2) || (i < W - 1 && O[q + 1] === 2) || (j && O[q - W] === 2) || (j < H - 1 && O[q + W] === 2)) {
+        v = 0; // the outline
+      } else if (c === 1) {
+        v = BAY[(((j / GS) | 0) & 3) * 4 + (((i / GS) | 0) & 3)] > 0.45 ? 2 : 1;
+      } else continue;
+      steps[q] = v;
+      mask[q] = 1;
+      if (i < x0) x0 = i;
+      if (i >= x1) x1 = i + 1;
+      if (j < y0) y0 = j;
+      if (j >= y1) y1 = j + 1;
+    }
+  }
+  const w = Math.max(0, x1 - x0);
+  const h = Math.max(0, y1 - y0);
+  const layer = { x: w ? x0 : 0, y: h ? y0 : 0, w, h, steps: new Uint8Array(w * h), mask: new Uint8Array(w * h) };
+  for (let j = 0; j < h; j++) {
+    const from = (y0 + j) * W + x0;
+    layer.steps.set(steps.subarray(from, from + w), j * w);
+    layer.mask.set(mask.subarray(from, from + w), j * w);
+  }
+  return layer;
+}
+
+/* ---------- layers ---------- */
+const KEEP = 6;
+const kept = new Map();
+function cached(key, make) {
+  let layer = kept.get(key);
+  if (layer) kept.delete(key);
+  else layer = make();
+  kept.set(key, layer);
+  if (kept.size > KEEP) kept.delete(kept.keys().next().value);
+  return layer;
+}
+
+const seatKey = (s) => [s.w, s.h, s.tilt, s.yaw, s.zoom, s.oy];
+
+/* Stand shapes on the platform as seen from a room seat. */
+function onPlatform(kind, shapes, s, pow, fast, turn) {
+  const [k, y0, back = 0] = STAND[kind];
+  const yaw = turn ?? y0;
+  const a = (yaw * Math.PI) / 180;
+  const cy = Math.cos(a);
+  const sy = Math.sin(a);
+  return shade(
+    back ? shift(shapes, 0, 0, -back) : shapes,
+    { yaw: yaw + s.yaw, pitch: s.tilt, d: HD / k, at: [0, -PLAT / k, 0], f: (HD * s.zoom) / (s.w / 2) },
+    {
+      W: s.w * GS,
+      H: s.h * GS,
+      oy: s.oy * GS,
+      pow,
+      fast,
+      boards: (X, Z) => Math.abs((X * cy - Z * sy) * k) < PX && Math.abs((X * sy + Z * cy) * k) < PZ,
+    }
+  );
+}
+
+/**
+ * One lift's gear for a room seat, as a fine layer `{ x, y, w, h, steps, mask }`.
+ * `t` 0..1 is the landing; `fast` skips smoothing while things move; `turn`
+ * overrides how the gear stands (the New best card uses BEST_TURN).
+ * The layer is cached and shared: do not write to it.
+ */
+export function gearLayer({ kind, weight, unit = "lb", t = 1, seat: s, power = 1, fast = false, turn = null }) {
+  const k = GEAR[kind] ? kind : "peg";
+  const key = JSON.stringify([k, weight, unit, t, seatKey(s), power, fast, turn]);
+  return cached(key, () => onPlatform(k, GEAR[k](weight, unit, t), s, power, fast, turn));
+}
+
+/** The turn of the bar on the New best card. */
+export const BEST_TURN = -42;
+
+const MAX_STACKS = 6;
+const FULL = 5; // plates for every planned set
+const BAR_Y = 48;
+
+/* One stack of plates per planned lift, a bar across at the plan. */
+function planShapes(stacks, t) {
+  const n = stacks.length;
+  const gap = Math.min(25, 100 / n);
+  const r = Math.min(10.5, gap * 0.42);
+  const up = (n * gap) / 2 + 1;
+  const o = stacks.map((s, i) => {
+    const x = (i - (n - 1) / 2) * gap;
+    const k = Math.round(Math.max(0, Math.min(1.4, s.done)) * FULL);
+    const g = [cyl([x, 0, 0], [x, BAR_Y + 7, 0], 0.9, "steel")];
+    let top = BAR_Y + 7;
+    for (let j = 0; j < k; j++) {
+      const f = t >= 1 ? 1 : clamp01(t * 2.2 - j * 0.16 - i * 0.1);
+      if (f <= 0) continue;
+      const y = (j * BAR_Y) / FULL + (1 - f) ** 2 * 30;
+      const m = s.ok ? "paint" : "iron";
+      g.push(
+        cyl([x, y, 0], [x, y + BAR_Y / FULL - 2.6, 0], r, m),
+        cyl([x, y + BAR_Y / FULL - 2.6, 0], [x, y + BAR_Y / FULL - 0.4, 0], (6 * r) / 10.5, "iron")
+      );
+      top = Math.max(top, y + BAR_Y / FULL);
+    }
+    return { g, c: [x, 34, 0], r: Math.max(46, hyp(top - 34, r) + 1) };
+  });
+  for (const s of [-1, 1]) o.push(box(s * up - 0.9, 0, -1, s * up + 0.9, BAR_Y + 3, 1, "steel"));
+  o.push(cyl([-up, BAR_Y, 0], [up, BAR_Y, 0], 0.8, "steel"));
+  return o;
+}
+
+/**
+ * The plan's stacks for a room seat: 1 to 6 of `{ done, ok }`, `done` 0..1.4 of
+ * the planned sets (five plates = all of them), `ok` = on plan (bright).
+ * Returns a layer like `gearLayer`'s, or null with nothing to stack.
+ */
+export function planLayer({ stacks, t = 1, seat: s, power = 1, fast = false }) {
+  const list = (stacks ?? []).slice(0, MAX_STACKS).map(({ done, ok }) => ({ done: Number(done) || 0, ok: Boolean(ok) }));
+  if (!list.length) return null;
+  const key = JSON.stringify(["plan", list, t, seatKey(s), power, fast]);
+  return cached(key, () => onPlatform("plan", planShapes(list, t), s, power, fast, null));
+}
+
+/** Put a layer on a fine picture. */
+export function paintLayer(pix, layer) {
+  if (!layer) return;
+  for (let j = 0; j < layer.h; j++) {
+    const y = layer.y + j;
+    if (y < 0 || y >= pix.h) continue;
+    for (let i = 0; i < layer.w; i++) {
+      const x = layer.x + i;
+      if (!layer.mask[j * layer.w + i] || x < 0 || x >= pix.w) continue;
+      pix.data[y * pix.w + x] = layer.steps[j * layer.w + i];
+      if (pix.mask) pix.mask[y * pix.w + x] = 1;
+    }
+  }
+}
+
+export const ICON_W = 90;
+export const ICON_H = 69;
+
+/** A small picture of the gear on nothing: a 90 x 69 pix with its mask. */
+export function gearIcon(kind, weight, unit = "lb") {
+  const k = GEAR[kind] ? kind : "peg";
+  const pix = makePix(ICON_W, ICON_H);
+  pix.mask = new Uint8Array(ICON_W * ICON_H);
+  paintLayer(pix, shade(GEAR[k](weight, unit, 1), ICON_CAMS[k], { W: ICON_W, H: ICON_H }));
+  return pix;
+}

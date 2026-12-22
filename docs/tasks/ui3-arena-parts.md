@@ -1,6 +1,6 @@
 # TASK ui3: The 3D arena's drawing parts, as modules
 
-STATUS: DISPATCHED
+STATUS: LANDED
 MODEL: sonnet
 
 CONTEXT:
