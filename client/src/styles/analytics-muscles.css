@@ -173,3 +173,11 @@
     animation: none;
   }
 }
+
+/* On a touch screen a tap leaves the row "hovered": its tip would cover the
+   row above, and the row already shows both numbers. */
+@media (hover: none) {
+  .mv-row.chart-tip-host::after {
+    content: none;
+  }
+}

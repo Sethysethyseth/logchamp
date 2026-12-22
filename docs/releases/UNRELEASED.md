@@ -15,3 +15,4 @@ Write what a lifter would notice. Internal-only work gets no entry.
 
 ---
 - [smoke fix] While logging, tapping a tab at the bottom no longer lands on Finish workout when that button scrolls behind the tabs. | Where: a live workout, scrolled near the end | Files: client/src/styles/arena-skin.css
+- [smoke fix] Going back from a workout returns you to your place in History, and Home opens at the top after you finish. | Where: History, a workout, Back; Finish workout | Files: client/src/components/motion/RouteTransition.jsx

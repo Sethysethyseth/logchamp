@@ -50,7 +50,14 @@ real dates on the two unreleased What's New entries (`whatsNew.js`:
 >   the key himself.
 > - Not done, needs his OK: one real test draft through the connector to his
 >   live account (reads tested live, writes only locally).
-> - Light smoke (headless, local rig): RUNNING at this commit, no result yet.
+> - Light smoke (headless, local rig, 4 testers): arena, Analytics, a whole
+>   workout, kg, Edit Home, coach gone, reduced motion, keyboard PASS after
+>   fixes. FIXED: Finish covered the tab bar while scrolling a live workout
+>   (ALSO ON PROD since Nov, ships with this wave); Back from a session and
+>   Finish both landed scrolled too far down; hidden palette maker still
+>   promised in copy; muscle tip covered a row on touch; keyboard focus on
+>   the top graph hid under the sticky bars. Themes / Classic look / 360
+>   layout: RUNNING, no result yet.
 > - Unit lane from a `.claude/worktrees` path finds no tests (jest
 >   testMatch): run it on a copy outside `.claude`.
 > - Before that, same day: Cursor retired (CLAUDE.md "How we work"), and Home

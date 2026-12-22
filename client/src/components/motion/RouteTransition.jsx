@@ -121,17 +121,26 @@ export function RouteTransition() {
     const dir =
       fadeFlag || toHistoryShrink || arenaLeavingStrip ? "fade" : routeDirection(from, pathname);
     const push = navType === "PUSH";
-    /* Leaving the live logger under Arena (Finish and Discard replace the
-       route) also starts the next page at the top, so Home opens to the room
-       and its SAVED board instead of inheriting the logger's scroll. */
+    /* A replaced route (Finish, Discard, a redirect) is a new page too: it
+       starts at the top, so Home opens to the room and its SAVED board
+       instead of inheriting the logger's scroll. */
+    const replaced = navType === "REPLACE";
     /* Under Arena a tab change keeps the fold: if the room was folded to
        the rail on the page you left, the new page starts folded too
        (lib/arenaFold.js); otherwise, and always after the logger, the top. */
     const arenaOn =
       typeof document !== "undefined" && document.documentElement.hasAttribute("data-arena");
+    /* Back and Forward: the browser puts the old scroll back itself. The
+       room's size cuts instead of easing, with anchoring off (arena.css), or
+       the page would be carried down by the room still opening above it. */
+    const root = document.documentElement;
+    const uncut = () =>
+      requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.arenaSnap));
+    if (navType === "POP" && arenaOn) root.dataset.arenaSnap = "";
     const scrollTop = () => {
       if (typeof window === "undefined") return;
-      if (arenaLeavingStrip) window.scrollTo(0, 0);
+      if (navType === "POP") uncut();
+      else if (arenaLeavingStrip || replaced) window.scrollTo(0, 0);
       else if (push) {
         const y = arenaOn ? arenaArrivalScroll() : 0;
         if (y > 0) {
@@ -140,11 +149,10 @@ export function RouteTransition() {
              the page would be scrolled against a height that is still
              moving, or pulled back to the old page's scroll, and miss the
              fold. */
-          const root = document.documentElement;
           root.dataset.arenaSnap = "";
           void root.offsetHeight;
           window.scrollTo(0, y);
-          requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.arenaSnap));
+          uncut();
         } else window.scrollTo(0, 0);
       }
     };

@@ -686,9 +686,10 @@ export function ArenaStage() {
   useEffect(() => {
     if (stageRef.current) stageRef.current.turns = turns;
   }, [turns]);
+  const kind = stand.gear ? "gear" : stand.plan ? "plan" : "";
   useEffect(() => {
-    if (view === "muscles" || place !== "analytics") arenaRef.current?.turn(0);
-  }, [view, place]);
+    arenaRef.current?.turn(0); // something else on the platform, or another place, faces front
+  }, [kind, place]);
 
   const block = useMemo(() => blockBoard(published.block), [published.block]);
   useEffect(() => {
