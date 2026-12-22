@@ -1,3 +1,41 @@
+## ARCHIVED December 22, 2026 (cloud session, exercise search) -
+## the top note and PICK UP HERE 1 it replaced, moved verbatim.
+
+> **Dec 22, 2026 (cloud, close-out): UI refresh 2 is done and on `dev`.** Seth:
+> "this all looks good for now". Units ui9-ui15, PRs 5 to 11, table in
+> `docs/tasks/QUEUE.md`. How the arena is put together now: REFERENCE "Arena
+> map". Nothing is half built and no migration is waiting. `main` (prod) has
+> none of it: everything since Dec 5 waits for the one big push.
+
+**Next action: the workout search** (PICK UP HERE 1). Seth asked for it as the
+next chat's job.
+
+1. **Update the workout search algorithm** (Seth, Dec 22). He gave no detail:
+   first ask which searches annoy him. Read as the exercise search used while
+   logging, in the block builder and in the add-exercise sheet.
+   - Code: ranking in `server/src/analytics/searchCatalog.js` (pure; tests in
+     `server/test/analytics/searchCatalog.test.js`), called by
+     `searchExercises` in `exerciseController.js` (GET /exercises/search).
+     Aliases: `server/data/exercise-aliases.json`; its rationale doc changes in
+     the same commit. No schema change needed.
+   - What it does today, run on the real catalog Dec 22 with no history:
+     - **Finds nothing:** `latpulldown`, `benchpress`, `dumbel press`,
+       `romainian deadlift` (typos and missing spaces), `bulgarian`.
+     - **Odd lifts first:** `row` -> Inverted, Shotgun, Sled, Suspended;
+       `pull up` -> Scapular, Band Assisted (plain Pullups is missing from the
+       top 4); `bb row` -> dumbbell rows ("bb" sits inside "dumbbell");
+       `bench` -> Barbell Bench, then Rollout and Squat To A Bench.
+     - **Spelling splits results:** `pullup` 2 hits, `pull up` 8; `single arm
+       row` 1, `one arm row` 7; `chest fly` 1 (Dumbbell Flyes).
+     - Good already: `rdl`, `ohp`, `skull`, `leg ext`, `lateral raise(s)`.
+   - Likely shape: one normal form for spacing, hyphens, plurals and
+     abbreviations; small typo tolerance as a last tier; a popularity prior so
+     common lifts beat rare ones before you have history (your own used lifts
+     already rank first). The synonym list ("single" vs "one") was HELD for
+     Seth's own change: ask before writing it.
+
+---
+
 ## ARCHIVED December 22, 2026 (cloud session, UI refresh 2 close-out) -
 ## the whole HANDOFF as it stood, moved verbatim.
 

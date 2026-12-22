@@ -9,6 +9,7 @@ const dataDir = path.join(__dirname, "..", "..", "data");
 const exercisesPath = path.join(dataDir, "exercises.json");
 const weightsPath = path.join(dataDir, "muscle-weights.json");
 const aliasesPath = path.join(dataDir, "exercise-aliases.json");
+const popularityPath = path.join(dataDir, "exercise-popularity.json");
 
 let cache = null;
 
@@ -81,7 +82,13 @@ function loadCatalog() {
     }
   }
 
-  cache = { byId, byNormalizedName, byAlias, muscleWeights };
+  // Search ranking only: how common a lift is. Unlisted = rare.
+  const popularity = new Map();
+  for (const [tier, ids] of Object.entries(readJson(popularityPath))) {
+    for (const id of ids) popularity.set(id, tier);
+  }
+
+  cache = { byId, byNormalizedName, byAlias, muscleWeights, popularity };
   return cache;
 }
 

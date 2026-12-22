@@ -6,6 +6,11 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 
 ## Waves (newest first)
 
+**Exercises (SE), opened December 22, 2026 (Opus seat, cloud session).** Search,
+missing lifts, gear models, custom exercises. Parts 2 to 4 wait on Seth's answers.
+
+LANDED (see git log "se1") | se1 exercise search | common lifts first, learns yours, typos and spacing | opus, in-seat
+
 **UI refresh 2 (UI2), opened December 22, 2026 (Opus seat, cloud session).**
 Seth's staging feedback. Base is the cloud branch
 `claude/fervent-edison-4ikq8z` (PR 5 into `dev`), not `dev`. Designs of record:

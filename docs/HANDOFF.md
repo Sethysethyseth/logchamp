@@ -1,13 +1,15 @@
 # HANDOFF - current state
 
-> **Dec 22, 2026 (cloud, close-out): UI refresh 2 is done and on `dev`.** Seth:
-> "this all looks good for now". Units ui9-ui15, PRs 5 to 11, table in
-> `docs/tasks/QUEUE.md`. How the arena is put together now: REFERENCE "Arena
-> map". Nothing is half built and no migration is waiting. `main` (prod) has
-> none of it: everything since Dec 5 waits for the one big push.
+> **Dec 22, 2026 (cloud, in-seat, [se1]): exercise search reworked.** Common
+> lifts first, your own logged lifts learned (last 90 days count most), spacing /
+> plurals / `db` `bb` `kb` read as one form, typo guesses only when nothing else
+> matches (API `fuzzy: true`; Enter in the logger then keeps the typed name).
+> Code: `searchCatalog.js` (points table at the top), `searchWords.js`; ranks in
+> `server/data/exercise-popularity.json` + rationale. Search only: the resolver
+> (what a set counts toward) is untouched. No migration.
 
-**Next action: the workout search** (PICK UP HERE 1). Seth asked for it as the
-next chat's job.
+**Next action (Seth):** smoke search on staging, then answer the open questions
+in PICK UP HERE 1.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -26,29 +28,26 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Update the workout search algorithm** (Seth, Dec 22). He gave no detail:
-   first ask which searches annoy him. Read as the exercise search used while
-   logging, in the block builder and in the add-exercise sheet.
-   - Code: ranking in `server/src/analytics/searchCatalog.js` (pure; tests in
-     `server/test/analytics/searchCatalog.test.js`), called by
-     `searchExercises` in `exerciseController.js` (GET /exercises/search).
-     Aliases: `server/data/exercise-aliases.json`; its rationale doc changes in
-     the same commit. No schema change needed.
-   - What it does today, run on the real catalog Dec 22 with no history:
-     - **Finds nothing:** `latpulldown`, `benchpress`, `dumbel press`,
-       `romainian deadlift` (typos and missing spaces), `bulgarian`.
-     - **Odd lifts first:** `row` -> Inverted, Shotgun, Sled, Suspended;
-       `pull up` -> Scapular, Band Assisted (plain Pullups is missing from the
-       top 4); `bb row` -> dumbbell rows ("bb" sits inside "dumbbell");
-       `bench` -> Barbell Bench, then Rollout and Squat To A Bench.
-     - **Spelling splits results:** `pullup` 2 hits, `pull up` 8; `single arm
-       row` 1, `one arm row` 7; `chest fly` 1 (Dumbbell Flyes).
-     - Good already: `rdl`, `ohp`, `skull`, `leg ext`, `lateral raise(s)`.
-   - Likely shape: one normal form for spacing, hyphens, plurals and
-     abbreviations; small typo tolerance as a last tier; a popularity prior so
-     common lifts beat rare ones before you have history (your own used lifts
-     already rank first). The synonym list ("single" vs "one") was HELD for
-     Seth's own change: ask before writing it.
+1. **Exercises wave, parts 2 to 4** (Seth, Dec 22; part 1 = search, done).
+   Waiting on his answers; nothing authored.
+   - **Missing exercises.** Catalog lacks: bulgarian split squat, belt squat,
+     pendulum squat, nordic curl, landmine press, chest supported row, bayesian
+     curl, pendlay row. Compare with people's custom exercises first (prod read =
+     ask first; names and counts only). Each new lift needs its row in the
+     `Exercise` table BEFORE the code (foreign key), so it ships as a migration.
+     Adding a name also outranks a user's custom of the same name in
+     `resolveExercise`: name-only rows would move to the catalog lift.
+   - **Gear models.** 276 of 675 lifts fall back to the plain weight peg
+     (`liftGear.js` "peg"): 56 machine, 49 cable, 66 bodyweight. Biggest gaps:
+     leg press, hack squat, leg extension / curl, Smith, chest press, cable
+     station, calf raise.
+   - **Gear for custom exercises.** `gearFor(name)` already guesses from the name
+     but has no confidence: "Belt Squat" would stand in a squat rack. A saved
+     correction needs a column on `UserExercise` = migration.
+   - **Custom exercise sheet** (`AddExerciseToLibrarySheet.jsx`): dead-end search
+     step, then 17 empty muscle chips. Redesign around a prefilled guess.
+   - **Search synonyms** ("single arm" = "one arm", "hip abduction" = Thigh
+     Abductor) still HELD: ask before writing.
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
@@ -178,7 +177,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 22, 2026 (cloud session, UI refresh 2 close-out).
+**Updated:** December 22, 2026 (cloud session, exercise search).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

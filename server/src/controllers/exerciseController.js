@@ -523,13 +523,15 @@ async function searchExercises(req, res, next) {
     }
 
     // At most two indexed, user-scoped queries: custom-exercise index + usage.
-    // Usage unions logged session appearances with saved-block appearances.
+    // Usage unions logged session appearances with saved-block appearances. What
+    // you log now counts in full; older logs and lifts that only sit in a saved
+    // program (repeated every week) count for less.
     const [userRows, usageRows] = await Promise.all([
       prisma.userExercise.findMany({
         where: { userId },
       }),
       prisma.$queryRaw`
-        SELECT key, SUM(n)::int AS n
+        SELECT key, SUM(n)::float8 AS n
         FROM (
           SELECT
             CASE
@@ -537,7 +539,7 @@ async function searchExercises(req, res, next) {
               WHEN se."userExerciseId" IS NOT NULL THEN 'user:' || se."userExerciseId"::text
               ELSE NULL
             END AS key,
-            1 AS n
+            CASE WHEN ws."performedAt" > now() - interval '90 days' THEN 1 ELSE 0.3 END AS n
           FROM "SessionExercise" se
           INNER JOIN "WorkoutSession" ws ON ws.id = se."workoutSessionId"
           WHERE ws."userId" = ${userId}
@@ -548,7 +550,7 @@ async function searchExercises(req, res, next) {
               WHEN bwe."userExerciseId" IS NOT NULL THEN 'user:' || bwe."userExerciseId"::text
               ELSE NULL
             END AS key,
-            1 AS n
+            0.2 AS n
           FROM "BlockWorkoutExercise" bwe
           INNER JOIN "BlockWorkout" bw ON bw.id = bwe."blockWorkoutId"
           INNER JOIN "BlockWeek" bwk ON bwk.id = bw."blockWeekId"
@@ -568,12 +570,12 @@ async function searchExercises(req, res, next) {
     }
 
     const userIndex = buildUserExerciseIndex(userRows);
-    const { results, total, hasMore } = searchCatalog(loadCatalog(), userIndex, q, {
+    const { results, total, hasMore, fuzzy } = searchCatalog(loadCatalog(), userIndex, q, {
       limit,
       usageByKey,
     });
 
-    return res.json({ results, total, hasMore });
+    return res.json({ results, total, hasMore, fuzzy });
   } catch (err) {
     return next(err);
   }
