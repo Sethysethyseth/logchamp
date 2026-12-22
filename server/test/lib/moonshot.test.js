@@ -42,7 +42,7 @@ describe("the login crown's moonshot", () => {
 });
 
 describe("the way home once the moon is broken", () => {
-  const moon = { x: 310, y: 60, scale: 0.27 };
+  const moon = { x: 310, y: 60, w: 68, scale: 0.27 };
   const home = { x: 206, y: 180 };
   const at = (t) => jetHomeAt(moon, home, 412, t);
 
@@ -67,6 +67,26 @@ describe("the way home once the moon is broken", () => {
       last = p;
     }
     expect(left).toBeLessThan(412 * 0.2);
+  });
+
+  test("it goes all the way around the moon before it heads home, and never through it again", () => {
+    let turned = 0;
+    let was = null;
+    for (let t = 0.07; t <= 0.45; t += 0.01) {
+      const p = at(t);
+      const a = Math.atan2(p.y - moon.y, p.x - moon.x);
+      if (was != null) turned += Math.atan2(Math.sin(a - was), Math.cos(a - was));
+      was = a;
+      expect(Math.hypot(p.x - moon.x, p.y - moon.y)).toBeGreaterThan(moon.w / 2);
+    }
+    expect(turned).toBeGreaterThan((200 * Math.PI) / 180);
+  });
+
+  test("lined up with the gap on the way in, from below left", () => {
+    const from = { x: 206, y: 150, vx: 100, vy: -3000 };
+    const p = moonshotAt(from, { ...moon, through: true }, 0.93);
+    expect(p.x).toBeLessThan(moon.x);
+    expect(p.y).toBeGreaterThan(moon.y);
   });
 });
 
