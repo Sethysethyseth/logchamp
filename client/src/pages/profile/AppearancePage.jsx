@@ -15,7 +15,7 @@ import "../../styles/customize.css";
 
 /* "Make your own" (the AI palette studio) is hidden for now (Seth, Nov 16).
    The studio and a palette someone already saved are untouched: flip this
-   back to bring the section back. */
+   back to bring the section back, and say what a palette sends in AiConsentFacts. */
 const SHOW_STUDIO = false;
 
 const PALETTE_VERB = "Designing your palette...";

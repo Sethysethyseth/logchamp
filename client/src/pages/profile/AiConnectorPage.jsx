@@ -593,8 +593,7 @@ export function AiConnectorPage() {
           </h2>
           <div className="settings-group settings-security-form">
             <p>
-              AI in LogChamp can fix a block file that will not import, and make a color
-              palette on the Appearance page.
+              AI in LogChamp can fix a block file that will not import.
             </p>
             <p
               className={`ai-coach-status${coachStatus?.available ? " ai-coach-status--ready" : ""}`}

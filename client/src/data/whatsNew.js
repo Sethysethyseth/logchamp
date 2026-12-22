@@ -94,7 +94,7 @@ export const RELEASES = [
         heading: "Use your own AI",
         body: [
           "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training and draft a block you review here. Three messages are ready to copy.",
-          "The coach chat has left the app. The palette maker and Have AI fix this file are still here.",
+          "The coach chat has left the app. Have AI fix this file is still here when you import a block.",
         ],
         where: "Profile, then AI access",
       },

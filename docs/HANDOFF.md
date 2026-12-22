@@ -40,8 +40,9 @@ real dates on the two unreleased What's New entries (`whatsNew.js`:
 >   (`lib/liftGain.js`); Exercises = today's page, e1RM chart first, sorted
 >   by gain; Muscles rows open week by week.
 > - **Home:** optional New best card (`best`, off by default).
-> - **Coach chat is gone** (`/coach` -> `/profile/ai`). KEPT: palette maker,
->   AI file fix, `/coach/status|key|palette|import-map|import-fix`, the
+> - **Coach chat is gone** (`/coach` -> `/profile/ai`). KEPT: AI file fix, the
+>   palette maker (built but HIDDEN since Nov 16, `SHOW_STUDIO` in
+>   `AppearancePage.jsx`), `/coach/status|key|palette|import-map|import-fix`, the
 >   `CoachConversation` tables.
 > - **AI key, open:** the two kept AI uses run on a Cursor key on prod. Seth
 >   is moving to Claude Max (its plan includes API credit); LogChamp takes
