@@ -28,3 +28,6 @@ Your own logged lifts outrank any tier after a few sessions.
   purpose: they are what crowded out the plain lift.
 - Both the bar and the rope pushdown are staples: gyms are split on it.
 - "Butterfly" is a staple because it is this catalog's name for the pec deck.
+- The lifts we added (Dec 22, 2026) are tiered like the rest: Bulgarian split
+  squat is a staple, the machine and single-arm / single-leg versions people
+  logged as custom exercises are common, the others known.

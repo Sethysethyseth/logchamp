@@ -64,3 +64,16 @@ The following exercise categories stay on the default multiplier model (primary 
 - Conditioning and bodyweight cardio movements
 
 When adding new entries, add them to both this file and `muscle-weights.json`, and ensure the sum-to-1.0 rule holds.
+
+### Lifts we added (`exercises-added.json`, Dec 22, 2026)
+
+Same shares as the closest curated lift unless the setup changes the work.
+
+- **Dumbbell Romanian Deadlift:** as the barbell version.
+- **Pendlay Row:** as the bent over barbell row.
+- **Plate-Loaded Lat Pulldown:** as the wide-grip lat pulldown.
+- **Assisted Dip:** as Dips - Triceps Version, which "dip" already means.
+- **Bulgarian Split Squat:** `quadriceps 0.55 / glutes 0.35 / hamstrings 0.1`. Back squat with more glute (deep hip bend on one leg) and no real lower back load.
+- **Belt Squat:** `quadriceps 0.65 / glutes 0.25 / hamstrings 0.1`. Back squat with the spine unloaded: the lower back share goes to the quads.
+- **Pendulum Squat:** `quadriceps 0.75 / glutes 0.2 / hamstrings 0.05`. Back on a pad, knees far forward: the most quad of the squats.
+- The other added lifts stay on the default multiplier model.

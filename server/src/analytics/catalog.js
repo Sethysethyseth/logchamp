@@ -7,6 +7,7 @@ const {
 
 const dataDir = path.join(__dirname, "..", "..", "data");
 const exercisesPath = path.join(dataDir, "exercises.json");
+const addedPath = path.join(dataDir, "exercises-added.json");
 const weightsPath = path.join(dataDir, "muscle-weights.json");
 const aliasesPath = path.join(dataDir, "exercise-aliases.json");
 const searchTermsPath = path.join(dataDir, "exercise-search-terms.json");
@@ -21,7 +22,10 @@ function readJson(p) {
 function loadCatalog() {
   if (cache) return cache;
 
-  const exercises = readJson(exercisesPath);
+  // `added`: ours, not upstream's. The resolver lets a custom exercise of the
+  // same name win over these, since people could have made it first.
+  const added = readJson(addedPath).map((entry) => ({ ...entry, added: true }));
+  const exercises = [...readJson(exercisesPath), ...added];
   const muscleWeights = readJson(weightsPath);
   const aliases = readJson(aliasesPath);
 

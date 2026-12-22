@@ -6,7 +6,10 @@ const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/liftGear.js"), "utf8");
 const { gearFor, boardName } = new Function(`${src.replace(/^export /gm, "")}\nreturn { gearFor, boardName };`)();
 
-const catalog = require("../../data/exercises.json");
+const catalog = [
+  ...require("../../data/exercises.json"),
+  ...require("../../data/exercises-added.json"),
+];
 const names = new Set(catalog.map((e) => e.name));
 
 /* Names taken from the catalog. */

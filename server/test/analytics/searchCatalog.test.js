@@ -339,7 +339,7 @@ describe("searchCatalog", () => {
     });
 
     test("a lift the catalog lacks is not guessed into another one", () => {
-      for (const q of ["belt squat", "bulgarian split squat", "nordic curl", "pendulum squat"]) {
+      for (const q of ["meadows row", "jefferson curl", "tibialis raise", "copenhagen plank"]) {
         expect(search(q).results).toEqual([]);
       }
     });

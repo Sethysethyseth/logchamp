@@ -19,6 +19,20 @@ Each record includes fields such as `id`, `name`, `force`, `level`, `mechanic`, 
 3. Verify: `node scripts/validate-catalog.mjs` from the repo root (disk-only).
 4. Run `npx prisma db seed` against **staging only** to refresh upstream-derived fields (idempotent upserts; the seed refuses non-staging hosts via `dbHostGuard`).
 
+## `exercises-added.json`
+
+Lifts the upstream catalog lacks, in the same record shape (no images). Kept in
+their own file so an upstream refresh never drops them. The catalog, the seed and
+the validator read both files.
+
+- **Each new lift ships with a migration** that inserts its `Exercise` row
+  (`SessionExercise.exerciseId` points there), applied BEFORE the code. A unit
+  test fails if a lift here is in no migration.
+- **Never change or reuse an `id`**: logged sets point at it.
+- **People may already have a custom exercise with the name.** `resolveExercise`
+  lets theirs win over an added lift, so no history moves or splits.
+- Popularity, aliases, search terms and muscle weights go in the usual files.
+
 ## `muscle-weights.json`
 
 Curated muscle-weight overrides keyed by Free Exercise DB exercise `id`.

@@ -24,7 +24,10 @@ function readJson(p) {
   return JSON.parse(fs.readFileSync(p, "utf8"));
 }
 
-const exercises = readJson(exercisesPath);
+const exercises = [
+  ...readJson(exercisesPath),
+  ...readJson(path.join(dataDir, "exercises-added.json")),
+];
 const weights = readJson(weightsPath);
 
 const idSet = new Set(exercises.map((e) => e.id));

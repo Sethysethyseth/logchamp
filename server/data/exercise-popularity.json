@@ -8,7 +8,8 @@
     "Wide-Grip_Lat_Pulldown", "Pullups", "Chin-Up", "Face_Pull", "Standing_Military_Press",
     "Dumbbell_Shoulder_Press", "Side_Lateral_Raise", "Barbell_Curl", "Dumbbell_Bicep_Curl", "Hammer_Curls",
     "Preacher_Curl", "Triceps_Pushdown", "Triceps_Pushdown_-_Rope_Attachment", "EZ-Bar_Skullcrusher",
-    "Cable_Rope_Overhead_Triceps_Extension", "Dips_-_Triceps_Version", "Plank", "Cable_Crunch", "Hanging_Leg_Raise"
+    "Cable_Rope_Overhead_Triceps_Extension", "Dips_-_Triceps_Version", "Plank", "Cable_Crunch", "Hanging_Leg_Raise",
+    "Bulgarian_Split_Squat"
   ],
   "common": [
     "Close-Grip_Barbell_Bench_Press", "Decline_Barbell_Bench_Press", "Smith_Machine_Bench_Press",
@@ -29,7 +30,9 @@
     "Machine_Bicep_Curl", "Cable_Hammer_Curls_-_Rope_Attachment", "Spider_Curl", "Reverse_Barbell_Curl",
     "Standing_Dumbbell_Triceps_Extension", "Triceps_Overhead_Extension_with_Rope", "Tricep_Dumbbell_Kickback",
     "Machine_Triceps_Extension", "Bench_Dips", "Crunches", "Ab_Roller", "Ab_Crunch_Machine", "Russian_Twist",
-    "Sit-Up", "Power_Clean", "Farmers_Walk", "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench"
+    "Sit-Up", "Power_Clean", "Farmers_Walk", "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench",
+    "Dumbbell_Romanian_Deadlift", "Chest_Supported_Row", "Machine_Lateral_Raise", "Single-Arm_Triceps_Pushdown",
+    "Single-Leg_Press", "Assisted_Dip"
   ],
   "known": [
     "Wide-Grip_Barbell_Bench_Press", "Decline_Dumbbell_Bench_Press", "Smith_Machine_Close-Grip_Bench_Press",
@@ -53,6 +56,9 @@
     "Cable_One_Arm_Tricep_Extension", "Dip_Machine", "Ring_Dips", "Parallel_Bar_Dip", "Reverse_Crunch",
     "Decline_Crunch", "Rope_Crunch", "Dead_Bug", "Pallof_Press", "Standing_Cable_Wood_Chop", "Side_Bridge",
     "Dumbbell_Side_Bend", "Knee_Hip_Raise_On_Parallel_Bars", "Barbell_Ab_Rollout", "Clean", "Hang_Clean",
-    "Clean_and_Jerk", "Snatch", "Power_Snatch", "Cable_Wrist_Curl", "Sled_Push", "Tire_Flip"
+    "Clean_and_Jerk", "Snatch", "Power_Snatch", "Cable_Wrist_Curl", "Sled_Push", "Tire_Flip",
+    "Belt_Squat", "Single-Leg_Curl", "Single-Leg_Calf_Raise", "Single-Leg_Back_Extension",
+    "Plate-Loaded_Lat_Pulldown", "Lat_Pullover", "Bayesian_Curl", "Nordic_Curl",
+    "Pendulum_Squat", "Landmine_Press", "Pendlay_Row"
   ]
 }

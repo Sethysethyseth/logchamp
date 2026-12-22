@@ -39,12 +39,8 @@ async function main() {
   // so this uses the recognized-host guard, not the reset (staging-only) guard.
   assertRecognizedHost(process.env.DATABASE_URL);
 
-  const exercises = loadJson("exercises.json");
+  const exercises = [...loadJson("exercises.json"), ...loadJson("exercises-added.json")];
   const muscleWeightsById = loadJson("muscle-weights.json");
-
-  if (!Array.isArray(exercises)) {
-    throw new Error("exercises.json must contain a JSON array");
-  }
 
   let withMuscleWeights = 0;
 
