@@ -15,6 +15,6 @@ Write what a lifter would notice. Internal-only work gets no entry.
 
 ---
 
-- Tap the lift on the platform (Analytics, Arena on) and it does a rep; dumbbells, pull-ups, cables and stacks land with their own motion. (Dec 22)
-- History, Library and Profile redrawn to match Home; History's seats are a row per week and a section per day. (Dec 22)
-- Profile: settings grouped, one Layout page for Home and Analytics. (Dec 22)
+- [ui14] Tap the lift on the platform and it does a rep; dumbbells, pull-ups, cables and stacks each land with their own motion | Where: Analytics, Strength or Exercises, Arena on | Files: client/src/components/arena/room/gear.js
+- [ui14] History, Library and Profile redrawn to match Home; History's seats are a row per week and a section per day | Where: the top of each tab, Arena on | Files: client/src/components/arena/room/halls.js
+- [ui14] Settings are grouped, and one Layout page covers Home and Analytics | Where: Profile, then Layout | Files: client/src/pages/ProfilePage.jsx, client/src/pages/profile/LayoutPage.jsx
