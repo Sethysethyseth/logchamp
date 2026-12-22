@@ -98,6 +98,11 @@ is asked again after the wake instead of dropping to login, and `/login` +
 refused / 502 / 503 servers; which one prod actually does was not measured
 (cloud cannot reach prod). Smoke on prod after the push: open it cold.
 
+Also: the API refused previews opened by their one-deploy link
+(`workout-<9 chars>-...vercel.app`), so every call read "Failed to fetch" and
+the app sat on the crown; only `workout-db-git-...` links worked. Now both do
+(`server/src/lib/previewOrigin.js`). Takes effect once this is on `dev`.
+
 Staging login for smoke: username `test` (8 weeks of workouts to Dec 18).
 
 ## Open branches (work NOT on main) - verified Dec 21 from git + Render
