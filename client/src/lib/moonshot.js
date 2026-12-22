@@ -1,5 +1,6 @@
 /* The login screen's easter egg: throw the crown up hard enough and it goes to the moon.
- * The two decisions, kept pure: is this throw a moonshot, and where the crown is on its way. */
+ * Kept pure: is this throw a moonshot, where the crown is on its way, and its way home by jetpack
+ * once the moon is broken through. */
 
 /** Upward speed that leaves the ground, css px / s. A lob is about 1000, a real flick 2500 and up. */
 export const ESCAPE = 1900;
@@ -26,5 +27,61 @@ export function moonshotAt(from, to, t) {
     x: a * from.x + b * cx + c * to.x,
     y: a * from.y + b * cy + c * to.y,
     scale: 1 + (to.scale - 1) * u,
+  };
+}
+
+/** The way home, in ms: out behind the broken moon, a loop across the sky, down onto the board. */
+export const JET_MS = 3000;
+
+/* Stops along it: [time, x, y, scale]. x and y are shares: x of the screen, y from the top (0) to the board (1);
+   the first is the moon and the last the crown's place. */
+const JET = [
+  [0.14, 0.93, 0.12, 0.6],
+  [0.3, 0.7, -0.02, 1],
+  [0.46, 0.3, 0.1, 0.42, true],
+  [0.6, 0.13, 0.42, 0.62, true],
+  [0.74, 0.34, 0.5, 0.86, true],
+  [0.87, 0.5, 0.55, 1, true],
+];
+const EDGE = 26; // css px the crown's middle keeps from the top of the screen
+
+/**
+ * The crown `t` (0..1) of the way back. `moon` { x, y, scale } is where it went
+ * through, `home` { x, y } its place on the board, `w` the screen's width. The
+ * early stops' scales are shares of the moon's (it is far away), the later ones of
+ * full size. `tilt` (radians) leans into the turn; `lit` is whether the pack burns.
+ */
+export function jetHomeAt(moon, home, w, t) {
+  const stops = [
+    [0, moon.x, moon.y, moon.scale],
+    ...JET.map(([at, x, y, scale, near]) => [at, x * w, Math.max(EDGE, y * home.y), near ? scale : scale * moon.scale]),
+    [1, home.x, home.y, 1],
+  ];
+  const k = Math.min(1, Math.max(0, t));
+  let i = 1;
+  while (i < stops.length - 1 && k > stops[i][0]) i += 1;
+  const [a, b] = [stops[i - 1], stops[i]];
+  const span = b[0] - a[0];
+  const u = (k - a[0]) / span;
+  /* A smooth line through the stops, whatever their spacing. It comes to rest at the last one. */
+  const slope = (j, c) => {
+    if (j === 0) return (stops[1][c] - stops[0][c]) / stops[1][0];
+    if (j === stops.length - 1) return 0;
+    return (stops[j + 1][c] - stops[j - 1][c]) / (stops[j + 1][0] - stops[j - 1][0]);
+  };
+  const at = (c) => {
+    const u2 = u * u;
+    const u3 = u2 * u;
+    return (
+      (2 * u3 - 3 * u2 + 1) * a[c] + (u3 - 2 * u2 + u) * span * slope(i - 1, c) + (3 * u2 - 2 * u3) * b[c] + (u3 - u2) * span * slope(i, c)
+    );
+  };
+  const vx = slope(i - 1, 1) * (1 - u) + slope(i, 1) * u;
+  return {
+    x: at(1),
+    y: Math.max(Math.min(EDGE, home.y), at(2)),
+    scale: Math.max(0.05, at(3)),
+    tilt: Math.max(-0.45, Math.min(0.45, (vx / w) * 0.14)) * Math.min(1, (1 - k) * 6),
+    lit: k > 0.2 && k < 0.985,
   };
 }

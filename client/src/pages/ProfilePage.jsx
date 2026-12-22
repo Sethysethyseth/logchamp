@@ -35,6 +35,32 @@ function formatStatValue(loading, value, suffix = "") {
   return `${value}${suffix}`;
 }
 
+function SettingsGroup({ id, title, children }) {
+  return (
+    <section className="settings-section" aria-labelledby={`profile-${id}-heading`}>
+      <h2 id={`profile-${id}-heading`} className="settings-section-heading">
+        {title}
+      </h2>
+      <div className="settings-group">{children}</div>
+    </section>
+  );
+}
+
+function SettingsRow({ to, title, note, extra }) {
+  return (
+    <Link className="settings-row settings-row--link" to={to}>
+      <span className="settings-row__main">
+        <span className="settings-row__value">{title}</span>
+        {note ? <span className="muted small">{note}</span> : null}
+      </span>
+      {extra}
+      <span className="settings-row__chevron" aria-hidden="true">
+        <GlyphIcon name="chevron" />
+      </span>
+    </Link>
+  );
+}
+
 export function ProfilePage() {
   const { currentUser, logout } = useAuth();
   const { sessions, loading: sessionsLoading } = useActiveSession();
@@ -107,88 +133,31 @@ export function ProfilePage() {
 
       {isProdEnv() || whatsNewPreview ? <LatestUpdateCard preview={whatsNewPreview} /> : null}
 
-      <section className="settings-section profile-hub-settings" aria-labelledby="profile-settings-heading">
-        <h2 id="profile-settings-heading" className="settings-section-heading">
-          Settings
-        </h2>
-        <div className="settings-group">
-          <Link className="settings-row settings-row--link" to="/profile/training">
-            <span className="settings-row__main">
-              <span className="settings-row__value">Training</span>
-              <span className="muted small">Units, effort, notes, rest timer</span>
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          <Link className="settings-row settings-row--link" to="/profile/appearance">
-            <span className="settings-row__main">
-              <span className="settings-row__value">Appearance</span>
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          <Link className="settings-row settings-row--link" to="/" state={{ editLayout: true }}>
-            <span className="settings-row__main">
-              <span className="settings-row__value">Home layout</span>
-              <span className="muted small">Move, pair or hide cards</span>
-            </span>
-            <span className="settings-row__map">
-              <LayoutMap rows={layout.home} />
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          <Link className="settings-row settings-row--link" to="/analytics" state={{ editLayout: true }}>
-            <span className="settings-row__main">
-              <span className="settings-row__value">Analytics layout</span>
-              <span className="muted small">Move or hide cards</span>
-            </span>
-            <span className="settings-row__map">
-              <LayoutMap rows={[...layout.analytics.top, ...layout.analytics.views.muscles]} accent="tiles" />
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          <Link className="settings-row settings-row--link" to="/profile/security">
-            <span className="settings-row__main">
-              <span className="settings-row__value">Security</span>
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          <Link className="settings-row settings-row--link" to="/profile/ai">
-            <span className="settings-row__main">
-              <span className="settings-row__value">AI access</span>
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          <Link className="settings-row settings-row--link" to="/profile/feedback">
-            <span className="settings-row__main">
-              <span className="settings-row__value">Send feedback</span>
-            </span>
-            <span className="settings-row__chevron" aria-hidden="true">
-              <GlyphIcon name="chevron" />
-            </span>
-          </Link>
-          {showDevFeedback ? (
-            <Link className="settings-row settings-row--link" to="/dev/feedback">
-              <span className="settings-row__main">
-                <span className="settings-row__value">Dev feedback</span>
+      <div className="profile-hub-settings">
+        <SettingsGroup id="app" title="App">
+          <SettingsRow to="/profile/training" title="Training" note="Units, effort, notes, rest timer" />
+          <SettingsRow to="/profile/appearance" title="Appearance" note="Arena or Classic, accent color" />
+          <SettingsRow
+            to="/profile/layout"
+            title="Layout"
+            note="What's on Home and Analytics"
+            extra={
+              <span className="settings-row__map">
+                <LayoutMap rows={layout.home} />
+                <LayoutMap rows={[...layout.analytics.top, ...layout.analytics.views.muscles]} accent="tiles" />
               </span>
-              <span className="settings-row__chevron" aria-hidden="true">
-                <GlyphIcon name="chevron" />
-              </span>
-            </Link>
-          ) : null}
-        </div>
-      </section>
+            }
+          />
+        </SettingsGroup>
+        <SettingsGroup id="account" title="Account">
+          <SettingsRow to="/profile/security" title="Security" />
+          <SettingsRow to="/profile/ai" title="AI access" />
+        </SettingsGroup>
+        <SettingsGroup id="help" title="Help">
+          <SettingsRow to="/profile/feedback" title="Send feedback" />
+          {showDevFeedback ? <SettingsRow to="/dev/feedback" title="Dev feedback" /> : null}
+        </SettingsGroup>
+      </div>
 
       <ErrorMessage error={error} />
 

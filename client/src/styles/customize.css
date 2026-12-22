@@ -1,47 +1,6 @@
-/* Appearance Look + Customize (bl5). Tokens only - matches
+/* Appearance (bl5). Tokens only - matches
    docs/design/prototype-kit/phone.src.html lines 22-132. */
 
-/* ---------- Appearance tabs ---------- */
-.ap-tabs {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--color-surface-1);
-  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  margin-bottom: 18px;
-}
-.ap-tabs button {
-  position: relative;
-  z-index: 1;
-  min-height: 42px;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: 700 15px/1 var(--font-display);
-  letter-spacing: 0.02em;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: color var(--motion-fast, 150ms) ease;
-}
-.ap-tabs button[aria-selected="true"] {
-  color: var(--color-text);
-}
-.ap-tabs__ind {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc(50% - 4px);
-  border-radius: 10px;
-  background: var(--color-surface-2);
-  border: 1px solid color-mix(in srgb, var(--color-interactive) 55%, var(--color-border));
-  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.ap-tabs[data-tab="customize"] .ap-tabs__ind {
-  transform: translateX(100%);
-}
 .ap-panel {
   display: grid;
   gap: 18px;
@@ -193,71 +152,14 @@
   color: var(--color-text);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-interactive) 50%, transparent) inset;
 }
-.ap-row-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  background: var(--color-surface-1);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-}
-.ap-row-link small {
-  display: block;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  margin-top: 2px;
-}
-.ap-row-link__chev {
-  flex: none;
-  color: var(--color-text-secondary);
-  font-size: 18px;
-  line-height: 1;
-}
-
-/* ---------- Customize ---------- */
-.cz-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--color-surface-1);
-  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-}
-.cz-switch button {
-  min-height: 38px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: 700 14px/1 var(--font-display);
-  cursor: pointer;
-}
-.cz-switch button[aria-selected="true"] {
-  background: var(--color-surface-2);
-  color: var(--color-text);
-}
-
-.ap-tabs button:focus-visible,
 .ap-look:focus-visible,
 .ap-swatch:focus-visible,
-.ap-seg button:focus-visible,
-.ap-row-link:focus-visible,
-.cz-switch button:focus-visible {
+.ap-seg button:focus-visible {
   outline: 2px solid var(--color-interactive);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-  .ap-tabs__ind,
   .ap-panel {
     transition: none !important;
     animation: none !important;

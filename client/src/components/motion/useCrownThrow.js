@@ -36,9 +36,11 @@ const STEP_DEG = 4; // the crown turns in pixel-art steps, not smoothly
  * - `onPlay(on)`: the crown was picked up / has landed. The default holds the
  *   page loader open (crownIntroStore).
  * The login screen adds a third (LoginCity.jsx):
- * - `launch({ vx, vy, half })`: asked on letting go. A target `{ x, y, scale,
+ * - `launch({ vx, vy, half, home })`: asked on letting go. A target `{ x, y, scale,
  *   onFly(x, y), onHit(), backMs }` takes the crown there instead of letting it
- *   fall; it is back `backMs` after the hit. Null = an ordinary throw.
+ *   fall; it is back `backMs` after the hit. With `back` (`{ ms, at(t), onFly(p),
+ *   onLand() }`) it does not vanish at the hit: it flies on along `at(t)`, home
+ *   again. `home` is its place at rest. Null = an ordinary throw.
  */
 export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch } = {}) {
   const ref = useRef(null);
@@ -129,13 +131,29 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
       if (!toy) return;
       const dt = Math.max(0.001, Math.min(0.05, (now - toy.last) / 1000));
       toy.last = now;
-      if (toy.shot) {
+      if (toy.back) {
+        toy.back.t += (dt * 1000) / toy.back.ms;
+        const p = toy.back.at(toy.back.t);
+        toy.x = p.x;
+        toy.y = p.y;
+        toy.scale = p.scale;
+        toy.a = p.tilt;
+        toy.back.onFly(p);
+        if (toy.back.t >= 1) {
+          toy.back.onLand();
+          reset();
+          return;
+        }
+      } else if (toy.shot) {
         const { from, to } = toy.shot;
         toy.shot.t += (dt * 1000) / FLIGHT_MS;
         Object.assign(toy, moonshotAt(from, to, toy.shot.t));
         toy.a += toy.w * dt;
         to.onFly(toy.x, toy.y);
-        if (toy.shot.t >= 1) {
+        if (toy.shot.t >= 1 && to.back) {
+          toy.back = { ...to.back, t: 0 };
+          to.onHit();
+        } else if (toy.shot.t >= 1) {
           crown.style.visibility = "hidden";
           timer = window.setTimeout(reset, to.backMs);
           to.onHit();
@@ -228,7 +246,7 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
       toy.vx = clamp((toy.px - x0) / dt - toy.w * ry, MAX_SPEED);
       toy.vy = clamp((toy.py - y0) / dt + toy.w * rx, MAX_SPEED);
       toy.id = null;
-      const to = e.type === "pointerup" ? optsRef.current.launch?.({ vx: toy.vx, vy: toy.vy, half: toy.half }) : null;
+      const to = e.type === "pointerup" ? optsRef.current.launch?.({ vx: toy.vx, vy: toy.vy, half: toy.half, home: { x: toy.cx0, y: toy.cy0 } }) : null;
       if (to) {
         toy.shot = { t: 0, to, from: { x: toy.x, y: toy.y, vx: toy.vx, vy: toy.vy } };
         toy.w = (toy.w < 0 ? -1 : 1) * Math.max(16, Math.abs(toy.w));

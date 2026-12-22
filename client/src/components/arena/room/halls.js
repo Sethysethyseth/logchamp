@@ -1,97 +1,15 @@
-/* The three halls in the arena's own look: History's stands, Library's weight
- * room, Profile's locker room. Same tracer, same nine steps, same hung board
- * as Home and Analytics. Each hall is one full view wide and stands beside the
- * bowl (arenaEngine.js). Pure: no DOM, the same input always gives the same
- * picture. */
+/* The three rooms past the bowl, in Home's own look: flat, straight on, the same
+ * on both sides, cut to the same nine steps. History is the arena's curved
+ * seats with a fan for every workout; Library's dumbbell rack and Profile's
+ * lockers stand on the arena's platform. Each is one full view wide and stands
+ * beside the bowl (arenaEngine.js). Pure: no DOM, the same input always gives
+ * the same picture. */
 import { BAY, CROWN, FONT, makePix } from "./pix.js";
-import { GS, HD, PLAT, project, upscale } from "./room.js";
-import { box, cyl, paintLayer, post, shade } from "./gear.js";
+import { GS, drawRoom, seat, towerLamps, upscale } from "./room.js";
 
-const hyp = Math.hypot;
-
-/* Where you stand in each hall. `rows` as in room.js: the floor's middle, up from the bottom edge. */
-const HALL_SEATS = {
-  history: { tilt: 22, zoom: 1, rows: 18, k: 0.47, turn: -13 },
-  library: { tilt: 20, zoom: 1, rows: 19, k: 0.64, turn: -24 },
-  profile: { tilt: 17, zoom: 1, rows: 17, k: 0.6, turn: 20 },
-};
 const BOARD_UP = 68.5; // the board hangs where Analytics' does
 
-const hallSeat = (name, { w, h }) => {
-  const s = HALL_SEATS[name];
-  return { w, h, tilt: s.tilt, yaw: 0, zoom: s.zoom, oy: h - s.rows, closed: false };
-};
-
-/* ---------- furniture, in inches ---------- */
-
-const STAND_ROWS = 11;
-const STAND_SEATS = 17;
-const TIER = { up: 6.4, back: 9.5, half: 74 };
-function stands() {
-  const o = [];
-  for (let r = 0; r < STAND_ROWS; r++) {
-    const z = 34 - r * TIER.back;
-    o.push(box(-TIER.half, r ? r * TIER.up - TIER.up : 0, z - TIER.back, TIER.half, (r + 1) * TIER.up, z, r % 2 ? "vinyl" : "floor"));
-  }
-  for (const x of [-TIER.half - 2.4, TIER.half + 0.4]) {
-    for (let r = 0; r < STAND_ROWS; r += 5) o.push(box(x, 0, 32 - r * TIER.back, x + 2, (r + 1) * TIER.up + 15, 34 - r * TIER.back, "paint"));
-    o.push(cyl([x + 1, TIER.up + 15, 33], [x + 1, 11 * TIER.up + 15, 33 - 10 * TIER.back], 1, "steel"));
-  }
-  return o;
-}
-/* A row fills from its middle outwards: the n-th fan's seat. */
-const seatOrder = (n) => (STAND_SEATS - 1) / 2 + (n % 2 ? (n + 1) / 2 : -n / 2);
-/* A seat's spot: the middle of its tread. */
-const seatAt = (row, i) => [(i - (STAND_SEATS - 1) / 2) * 8.4, (row + 1) * TIER.up, 34 - row * TIER.back - TIER.back / 2];
-
-function dumbbell(x, y, z, r) {
-  return [cyl([x, y, z - 5.4], [x, y, z + 5.4], 0.8, "steel"), cyl([x, y, z - 6.6], [x, y, z - 2.4], r, "iron", { plate: "d" }), cyl([x, y, z + 2.4], [x, y, z + 6.6], r, "iron", { plate: "d" })];
-}
-function weightRoom() {
-  const o = [];
-  for (const x of [-22, 60]) o.push(box(x - 1.4, 0, -14, x + 1.4, 40, -11, "paint"), box(x - 1.4, 0, -14, x + 1.4, 2.4, 14, "paint"), box(x - 1.4, 2, -2, x + 1.4, 17, 1, "paint"));
-  [[13, 6, 3.9], [31, -6, 3.2]].forEach(([y, z, r0], t) => {
-    o.push(box(-22, y, z - 8, 60, y + 1.6, z - 6, "paint"), box(-22, y, z + 5, 60, y + 1.6, z + 7, "paint"));
-    for (let i = 0; i < 8; i++) o.push(...dumbbell(-15.5 + i * 10, y + 1.6 + r0 + (i > 3 ? 0.5 : 0), z, r0 + (i > 3 ? 0.5 : 0) - (t ? 0.2 : 0)));
-  });
-  // the plate tree
-  const X = -48;
-  o.push(post(X, 0, 46), box(X - 11, 0, -2, X + 11, 2.4, 2, "paint"), box(X - 2, 0, -11, X + 2, 2.4, 11, "paint"));
-  [[13, 8.8, 2.4], [30, 6.8, 2.2], [42, 4.6, 1.8]].forEach(([y, r, w]) => {
-    for (const s of [-1, 1]) {
-      o.push(cyl([X, y, 0], [X + s * 12, y, 0], 0.9, "steel"));
-      for (let k = 0; k < 2; k++) o.push(cyl([X + s * (2.4 + k * (w + 0.4)), y, 0], [X + s * (2.4 + k * (w + 0.4) + w), y, 0], r - k * 0.6, "iron", { plate: "p" }));
-    }
-  });
-  return o;
-}
-
-const LOCKERS = 7;
-const MINE = 3;
-const LK = { w: 16, h: 62, z: -14 };
-const lockerX = (i) => (i - LOCKERS / 2) * LK.w;
-function lockerRoom() {
-  const o = [box(lockerX(0) - 1, 0, LK.z - 18, lockerX(LOCKERS) + 1, 4, LK.z, "paint"), box(lockerX(0) - 1, LK.h, LK.z - 18, lockerX(LOCKERS) + 1, LK.h + 2.4, LK.z + 0.6, "paint")];
-  for (let i = 0; i < LOCKERS; i++) {
-    const x = lockerX(i);
-    if (i === MINE) {
-      // yours stands open: a shelf, a belt, a pair of plates
-      o.push(box(x, 4, LK.z - 18, x + LK.w, LK.h, LK.z - 16, "paint"), box(x, 4, LK.z - 16, x + 0.8, LK.h, LK.z, "paint"), box(x + LK.w - 0.8, 4, LK.z - 16, x + LK.w, LK.h, LK.z, "paint"));
-      o.push(box(x, 45, LK.z - 16, x + LK.w, 46.4, LK.z - 1, "steel"), box(x - 0.9, 4, LK.z, x, LK.h, LK.z + 13, "paint"));
-      o.push(cyl([x + 8, 11, LK.z - 9], [x + 8, 11, LK.z - 6.6], 6.6, "iron", { plate: "p" }), cyl([x + 8, 9.2, LK.z - 5], [x + 8, 9.2, LK.z - 3], 4.8, "iron", { plate: "p" }));
-      continue;
-    }
-    o.push(box(x + 0.5, 4, LK.z - 18, x + LK.w - 0.5, LK.h, LK.z, "vinyl"));
-    for (let v = 0; v < 3; v++) o.push(box(x + 4, 51 + v * 3, LK.z, x + LK.w - 4, 52.2 + v * 3, LK.z + 0.5, "iron"));
-    o.push(box(x + LK.w - 3.6, 30, LK.z, x + LK.w - 2.2, 35, LK.z + 1.2, "steel"));
-  }
-  o.push(box(-46, 15, 14, 46, 17.4, 25, "vinyl"));
-  for (const x of [-34, 34]) o.push(box(x - 1.4, 0, 18, x + 1.4, 15, 21, "paint"), box(x - 7, 0, 17, x + 7, 1.8, 22, "paint"));
-  return o;
-}
-const SETS = { history: stands, library: weightRoom, profile: lockerRoom };
-
-/* ---------- pictures ---------- */
+/* ---------- drawing ---------- */
 
 function draw(pix) {
   const set = (x, y, v) => {
@@ -114,40 +32,6 @@ function draw(pix) {
     set(x, y, Math.max(0, Math.min(8, v - lo > BAY[(y & 3) * 4 + (x & 3)] ? lo + 1 : lo)));
   };
   return { set, rect, text, dith };
-}
-
-/* Wall, floor and light: two lamps cross on the floor the way the towers do on the platform. */
-function shell(pix, s, power, from) {
-  const P = draw(pix);
-  const [mx, my] = project(s, 0, 0, 0);
-  const joint = Math.round(project(s, 0, 0, -36)[1]);
-  const lamps = [-34, 34].map((x) => [mx + x, my - 74]);
-  for (let y = from; y < pix.h; y++) {
-    for (let x = 0; x < pix.w; x++) {
-      let v = 0.05 + 0.12 * Math.max(0, Math.min(1, (y - my + 110) / 110)) ** 2;
-      for (const [lx, ly] of lamps) {
-        const ax = mx - lx;
-        const ay = my - 6 - ly;
-        const qx = x + 0.5 - lx;
-        const qy = y + 0.5 - ly;
-        const d = hyp(qx, qy);
-        const len = hyp(ax, ay);
-        if (d < 1 || d > len * 1.25) continue;
-        const g = Math.acos(Math.max(-1, Math.min(1, (qx * ax + qy * ay) / (d * len))));
-        if (g < 0.42) v += power * 0.42 * (1 - g / 0.42) ** 1.3 * (1 - (0.35 * d) / len);
-        v += power * 0.5 * Math.max(0, 1 - d / 8);
-      }
-      if (y >= joint) v += Math.max(0, 1 - hyp((x - mx) / 54, (y - my + 2) / 21)) ** 1.3 * 0.42 * power + 0.05;
-      else if ((x - Math.round(mx) + 500) % 25 === 0) v += 0.06;
-      P.dith(x, y, Math.min(0.84, v) * 7);
-    }
-  }
-  if (joint >= from) P.rect(0, joint, pix.w, 1, 4);
-  for (const [lx, ly] of lamps) {
-    P.rect(lx, 0, 1, ly, 3);
-    P.rect(lx - 3, ly - 3, 7, 4, 3);
-    for (let k = 0; k < 3; k++) P.rect(lx - 2 + k * 2, ly, 1, 2, power > 0.5 ? 8 : 5);
-  }
 }
 
 /* The hung board: the arena's scoreboard, crown and all. `cells` draws the block's weeks instead of a second line. */
@@ -177,67 +61,174 @@ function board(pix, s, { l1, l2, cells }) {
   return y - 9;
 }
 
-/* One fan, feet at x, y in fine pixels. */
-function fan(P, x, y, { head, body, up }) {
-  const h = up ? 8 : 5;
-  P.rect(x - 3, y - h - 1, 6, h + 1, 0);
-  P.rect(x - 2, y - h - 4, 4, 4, 0);
-  P.rect(x - 2, y - h, 4, h, body);
-  P.rect(x - 1, y - h - 3, 2, 3, head);
-  if (up) for (const s of [-3, 2]) P.rect(x + s, y - h - 5, 1, 6, 8); // arms in the air
-}
+/* ---------- History: the seats ---------- */
 
-/**
- * A hall as a fine picture (`w * GS` by `h * GS`).
- * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
- * - crowd: workouts per week, oldest first, STAND_ROWS long; spot: { col, row } the open workout, or null (History)
- * - earned: [bool, bool, bool] the three banners (Profile)
- * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 3 fine pixels), for camera flashes.
- */
-export function drawHall(name, { w, h, power = 1, from = 0, lines, cells = null, crowd = [], spot = null, earned = [] }) {
-  const s = hallSeat(name, { w, h });
-  const { k, turn } = HALL_SEATS[name];
-  const room = makePix(w, h);
-  shell(room, s, power, from);
-  if (name === "profile") {
-    // banners hang on the wall behind the lockers
-    const P = draw(room);
-    // a narrow phone: the right-hand pair moves in, just enough to stay whole
-    const over = Math.max(0, 50 - Math.floor(w / 2));
-    [[-36, ""], [27 - Math.ceil(over / 2), "100"], [42 - over, "1K"]].forEach(([dx, label], i) => flag(P, Math.round(w / 2 + dx), Math.round(s.oy - 66), earned[i], label));
+const STAND_ROWS = 11;
+const ROW_H = 5;
+const DAYS = 7;
+const SEAT_W = 4;
+const hash = (x, y) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+/* The rows bend the way the bowl's far side does: highest in the middle. */
+const bendAt = (dx, r) => (dx / 50) ** 2 * (4 + r * 0.2);
+
+/* The arena from its floor, looking at the seats: a row for each week, the
+   last seven days in front, and a section for each day, today's on the right.
+   A workout fills its section; the open one is on its feet. */
+function history(room, s, { power, crowd, spot }) {
+  drawRoom(room, s, { power });
+  const P = draw(room);
+  const m = Math.floor(room.w / 2);
+  const front = Math.round(s.oy + 8);
+  const section = Math.min(14, Math.floor(room.w / DAYS));
+  const lift = (dx, r) => Math.round(front - r * ROW_H + bendAt(dx, r));
+  const towers = towerLamps(s);
+  for (let x = 0; x < room.w; x++) {
+    const dx = x + 0.5 - room.w / 2;
+    const wall = lift(dx, 0);
+    for (let y = lift(dx, STAND_ROWS) - 1; y < room.h; y++) {
+      let v = 1.1;
+      for (const t of towers) {
+        // each beam crosses the seats to the middle of the front row
+        const ax = m - t.x;
+        const ay = front - 10 - t.top;
+        const k = ((x - t.x) * ax + (y - t.top) * ay) / (ax * ax + ay * ay);
+        if (k > 0) v += power * 1.7 * Math.max(0, 1 - Math.hypot(x - t.x - ax * k, y - t.top - ay * k) / (4 + k * 20)) * Math.max(0, 1 - k * 0.45);
+      }
+      if (y > wall + 3) v = 1.4 + power * 4.4 * Math.max(0, 1 - Math.hypot(dx / 44, (y - front - 12) / 11));
+      P.dith(x, y, v);
+    }
+    P.rect(x, wall, 1, 1, 5);
+    P.rect(x, wall + 1, 1, 2, 2);
+    P.rect(x, wall + 3, 1, 1, 0);
   }
-  const crown = board(room, s, { l1: lines[0], l2: lines[1], cells });
-  const fine = makePix(w * GS, h * GS);
-  fine.crown = crown;
-  upscale(fine, room);
-  const cam = { yaw: turn, pitch: s.tilt, d: HD / k, at: [0, -PLAT / k, 0], f: (HD * s.zoom) / (w / 2) };
-  paintLayer(fine, shade(SETS[name](), cam, { W: w * GS, H: h * GS, oy: s.oy * GS, pow: power, boards: () => true }));
-  const P = draw(fine);
-  fine.heads = [];
-  const a = (turn * Math.PI) / 180;
-  const at = ([x, y, z]) => project({ ...s, yaw: 0 }, (x * Math.cos(a) - z * Math.sin(a)) * k, y * k + 0, (x * Math.sin(a) + z * Math.cos(a)) * k).map((v) => Math.round(v * GS));
-  if (name === "history") {
-    for (let r = STAND_ROWS - 1; r >= 0; r--) {
-      const n = crowd[STAND_ROWS - 1 - r] || 0;
-      // a seat past the end of a full row stands up its last fan
-      const up = spot && spot.col === STAND_ROWS - 1 - r ? Math.min(spot.row, n - 1, STAND_SEATS - 1) : -1;
-      const order = Array.from({ length: STAND_SEATS }, (_, i) => i).reverse(); // outside in, so nobody is drawn over
-      for (const i of order) {
-        const [x, y] = at(seatAt(r, seatOrder(i)));
-        if (i >= n) P.rect(x - 2, y - 2, 4, 2, 1);
-        else {
-          fan(P, x, y, i === up ? { head: 8, body: 8, up: true } : { head: r ? 6 : 8, body: r ? 5 : 7 });
-          fine.heads.push([x - 1, y - (i === up ? 8 : 5) - 3]);
+  for (const t of towers) P.rect(t.x, t.top, 1, lift(t.x - m, 0) - t.top, 4);
+
+  const heads = [];
+  const half = Math.floor((section - 3) / SEAT_W / 2); // seats either side of a section's middle
+  const seatsOut = Math.ceil(room.w / 2 / section);
+  for (let r = STAND_ROWS - 1; r >= 0; r--) {
+    const week = STAND_ROWS - 1 - r;
+    for (let c = -seatsOut; c <= seatsOut; c++) {
+      const day = c + (DAYS - 1) / 2;
+      const n = (day >= 0 && day < DAYS && crowd[week]?.[day]) || 0;
+      const up = spot && n && spot.week === week && spot.day === day;
+      for (let q = -half; q <= half; q++) {
+        const x = Math.round(room.w / 2 + c * section) + q * SEAT_W;
+        const y = lift(x - room.w / 2, r) - 2;
+        const g = hash(x, r);
+        if (!n) {
+          // the house crowd, as dim as on Home, so the stands are never empty
+          P.rect(x - 1, y, 3, 1, 2);
+          if (g < 0.62) P.set(x + (g < 0.3 ? -1 : 0), y - 1, g < 0.06 ? 5 : g < 0.34 ? 4 : 3);
+          continue;
         }
+        const top = y - 2 - (up ? 1 : 0) - (g > 0.7 ? 1 : 0); // no two fans quite the same height
+        const body = up ? 8 : Math.min(7, 5 + (r ? 0 : 1) + (n > 1 ? 1 : 0) + (g < 0.3 ? 1 : 0));
+        P.rect(x - 2, top, 5, y - top + 1, 1);
+        P.rect(x - 1, top + 1, 3, y - top, body);
+        P.rect(x, top, 1, 1, up || !r || g > 0.85 ? 8 : 7);
+        if (up) for (const a of [-1, 1]) P.rect(x + a, top - 1, 1, 2, 8); // arms in the air
+        heads.push([x * GS, top * GS]);
       }
     }
   }
-  if (name === "profile") {
-    // the crown on your shelf, once you have a workout
-    const [x, y] = at([lockerX(MINE) + 8, 52, LK.z - 9]);
-    if (earned[0]) CROWN.forEach((row, b) => [...row].forEach((c, i) => c === "#" && P.set(x - 4 + i, y - 3 + b, 8)));
+  return heads;
+}
+
+/* ---------- things on the platform, in fine pixels ---------- */
+
+/* A weight seen end on: rim, face, hub. */
+function disc(P, cx, cy, r, lit) {
+  for (let y = -r; y <= r; y++) {
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y);
+      if (d > r + 0.35) continue;
+      if (d > r - 0.8) P.set(cx + x, cy + y, y < 0 ? lit + 3 : lit + 1);
+      else if (d < Math.max(1.2, r * 0.24)) P.set(cx + x, cy + y, 8);
+      else if (d < Math.max(1.2, r * 0.24) + 1.2) P.set(cx + x, cy + y, 0);
+      else P.dith(cx + x, cy + y, lit + (d > r - 2 ? -1 : 0.35 - y / r / 2));
+    }
   }
-  return fine;
+}
+
+/* The soft dark a thing leaves on the floor. */
+function floorShade(P, cx, y, half) {
+  for (let j = 0; j < 5; j++) for (let x = -half + j * 2; x <= half - j * 2; x++) if ((x + j) & 1) P.set(cx + x, y + j, 1);
+}
+
+const RACK = { half: 58, tiers: [[-60, 5, 11], [-38, 6, 9], [-13, 8, 7]] };
+function rack(fine, s, power) {
+  const P = draw(fine);
+  const cx = fine.w >> 1;
+  const y = Math.round(s.oy * GS) + 4;
+  const lit = power > 0.5 ? 4 : 3;
+  floorShade(P, cx, y, RACK.half + 8);
+  // two legs with feet, a back panel between them, and a shelf under each row
+  P.rect(cx - RACK.half + 3, y - 70, RACK.half * 2 - 6, 64, 1);
+  for (const q of [-1, 1]) {
+    const x = cx + q * RACK.half - 2;
+    P.rect(x - 1, y - 75, 6, 76, 0);
+    P.rect(x, y - 74, 4, 74, 5);
+    P.rect(x, y - 74, 1, 74, 7);
+    P.rect(x, y - 75, 4, 1, 8);
+    P.rect(x - 4, y - 2, 12, 3, 5);
+    P.rect(x - 4, y - 3, 12, 1, 7);
+  }
+  for (const [dy, r, n] of RACK.tiers) {
+    const step = (RACK.half * 2 - 12) / n;
+    for (let i = 0; i < n; i++) disc(P, Math.round(cx + (i - (n - 1) / 2) * step), y + dy - r, r, lit);
+    P.rect(cx - RACK.half + 2, y + dy + 1, RACK.half * 2 - 4, 1, 8);
+    P.rect(cx - RACK.half + 2, y + dy + 2, RACK.half * 2 - 4, 3, 4);
+    P.rect(cx - RACK.half + 2, y + dy + 5, RACK.half * 2 - 4, 1, 0);
+  }
+}
+
+const LOCKERS = 7;
+const LOCKER = { w: 17, h: 74 };
+function lockers(fine, s, { power, earned }) {
+  const P = draw(fine);
+  const cx = fine.w >> 1;
+  const y = Math.round(s.oy * GS) + 2;
+  const x0 = cx - Math.floor((LOCKERS * LOCKER.w) / 2);
+  const top = y - LOCKER.h;
+  floorShade(P, cx, y, LOCKERS * LOCKER.w * 0.5 + 6);
+  P.rect(x0 - 3, top - 5, LOCKERS * LOCKER.w + 6, LOCKER.h + 6, 0);
+  P.rect(x0 - 2, top - 4, LOCKERS * LOCKER.w + 4, 1, 8);
+  P.rect(x0 - 2, top - 3, LOCKERS * LOCKER.w + 4, 3, 5);
+  P.rect(x0 - 2, y - 3, LOCKERS * LOCKER.w + 4, 3, 4);
+  for (let i = 0; i < LOCKERS; i++) {
+    const x = x0 + i * LOCKER.w;
+    const away = Math.abs(i - (LOCKERS - 1) / 2);
+    if (!away) {
+      // yours stands open, lit from inside: the crown on the shelf, a pair of plates below
+      for (let b = 0; b < LOCKER.h - 3; b++) for (let a = 0; a < LOCKER.w; a++) P.dith(x + a, top + b, 1.2 + power * 3.2 * Math.max(0, 1 - Math.hypot((a - 8) / 14, (b - 12) / 40)));
+      P.rect(x, top, 1, LOCKER.h - 3, 7);
+      P.rect(x + LOCKER.w - 1, top, 1, LOCKER.h - 3, 7);
+      P.rect(x + 1, top + 21, LOCKER.w - 2, 2, 6);
+      if (earned[0]) CROWN.forEach((row, b) => [...row].forEach((c, a) => c === "#" && P.set(x + 4 + a, top + 14 + b, 8)));
+      disc(P, x + 8, y - 11, 7, 4);
+      continue;
+    }
+    for (let b = 0; b < LOCKER.h - 3; b++) for (let a = 1; a < LOCKER.w - 1; a++) P.dith(x + a, top + b, 2.1 + power * (1.7 - away * 0.35) * Math.max(0, 1 - b / 60));
+    P.rect(x + 1, top, 1, LOCKER.h - 3, 4);
+    P.rect(x + LOCKER.w - 1, top, 1, LOCKER.h - 3, 0);
+    P.rect(x, top, 1, LOCKER.h - 3, 0);
+    for (let v = 0; v < 3; v++) P.rect(x + 5, top + 6 + v * 4, LOCKER.w - 9, 2, 0);
+    // handles face your locker, so the wall is the same on both sides
+    P.rect(i < LOCKERS / 2 ? x + LOCKER.w - 5 : x + 4, top + 32, 2, 8, 7);
+  }
+  // the bench in front
+  const by = y + 6;
+  P.rect(cx - 47, by - 1, 94, 7, 0);
+  P.rect(cx - 46, by, 92, 1, 8);
+  P.rect(cx - 46, by + 1, 92, 3, 5);
+  for (const q of [-1, 1]) {
+    P.rect(cx + q * 34 - 2, by + 4, 4, 9, 4);
+    P.rect(cx + q * 34 - 5, by + 12, 10, 2, 6);
+  }
 }
 
 function flag(P, x, y, on, label) {
@@ -247,4 +238,32 @@ function flag(P, x, y, on, label) {
   P.rect(x - 1, y + 14, 3, 3, 1);
   if (!label) return CROWN.forEach((row, b) => [...row].forEach((c, i) => c === "#" && P.set(x - 4 + i, y + 4 + b, on ? 8 : 4)));
   return P.text(label, x - (label.length * 4 - 1) / 2 + 0.5, y + 5, on ? 8 : 4);
+}
+
+/**
+ * A room as a fine picture (`w * GS` by `h * GS`).
+ * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
+ * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null (History)
+ * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
+ * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 2 fine pixels), for camera flashes.
+ */
+export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, earned = [] }) {
+  const s = seat("analytics", { w, h });
+  const room = makePix(w, h);
+  let heads = [];
+  if (name === "history") heads = history(room, s, { power, crowd, spot });
+  else drawRoom(room, s, { power });
+  if (name === "profile") {
+    const P = draw(room);
+    const out = Math.min(38, Math.floor(w / 2) - 8);
+    [-1, 1].forEach((q, i) => flag(P, Math.round(w / 2) + q * out, Math.round(s.oy - 68), earned[i + 1], ["100", "1K"][i]));
+  }
+  const crown = board(room, s, { l1: lines[0], l2: lines[1], cells });
+  const fine = makePix(w * GS, h * GS);
+  upscale(fine, room);
+  if (name === "library") rack(fine, s, power);
+  if (name === "profile") lockers(fine, s, { power, earned });
+  fine.crown = crown;
+  fine.heads = heads;
+  return fine;
 }

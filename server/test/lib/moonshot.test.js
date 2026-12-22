@@ -8,7 +8,7 @@ const src = (file) =>
     .readFileSync(path.join(root, file), "utf8")
     .replace(/^import [^;]*;/gm, "")
     .replace(/^export /gm, "");
-const { isMoonshot, moonshotAt } = new Function(`${src("lib/moonshot.js")}\nreturn { isMoonshot, moonshotAt };`)();
+const { isMoonshot, jetHomeAt, moonshotAt } = new Function(`${src("lib/moonshot.js")}\nreturn { isMoonshot, jetHomeAt, moonshotAt };`)();
 const { makePix, moon, moonAt } = new Function(
   `const { BAY, CROWN, makePix } = (() => {\n${src("components/arena/room/pix.js")}\nreturn { BAY, CROWN, makePix };\n})();
    const GS = 2; const project = () => [0, 0];
@@ -38,6 +38,35 @@ describe("the login crown's moonshot", () => {
       expect(p.y).toBeGreaterThan(0);
       last = p.scale;
     }
+  });
+});
+
+describe("the way home once the moon is broken", () => {
+  const moon = { x: 310, y: 60, scale: 0.27 };
+  const home = { x: 206, y: 180 };
+  const at = (t) => jetHomeAt(moon, home, 412, t);
+
+  test("it starts in the gap and ends exactly in its place on the board", () => {
+    expect([at(0).x, at(0).y, at(0).scale]).toEqual([310, 60, 0.27]);
+    expect(at(1).x).toBeCloseTo(206);
+    expect(at(1).y).toBeCloseTo(180);
+    expect(at(1).scale).toBeCloseTo(1);
+    expect(at(1).tilt).toBeCloseTo(0);
+  });
+
+  test("it stays on screen the whole way, never jumps, and passes the far side", () => {
+    let last = at(0);
+    let left = 999;
+    for (let t = 0.01; t <= 1; t += 0.01) {
+      const p = at(t);
+      expect(p.x).toBeGreaterThan(0);
+      expect(p.x).toBeLessThan(412);
+      expect(p.y).toBeGreaterThan(0);
+      expect(Math.hypot(p.x - last.x, p.y - last.y)).toBeLessThan(30);
+      left = Math.min(left, p.x);
+      last = p;
+    }
+    expect(left).toBeLessThan(412 * 0.2);
   });
 });
 

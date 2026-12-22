@@ -7,7 +7,7 @@ const src = fs
   .readFileSync(path.join(__dirname, "../../../client/src/lib/arenaBoards.js"), "utf8")
   .replace(/^import [^;]*;/gm, "")
   .replace(/^export /gm, "");
-const { weekFaces, hallLines, blockBoard } = new Function(`${src}\nreturn { weekFaces, hallLines, blockBoard };`)();
+const { weekFaces, hallLines, blockBoard, seatSpot } = new Function(`${src}\nreturn { weekFaces, hallLines, blockBoard, seatSpot };`)();
 
 describe("Home's scoreboard", () => {
   test("cycles sets, workouts and records - never Top set or Top gain", () => {
@@ -71,5 +71,25 @@ describe("the halls' boards", () => {
     expect(hallLines("profile", { workouts: 0, streak: 0 })).toEqual(["WORKOUTS", "0"]);
     expect(hallLines("profile", { workouts: 1, streak: 0 })).toEqual(["WORKOUTS", "1"]);
     expect(hallLines("profile", { workouts: 24, streak: 0 })).toEqual(["WORKOUTS", "24"]);
+  });
+});
+
+describe("the open workout's section in History's stands", () => {
+  const DAY = 86400000;
+  const midnight = 1000 * DAY;
+  const done = (id, daysAgo, hour = 12) => ({ id, completedAt: new Date(midnight - daysAgo * DAY - hour * 3600000).toISOString() });
+
+  test("the newest one when none is picked; today is the last section of the front row", () => {
+    expect(seatSpot([done(1, 9), done(2, 0)], null, midnight)).toEqual({ week: 10, day: 6, nth: 0 });
+  });
+
+  test("the picked one, a week back is a row up in the same section", () => {
+    expect(seatSpot([done(1, 7), done(2, 0)], 1, midnight)).toEqual({ week: 9, day: 6, nth: 0 });
+    expect(seatSpot([done(1, 3, 20), done(2, 3, 2)], 2, midnight)).toEqual({ week: 10, day: 3, nth: 1 });
+  });
+
+  test("none, or older than the stands", () => {
+    expect(seatSpot([], null, midnight)).toBeNull();
+    expect(seatSpot([done(1, 77)], 1, midnight)).toBeNull();
   });
 });

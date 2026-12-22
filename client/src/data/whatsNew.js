@@ -63,7 +63,7 @@ export const RELEASES = [
       {
         heading: "The platform on Analytics",
         body: [
-          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around. Muscles shows the figure on a lit screen, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
+          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around, or tap it to see it do a rep. Muscles shows the figure on a lit screen, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
           "If you pick a lift while scrolled down, its gear waits and lands when you scroll back up.",
         ],
         where: "Analytics, any tab, with Arena on",
@@ -71,7 +71,7 @@ export const RELEASES = [
       {
         heading: "Rooms for History, Library and Profile",
         body: [
-          "History's stands hold a row for each of your last 11 weeks, with a fan for each workout. Open a workout and its fan stands up. Library's board follows your block. Profile hangs a banner for your first workout, your 100th and your 1,000th.",
+          "History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
         ],
         where: "The top of each tab, with Arena on. Pull it down for the full view",
       },
@@ -134,7 +134,7 @@ export const RELEASES = [
     date: "2026-11-20",
     title: "Block progress, Beat last time, your layout",
     tagline: "Follow a block on Analytics, and arrange Home your way.",
-    action: { label: "Arrange Home and Analytics", to: "/profile/appearance" },
+    action: { label: "Arrange Home and Analytics", to: "/profile/layout" },
     sections: [
       {
         heading: "Blocks on Analytics",
@@ -178,14 +178,14 @@ export const RELEASES = [
           "Home is arranged on Home itself. Press and hold a card, or tap Edit Home at the bottom, then drag it anywhere. Drop it on the left or right half of another card to put them side by side. Drag a card to the bar at the bottom, or tap its minus, to hide it. It leaves a thin strip in its place; tap that to bring it back. Start a workout always stays. Undo and Reset are in the same bar.",
           "Analytics works the same way: hold a card's title, or tap Edit Analytics at the bottom. The cards fold small so you can see them all. The date range, the tabs and each tab's main card always stay. Both layouts are saved on this device.",
         ],
-        where: "Home or Analytics, then Edit at the bottom - or Profile, then Home layout",
+        where: "Home or Analytics, then Edit at the bottom - or Profile, then Layout",
       },
       {
         heading: "Look: Arena or Classic",
         body: [
-          "Under Look, pick Arena or Classic. Theme (Light, Dark, or System) sits under Classic only. Accent color is still there. Customize Home and Analytics is the row into the Customize tab.",
+          "Under Look, pick Arena or Classic. Theme (Light, Dark, or System) sits under Classic only. Accent color is still there.",
         ],
-        where: "Profile, then Appearance, then Look",
+        where: "Profile, then Appearance",
       },
       {
         heading: "The Arena in tab order",
@@ -226,7 +226,7 @@ export const RELEASES = [
           "Classic is the look from before this update, and it still comes in Light, Dark and System. Pick Classic under Look and the Arena steps aside. Pick Arena to bring it back. The Arena has its own lighting, so it has no light or dark setting.",
           "Nothing is lost either way: your workouts, numbers and settings stay put. The choice is per device.",
         ],
-        where: "Profile, then Appearance, then Look",
+        where: "Profile, then Appearance",
       },
       {
         heading: "The places",

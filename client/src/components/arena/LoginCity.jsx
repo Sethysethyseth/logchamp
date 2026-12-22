@@ -3,7 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { PixelCrown } from "../motion/PixelCrown.jsx";
 import { registerCrownBoard, registerLoginCity, takeLoaderCrown, whenBootIntroEnds } from "../motion/crownIntroStore.js";
 import { useCrownThrow } from "../motion/useCrownThrow.js";
-import { isMoonshot } from "../../lib/moonshot.js";
+import { isMoonshot, JET_MS, jetHomeAt } from "../../lib/moonshot.js";
 import { createCity } from "./cityEngine.js";
 import "./login-city.css";
 
@@ -19,7 +19,8 @@ const CROWN_BACK_MS = 1700;
  * before - the page loader's coin or the app-open intro - or drops from above.
  * The form is there and usable from the first moment; it only slides up.
  * Easter egg: the crown on the scoreboard is the loader's, and throws the same
- * way (useCrownThrow). Thrown up hard enough it goes to the moon.
+ * way (useCrownThrow). Thrown up hard enough it goes to the moon; once that is
+ * broken it goes through the middle and comes home by jetpack.
  */
 export function LoginCity({ tagline }) {
   const { pathname } = useLocation();
@@ -33,14 +34,26 @@ export function LoginCity({ tagline }) {
     onPlay: (on) => {
       if (on && crownRef.current) crownRef.current.dataset.dropped = ""; // from now on it comes back from above
     },
-    launch: ({ vx, vy, half }) => {
+    launch: ({ vx, vy, half, home }) => {
       const moon = isMoonshot(vx, vy) ? cityRef.current?.moon() : null;
       if (!moon) return null;
+      const scale = (moon.w * 0.3) / (half * 2);
+      const back = {
+        ms: JET_MS,
+        at: (t) => jetHomeAt({ ...moon, scale }, home, document.documentElement.clientWidth, t),
+        onFly: (p) => cityRef.current?.jet(p),
+        onLand: () => {
+          delete crownRef.current?.dataset.dropped; // it is already there: no second way in
+          navigator.vibrate?.(15);
+          cityRef.current?.jet(null);
+        },
+      };
       return {
         x: moon.x,
         y: moon.y,
-        scale: (moon.w * 0.3) / (half * 2),
+        scale,
         backMs: CROWN_BACK_MS,
+        back: moon.open ? back : null,
         onFly: (x, y) => cityRef.current?.trail(x, y),
         onHit: () => {
           navigator.vibrate?.(30);

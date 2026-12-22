@@ -52,7 +52,10 @@ const WALK_MS = 460;
 /* Home to Analytics and back: down to the platform, up to the stands. */
 const FLY_IN_MS = 720;
 const FLY_OUT_MS = 560;
-const LAND_MS = 800;
+const LAND_MS = 1050;
+/* A tap on what stands on the platform: one rep of the lift, then a glint runs across it. */
+const REP_MS = 1500;
+const GLINT_FROM = 0.72;
 /* The platform's gear is smoothed once it has been still this long. */
 const TURN_REST_MS = 140;
 
@@ -111,6 +114,8 @@ export function createArena(canvas, strip) {
   const cam = { x: 0, ready: false };
   const walk = { from: 0, to: 0, t0: 0, dur: 0 };
   const fly = { f: 0, from: 0, to: 0, t0: 0, dur: 0 }; // 0 = Home's seat, 1 = Analytics'
+  const rep = { on: false, t0: 0, t: 0 }; // the platform's gear doing its rep after a tap
+  let standing = null; // the layer on the platform now, for a tap to find
   const land = { key: "", t: 1, t0: 0, on: false, held: false }; // the platform's gear dropping in; held = waiting to be seen
   const zoom = { z: 1, from: 1, to: 1, t0: 0, dur: 0, focus: { x: 50, y: 40 } };
   const ease = { power: 0.35, wide: 0, stir: 0 };
@@ -138,8 +143,8 @@ export function createArena(canvas, strip) {
     turnedAt: 0,
     rows: 0, // room rows the open stage shows; 0 = all of them
     block: null, // the program board (arenaBoards.blockBoard); null = PROGRAMS
-    crowd: [], // workouts per week, oldest first, STAND_WEEKS long (ArenaStage roomFacts)
-    spot: null, // { col, row } the open workout's fan (arenaBoards.seatSpot): col = week, row = seat; null = none
+    crowd: [], // each week's workouts by day, oldest first, STAND_WEEKS long (ArenaStage roomFacts)
+    spot: null, // { week, day, nth } the open workout's fan (arenaBoards.seatSpot); null = none
     seats: 0, // finished workouts, for the banners
     streak: 0, // weeks in a row, for the Profile board
   };
@@ -304,10 +309,28 @@ export function createArena(canvas, strip) {
     if (fly.f === 0) return null;
     const item = s.stand;
     if (!item) return null;
-    if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, unit: s.unit, t, seat: st, power, fast });
-    if (item.plan) return planLayer({ stacks: item.plan, t, seat: st, power, fast });
+    if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, unit: s.unit, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
+    if (item.plan) return planLayer({ stacks: item.plan, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
     if (item.bodies) return bodyLayer(st, item.bodies, t);
     return null;
+  }
+
+  /* The end of a rep: a band of light crosses the gear. */
+  function glint(pix, layer) {
+    if (!rep.on || rep.t < GLINT_FROM) return;
+    const p = (rep.t - GLINT_FROM) / (1 - GLINT_FROM);
+    const at = p * (layer.w + layer.h * 0.5 + 16) - 8;
+    for (let j = 0; j < layer.h; j += 1) {
+      const from = Math.max(0, Math.ceil(at - 5 - j * 0.5));
+      const to = Math.min(layer.w, at + 5 - j * 0.5);
+      for (let i = from; i < to; i += 1) {
+        const v = layer.steps[j * layer.w + i];
+        if (!layer.mask[j * layer.w + i] || v < 3) continue; // the floor's shadow stays dark
+        const x = layer.x + i;
+        const y = layer.y + j;
+        if (x >= 0 && y >= 0 && x < pix.w && y < pix.h) pix.data[y * pix.w + x] = Math.min(8, v + 2);
+      }
+    }
   }
 
   /* A layer made for the Analytics seat, drawn for a seat on its way out: it
@@ -358,15 +381,20 @@ export function createArena(canvas, strip) {
     fine.data.set(base.data);
     stir(now, st, flashing, reduced);
     hit.on = false;
+    standing = null;
     const leaving = s.stand && fly.f > 0.35 && fly.f < 1;
     if (fly.f === 0 || (fly.f === 1 && land.on)) {
       const turning = now - s.turnedAt < TURN_REST_MS;
-      const layer = standLayer(now, st, land.t, (land.t < 1 && !land.held) || turning);
+      const layer = standLayer(now, st, land.t, (land.t < 1 && !land.held) || turning || rep.on);
       if (s.stand?.bodies && fly.f === 1) {
         shadow(fine, W + 3, Math.round(st.oy * GS) + 20, MUSCLE_BOARD_W / 2 + 4, 5);
         hit.on = land.t >= 1;
       }
       paintLayer(fine, layer);
+      if (layer && fly.f === 1 && land.t >= 1) {
+        standing = layer;
+        glint(fine, layer);
+      }
     } else if (leaving && land.on) {
       // Only what is already kept: never a fresh render inside the camera move.
       const a = seat("analytics", { w: W, h: H, yaw: s.yaw });
@@ -509,7 +537,7 @@ export function createArena(canvas, strip) {
       if (name !== "history" || !flashing) return;
       G.fillStyle = INK[8];
       for (const [hx, hy] of hall.pic.heads) {
-        if (Math.random() < 0.12) G.fillRect(x * GS + hx, hy, 2, 3);
+        if (Math.random() < 0.12) G.fillRect(x * GS + hx, hy, GS, GS);
       }
     });
     for (let i = 1; i <= HALLS.length; i += 1) {
@@ -675,6 +703,14 @@ export function createArena(canvas, strip) {
       land.t = 1;
     }
 
+    if (rep.on) {
+      rep.t = clamp((tNow - rep.t0) / REP_MS, 0, 1);
+      if (cut || rep.t >= 1 || fly.f !== 1 || land.t < 1) {
+        rep.on = false;
+        rep.t = 0;
+      }
+    }
+
     // The zoom eases the way the camera walks; reduced motion or a covered stage cuts.
     if (reduced || !visible) zoom.dur = 0;
     if (zoom.dur) {
@@ -722,6 +758,7 @@ export function createArena(canvas, strip) {
         fly.dur > 0 ||
         zoom.dur > 0 ||
         (fly.f === 1 && land.on && land.t < 1 && !land.held) ||
+        rep.on ||
         cheering(now) ||
         now - s.rain < RAIN_MS);
     if (moving || (easing && !cut) || flashing || (starting && !reduced)) raf = window.requestAnimationFrame(frame);
@@ -955,6 +992,25 @@ export function createArena(canvas, strip) {
     toWorld(fx, fy) {
       const v = view();
       return { x: v.x + (fx * W) / zoom.z, y: v.y + (fy * H) / zoom.z };
+    },
+    /** A tap on what stands on the platform: it does a rep. Returns whether the tap was on it. */
+    tapGear(point) {
+      if (!standing || fly.f !== 1 || prefersReducedMotion()) return false;
+      const x = point.x * GS;
+      const y = point.y * GS;
+      const near = 5; // a finger is wider than a bar
+      if (x < standing.x - near || y < standing.y - near || x > standing.x + standing.w + near || y > standing.y + standing.h + near) return false;
+      if (rep.on) return true; // mid-rep: it finishes the one it is on
+      rep.on = true;
+      rep.t = 0;
+      rep.t0 = performance.now();
+      try {
+        navigator.vibrate?.(12);
+      } catch {
+        /* no haptics here - fine */
+      }
+      kick();
+      return true;
     },
     /** A tap up close: the Log answers it. Returns whether it did. */
     tapLog(point) {

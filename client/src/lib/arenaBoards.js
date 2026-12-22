@@ -88,27 +88,28 @@ export function seatIndex(sessions, selectedId) {
 export const STAND_WEEKS = 11;
 
 /**
- * Where a workout's fan sits in the stands: `col` the week (0 oldest,
- * STAND_WEEKS - 1 this week, rolling 7 days back from `midnight`), `row` its
- * seat in that week's row (0 = first that week). The selected workout, else
- * the newest. Null when there is none, or it is older than the stands.
+ * Where a workout's fan sits in the stands: `week` its row (0 oldest,
+ * STAND_WEEKS - 1 the last seven days, rolling back from `midnight`), `day`
+ * its section (6 = today's weekday), `nth` its place among that day's
+ * workouts. The selected workout, else the newest. Null when there is none,
+ * or it is older than the stands.
  */
 export function seatSpot(sessions, selectedId, midnight) {
   const done = list(sessions)
     .filter((session) => finishedAt(session) != null)
     .sort((a, b) => finishedAt(a) - finishedAt(b));
   if (!done.length) return null;
-  const weekOf = (session) => Math.floor(Math.floor((midnight - finishedAt(session)) / 86400000) / 7);
+  const daysAgo = (session) => Math.floor((midnight - finishedAt(session)) / 86400000);
   const pick =
     (selectedId == null ? null : done.find((session) => String(session?.id) === String(selectedId))) ||
     done[done.length - 1];
-  const ago = weekOf(pick);
-  if (ago < 0 || ago >= STAND_WEEKS) return null;
-  const row = done.filter((session) => weekOf(session) === ago && finishedAt(session) < finishedAt(pick)).length;
-  return { col: STAND_WEEKS - 1 - ago, row };
+  const ago = daysAgo(pick);
+  if (ago < 0 || ago >= STAND_WEEKS * 7) return null;
+  const nth = done.filter((session) => daysAgo(session) === ago && finishedAt(session) < finishedAt(pick)).length;
+  return { week: STAND_WEEKS - 1 - Math.floor(ago / 7), day: 6 - (ago % 7), nth };
 }
 
-/** The rafters' banners: first workout, 100, 1000. */
+/** Profile's milestones: first workout (the crown on your shelf), 100, 1000 (the two banners). */
 export function banners(workouts) {
   const w = Number(workouts) || 0;
   return [
