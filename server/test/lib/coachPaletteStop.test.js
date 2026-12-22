@@ -36,31 +36,3 @@ describe("getCoachConfig token ceiling", () => {
     expect(getCoachConfig({}).maxTokens).toBe(8000);
   });
 });
-
-describe("coachTruncationNotice - the client one-liner", () => {
-  // Mirrors the named export in CoachPanel.jsx so the unit lane can pin
-  // the contract without loading JSX. The source pin below keeps them
-  // from drifting.
-  function coachTruncationNotice(stopReason) {
-    return stopReason === "max_tokens" ? "This answer was cut short." : null;
-  }
-
-  test("only max_tokens surfaces the cut-short notice", () => {
-    expect(coachTruncationNotice("max_tokens")).toBe("This answer was cut short.");
-    expect(coachTruncationNotice("end_turn")).toBeNull();
-    expect(coachTruncationNotice(null)).toBeNull();
-    expect(coachTruncationNotice(undefined)).toBeNull();
-  });
-
-  test("CoachPanel.jsx exports the same helper body", () => {
-    const fs = require("fs");
-    const path = require("path");
-    const src = fs.readFileSync(
-      path.join(__dirname, "../../../client/src/components/coach/CoachPanel.jsx"),
-      "utf8"
-    );
-    expect(src).toMatch(
-      /export function coachTruncationNotice\(stopReason\) \{\s*return stopReason === "max_tokens" \? "This answer was cut short\." : null;\s*\}/
-    );
-  });
-});

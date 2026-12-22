@@ -4,7 +4,7 @@
  *
  * COACH_API_KEY is the app's OWN provider key - a deliberate app-billing
  * choice (analytics spec section 8), distinct from any developer tooling
- * credentials. COACH_PROVIDER=mock streams a canned answer with no key.
+ * credentials. COACH_PROVIDER=mock returns canned results with no key.
  */
 
 const { parseVaultSecret } = require("./keyVault");

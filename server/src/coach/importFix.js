@@ -6,6 +6,12 @@
 
 const { parseDelimited } = require("../blocks/parseDelimited");
 const {
+  BLOCK_FORMAT_AI_INSTRUCTIONS,
+  BLOCK_FORMAT_JSON_SCHEMA,
+} = require("../blocks/aiFormatPrompt");
+const { validateBlockDraft } = require("../blocks/blockFormat");
+const { extractFirstJsonText } = require("./cursorProvider");
+const {
   IMPORT_FIX_MAX_COST,
   IMPORT_FIX_TIER_1_MAX_TOKENS,
   IMPORT_FIX_TIER_2_MAX_TOKENS,
@@ -18,6 +24,12 @@ const MAX_PROBLEMS = 20;
 const MAX_HEADER_CELL_CHARS = 40;
 const MIN_ALIGNED_ROW_SHARE = 0.7;
 const MAX_PROBLEM_CHARS = 200;
+/** Input cap for the convert path: it sends the whole text to the model. */
+const BLOCK_DRAFT_MAX_TEXT_CHARS = 20000;
+const BLOCK_DRAFT_MAX_TOKENS = 8000;
+
+/** Sentinel block name in the generate-mode wording of buildBlockDraftSystemPrompt. */
+const OFF_TOPIC_BLOCK_NAME = "[[OFF_TOPIC]]";
 
 /**
  * True when the text looks like a spreadsheet table: a header row that
@@ -166,6 +178,139 @@ function formatProblemsForPrompt(problems) {
   ].join("\n");
 }
 
+/**
+ * Palette-shaped stop errors for block drafts. max_tokens is its own code
+ * so a truncated answer is never mistaken for block_invalid.
+ */
+function blockErrorForStopReason(stopReason) {
+  if (stopReason === "refusal") {
+    return { status: 422, body: { error: "block_refused" } };
+  }
+  if (stopReason === "max_tokens") {
+    return {
+      status: 422,
+      body: {
+        error: "block_truncated",
+        message: "The model ran out of room.",
+      },
+    };
+  }
+  return null;
+}
+
+function buildBlockDraftSystemPrompt({ mode, unit, trainingSummary }) {
+  const lines = [
+    BLOCK_FORMAT_AI_INSTRUCTIONS,
+    "",
+    `Target unit for loads: ${unit}. Put "${unit}" in the block's unit field.`,
+  ];
+  if (mode === "generate") {
+    lines.push(
+      "",
+      "Mode: generate. The user describes the block they want. Invent a coherent program that matches the description. Prefer loads grounded in the training summary when one is provided; otherwise use sensible intermediate-lifter defaults and omit weight when unsure.",
+      "",
+      "Scope - training blocks only:",
+      "- Build a program only when the description is about the lifter's training, lifting technique/programming, or a LogChamp training block.",
+      "- For anything else (code, general math, homework, trivia, other apps), do NOT invent a real program. Return a minimal valid block (one week, one day, one placeholder exercise) whose name is exactly " +
+        JSON.stringify(OFF_TOPIC_BLOCK_NAME) +
+        ". The server will reject it."
+    );
+    if (trainingSummary) {
+      lines.push(
+        "",
+        "Training summary for this lifter (JSON, computed by LogChamp - quote numbers, do not invent PRs):",
+        JSON.stringify(trainingSummary)
+      );
+    }
+  } else {
+    lines.push(
+      "",
+      "Mode: convert. Turn the user's messy text (notes, a PDF extract, a forum post, an AI dump) into LogChamp Block Format v1. Preserve the program's intent; do not invent weeks or exercises that are not implied."
+    );
+  }
+  return lines.join("\n");
+}
+
+function buildBlockDraftMessages({ mode, text }) {
+  const prefix =
+    mode === "generate"
+      ? "Describe the block you want:"
+      : "Convert this into a LogChamp block:";
+  return [{ role: "user", content: `${prefix}\n\n${text}` }];
+}
+
+/**
+ * Cursor path: schema inlined in system text; Anthropic path uses
+ * outputFormat separately.
+ */
+function buildCursorBlockDraftSystem({ mode, unit, trainingSummary }) {
+  return [
+    {
+      type: "text",
+      text: [
+        buildBlockDraftSystemPrompt({ mode, unit, trainingSummary }),
+        "",
+        "Return ONLY one JSON object matching this schema. No prose before or after. A ```json fence is allowed.",
+        JSON.stringify(BLOCK_FORMAT_JSON_SCHEMA),
+      ].join("\n"),
+    },
+  ];
+}
+
+/**
+ * Parse a provider answer into a candidate object. Cursor uses
+ * extractFirstJsonText; Anthropic expects bare JSON from structured output.
+ * @returns {{ ok: true, candidate } | { ok: false, error: string }}
+ */
+function parseBlockCandidate(raw, { provider } = {}) {
+  let text = typeof raw === "string" ? raw : "";
+  if (provider === "cursor") {
+    const extracted = extractFirstJsonText(text);
+    if (!extracted) {
+      return { ok: false, error: "The model did not return a block." };
+    }
+    text = extracted;
+  } else if (Array.isArray(raw)) {
+    // Anthropic message.content blocks
+    text = raw
+      .filter((block) => block && block.type === "text" && typeof block.text === "string")
+      .map((block) => block.text)
+      .join("");
+  }
+  try {
+    const candidate = JSON.parse(text);
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return { ok: false, error: "The model did not return a block." };
+    }
+    return { ok: true, candidate };
+  } catch {
+    return { ok: false, error: "The model did not return a block." };
+  }
+}
+
+/**
+ * Validate a candidate against the block format. Returns the validated
+ * result or a 422-shaped payload (first 10 errors).
+ */
+function validateDraftCandidate(candidate, unit) {
+  const validated = validateBlockDraft(candidate, { targetUnit: unit });
+  if (!validated.ok) {
+    return {
+      ok: false,
+      status: 422,
+      body: {
+        error: "block_invalid",
+        errors: validated.errors.slice(0, 10),
+      },
+    };
+  }
+  return {
+    ok: true,
+    block: validated.block,
+    stats: validated.stats,
+  };
+}
+
 module.exports = {
   looksLikeTable,
   chooseImportFixPath,
@@ -177,4 +322,14 @@ module.exports = {
   MAX_PROBLEMS,
   MAX_PROBLEM_CHARS,
   IMPORT_FIX_MAX_COST,
+  BLOCK_DRAFT_MAX_TEXT_CHARS,
+  BLOCK_DRAFT_MAX_TOKENS,
+  BLOCK_FORMAT_JSON_SCHEMA,
+  OFF_TOPIC_BLOCK_NAME,
+  blockErrorForStopReason,
+  buildBlockDraftSystemPrompt,
+  buildBlockDraftMessages,
+  buildCursorBlockDraftSystem,
+  parseBlockCandidate,
+  validateDraftCandidate,
 };

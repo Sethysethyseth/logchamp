@@ -1,6 +1,6 @@
 /**
  * Coach import-map helpers (bks1). Prompt assembly + response parsing for
- * POST /coach/import-map. Modelled on blockDraft.js. Pure where possible.
+ * POST /coach/import-map. Pure where possible.
  */
 
 const { extractFirstJsonText } = require("./cursorProvider");
@@ -180,7 +180,7 @@ function validateImportMapCandidate(candidate, text) {
 }
 
 function mockImportRecipeFor(text) {
-  // Lazy require - same pattern as mockBlockDraftFor.
+  // Lazy require, so the mock loads only when it is used.
   return require("./mockProvider").mockImportRecipeFor(text);
 }
 

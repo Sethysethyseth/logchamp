@@ -267,7 +267,7 @@ const coachRateLimit = rateLimit({
   keyGenerator: aiRateLimitKey,
   message: {
     error: "rate_limited",
-    message: "The coach is taking a breather. Try again in a few minutes.",
+    message: "AI is taking a breather. Try again in a few minutes.",
   },
 });
 

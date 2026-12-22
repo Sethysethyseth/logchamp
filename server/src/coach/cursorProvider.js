@@ -1,7 +1,8 @@
 /**
- * Cursor-hosted coach adapter. Same stream item contract as streamAnthropic
- * / streamMock (start / text / stop / error). The SDK is loaded lazily
- * inside a call so server boot never depends on it or its Node floor.
+ * Cursor-hosted coach adapter. The SDK run is consumed as stream items
+ * (start / text / stop / error) and completeCursor collects the text. The SDK
+ * is loaded lazily inside a call so server boot never depends on it or its
+ * Node floor.
  *
  * Security properties: apiKey is passed in (never read from process env
  * here), tools is [], cwd is a fresh empty tmp dir, no settingSources,
@@ -86,7 +87,7 @@ function isSystemPromptGateError(err) {
 function mapThrownCursorError(err) {
   if (err instanceof CoachProviderError) return err;
   const name = errorName(err);
-  const message = (err && err.message) || "The coach could not reach its model.";
+  const message = (err && err.message) || "The AI could not reach its model.";
   if (name === "RateLimitError") {
     return new CoachProviderError("rate_limited", message);
   }

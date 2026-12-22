@@ -3,7 +3,7 @@ const os = require("os");
 const path = require("path");
 const { getCoachConfig } = require("../../src/coach/config");
 const { resolveCoachKey } = require("../../src/coach/keyResolver");
-const { resolveCoachProvider } = require("../../src/coach/askCoach");
+const { resolveCoachProvider } = require("../../src/controllers/coachController");
 const {
   streamCursor,
   extractFirstJsonObject,

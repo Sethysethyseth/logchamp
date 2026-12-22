@@ -60,6 +60,14 @@ describe("resolveLayout with join", () => {
     const rows = resolveLayout(ANALYTICS_TOP_SECTIONS, [on("tiles"), join("coach")]);
     expect(joined(rows)).toEqual([]);
   });
+
+  it("loads a saved layout that still names the retired coach row", () => {
+    const rows = resolveLayout(ANALYTICS_TOP_SECTIONS, [
+      { id: "tiles", on: false },
+      { id: "coach", on: true },
+    ]);
+    expect(rows).toEqual([{ id: "tiles", on: false }]);
+  });
 });
 
 describe("board moves", () => {

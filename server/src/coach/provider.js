@@ -1,11 +1,9 @@
 /**
  * Thin provider adapter for the coach (ai-layer.md section 5: "deliberately
  * abstracted behind a thin adapter"). Talks to the Claude Messages API over
- * plain HTTPS with streaming, mirroring how workosClient.js talks to WorkOS -
- * no SDK dependency, so gate item 5 (package.json) stays untouched. Swapping
- * to the official SDK later changes this one file.
- *
- * The SSE parsing pieces are pure and exported for the unit lane.
+ * plain HTTPS, mirroring how workosClient.js talks to WorkOS - no SDK
+ * dependency, so gate item 5 (package.json) stays untouched. Swapping to the
+ * official SDK later changes this one file.
  */
 
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
@@ -38,144 +36,6 @@ function extractProviderMessage(text) {
   } catch {
     return null;
   }
-}
-
-/** One raw SSE block ("event: x\ndata: {...}") -> { event, data } or null. */
-function parseSseBlock(raw) {
-  let event = null;
-  const dataLines = [];
-  for (const line of raw.split(/\r?\n/)) {
-    if (line.startsWith("event:")) event = line.slice(6).trim();
-    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
-  }
-  if (dataLines.length === 0) return null;
-  let data;
-  try {
-    data = JSON.parse(dataLines.join("\n"));
-  } catch {
-    return null;
-  }
-  return { event: event ?? (data && data.type) ?? null, data };
-}
-
-/**
- * One parsed Anthropic stream event -> a coach stream item, or null when
- * the event carries nothing the coach surfaces (pings, block boundaries,
- * thinking deltas).
- */
-function interpretAnthropicEvent(data) {
-  if (!data || typeof data !== "object") return null;
-  switch (data.type) {
-    case "content_block_delta":
-      if (
-        data.delta &&
-        data.delta.type === "text_delta" &&
-        typeof data.delta.text === "string"
-      ) {
-        return { type: "text", text: data.delta.text };
-      }
-      return null;
-    case "message_delta":
-      return {
-        type: "stop",
-        stopReason: data.delta ? (data.delta.stop_reason ?? null) : null,
-        usage: data.usage ?? null,
-      };
-    case "message_start":
-      return {
-        type: "start",
-        model: data.message ? (data.message.model ?? null) : null,
-        usage: data.message ? (data.message.usage ?? null) : null,
-      };
-    case "error": {
-      const err = data.error || {};
-      return {
-        type: "error",
-        code: err.type === "overloaded_error" ? "overloaded" : "provider_error",
-        message:
-          typeof err.message === "string" ? err.message : "The provider returned an error.",
-      };
-    }
-    default:
-      return null;
-  }
-}
-
-/** Async-iterate a web ReadableStream (or any async iterable) of bytes as coach items. */
-async function* iterateSse(bodyStream) {
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for await (const chunk of bodyStream) {
-    buffer += decoder.decode(chunk, { stream: true });
-    let idx;
-    while ((idx = buffer.indexOf("\n\n")) !== -1) {
-      const raw = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 2);
-      const block = parseSseBlock(raw);
-      if (!block) continue;
-      const item = interpretAnthropicEvent(block.data);
-      if (item) yield item;
-    }
-  }
-  buffer += decoder.decode();
-  if (buffer.trim()) {
-    const block = parseSseBlock(buffer);
-    if (block) {
-      const item = interpretAnthropicEvent(block.data);
-      if (item) yield item;
-    }
-  }
-}
-
-/**
- * Stream a coach completion. Yields { type: "start" | "text" | "stop" | "error" }.
- * Throws CoachProviderError on a non-2xx response before any stream starts.
- */
-async function* streamAnthropic({
-  apiKey,
-  model,
-  system,
-  messages,
-  effort,
-  maxTokens,
-  signal,
-  fetchImpl = fetch,
-}) {
-  const body = {
-    model,
-    max_tokens: maxTokens,
-    stream: true,
-    system,
-    messages,
-  };
-  if (effort) body.output_config = { effort };
-
-  const res = await fetchImpl(ANTHROPIC_MESSAGES_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": ANTHROPIC_VERSION,
-      Accept: "text/event-stream",
-    },
-    body: JSON.stringify(body),
-    signal,
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    const code = mapProviderStatus(res.status);
-    throw new CoachProviderError(
-      code,
-      extractProviderMessage(text) || `Provider responded with HTTP ${res.status}`,
-      { status: res.status }
-    );
-  }
-  if (!res.body) {
-    throw new CoachProviderError("provider_error", "Provider returned an empty stream.");
-  }
-
-  yield* iterateSse(res.body);
 }
 
 /**
@@ -235,9 +95,5 @@ module.exports = {
   ANTHROPIC_VERSION,
   CoachProviderError,
   mapProviderStatus,
-  parseSseBlock,
-  interpretAnthropicEvent,
-  iterateSse,
-  streamAnthropic,
   completeAnthropic,
 };
