@@ -9,6 +9,7 @@ export const HOME_SECTIONS = [
   { id: "week", label: "This week", defaultOn: true, locked: false, joinable: true },
   { id: "beat", label: "Beat last time", defaultOn: true, locked: false, joinable: true },
   { id: "due", label: "Due", defaultOn: false, locked: false, joinable: true },
+  { id: "best", label: "New best", defaultOn: false, locked: false, joinable: true },
   { id: "highlights", label: "Highlights", defaultOn: true, locked: false, joinable: true },
   { id: "recent", label: "Recent workouts", defaultOn: true, locked: false, joinable: true },
 ];

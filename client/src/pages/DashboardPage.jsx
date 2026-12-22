@@ -9,6 +9,7 @@ import { StartWorkoutPicker } from "../components/workout/StartWorkoutPicker.jsx
 import { WeekStrip } from "../components/workout/WeekStrip.jsx";
 import {
   HomeBeatSection,
+  HomeBestSection,
   HomeDueSection,
   HomeHighlightsSection,
   HomeRecentSection,
@@ -393,6 +394,8 @@ export function DashboardPage() {
         return <HomeBeatSection reloadKey={weeklyReportKey} />;
       case "due":
         return <HomeDueSection reloadKey={weeklyReportKey} />;
+      case "best":
+        return <HomeBestSection report={weeklyReport} />;
       case "highlights":
         return <HomeHighlightsSection report={weeklyReport} />;
       case "recent":

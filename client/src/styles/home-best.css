@@ -1,0 +1,58 @@
+/* Home "New best" card (HomeBestSection.jsx): the title lies on the picture. */
+.home-section--best.home-section.card {
+  position: relative;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.home-section--best .weekly-report__head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding: 12px 14px;
+  pointer-events: none;
+}
+
+.home-best__show {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 120px;
+  max-height: 200px;
+  aspect-ratio: 196 / 108;
+  border-bottom: 2px solid var(--color-interactive);
+  image-rendering: pixelated;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.home-best__show:active {
+  cursor: grabbing;
+}
+
+.home-best__body {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+
+.home-best__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.home-best__big {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.home-best__note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

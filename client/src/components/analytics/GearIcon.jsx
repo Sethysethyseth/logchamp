@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { gearFor } from "../../lib/liftGear.js";
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
+import { readAccent } from "../arena/accent.js";
 import { gearIcon, ICON_H, ICON_W } from "../arena/room/gear.js";
 import { blit, rampFor } from "../arena/room/pix.js";
 import "../../styles/analytics-lifts.css";
@@ -20,21 +21,9 @@ let rampRaf = 0;
 let seen = null;
 let unwatch = null;
 
-/* The accent as [r, g, b]: a probe resolves the variable, a 1 px canvas turns
-   whatever colour syntax comes back into bytes. */
 function readRamp() {
-  const probe = document.createElement("span");
-  probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;color:var(--color-interactive)";
-  document.body.appendChild(probe);
-  const accent = getComputedStyle(probe).color;
-  probe.remove();
-  const dot = document.createElement("canvas");
-  dot.width = dot.height = 1;
-  const g = dot.getContext("2d", { willReadFrequently: true });
-  g.fillStyle = accent;
-  g.fillRect(0, 0, 1, 1);
-  const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
-  return { key: `${r},${gr},${b}`, words: rampFor([r, gr, b]) };
+  const accent = readAccent();
+  return { key: accent.join(), words: rampFor(accent) };
 }
 
 const wantedKey = (icon) => `${icon.kind}|${icon.weight}|${icon.unit}|${ramp.key}`;

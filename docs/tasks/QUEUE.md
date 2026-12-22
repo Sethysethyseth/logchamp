@@ -17,7 +17,7 @@ LANDED | ui3-arena-parts.md | 3D room, gear, sprite as modules, pixel parity wit
 LANDED | ui4 arena wiring | one 3D room, camera move, platform per tab, all of today's arena behaviour kept | opus. After ui3
 LANDED | ui5-strength-exercises.md | Strength first, one green number, wide graphs, e1RM chart first | builder, sonnet. After ui3
 LANDED | ui6-muscles-rows-ai-page.md | tap a muscle for its weeks; AI access page leads with the connector | builder, sonnet. Parallel with ui3
-DRAFT      | ui7 New best Home section | off by default, in the existing editor | builder, sonnet. After ui4
+LANDED | ui7 New best Home section | off by default, in the existing editor | opus, in-seat (smaller than its brief)
 DRAFT      | ui8 What's New | wave end
 
 **Free layout (FL), opened December 21, 2026 (Opus seat, desktop).** First

@@ -25,6 +25,7 @@
 import { boardFace, railFace } from "../../lib/arenaBoards.js";
 import { ARENA_RAIL_ROWS, ARENA_ZOOM, clampFocus, zoomView } from "../../lib/arenaSheet.js";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
+import { readAccent } from "./accent.js";
 import { createHall, HALL_L, HALL_PLACES, HALL_R } from "./hall.js";
 import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
 import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
@@ -72,21 +73,6 @@ const mix = (a, b, t) => a + (b - a) * t;
 const outQuart = (p) => 1 - Math.pow(1 - p, 4);
 const outCubic = (p) => 1 - Math.pow(1 - p, 3);
 const inBowl = (place) => place === "home" || place === "analytics";
-
-/** The accent as [r, g, b], whatever form the palette wrote it in. */
-export function readAccent() {
-  const probe = document.createElement("span");
-  probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;color:var(--color-interactive)";
-  document.body.appendChild(probe);
-  const c = document.createElement("canvas");
-  c.width = 1;
-  c.height = 1;
-  const g = c.getContext("2d", { willReadFrequently: true });
-  g.fillStyle = getComputedStyle(probe).color;
-  g.fillRect(0, 0, 1, 1);
-  probe.remove();
-  return Array.from(g.getImageData(0, 0, 1, 1).data.slice(0, 3));
-}
 
 export function createArena(canvas, strip) {
   const G = canvas.getContext("2d");

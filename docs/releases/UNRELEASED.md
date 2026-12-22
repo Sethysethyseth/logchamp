@@ -22,3 +22,4 @@ Write what a lifter would notice. Internal-only work gets no entry.
 - [ui4] Tap a muscle on the figure to put its weekly sets on the scoreboard and open its row below. | Where: Analytics > Muscles (tap the figure) | Files: client/src/lib/arenaPlatform.js
 - [ui5] Strength is the first Analytics tab. Tap a lift to put it on the platform and see its full graph; each lift now shows one green number, what you gained at the same effort. | Where: Analytics > Strength | Files: client/src/components/analytics/StrengthTrendChart.jsx
 - [ui5] Opening a lift under Exercises starts with a large estimated 1RM chart, and the list is sorted by gain. | Where: Analytics > Exercises (tap a lift) | Files: client/src/components/analytics/ExercisesView.jsx
+- [ui7] A New best card you can switch on: your latest record on the arena floor. Drag to turn it. It is off until you add it. | Where: Home > Edit Home > New best > Show | Files: client/src/components/home/HomeBestSection.jsx
