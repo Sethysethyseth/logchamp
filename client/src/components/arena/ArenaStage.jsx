@@ -193,34 +193,37 @@ function stageHeight(size) {
   return `${size.svh}svh`;
 }
 
-const HOLD_MS = 480;
-/* Css px a press may wander and still count as a tap or a hold. */
+/* Css px a press may wander and still count as a tap. */
 const TAP_PX = 10;
 /* Degrees the platform turns per css px of a sideways drag. */
 const TURN_DEG = 0.6;
 
-/* Look closer. Hold or pinch out to zoom in where you pressed (it turns the
-   full view on first); drag to look around; a tap steps back, unless it
-   lands on the Log or on the platform's gear; pinch in steps back. On Analytics a sideways drag at 1x
-   turns the platform (`st.turns`). A tap at 1x is left to the button's
-   click, which toggles the full view. Returns the cleanup. */
+/* Look closer. Pinch out to zoom in there (it turns the full view on first);
+   drag to look around; pinch in or tap to step back to where you were, unless
+   the tap lands on the Log or on the platform's gear. On Analytics a sideways
+   drag at 1x turns the platform (`st.turns`). A tap at 1x is left to the
+   button's click. Returns the cleanup. */
 function bindLook(st, stage, canvas) {
   const ptrs = new Map();
   let press = null;
   let pinch = null;
-  let hold = 0;
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     return st.arena.toWorld((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   };
   const zoomIn = (point) => {
+    st.pinchedIn = !st.tour;
     setArenaTour(true);
     st.look(point);
+  };
+  const stepBack = () => {
+    st.back();
+    if (st.pinchedIn) setArenaTour(false); // the pinch opened the full view, so it goes too
+    st.pinchedIn = false;
   };
   const down = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     ptrs.set(e.pointerId, e);
-    window.clearTimeout(hold);
     if (ptrs.size === 1) st.swallow = false;
     if (ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
@@ -229,26 +232,14 @@ function bindLook(st, stage, canvas) {
       st.swallow = true;
       return;
     }
-    press = { x0: e.clientX, y0: e.clientY, from: st.arena.focus(), yaw: st.arena.yaw(), turning: false, moved: 0, dead: false, point: at(e) };
+    press = { x0: e.clientX, y0: e.clientY, from: st.arena.focus(), yaw: st.arena.yaw(), turning: false, moved: 0, point: at(e) };
     if (st.arena.zoomed()) {
       try {
         stage.setPointerCapture(e.pointerId);
       } catch {
         /* already released */
       }
-      return;
     }
-    hold = window.setTimeout(() => {
-      if (!press || press.moved >= TAP_PX) return;
-      press.dead = true;
-      st.swallow = true;
-      zoomIn(press.point);
-      try {
-        navigator.vibrate?.(12);
-      } catch {
-        /* no haptics here - fine */
-      }
-    }, HOLD_MS);
   };
   const move = (e) => {
     if (!ptrs.has(e.pointerId)) return;
@@ -262,7 +253,7 @@ function bindLook(st, stage, canvas) {
         zoomIn(at({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }));
       } else if (k < 0.77 && st.arena.zoomed()) {
         pinch.done = true;
-        st.back();
+        stepBack();
       }
       return;
     }
@@ -270,11 +261,10 @@ function bindLook(st, stage, canvas) {
     const dx = e.clientX - press.x0;
     const dy = e.clientY - press.y0;
     press.moved = Math.max(press.moved, Math.hypot(dx, dy));
-    if (st.turns && !press.dead && !st.arena.zoomed()) {
+    if (st.turns && !st.arena.zoomed()) {
       if (!press.turning && Math.abs(dx) >= TAP_PX && Math.abs(dx) > Math.abs(dy) * 1.3) {
         press.turning = true;
         st.swallow = true;
-        window.clearTimeout(hold);
         try {
           stage.setPointerCapture(e.pointerId);
         } catch {
@@ -284,13 +274,12 @@ function bindLook(st, stage, canvas) {
       if (press.turning) st.arena.turn(press.yaw + dx * TURN_DEG);
       return;
     }
-    if (press.dead || !st.arena.zoomed()) return;
+    if (!st.arena.zoomed()) return;
     const r = canvas.getBoundingClientRect();
     st.arena.pan(press.from, dx / r.width, dy / r.height);
   };
   const up = (e) => {
     const had = ptrs.delete(e.pointerId);
-    window.clearTimeout(hold);
     if (pinch) {
       if (ptrs.size === 0) pinch = null;
       press = null;
@@ -298,12 +287,12 @@ function bindLook(st, stage, canvas) {
     }
     const p = press;
     press = null;
-    if (!had || !p || p.dead || !st.arena.zoomed()) return;
-    // Up close a tap never toggles the full view: the Log or the gear answers it, anything else steps back.
+    if (!had || !p || !st.arena.zoomed()) return;
+    // The Log or the gear answers a tap up close, anything else steps back.
     st.swallow = true;
     if (e.type === "pointerup" && p.moved < TAP_PX) {
       if (st.arena.tapLog(p.point)) st.onCheer();
-      else if (!st.arena.tapGear(p.point)) st.back();
+      else if (!st.arena.tapGear(p.point)) stepBack();
     }
   };
   const block = (e) => e.preventDefault();
@@ -314,7 +303,6 @@ function bindLook(st, stage, canvas) {
   stage.addEventListener("contextmenu", block);
   stage.addEventListener("selectstart", block);
   return () => {
-    window.clearTimeout(hold);
     stage.removeEventListener("pointerdown", down);
     stage.removeEventListener("pointermove", move);
     stage.removeEventListener("pointerup", up);
@@ -330,15 +318,28 @@ const SWIPE_SLOP = 6;
 const FLICK = 0.35;
 const NO_PULL = 'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], [data-no-arena-pull]';
 
-/* Swipe in and out of the full view (Seth, Nov 16: the full view felt locked -
-   only a tap got you out). The sheet's edge follows the finger between the
-   open room and the full view: pull down at the top of an open page to bring
-   the whole room in, push up in the full view to bring the page back. While
-   the finger is down --arena-drag-h overrides the route's height with no
+/* How far in a pull must be to stay in, of the way between the open room and the full view. */
+const PULL_IN = 0.28;
+/* Wheel: a pause this long starts a new push, and a push this many px long opens or closes. */
+const WHEEL_GAP = 250;
+const WHEEL_PX = 60;
+const flickOf = (g, now) => {
+  const [t0, y0] = g.trail[0] || [0, 0];
+  const [t1, y1] = g.trail[g.trail.length - 1] || [0, 0];
+  return t1 - t0 > 0 && now - t1 < 120 ? (y1 - y0) / (t1 - t0) : 0;
+};
+
+/* The full view is the top of the page's scroll (Seth, Dec 22: scroll up and
+   it opens, no tap to open it or to get back). The sheet's edge follows the
+   finger past the open room to the full view and back:
+   - a drag that scrolls an open page to its top keeps going into the room, in
+     the same drag; one that starts at the top does too
+   - pushing up brings the page back, and past its resting place it scrolls on
+   - a fresh push of the wheel at the top opens it, one down closes it
+   While the finger is down --arena-drag-h overrides the route's height with no
    transition; on release the same 440ms curve carries it to wherever it is
-   going. Pages that fold to the strip or the rail have no open size to track
-   through, so there an upward flick just leaves the full view. Returns the
-   cleanup. */
+   going. Pages that fold to the strip or the rail have no full view; if one is
+   showing it, an upward flick leaves. Returns the cleanup. */
 function bindSwipe(st, stage) {
   const root = document.documentElement;
   let g = null;
@@ -361,20 +362,22 @@ function bindSwipe(st, stage) {
     st.probe.style.height = "";
     return px;
   };
+  const busy = (el) => !el || st.arena.zoomed() || el.closest(NO_PULL) || document.body.style.overflow === "hidden";
   const start = (e) => {
     if (g) drop(g);
     g = null;
-    if (e.touches.length !== 1 || st.arena.zoomed()) return;
+    if (e.touches.length !== 1) return;
     const el = e.target instanceof Element ? e.target : null;
-    if (!el || el.closest(NO_PULL) || document.body.style.overflow === "hidden") return;
+    if (busy(el)) return;
     if (st.tour) {
       if (!el.closest(".arena-stage, .arena-peek, .arena-sheet")) return;
-    } else if (st.mode !== "open" || window.scrollY > 0 || !el.closest(".arena-spacer, .arena-sheet")) {
+    } else if (st.mode !== "open" || !el.closest(".arena-spacer, .arena-strip, .arena-sheet")) {
       return;
     }
     const t = e.touches[0];
     window.clearTimeout(settle);
-    g = { id: t.identifier, x0: t.clientX, y0: t.clientY, fromTour: st.tour, on: false, h: 0, trail: [], el };
+    // `carried`: the drag began further down the page and scrolls it first.
+    g = { id: t.identifier, x0: t.clientX, y0: t.clientY, fromTour: st.tour, carried: window.scrollY > 0, on: false, h: 0, trail: [], el };
     // On the touched element itself: a touch keeps reporting to its target
     // even after React takes that element out of the page (the full view's line).
     el.addEventListener("touchmove", move, { passive: false });
@@ -393,12 +396,24 @@ function bindSwipe(st, stage) {
       end(e);
       return;
     }
+    if (!g.on && g.carried && window.scrollY > 0) {
+      if (e.defaultPrevented) {
+        drop(g);
+        g = null;
+        return;
+      }
+      // still the page's own scroll; the pull starts where it runs out
+      g.x0 = t.clientX;
+      g.y0 = t.clientY;
+      return;
+    }
     const dx = t.clientX - g.x0;
     const dy = t.clientY - g.y0;
     if (!g.on) {
       if (Math.hypot(dx, dy) < SWIPE_SLOP) return;
       const mine = (g.fromTour ? dy < 0 : dy > 0) && Math.abs(dy) > Math.abs(dx);
       if (!mine || e.defaultPrevented || st.arena.zoomed() || (!g.fromTour && window.scrollY > 0)) {
+        if (g.carried && !e.defaultPrevented) return; // the page may come back to its top
         drop(g);
         g = null;
         return;
@@ -409,9 +424,9 @@ function bindSwipe(st, stage) {
       g.lo = restPx();
       g.dy0 = dy;
       g.track = st.restMode === "open" && g.hi - g.lo > 40;
-      g.h = g.fromTour ? g.hi : g.lo;
+      g.at = g.h = g.fromTour ? g.hi : g.lo;
       st.arena.show(0); // the rows the pull uncovers
-      st.swallow = true; // this touch is a swipe, not the tap that toggles the full view
+      st.swallow = true; // this touch is a swipe, not a tap
       if (g.track) {
         root.dataset.arenaDrag = "";
         root.style.setProperty("--arena-drag-h", `${g.h}px`);
@@ -419,15 +434,17 @@ function bindSwipe(st, stage) {
         if (g.fromTour) setArenaTour(false);
       }
     }
-    if (e.cancelable) e.preventDefault();
+    const ours = e.cancelable;
+    if (ours) e.preventDefault();
     g.trail.push([e.timeStamp, t.clientY]);
     if (g.trail.length > 6) g.trail.shift();
     if (!g.track) return;
-    let h = (g.fromTour ? g.hi : g.lo) + dy - g.dy0;
-    // Past the open size the edge gives a little, then holds.
-    if (h < g.lo) h = g.lo - Math.min(28, (g.lo - h) * 0.25);
-    g.h = Math.min(g.hi, h);
+    // Where the sheet's edge belongs. A page the browser is scrolling itself has already moved by scrollY.
+    g.at = (g.fromTour ? g.hi : g.lo) + dy - g.dy0;
+    g.h = Math.max(g.lo, Math.min(g.hi, ours ? g.at : g.at + window.scrollY));
     root.style.setProperty("--arena-drag-h", `${g.h}px`);
+    // Past the open room the same push scrolls the page.
+    if (ours) window.scrollTo(0, Math.max(0, g.lo - g.at));
   };
   const end = (e) => {
     const was = g;
@@ -435,29 +452,57 @@ function bindSwipe(st, stage) {
     if (!was) return;
     drop(was);
     if (!was.on) return;
-    const [t0, y0] = was.trail[0] || [0, 0];
-    const [t1, y1] = was.trail[was.trail.length - 1] || [0, 0];
-    const v = t1 - t0 > 0 && e.timeStamp - t1 < 120 ? (y1 - y0) / (t1 - t0) : 0;
+    const v = flickOf(was, e.timeStamp);
     const cancelled = e.type === "touchcancel";
     if (!was.track) {
-      if (!cancelled && was.fromTour && (v < -FLICK || y1 - was.y0 < -48)) setArenaTour(false);
+      const last = was.trail[was.trail.length - 1]?.[1] ?? was.y0;
+      if (!cancelled && was.fromTour && (v < -FLICK || last - was.y0 < -48)) setArenaTour(false);
       return;
     }
     const at = (was.h - was.lo) / (was.hi - was.lo);
-    let toTour = was.fromTour ? at > 0.72 : at > 0.28;
-    if (cancelled) toTour = was.fromTour;
-    else if (Math.abs(v) > FLICK) toTour = v > 0;
+    let toTour = was.fromTour ? at > 1 - PULL_IN : at > PULL_IN;
+    if (cancelled) toTour = was.fromTour && at > 0;
+    // A quick scroll that only just reached the top is not a pull.
+    else if (Math.abs(v) > FLICK && at > (was.carried ? 0.1 : 0)) toTour = v > 0;
     // Hand the edge to the stage's own transition, from where the finger left it.
     delete root.dataset.arenaDrag;
     void stage.offsetHeight;
     root.style.setProperty("--arena-drag-h", `${toTour ? was.hi : was.lo}px`);
     setArenaTour(toTour);
+    if (at <= 0 && v < -FLICK && window.scrollY > 0) {
+      // the page glides on the way a flicked page does
+      window.scrollTo({ top: window.scrollY - v * 260, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
     settle = window.setTimeout(clear, SETTLE_MS);
   };
+
+  let push = { at: -1e9, dy: 0, top: false };
+  const wheel = (e) => {
+    const fresh = e.timeStamp - push.at > WHEEL_GAP;
+    push.at = e.timeStamp;
+    // Only a push that began at the top counts, so scrolling up a page stops there.
+    if (fresh) push = { at: e.timeStamp, dy: 0, top: window.scrollY <= 0 };
+    if (e.ctrlKey || !push.top || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const el = e.target instanceof Element ? e.target : null;
+    if (busy(el) || (!st.tour && st.mode !== "open")) return;
+    for (let n = el; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return;
+    push.dy += e.deltaY * (e.deltaMode === 1 ? 20 : 1);
+    if (st.tour ? push.dy < WHEEL_PX : push.dy > -WHEEL_PX) return;
+    push.top = false; // one change a push
+    setArenaTour(!st.tour);
+  };
+  /* A link to another page (the nav) always lands on the page itself. A sideways swipe keeps the full view. */
+  const link = (e) => {
+    if (st.tour && e.target instanceof Element && e.target.closest("a[href]")) setArenaTour(false);
+  };
   document.addEventListener("touchstart", start, { passive: true });
+  document.addEventListener("wheel", wheel, { passive: true });
+  document.addEventListener("click", link, true); // before the nav redraws the icon that was tapped
   return () => {
     st.clearDrag();
     document.removeEventListener("touchstart", start);
+    document.removeEventListener("wheel", wheel);
+    document.removeEventListener("click", link, true);
   };
 }
 
@@ -514,7 +559,8 @@ export function ArenaStage() {
       clearDrag: () => {},
       coverTimer: 0,
       turns: false, // a sideways drag turns the platform
-      swallow: false, // the next click belongs to a closer-look gesture, not the full-view toggle
+      pinchedIn: false, // the closer look opened the full view
+      swallow: false, // the next click ends a gesture and is not a tap
     };
     const stage = stageBtnRef.current;
     st.look = (point) => {
@@ -865,12 +911,16 @@ export function ArenaStage() {
           data-no-tab-swipe={turns ? "" : undefined}
           onClick={(e) => {
             const st = stageRef.current;
-            // A keyboard click (detail 0) always toggles.
-            if (st?.swallow && e.detail !== 0) {
+            // The keyboard has no swipe: Enter opens and closes the full view. A tap never does.
+            if (e.detail === 0) {
+              setArenaTour(!tour);
+              return;
+            }
+            if (st?.swallow) {
               st.swallow = false;
               return;
             }
-            if (place === "analytics" && e.detail !== 0) {
+            if (place === "analytics") {
               const r = canvasRef.current.getBoundingClientRect();
               const at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
               const hit = view === "muscles" ? st?.arena.muscleAt(...at) : null;
@@ -879,10 +929,8 @@ export function ArenaStage() {
                 setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });
                 return;
               }
-              // The gear does its rep and the view stays as it is; the room around it still toggles the full view.
-              if (st?.arena.tapGear(st.arena.toWorld(...at))) return;
+              st?.arena.tapGear(st.arena.toWorld(...at)); // the gear does a rep
             }
-            setArenaTour(!tour);
           }}
         >
           <canvas ref={canvasRef} className="arena-stage__canvas" aria-hidden="true" />
@@ -890,7 +938,7 @@ export function ArenaStage() {
         <span ref={probeRef} className="arena-probe" aria-hidden="true" />
         <span ref={stripProbeRef} className="arena-probe arena-probe--strip" aria-hidden="true" />
       </div>
-      <canvas ref={stripRef} className="arena-strip" aria-hidden="true" onClick={() => setArenaTour(true)} />
+      <canvas ref={stripRef} className="arena-strip" aria-hidden="true" />
       {tour ? (
         <button type="button" className="arena-peek" onClick={() => setArenaTour(false)}>
           {peek}

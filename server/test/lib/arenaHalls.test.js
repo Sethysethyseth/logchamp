@@ -14,9 +14,10 @@ const src = (file) =>
 const scope = (file, out) => `const { ${out} } = (() => {\n${src(file)}\nreturn { ${out} };\n})();`;
 const PIX = scope("pix.js", "BAY, CROWN, FONT, makePix");
 const ROOM = (out) => scope("room.js", out);
-const app = new Function([PIX, ROOM("GS, drawRoom, project, seat, towerLamps, upscale"), src("halls.js"), "return drawHall;"].join("\n"))();
+const GEAR = `const { box, cyl, gearLayer, paintLayer, shade } = (() => {\n${ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale")}\n${src("gear.js")}\nreturn { box, cyl, gearLayer, paintLayer, shade };\n})();`;
+const app = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), src("halls.js"), "return drawHall;"].join("\n"))();
 const gear = new Function(
-  [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), src("gear.js"), "return { gearLayer, planLayer, seat };"].join("\n")
+  [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), src("gear.js"), "return { gearLayer, planLayer, plateSizes, seat };"].join("\n")
 )();
 
 const SIZE = { w: 103, h: 120 };
@@ -45,13 +46,12 @@ const same = (a, b) => a.w === b.w && a.h === b.h && bytes(a).equals(bytes(b));
 describe("the three halls", () => {
   test.each(PICTURES)("%s is the same on both sides", (_, name, facts) => {
     if (name === "history") return; // the crowd is this person's own weeks
-    // a row through the rack or the lockers, inside the crowd on either side
+    // the racks and the lockers down either wall
     const pic = app(name, { ...SIZE, ...facts });
-    const y = pic.h - 70;
-    const cx = pic.w >> 1;
-    const lit = Array.from({ length: pic.w }, (_, x) => x).filter((x) => Math.abs(x - cx) < 61 && pic.data[y * pic.w + x] >= 5);
-    const [a, b] = [cx - lit[0], lit[lit.length - 1] - cx];
-    expect(Math.abs(a - b)).toBeLessThanOrEqual(3);
+    const [y0, y1, reach] = [pic.h - 130, pic.h - 60, 40];
+    let off = 0;
+    for (let y = y0; y < y1; y++) for (let x = 0; x < reach; x++) off += Math.abs(pic.data[y * pic.w + x] - pic.data[y * pic.w + pic.w - 1 - x]);
+    expect(off / ((y1 - y0) * reach)).toBeLessThan(0.3);
   });
 
   test.each(PICTURES)("%s draws the same twice", (_, name, facts) => {
@@ -78,6 +78,19 @@ describe("the three halls", () => {
     expect(same(at(10, 3), history(full))).toBe(true); // nobody there to stand
   });
 
+  test("rows climb and get smaller: more than a week apart is further up and closer together", () => {
+    const at = (weekAgo) => {
+      const heads = history({ crowd: none.map((d, i) => (i === 10 - weekAgo ? [0, 0, 0, 1, 0, 0, 0] : d)) }).heads;
+      const xs = heads.map(([x]) => x);
+      return { y: heads[0][1], wide: Math.max(...xs) - Math.min(...xs) };
+    };
+    const [front, middle, back] = [0, 5, 10].map(at);
+    expect(front.y).toBeGreaterThan(middle.y);
+    expect(middle.y).toBeGreaterThan(back.y);
+    expect(front.y - middle.y).toBeGreaterThan(middle.y - back.y);
+    expect(front.wide).toBeGreaterThan(back.wide);
+  });
+
   test("no workouts: nobody in the seats", () => {
     expect(history({ crowd: none, spot: null }).heads).toHaveLength(0);
   });
@@ -86,10 +99,10 @@ describe("the three halls", () => {
     // their frames (step 6) are the first and last lit columns on the banners' row
     const w = 90;
     const pic = app("profile", { w, h: 120, lines: ["STREAK", "8 WEEKS"], earned: [true, true, true] });
-    const y = (pic.crown + 9 + 1) * 2;
+    const y = (120 - 20.5 - 68 + 0.5 + 8) * 2;
     const lit = Array.from({ length: w }, (_, x) => x).filter((x) => pic.data[y * pic.w + x * 2] === 6);
-    expect(lit[0]).toBe(w / 2 - 37 - 7);
-    expect(lit[lit.length - 1]).toBe(w / 2 + 37 + 7);
+    expect(lit[0]).toBe(w / 2 - 28 - 7);
+    expect(lit[lit.length - 1]).toBe(w / 2 + 28 + 7);
   });
 
   test("the crown's row is where the board's crown is drawn", () => {
@@ -114,6 +127,18 @@ describe("the platform's gear", () => {
   test.each(KINDS)("%s moves as it lands", (kind) => {
     const still = key(gear.gearLayer(at({ kind })));
     expect(key(gear.gearLayer(at({ kind, t: 0.35 })))).not.toBe(still);
+  });
+
+  test("the plates on the bar add up to the board's weight", () => {
+    for (let lb = 45; lb <= 765; lb += 5) expect(45 + 2 * gear.plateSizes(lb, "lb", 45).reduce((a, b) => a + b, 0)).toBe(lb);
+    expect(gear.plateSizes(225, "lb", 45)).toEqual([45, 45]);
+    expect(gear.plateSizes(170, "lb", 45)).toEqual([45, 10, 5, 2.5]);
+    expect(gear.plateSizes(100, "kg", 20)).toHaveLength(2); // 25 and 15 a side
+  });
+
+  test.each(KINDS)("%s looks different with more on it", (kind) => {
+    const [a, b, c] = [60, 100, 145].map((weight) => key(gear.gearLayer(at({ kind, weight }))));
+    expect(new Set([a, b, c]).size).toBe(3);
   });
 
   test("the plan's stacks wave and settle", () => {

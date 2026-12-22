@@ -54,6 +54,14 @@ describe("Strength and Exercises share one platform", () => {
     expect(platformFor("strength", one).lines).toEqual(["SQUAT", "300"]);
     expect(platformFor("strength", one).key).not.toBe(platformFor("strength", two).key);
   });
+  test("a rep target loads its own weight and the board says so, sets in range or not", () => {
+    const target = { name: "Barbell Bench Press", reps: 3, weight: 232.5 };
+    for (const lift of ["a", null]) {
+      const at = platformFor("exercises", summary, { lift, target });
+      expect(at).toMatchObject({ gear: "bench", weight: 232.5, lines: ["BENCH", "3RM 232.5"] });
+      expect(at.key).not.toBe(platformFor("exercises", summary, { lift }).key);
+    }
+  });
 });
 
 describe("Muscles", () => {

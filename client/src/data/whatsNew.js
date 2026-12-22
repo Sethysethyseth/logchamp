@@ -65,15 +65,16 @@ export const RELEASES = [
         body: [
           "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around, or tap it to see it do a rep. Muscles shows the figure on a lit screen, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
           "If you pick a lift while scrolled down, its gear waits and lands when you scroll back up.",
+          "Open a lift under Exercises and tap a rep max, such as 3RM or 5RM. The bar is loaded with that weight, plate for plate, and the scoreboard says the same number.",
         ],
         where: "Analytics, any tab, with Arena on",
       },
       {
         heading: "Rooms for History, Library and Profile",
         body: [
-          "History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
+          "Each is its own part of the arena: History is the stands, Library the weight room under them, Profile the locker room. History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
         ],
-        where: "The top of each tab, with Arena on. Pull it down for the full view",
+        where: "The top of each tab, with Arena on. Scroll up past the top for the full view",
       },
       {
         heading: "The way in",
@@ -238,7 +239,7 @@ export const RELEASES = [
       {
         heading: "Scrolling and the full view",
         body: [
-          "As you scroll, the room folds to a scoreboard strip or a thin rail. Drag sideways to move between tabs. Pull down at the top of a page, or tap the arena, for the full view. Push it back up, or tap again, to return. Hold or pinch to look closer and drag around.",
+          "As you scroll, the room folds to a scoreboard strip or a thin rail. Drag sideways to move between tabs. Keep scrolling up past the top of a page and it opens into the full view. Scroll down and the page comes back. Pinch to look closer and drag around.",
         ],
         where: "Any tab with the arena at the top",
       },

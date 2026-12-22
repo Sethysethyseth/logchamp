@@ -1,18 +1,23 @@
 # HANDOFF — current state
 
-> **Dec 22, later (cloud, in-seat; Seth's nitpicks):** History / Library / Profile
-> are flat and straight on now, in Analytics' own bowl (`room/halls.js`; the
-> tabs-3d mock no longer matches, on purpose). History's stands: a row per week,
-> a section per day (`crowd` is weeks of days, `seatSpot` = week/day/nth). Every
-> gear kind has its own landing (`t`) and a tap rep (`act`) in `room/gear.js`; a
-> tap on the gear (`tapGear`) never toggles the full view, the room around it
-> does. Profile: App / Account / Help groups, `/profile/layout` is the one place
-> for Home + Analytics layout, Appearance has no tabs. Login: wider shot, more
-> sky; three moonshots break the moon, the fourth goes through the gap, around it and home by jetpack
-> (`moonshot.js jetHomeAt`); the board says MOON STORMED until the crown lands,
-> then static back to LOG CHAMP; each new login screen has a whole moon. Login
-> artifact runs the real code (built from LoginCity, not in the repo).
-> Test account: all its workouts are dated Dec 22, so History shows one section.
+> **Dec 22, last (cloud, in-seat; Seth's second round of nitpicks, [ui15]):**
+> - **Full view = the top of the scroll.** No tap or hold opens or closes it.
+>   Scroll up past the top (one drag, or a fresh push of the wheel) opens it,
+>   scrolling down closes it and carries on into the page; the nav closes it;
+>   Enter still toggles for the keyboard (`ArenaStage.jsx bindSwipe`).
+> - **History / Library / Profile are parts of the arena with depth**, not the
+>   bowl again (`room/halls.js`): the stands (a row per week, smaller as they
+>   climb), the weight room under the stands (gate opens on the platform), the
+>   locker room. `lens` + `shell` look every pixel up in a real room; `furnish`
+>   ray-traces racks and lockers. Library and Profile are built once per size.
+> - **Plates match the board** (`gear.js`: thicker, dark line between them, up
+>   to 12 a side; stacks are 12 slabs of 20 lb, more hangs on the pin). Exercises:
+>   tapping a rep max loads it, on a small stage in the card (`gearShow.js`,
+>   shared with Home's New best) and on the platform (`arenaPick.js` `target`).
+> - Still true from before: tap on the gear = a rep; `/profile/layout` is the
+>   one layout page; login moonshot takes three throws, the fourth flies home by
+>   jetpack, board says MOON STORMED until it lands. The login artifact runs the
+>   real code (not in the repo). Test account's workouts are all dated Dec 22.
 >
 > **Dec 22 (cloud, Opus 5.6): UI refresh 2 is on `dev`** (PR 5), 5/5, waits on
 > Seth's phone smoke. After it, in-seat: the login crown is the loader's own
@@ -44,9 +49,12 @@ to `main` until he says so.
 1. Close and open the app: throw the crown, let it land on the board. Smooth?
 2. Log out: the city. Throw the crown; flick it up hard for the moon, four
    times (three break it, the fourth goes round it and home by jetpack). Is the flick too hard or too easy? Log in: the walk down.
-3. Tap and swipe through all five tabs; pull History, Library, Profile open.
+3. Tap and swipe through all five tabs. On each, keep scrolling up past the top:
+   it should open into the full view in one go, and scroll back down the same way.
+   Tapping the room does nothing.
 4. History: a gear picture on each row. Open a workout: its fan stands.
 5. Analytics: Strength, scroll down, pick a lift, scroll up. Bench. Muscles.
+   Exercises, open a lift, tap 1RM / 3RM / 5RM: do the plates and the sign match?
 6. Library: no Community, no Make public.
 
 **Staging site = THE preview (Seth, Dec 22):**

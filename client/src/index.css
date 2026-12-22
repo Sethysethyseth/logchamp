@@ -8377,10 +8377,47 @@ html[data-theme="dark"][data-palette="iron"] .analytics-page {
 
 .ex-rep-target-row {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
+  grid-template-columns: 40px 1fr auto;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ex-rep-target-row[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--color-interactive) 55%, transparent);
+  background: color-mix(in srgb, var(--color-interactive) 14%, transparent);
+}
+
+
+.ex-rep-target-row:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 1px;
+}
+
+.ex-target-stage {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 8px;
+  image-rendering: pixelated;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.ex-target-stage:active {
+  cursor: grabbing;
 }
 
 .ex-rep-target-reps {
@@ -8422,6 +8459,14 @@ html[data-theme="dark"][data-palette="iron"] .analytics-page {
 
 .ex-rep-target-row--extrapolated .ex-rep-target-bar {
   background: color-mix(in srgb, var(--color-text-secondary) 30%, transparent);
+}
+
+/* The one that is loaded reads clearly, muted or not. */
+.ex-rep-target-row[aria-pressed="true"] .ex-rep-target-reps,
+.ex-rep-target-row[aria-pressed="true"] .ex-rep-target-weight {
+  color: var(--color-text);
+  font-weight: 700;
+  opacity: 1;
 }
 
 .ex-rep-targets-footnote {

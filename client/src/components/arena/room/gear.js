@@ -68,10 +68,12 @@ const racked = (a, out, down) => [
 /* Every plate is drawn at one of these sizes, named by its weight in pounds. */
 const LB_PLATES = [45, 35, 25, 10, 5, 2.5, 1.25];
 const PR = { 45: 8.9, 35: 7.5, 25: 6.1, 10: 4.7, 5: 3.8, 2.5: 3.1, 1.25: 2.5 };
-const PT = { 45: 2.3, 35: 2, 25: 1.7, 10: 1.4, 5: 1.1, 2.5: 0.9, 1.25: 0.7 };
+/* Thicker than life, so they can be counted from the stands. */
+const PT = { 45: 3.1, 35: 2.8, 25: 2.5, 10: 2.1, 5: 1.8, 2.5: 1.5, 1.25: 1.3 };
+const GROOVE = 0.45; // the dark line at a plate's edge
 const KG_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 const LB_PER_KG = 2.20462;
-const MAX_PLATES = 8;
+const MAX_PLATES = 12;
 
 const inPounds = (weight, unit) => (unit === "kg" ? weight * LB_PER_KG : weight);
 const sizeOf = (kg) =>
@@ -95,8 +97,9 @@ function plateSizes(total, unit, bar) {
 function barbell(weight, unit, y, z, t) {
   const o = [cyl([-25.6, y, z], [25.6, y, z], 0.62, "steel", { knurl: 1 })];
   const ps = plateSizes(weight, unit, unit === "kg" ? 20 : 45);
+  const end = Math.max(43, ps.reduce((x, p) => x + PT[p] + 0.18, 27) + 3); // a very heavy bar gets longer sleeves
   for (const s of [-1, 1]) {
-    o.push(cyl([s * 25.4, y, z], [s * 26.8, y, z], 1.7, "steel"), cyl([s * 26.6, y, z], [s * 43, y, z], 1.02, "steel"));
+    o.push(cyl([s * 25.4, y, z], [s * 26.8, y, z], 1.7, "steel"), cyl([s * 26.6, y, z], [s * end, y, z], 1.02, "steel"));
     let x = 27;
     ps.forEach((p, i) => {
       const k = clamp01(t * (1 + ps.length * 0.35) - i * 0.35);
@@ -109,19 +112,31 @@ function barbell(weight, unit, y, z, t) {
   return o;
 }
 
-/* A weight stack of `n` slabs, the top `on` of them pinned and hanging `up` off the rest. */
-function stack(z, n, on, top = 84, y0 = 5, up = 0) {
+/* A weight stack of 12 slabs of 20 lb. The pinned ones are bright and hang
+   `up` off the rest; an odd 10 sits on top as a half slab, and what is past the
+   whole stack hangs on the pin as plates. */
+const SLABS = 12;
+const SLAB = 3.75;
+function stack(z, weight, unit, top = 84, y0 = 5, up = 0) {
+  const lb = inPounds(weight, unit);
+  const tens = Math.min(SLABS * 2, Math.round(lb / 10));
+  const on = Math.max(1, Math.floor(tens / 2));
   const o = [cyl([-3.2, 0, z], [-3.2, top, z], 0.5, "steel"), cyl([3.2, 0, z], [3.2, top, z], 0.5, "steel")];
-  for (let i = 0; i < n; i++) {
-    const pinned = n - i <= on;
-    const y = y0 + i * 2.5 + (pinned ? up : 0);
-    o.push(box(-6.5, y, z - 3, 6.5, y + 2.1, z + 3, pinned ? "paint" : "iron"));
+  for (let i = 0; i < SLABS; i++) {
+    const pinned = SLABS - i <= on;
+    const y = y0 + i * SLAB + (pinned ? up + 1 : 0);
+    o.push(box(-6.5, y, z - 3, 6.5, y + SLAB - 0.9, z + 3, pinned ? "paint" : "dark"));
   }
-  const pin = y0 + (n - on) * 2.5 + 1 + up;
-  o.push(cyl([0, pin, z + 3], [0, pin, z + 6], 0.8, "steel"));
+  if (tens % 2 && tens > 1) o.push(box(-4, y0 + SLABS * SLAB + up + 1, z - 2, 4, y0 + SLABS * SLAB + up + 2.6, z + 2, "steel"));
+  const pin = y0 + (SLABS - on) * SLAB + 2.4 + up;
+  let out = z + 6;
+  for (const p of plateSizes(Math.max(0, lb - SLABS * 20) * 2, "lb", 0)) {
+    o.push(cyl([0, pin, out - 2.6], [0, pin, out - 2.6 + PT[p]], PR[p], "iron", { plate: String(p) }));
+    out += PT[p] + 0.18;
+  }
+  o.push(cyl([0, pin, z + 3], [0, pin, out], 0.8, "steel"));
   return o;
 }
-const stackOn = (weight, unit) => Math.min(18, Math.max(1, Math.round(inPounds(weight, unit) / 12.5)));
 
 /* A padded board from `a` to `b` ([y, z] of its middle), made of rolls side by side so it can lean. */
 function pad(a, b, half) {
@@ -187,7 +202,9 @@ const GEAR = {
   // they drop in one after the other; a tap curls one, then the other, turning as they come up
   db: (w, unit, t, a) => {
     const o = [];
-    const R = 2.5 + inPounds(w, unit) / 45;
+    const lb = Math.min(150, inPounds(w, unit));
+    const R = 2 + lb / 36; // a heavier pair is fatter and longer
+    const len = 2.6 + lb / 26;
     const n = String(Math.floor(w));
     [[-1.5, -4.8], [1.5, 5.2]].forEach(([cx, z0], i) => {
       const u = clamp01(t * 1.45 - i * 0.45);
@@ -199,8 +216,8 @@ const GEAR = {
       for (const q of [-1, 1]) {
         g.push(
           cyl([cx + q * 3, y, z], [cx + q * 3.7, y, z], R * 0.62, "steel"),
-          cyl([cx + q * 3.7, y, z], [cx + q * 8, y, z], R * 1.05, "iron", { plate: n }),
-          cyl([cx + q * 8, y, z], [cx + q * 8.35, y, z], R * 0.4, "steel")
+          cyl([cx + q * 3.7, y, z], [cx + q * (3.7 + len), y, z], R * 1.05, "iron", { plate: n }),
+          cyl([cx + q * (3.7 + len), y, z], [cx + q * (4.05 + len), y, z], R * 0.4, "steel")
         );
       }
       const turn = (1 - ease(clamp01(u * 1.2))) * (i ? 0.7 : -0.7) + ease(clamp01(c / 0.9)) * Math.PI;
@@ -242,8 +259,8 @@ const GEAR = {
     return [
     post(-10, -26, 86), post(10, -26, 86), box(-11.3, 84, -27, 11.3, 87, -24.5, "paint"),
     box(-1.5, 84, -27, 1.5, 87, 24, "paint"), box(-1.5, 0, -27, 1.5, 2.5, 30, "paint"),
-    box(-11.3, 0, -28, 11.3, 2.5, -24, "paint"), ...stack(-26, 18, stackOn(w, unit), 84, 5, pull),
-    cyl([0, 50 + pull, -26], [0, 84, -26], 0.35, "steel"), cyl([-0.9, 82, -22], [0.9, 82, -22], 3, "steel"),
+    box(-11.3, 0, -28, 11.3, 2.5, -24, "paint"), ...stack(-26, w, unit, 84, 5, pull),
+    cyl([0, 51 + pull, -26], [0, 84, -26], 0.35, "steel"), cyl([-0.9, 82, -22], [0.9, 82, -22], 3, "steel"),
     cyl([-0.9, 82, 21], [0.9, 82, 21], 3, "steel"), cyl([0, 82, 24], [0, y, 24], 0.4, "steel"),
     cyl([-17, y, 24], [17, y, 24], 0.85, "steel", { knurl: 1 }), cyl([-17, y, 24], [-24, y - 5, 24], 0.85, "steel"),
     cyl([17, y, 24], [24, y - 5, 24], 0.85, "steel"), post(0, 14, 28), box(-7, 17, 14, 7, 20, 30, "vinyl"),
@@ -255,7 +272,7 @@ const GEAR = {
     const z = 2 + pull;
     return [
     post(-10, -36, 66), post(10, -36, 66), box(-11.3, 64, -37.3, 11.3, 67, -34.7, "paint"),
-    box(-11.3, 0, -38, 11.3, 2.5, -34, "paint"), ...stack(-36, 18, stackOn(w, unit), 64, 5, pull * 0.5),
+    box(-11.3, 0, -38, 11.3, 2.5, -34, "paint"), ...stack(-36, w, unit, 64, 5, pull * 0.45),
     box(-1.5, 5, -36, 1.5, 8, 44, "paint"), cyl([-0.9, 17, -28], [0.9, 17, -28], 3, "steel"),
     cyl([0, 17, -26], [0, 17, z], 0.4, "steel"), cyl([-5, 17, z + 2], [5, 17, z + 2], 0.85, "steel", { knurl: 1 }),
     cyl([-5, 14, z + 2], [-5, 20, z + 2], 0.85, "steel"), cyl([5, 14, z + 2], [5, 20, z + 2], 0.85, "steel"),
@@ -570,9 +587,18 @@ function shade(shapes, cam, { W, H, oy = H / 2, pow = 1, fast = false, boards = 
         if (e > 0.85) l = Math.max(l + 2.6, 7.1);
         else if (e > 0.72) l -= 1.2;
         else if (e < 0.3) l += 1.7;
-      } else if (!cap) l += 1;
+      } else if (!cap) {
+        l += 1;
+        if (q.plate) {
+          // along the rim, a dark line where one plate ends and the next begins
+          const w = Math.sqrt(q.q);
+          const along1 = ((X - q.a[0]) * q.d[0] + (Y - q.a[1]) * q.d[1] + (Z - q.a[2]) * q.d[2]) / w;
+          if (Math.min(along1, w - along1) < GROOVE) l -= 3.2;
+        }
+      }
       return l;
     }
+    if (m === "dark") return 2 + dif * 1.4;
     return m === "paint" ? 4.5 + dif * 3.7 + sp : 3 + dif * 2.6 + sp;
   };
 
