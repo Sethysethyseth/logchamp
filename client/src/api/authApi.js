@@ -1,4 +1,4 @@
-import { http } from "./http.js";
+import { ApiError, http } from "./http.js";
 
 export function register({ email, password, username }) {
   return http("/auth/register", {
@@ -23,12 +23,23 @@ export function me() {
   return http("/auth/me");
 }
 
-/** Wakes the API and its database (cold prod). Never throws. */
-export async function warm() {
-  try {
-    await http("/health/db", { credentials: "omit" });
-  } catch {
-    /* a failed warm-up only means the next request pays the wake */
+const WARM_RETRY_MS = 1500;
+
+/**
+ * Wakes the API and its database (cold prod) and resolves once both answer.
+ * A waking server refuses or 503s the first pings, so those are retried until
+ * `signal` aborts; a device with no network is not waited on. Never throws.
+ */
+export async function warm({ signal } = {}) {
+  while (!signal?.aborted) {
+    try {
+      await http("/health/db", { credentials: "omit", signal });
+      return;
+    } catch (err) {
+      if (err instanceof ApiError && err.status < 500) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, WARM_RETRY_MS));
   }
 }
 

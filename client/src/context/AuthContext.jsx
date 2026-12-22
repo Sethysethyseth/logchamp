@@ -13,8 +13,10 @@ import { ApiError } from "../api/http.js";
 
 const AuthContext = createContext(null);
 
-/** Longest the boot loader waits on the database warm-up before showing login. */
-const BOOT_WARM_CAP_MS = 20000;
+/** Longest the boot loader waits for a sleeping server before showing login
+ *  anyway. Long on purpose (Seth, Dec 22): the wait belongs on the throwable
+ *  crown, not on a sign-in button that cannot work yet. */
+const BOOT_WARM_CAP_MS = 75000;
 
 function setStoredAuthToken(token) {
   try {
@@ -56,6 +58,8 @@ export function AuthProvider({ children }) {
    *  `pageshow` starts a second /auth/me that supersedes the boot one and so
    *  is the call that actually settles authLoading. */
   const bootHoldRef = useRef(null);
+  /** True until the first session check has settled. */
+  const bootingRef = useRef(true);
 
   const refreshSession = useCallback(async () => {
     if (loggingOutRef.current) {
@@ -65,7 +69,18 @@ export function AuthProvider({ children }) {
     const epoch = ++authEpochRef.current;
     let signedIn = false;
     try {
-      const data = await authApi.me();
+      let data;
+      try {
+        data = await authApi.me();
+      } catch (err) {
+        /* On boot, only a 401 means signed out. Any other failure is a server
+           still waking: wait for it, then ask once more, so a signed-in user
+           is not dropped on the login form. */
+        if (!bootingRef.current || (err instanceof ApiError && err.status === 401)) throw err;
+        await bootHoldRef.current;
+        if (loggingOutRef.current || authEpochRef.current !== epoch) return null;
+        data = await authApi.me();
+      }
       if (loggingOutRef.current || authEpochRef.current !== epoch) {
         return data?.user ?? null;
       }
@@ -97,18 +112,19 @@ export function AuthProvider({ children }) {
       // still null bounced signed-in users through /login. Whoever bumped the
       // epoch (a newer refresh, login, register, logout) settles it instead.
       if (!loggingOutRef.current && authEpochRef.current === epoch) {
+        bootingRef.current = false;
         setAuthLoading(false);
       }
     }
   }, []);
 
   useEffect(() => {
-    const warmed = Promise.race([
-      authApi.warm(),
-      new Promise((resolve) => setTimeout(resolve, BOOT_WARM_CAP_MS)),
-    ]);
+    const stop = new AbortController();
+    const cap = setTimeout(() => stop.abort(), BOOT_WARM_CAP_MS);
+    const warmed = authApi.warm({ signal: stop.signal });
     bootHoldRef.current = warmed;
     void warmed.then(() => {
+      clearTimeout(cap);
       if (bootHoldRef.current === warmed) bootHoldRef.current = null;
     });
     void refreshSession();
@@ -134,6 +150,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     function onUnauthorized() {
       setCurrentUser(null);
+      if (bootingRef.current) return; // the boot check settles the wait itself
       setAuthLoading(false);
     }
     window.addEventListener("auth:unauthorized", onUnauthorized);
@@ -141,7 +158,20 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async ({ login, password }) => {
-    const data = await authApi.login({ login, password });
+    let data;
+    try {
+      data = await authApi.login({ login, password });
+    } catch (err) {
+      /* An answer from the API (wrong password, rate limit) stands. No answer
+         at all is a server that fell asleep behind an open form: wake it and
+         try once more instead of showing "Failed to fetch". */
+      if (err instanceof ApiError) throw err;
+      const stop = new AbortController();
+      const cap = setTimeout(() => stop.abort(), BOOT_WARM_CAP_MS);
+      await authApi.warm({ signal: stop.signal });
+      clearTimeout(cap);
+      data = await authApi.login({ login, password });
+    }
     authEpochRef.current += 1;
     setStoredAuthToken(data.token);
     setCurrentUser(data.user);

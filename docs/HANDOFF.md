@@ -89,6 +89,15 @@ intro waits for it to land; a tap elsewhere still skips. Also after sign-in.
 Tested on an emulated Pixel 7 with a stubbed API, not on a real phone.
 Smoke: open the app, grab the crown and throw it; open again, tap below it.
 
+Same PR (Seth: keep people on the crown until the server is up): `warm()`
+now retries `/health/db` until it answers (cap 75 s, was one try / 20 s;
+offline is not waited on), Login on a form left open while the
+server slept wakes it and retries (was "Failed to fetch"), a boot `/auth/me` that fails with anything but 401
+is asked again after the wake instead of dropping to login, and `/login` +
+`/register` opened directly wait on the crown too. Tested against simulated
+refused / 502 / 503 servers; which one prod actually does was not measured
+(cloud cannot reach prod). Smoke on prod after the push: open it cold.
+
 Staging login for smoke: username `test` (8 weeks of workouts to Dec 18).
 
 ## Open branches (work NOT on main) - verified Dec 21 from git + Render
