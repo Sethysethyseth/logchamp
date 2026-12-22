@@ -54,6 +54,8 @@ const TURN_REST_MS = 140;
 
 /* The scoreboard hangs this far above the platform's row, per seat. */
 const HANG = { home: 64, analytics: 68.5 };
+/* The board's crown starts this many rows above it (room.js drawRoom). */
+const CROWN_UP = 9;
 /* The muscle board standing on the platform, in fine pixels: its width, and what shows around the figures. */
 const MUSCLE_BOARD_W = 122;
 const MUSCLE_BOARD_PAD = 4;
@@ -817,6 +819,21 @@ export function createArena(canvas, strip) {
     /** A sideways drag between tabs: hold the camera `t` (0..1) of the way to `place`. `null` lets go. */
     scrub(place, t = 0) {
       s.scrub = place ? { place, t: clamp(t, 0, 1) } : null;
+      kick();
+    },
+    /** The hung board's crown on the canvas ({ x, y, w }: centre and width, as fractions), or null while no board shows. */
+    crownAt() {
+      if (!inBowl(s.place) || s.covered || s.strip || zoom.to > 1) return null;
+      const row = boardY(seatNow()) - CROWN_UP;
+      return { x: (Math.round(W / 2) + 0.5) / W, y: (row + 3) / H, w: 9 / W };
+    },
+    /** The crown just landed on the board: the lights come up from low, tower by tower. */
+    relight() {
+      if (prefersReducedMotion()) return;
+      ease.power = 0.2;
+      s.towerAt = [Date.now() + 80, Date.now() + 340];
+      later(80);
+      later(340);
       kick();
     },
     /** Turn the Analytics seat to `deg`. */

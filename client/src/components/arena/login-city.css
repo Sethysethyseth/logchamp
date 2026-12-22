@@ -1,0 +1,98 @@
+/* The login screens in the Arena look (LoginCity.jsx): the city behind, the
+   form standing at the bottom like the sheet does everywhere else. Tokens only. */
+
+.auth-city {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+  /* The scoreboard always keeps its place above the form; a tall form on a short screen scrolls. */
+  padding: 168px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.auth-city__sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Reads the full view's height (arena.css), so the city uses Home's pixel size. */
+.auth-city__room {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: var(--arena-room-h);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.auth-city__card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 408px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-interactive);
+  background: color-mix(in srgb, var(--color-surface-1) 90%, transparent);
+}
+
+.auth-city[data-wait] .auth-city__card {
+  visibility: hidden;
+}
+
+/* The panel is the card now; the form inside it has no frame of its own. */
+html[data-arena] #root .auth-city__card .auth-form.card {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.auth-city__card .auth-tagline {
+  margin: 12px 0 0;
+}
+
+.auth-city__card--leaving {
+  position: fixed;
+  animation: auth-city-leave 360ms cubic-bezier(0.5, 0, 0.9, 0.4) both;
+}
+
+@keyframes auth-city-leave {
+  to {
+    opacity: 0;
+    transform: translateY(calc(100% + 24px));
+  }
+}
+
+.city-walk {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-city:not([data-wait]) .auth-city__card {
+    animation: auth-city-rise 480ms var(--mx-ease-out-expo) 260ms both;
+  }
+
+  @keyframes auth-city-rise {
+    from {
+      opacity: 0;
+      transform: translateY(48px);
+    }
+  }
+}

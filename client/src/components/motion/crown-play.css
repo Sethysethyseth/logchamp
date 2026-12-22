@@ -448,3 +448,10 @@
     }
   }
 }
+
+/* Arena look: the wait is the crown in the dark. The page scene (the first,
+   flat arena) belongs to Classic; the arena it leads to lights up on its own. */
+html:root:root body:has(.loading-page--night)::before,
+html:root:root body:has(.loading-page--night)::after {
+  opacity: 0;
+}

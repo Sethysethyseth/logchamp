@@ -1,11 +1,10 @@
 # HANDOFF — current state
 
-> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 1/5 landed** on
+> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 2/5 landed** on
 > `claude/fervent-edison-4ikq8z` (PR 5 into `dev`, waits on Seth's merge). ui9
 > (arena polish) is in; ui10 (3D rooms for History / Library / Profile) and
-> ui11 (Library + History pages) are with builders; ui12 (login city) waits on
-> Seth's pick from https://claude.ai/artifact/5HcSerrHU4KztQ5YHgqgDD ; ui13 =
-> What's New. Table: `docs/tasks/QUEUE.md`, top. This overrides three old rulings:
+> ui11 (Library + History pages) are with builders; ui12 (login city, open arena,
+> Seth's pick) is in: `arena/cityEngine.js` + `LoginCity.jsx`; ui13 = What's New. Table: `docs/tasks/QUEUE.md`, top. This overrides three old rulings:
 > figures now stand on a board, Home has no live bar, tab order is Strength,
 > Exercises, Muscles, Execution.
 

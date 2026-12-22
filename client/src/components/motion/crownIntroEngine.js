@@ -4,6 +4,8 @@
  * and a pixel shock ring -> the crown is tossed and spins like an 8-bit coin
  * -> it drops into the wordmark lockup as the letters step in -> the whole
  * screen dithers away from the crown outward, revealing the app.
+ * With a scoreboard on screen (`landing`) there is no lockup: the crown flies
+ * to its place on the board and the app opens outward from there.
  *
  * Tokens-only: every colour is read from the live CSS custom properties, so
  * all palettes x both modes (and a custom palette) are right for free.
@@ -67,6 +69,7 @@ const TIMING = {
 };
 const SKIP_DISSOLVE_MS = 180;
 const SPIN_STEPS = 24;
+const FLY_MS = 560;
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const easeOutCubic = (t) => 1 - (1 - t) ** 3;
@@ -128,11 +131,15 @@ function tint(img, color) {
  * @param {{x:number,y:number,w:number,h:number}|null} o.origin  the login
  *   page's own crown (viewport px) - the ribbons lift off from it
  * @param {() => boolean} o.isReady  may the intro end? (boot waits on auth)
+ * @param {() => object|null} [o.landing]  who takes the crown when the wait is
+ *   over: { box() -> { x, y, w } | null, land() } for a scoreboard, { takes: true }
+ *   for a login screen, which flies it itself; "soon" = none yet, toss once more;
+ *   null = the wordmark lockup
  * @param {string} o.wordmarkSrc
  * @param {string} o.crownSrc
  * @param {() => void} [o.onFirstFrame]
  * @param {() => void} [o.onCovered]  the screen is fully hidden
- * @param {() => void} o.onDone
+ * @param {(box?: {x:number,y:number,w:number}) => void} o.onDone  with the crown's box when a login screen takes it
  */
 export function startCrownIntro(o) {
   const { canvas, mode, origin, isReady, onFirstFrame, onCovered, onDone } = o;
@@ -163,6 +170,9 @@ export function startCrownIntro(o) {
   let lockAt = 0;
   let landAt = 0;
   let dissolveMs = T.dissolve;
+  let tossedAgain = false;
+  let board = null; // the scoreboard the crown is flying to
+  let target = null; // its crown's box
 
   function layout() {
     const vw = window.innerWidth;
@@ -499,13 +509,33 @@ export function startCrownIntro(o) {
       setPhase("spin", now);
     }
     if (phase === "spin" && now - phaseStart >= T.spin) {
-      if (isReady()) {
+      let place = isReady() ? o.landing?.() : null;
+      const soon = place === "soon";
+      if (soon) place = null;
+      if (place?.takes) {
+        finish({ x: G.cx, y: G.cy, w: G.cell * COLS });
+        return;
+      }
+      target = place?.box?.() || null;
+      if (target) {
+        board = place;
+        setPhase("fly", now);
+      } else if (soon && !tossedAgain) {
+        tossedAgain = true;
+        phaseStart = now;
+      } else if (isReady()) {
         landAt = now;
         burstSparks(now);
         setPhase("settle", now);
       } else {
         phaseStart = now; // still waiting on the session: toss it again
       }
+    }
+    if (phase === "fly" && now - phaseStart >= FLY_MS) {
+      landAt = now;
+      burstSparks(now);
+      board.land();
+      setPhase("dissolve", now);
     }
     if (phase === "settle" && now - phaseStart >= T.settle) setPhase("hold", now);
     if (phase === "hold" && now - phaseStart >= T.hold) setPhase("dissolve", now);
@@ -535,6 +565,14 @@ export function startCrownIntro(o) {
       drawShock(now);
       crownAt = { x: G.cx, y: G.cy - toss, cell: G.cell };
       if (!away) drawCrown(G.cx, G.cy - toss, G.cell, angle, flash ? colors.text : colors.accent);
+    } else if (target) {
+      const f = phase === "fly" ? easeInOutCubic(clamp01((now - phaseStart) / FLY_MS)) : 1;
+      const x = G.cx + (target.x - G.cx) * f;
+      const y = G.cy + (target.y - G.cy) * f - Math.sin(Math.PI * f) * G.cell * 5;
+      const cell = G.cell + (target.w / COLS - G.cell) * f;
+      drawGlow(x, y, 1 - f * 0.65);
+      drawSparks(now, x, y);
+      drawCrown(x, y, cell, 0, phase === "dissolve" ? colors.text : colors.accent);
     } else {
       const t = phase === "settle" ? clamp01((now - phaseStart) / T.settle) : 1;
       const e = easeOutExpo(t);
@@ -558,7 +596,7 @@ export function startCrownIntro(o) {
       erase(p, fx, fy, true);
     } else if (phase === "dissolve") {
       const d = clamp01((now - phaseStart) / dissolveMs);
-      erase(d, G.lockCrownX, G.lockCrownY, false);
+      erase(d, target ? target.x : G.lockCrownX, target ? target.y : G.lockCrownY, false);
       if (d >= 1) {
         finish();
         return;
@@ -572,7 +610,7 @@ export function startCrownIntro(o) {
     raf = requestAnimationFrame(frame);
   }
 
-  function finish() {
+  function finish(box) {
     if (stopped) return;
     stopped = true;
     cancelAnimationFrame(raf);
@@ -581,7 +619,7 @@ export function startCrownIntro(o) {
       coveredSent = true;
       onCovered?.();
     }
-    onDone();
+    onDone(box);
   }
 
   function onResize() {
@@ -598,7 +636,7 @@ export function startCrownIntro(o) {
   return {
     /* The crown's box on screen if it can be picked up now, else null. */
     crownBox() {
-      if (stopped || away || phase === "cover" || phase === "dissolve") return null;
+      if (stopped || away || phase === "cover" || phase === "fly" || phase === "dissolve") return null;
       const c = phase === "gather" || !crownAt ? { x: G.cx, y: G.cy, cell: G.cell } : crownAt;
       const w = c.cell * COLS;
       const h = c.cell * ROWS;
@@ -617,6 +655,7 @@ export function startCrownIntro(o) {
     /* A tap: wipe out now. */
     skip() {
       if (stopped || away || phase === "dissolve") return;
+      target = null;
       dissolveMs = SKIP_DISSOLVE_MS;
       setPhase("dissolve", performance.now());
     },
