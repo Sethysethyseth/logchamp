@@ -30,6 +30,10 @@ export function LoginCity({ tagline }) {
   const cityRef = useRef(null);
   const [waiting, setWaiting] = useState(true);
   const [landed, setLanded] = useState(false);
+  /* The flash as the crown hits the board (login-city.css), however it came back. */
+  const onLand = (e) => {
+    if (e.animationName === "crown-land") cityRef.current?.touchdown();
+  };
   const crownRef = useCrownThrow(landed, {
     onPlay: (on) => {
       if (on && crownRef.current) crownRef.current.dataset.dropped = ""; // from now on it comes back from above
@@ -111,7 +115,7 @@ export function LoginCity({ tagline }) {
   return (
     <div className="auth-page auth-city" data-wait={waiting ? "" : undefined}>
       <canvas ref={canvasRef} className="auth-city__sky" role="img" aria-label="LogChamp" />
-      <div ref={crownRef} className="auth-city__crown" aria-hidden="true">
+      <div ref={crownRef} className="auth-city__crown" aria-hidden="true" onAnimationStart={onLand}>
         <PixelCrown className="auth-city__crown-art" />
         <span className="crown-sparks">
           <i />
