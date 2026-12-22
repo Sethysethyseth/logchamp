@@ -16,3 +16,5 @@ Write what a lifter would notice. Internal-only work gets no entry.
 ---
 - [smoke fix] While logging, tapping a tab at the bottom no longer lands on Finish workout when that button scrolls behind the tabs. | Where: a live workout, scrolled near the end | Files: client/src/styles/arena-skin.css
 - [smoke fix] Going back from a workout returns you to your place in History, and Home opens at the top after you finish. | Where: History, a workout, Back; Finish workout | Files: client/src/components/motion/RouteTransition.jsx
+- [ui9] The bench press looks right on the platform, and incline and decline get their own bench. Muscles stand on a lit screen so they are easy to see. Pick a lift while scrolled down and it lands when you scroll back up. Analytics tabs now go Strength, Exercises, Muscles, Execution. | Where: Analytics | Files: client/src/components/arena/arenaEngine.js, client/src/lib/screenLayout.js
+- [ui9] The platform on Home stays clear during a workout. | Where: Home, full view, while logging | Files: client/src/components/arena/arenaEngine.js

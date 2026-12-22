@@ -1,11 +1,23 @@
 # HANDOFF — current state
 
+> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 1/5 landed** on
+> `claude/fervent-edison-4ikq8z` (PR 5 into `dev`, waits on Seth's merge). ui9
+> (arena polish) is in; ui10 (3D rooms for History / Library / Profile) and
+> ui11 (Library + History pages) are with builders; ui12 (login city) waits on
+> Seth's pick from https://claude.ai/artifact/5HcSerrHU4KztQ5YHgqgDD ; ui13 =
+> What's New. Table: `docs/tasks/QUEUE.md`, top. This overrides three old rulings:
+> figures now stand on a board, Home has no live bar, tab order is Strength,
+> Exercises, Muscles, Execution.
+
 **Next action:** Seth's smoke of the UI refresh wave on STAGING (list: "SMOKE
 LIST" below). The wave is COMPLETE on `dev` (ui1-ui8). Fix what he finds,
 land on `dev`. Nothing goes to `main` until he says so.
 
-**Staging site:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app
-(always the newest `dev`; asks for Seth's Vercel login once per device).
+**Staging site = THE preview (Seth, Dec 22):**
+https://workout-db-git-dev-sethysethyseths-projects.vercel.app
+Always the newest `dev`; asks for Seth's Vercel login once per device. Give him
+this link for every smoke. Work not on `dev` yet: the PR's own branch link.
+Never a one-deploy link (`workout-<9 characters>-...`): it is frozen.
 Staging API = `workout-db-staging` on Render, also `dev`.
 
 **Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
