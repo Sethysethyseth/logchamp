@@ -39,7 +39,13 @@ import { useArenaView } from "../lib/arenaPref.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
 import { TrainingPrefsSheet } from "../components/prefs/TrainingPrefsSheet.jsx";
 import { TrainingPrefsStrip } from "../components/prefs/TrainingPrefsStrip.jsx";
-import { applyQuickHold, buildCanonicalQuickSlots, cloneQuickRows } from "../lib/quickSetSlots.js";
+import {
+  applyQuickHold,
+  buildCanonicalQuickSlots,
+  cloneQuickRows,
+  pairBySide,
+  quickHoldIsStale,
+} from "../lib/quickSetSlots.js";
 import { keyboardLooksOpen, restLeaveDecision } from "../lib/restLeave.js";
 import { keyboardCap, nextKeyboardBaseline, readViewportReading, visibleBandFromReading } from "../lib/visibleBand.js";
 import { restDurationFor, startRestRun } from "../lib/restTimer.js";
@@ -343,12 +349,8 @@ function visibleSetCountForExercise({
       if (!isCompleted && lastSets.length > 0) return Math.max(1, lastPairs);
       return 1;
     }
-    const loggedPairs = Math.max(
-      sortedSets.filter((s) => s.side === "L").length,
-      sortedSets.filter((s) => s.side === "R").length
-    );
     const extra =
-      plan == null && lastSets.length > 0 ? Math.max(0, lastPairs - loggedPairs) : 0;
+      plan == null && lastSets.length > 0 ? Math.max(0, lastPairs - renderUnits.length) : 0;
     return Math.max(1, renderUnits.length + extra);
   }
 
@@ -404,30 +406,12 @@ function groupSetsIntoRenderUnits(sortedSets, perSideMode) {
       setOrdinal: i + 1,
     }));
   }
-  const units = [];
-  let i = 0;
-  let pairNum = 1;
-  while (i < sortedSets.length) {
-    if (i + 1 < sortedSets.length) {
-      units.push({
-        type: "pair",
-        pairOrdinal: pairNum,
-        sets: [sortedSets[i], sortedSets[i + 1]],
-      });
-      pairNum += 1;
-      i += 2;
-    } else {
-      units.push({
-        type: "single",
-        pairOrdinal: null,
-        sets: [sortedSets[i]],
-        setOrdinal: pairNum,
-      });
-      pairNum += 1;
-      i += 1;
-    }
-  }
-  return units;
+  return pairBySide(sortedSets).map(({ left, right, plain }, i) => ({
+    type: left && right ? "pair" : "single",
+    pairOrdinal: i + 1,
+    setOrdinal: i + 1,
+    sets: [left, right, plain].filter(Boolean),
+  }));
 }
 
 function perSideSetLabel(set, pairOrdinal, setOrdinal) {
@@ -1865,13 +1849,11 @@ function SessionExerciseBlock({
   const [confirmRemove, setConfirmRemove] = useState(false);
   /** Sets-select cap on last-time ghost rows (null = show every last-time row). */
   const [ghostCap, setGhostCap] = useState(null);
-  const [pairRemoveIds, setPairRemoveIds] = useState(null);
-  const [pairRemoveBusy, setPairRemoveBusy] = useState(false);
-  const quickHoldRef = useRef(null);
-  const quickBindRef = useRef(new Map());
-  const [quickHoldEpoch, setQuickHoldEpoch] = useState(0);
+  /** Rows held in place while focus is inside the set stack: { rows, bindings } or null. */
+  const [quickHold, setQuickHold] = useState(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a different exercise starts from its own defaults
     setPerSideOverride(null);
     setDraftTrackedStatus(null);
     autoCreateBusyRef.current = false;
@@ -1885,6 +1867,7 @@ function SessionExerciseBlock({
     }
     prevSetsLenRef.current = sets.length;
     if (!isCompleted && sets.length === 0 && prev > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the draft row when the last set goes
       setDraftResumeVersion((v) => v + 1);
     }
   }, [sets.length, isCompleted]);
@@ -1932,13 +1915,13 @@ function SessionExerciseBlock({
     [sets]
   );
   const quickLive = !isCompleted && plan == null;
-  const quickModel = useMemo(() => {
+  const quickCanonical = useMemo(() => {
     if (!quickLive) return null;
     const plainGhostIndexes = [];
     for (let i = 0; i < lastSets.length; i += 1) {
       if (lastTimeFieldsForRow(lastSets, i, null)) plainGhostIndexes.push(i);
     }
-    const canonical = buildCanonicalQuickSlots({
+    return buildCanonicalQuickSlots({
       seId: se.id,
       sortedSets,
       perSideMode,
@@ -1948,11 +1931,17 @@ function SessionExerciseBlock({
         lastTimeRowsForSide(lastSets, "R").length
       ),
     });
-    if (quickHoldRef.current) {
-      return applyQuickHold(quickHoldRef.current, sortedSets, quickBindRef.current);
-    }
-    return canonical;
-  }, [quickLive, se.id, sortedSets, lastSets, perSideMode, quickHoldEpoch]);
+  }, [quickLive, se.id, sortedSets, lastSets, perSideMode]);
+  const freshQuickHold = () => ({ rows: cloneQuickRows(quickCanonical.rows), bindings: new Map() });
+  // A deleted set ends the hold: hold the new shape instead, or its row would
+  // come back as an empty one.
+  if (quickHold && quickCanonical && quickHoldIsStale(quickHold.rows, sortedSets, quickHold.bindings)) {
+    setQuickHold(freshQuickHold());
+  }
+  const quickModel =
+    quickHold && quickCanonical
+      ? applyQuickHold(quickHold.rows, sortedSets, quickHold.bindings)
+      : quickCanonical;
   const renderUnits = useMemo(
     () => groupSetsIntoRenderUnits(sortedSets, perSideMode),
     [sortedSets, perSideMode]
@@ -1987,39 +1976,14 @@ function SessionExerciseBlock({
     [onUpdateSet]
   );
 
+  // Each side goes on its own. A blank side has nothing to lose, so no question.
   const handleDeleteSet = useCallback(
-    (setId, unit) => {
-      if (writesFrozen) return;
-      if (!onDeleteSet) return;
-      if (perSideMode && unit?.type === "pair" && unit.sets.length === 2) {
-        const filled = unit.sets.some((s) => !sessionSetRowIsBlank(s));
-        const ids = [...unit.sets].reverse().map((s) => s.id);
-        if (filled) {
-          setPairRemoveIds(ids);
-          return;
-        }
-        for (const id of ids) {
-          void onDeleteSet(id, { skipConfirm: true });
-        }
-        return;
-      }
-      void onDeleteSet(setId);
+    (set) => {
+      if (writesFrozen || !onDeleteSet) return;
+      void onDeleteSet(set.id, { skipConfirm: perSideMode && sessionSetRowIsBlank(set) });
     },
     [onDeleteSet, perSideMode, writesFrozen]
   );
-
-  async function confirmPairRemove() {
-    if (!pairRemoveIds || pairRemoveBusy || !onDeleteSet) return;
-    setPairRemoveBusy(true);
-    try {
-      for (const id of pairRemoveIds) {
-        await onDeleteSet(id, { skipConfirm: true });
-      }
-      setPairRemoveIds(null);
-    } finally {
-      setPairRemoveBusy(false);
-    }
-  }
 
   const namePart =
     isBlankSessionExerciseName(rawName) || !String(rawName).trim()
@@ -2082,9 +2046,10 @@ function SessionExerciseBlock({
   async function promoteQuickSlot(slotKey, side, draft) {
     const payload = side === "L" || side === "R" ? { ...draft, side } : draft;
     const created = await onPromoteDraftSet(se.id, payload);
-    if (created?.id != null && quickHoldRef.current) {
-      quickBindRef.current.set(slotKey, created.id);
-      setQuickHoldEpoch((n) => n + 1);
+    if (created?.id != null) {
+      setQuickHold((hold) =>
+        hold ? { ...hold, bindings: new Map(hold.bindings).set(slotKey, created.id) } : hold
+      );
     }
     return created;
   }
@@ -2126,11 +2091,6 @@ function SessionExerciseBlock({
         />
       );
     }
-    const pairSets = pair
-      ? pair.sides
-          .map((side) => sortedSets.find((s) => s.id === side.setId))
-          .filter(Boolean)
-      : null;
     return (
       <SessionSetRow
         key={slot.key}
@@ -2151,9 +2111,7 @@ function SessionExerciseBlock({
         isNext={!isCompleted && nextIncompleteSetId != null && set.id === nextIncompleteSetId}
         onInteractStart={!writesFrozen ? onActivateExercise : undefined}
         onUpdateSet={onUpdateSet}
-        onDeleteSet={() =>
-          handleDeleteSet(set.id, pairSets ? { type: "pair", sets: pairSets } : { type: "single", sets: [set] })
-        }
+        onDeleteSet={() => handleDeleteSet(set)}
         hasPR={false}
         highlightMissingEffort={highlightMissingEffort}
         writesFrozenRef={writesFrozenRef}
@@ -2251,30 +2209,12 @@ function SessionExerciseBlock({
             className="stack session-exercise-sets-stack"
             onFocusCapture={() => {
               if (!isCompleted && onActivateExercise) onActivateExercise();
-              if (!quickLive || quickHoldRef.current) return;
-              const plainGhostIndexes = [];
-              for (let i = 0; i < lastSets.length; i += 1) {
-                if (lastTimeFieldsForRow(lastSets, i, null)) plainGhostIndexes.push(i);
-              }
-              const canonical = buildCanonicalQuickSlots({
-                seId: se.id,
-                sortedSets,
-                perSideMode,
-                plainGhostIndexes,
-                sideGhostPairs: Math.max(
-                  lastTimeRowsForSide(lastSets, "L").length,
-                  lastTimeRowsForSide(lastSets, "R").length
-                ),
-              });
-              quickHoldRef.current = cloneQuickRows(canonical.rows);
+              if (quickLive) setQuickHold((hold) => hold ?? freshQuickHold());
             }}
             onBlurCapture={(e) => {
               if (!quickLive) return;
               if (e.currentTarget.contains(e.relatedTarget)) return;
-              if (!quickHoldRef.current && quickBindRef.current.size === 0) return;
-              quickHoldRef.current = null;
-              quickBindRef.current.clear();
-              setQuickHoldEpoch((n) => n + 1);
+              setQuickHold(null);
             }}
           >
             <div className="exercise-editor-set-toolbar row session-set-toolbar">
@@ -2481,7 +2421,7 @@ function SessionExerciseBlock({
                               }
                               onInteractStart={!isCompleted && !writesFrozen ? onActivateExercise : undefined}
                               onUpdateSet={onUpdateSet}
-                              onDeleteSet={() => handleDeleteSet(s.id, unit)}
+                              onDeleteSet={() => handleDeleteSet(s)}
                               hasPR={isCompleted && setHasPR(se, s.weight, s.reps)}
                               highlightMissingEffort={highlightMissingEffort}
                               writesFrozenRef={writesFrozenRef}
@@ -2532,7 +2472,7 @@ function SessionExerciseBlock({
                         }
                         onInteractStart={!isCompleted && !writesFrozen ? onActivateExercise : undefined}
                         onUpdateSet={onUpdateSet}
-                        onDeleteSet={() => handleDeleteSet(s.id, unit)}
+                        onDeleteSet={() => handleDeleteSet(s)}
                         hasPR={isCompleted && setHasPR(se, s.weight, s.reps)}
                         highlightMissingEffort={highlightMissingEffort}
                         writesFrozenRef={writesFrozenRef}
@@ -2559,18 +2499,11 @@ function SessionExerciseBlock({
                               lastTimeRowsForSide(lastSets, "L").length,
                               lastTimeRowsForSide(lastSets, "R").length
                             ) -
-                              Math.max(
-                                sortedSets.filter((s) => s.side === "L").length,
-                                sortedSets.filter((s) => s.side === "R").length
-                              )
+                              renderUnits.length
                           ),
                         },
                         (_, offset) => {
-                          const i =
-                            Math.max(
-                              sortedSets.filter((s) => s.side === "L").length,
-                              sortedSets.filter((s) => s.side === "R").length
-                            ) + offset;
+                          const i = renderUnits.length + offset;
                           return (
                             <div key={`ghost-pair-${se.id}-${i}`} className="session-set-pair stack">
                               {["L", "R"].map((side) => {
@@ -2669,19 +2602,6 @@ function SessionExerciseBlock({
           void onDeleteExercise(se.id);
         }}
         onCancel={() => setConfirmRemove(false)}
-      />
-      <ConfirmPanel
-        open={pairRemoveIds != null}
-        tone="danger"
-        title="Remove this left and right pair?"
-        body="Both sides will be deleted, including any logged weight, reps, or notes."
-        confirmLabel="Remove pair"
-        cancelLabel="Keep pair"
-        busy={pairRemoveBusy}
-        onConfirm={() => void confirmPairRemove()}
-        onCancel={() => {
-          if (!pairRemoveBusy) setPairRemoveIds(null);
-        }}
       />
     </div>
   );
@@ -3802,7 +3722,8 @@ export function SessionDetailPage() {
         .sort((a, b) => a.order - b.order);
 
       if (perSide) {
-        const cur = Math.max(1, Math.ceil(sorted.length / 2));
+        const units = pairBySide(sorted);
+        const cur = Math.max(1, units.length);
         if (targetCount === cur) {
           setSession(sess);
           return;
@@ -3823,8 +3744,9 @@ export function SessionDetailPage() {
           return;
         }
 
-        const pairsToRemove = cur - targetCount;
-        const rowsToRemove = sorted.slice(sorted.length - pairsToRemove * 2);
+        const rowsToRemove = units
+          .slice(targetCount)
+          .flatMap(({ left, right, plain }) => [left, right, plain].filter(Boolean));
         const anyFilled = rowsToRemove.some((s) => !sessionSetRowIsBlank(s));
         if (anyFilled) {
           setSetCountConfirm({

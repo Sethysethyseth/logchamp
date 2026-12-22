@@ -8,7 +8,15 @@
 > `server/data/exercise-popularity.json` + rationale. Search only: the resolver
 > (what a set counts toward) is untouched. No migration.
 
-**Next action (Seth):** smoke search on staging, then answer the open questions
+> **Same session, [se2]: left/right sets fixed in the logger** (Seth's report).
+> Pairs were built by position, so deleting one side showed a left as "Right".
+> Now `pairBySide` (`client/src/lib/quickSetSlots.js`) pairs by real side, using
+> the gap a delete leaves in `order`; X removes only the side tapped (was both);
+> no more "Set null" rows after Add set; the right row stays after logging the
+> left. The held-rows state is React state now, not refs. Saved data was never
+> wrong. Block days use their own per-side lists and were not affected.
+
+**Next action (Seth):** smoke search and left/right sets on staging, then answer the open questions
 in PICK UP HERE 1.
 
 > **Read this first, every session (desktop or cloud).** This file only
