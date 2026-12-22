@@ -32,6 +32,82 @@
  */
 export const RELEASES = [
   {
+    id: "2026-12-arena-floor",
+    date: "2026-12-21",
+    title: "Your lifts, on the arena floor",
+    tagline: "The arena has depth now, and Analytics stands on it.",
+    action: { label: "See it on Analytics", to: "/analytics" },
+    sections: [
+      {
+        heading: "The Arena",
+        items: [
+          "Go from Home to Analytics and the view moves down to the platform. Your lift's own gear stands there, loaded to your top set.",
+        ],
+      },
+      {
+        heading: "Analytics",
+        items: [
+          "Strength comes first. Tap a lift for its graph, with one green number: what you gained at the same effort.",
+          "Tap a muscle on the figure or in the list to see its sets week by week.",
+        ],
+      },
+      {
+        heading: "Also changed",
+        items: [
+          "The coach chat is gone. Connect Claude or ChatGPT in AI access and ask about your training there.",
+          "A New best card shows your latest record. Add it with Edit Home.",
+        ],
+      },
+    ],
+    details: [
+      {
+        heading: "The platform on Analytics",
+        body: [
+          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around. Muscles shows the figure, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
+          "The scoreboard above names what you are looking at.",
+        ],
+        where: "Analytics, any tab, with Arena on",
+      },
+      {
+        heading: "One green number per lift",
+        body: [
+          "The number beside a lift is what you gained at the same effort across the weeks you picked. Without enough RIR or RPE logged, it compares your first and last top set instead, and says so.",
+          "The graphs are wider, and the lift you tap gets a large one at the top.",
+        ],
+        where: "Analytics, then Strength",
+      },
+      {
+        heading: "Exercises",
+        body: [
+          "The list is sorted by gain. Open a lift and its estimated 1RM history comes first, followed by weight targets, records, top sets and weekly volume.",
+        ],
+        where: "Analytics, then Exercises, then a lift",
+      },
+      {
+        heading: "Muscles, week by week",
+        body: [
+          "Tap a muscle to open its weeks and see when you last trained it. Tapping it on the figure does the same. A muscle you trained this morning now says today.",
+        ],
+        where: "Analytics, then Muscles",
+      },
+      {
+        heading: "Use your own AI",
+        body: [
+          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training and draft a block you review here. Three messages are ready to copy.",
+          "The coach chat has left the app. The palette maker and Have AI fix this file are still here.",
+        ],
+        where: "Profile, then AI access",
+      },
+      {
+        heading: "New best",
+        body: [
+          "Your latest record from the last seven days, with its gear on the arena floor. Drag it to turn it. The card is hidden until you add it.",
+        ],
+        where: "Home, then Edit Home, then New best, then Show",
+      },
+    ],
+  },
+  {
     id: "2026-12-block-lens",
     date: "2026-11-20",
     title: "Block progress, Beat last time, your layout",
@@ -55,7 +131,7 @@ export const RELEASES = [
         heading: "Your layout",
         items: [
           "Hold a card on Home or Analytics to move it. On Home, two cards can sit side by side.",
-          "The Arena walks Home, Analytics, History, Library, Profile. The coach talks on the Home scoreboard.",
+          "The Arena walks Home, Analytics, History, Library, Profile.",
         ],
       },
     ],
@@ -92,9 +168,9 @@ export const RELEASES = [
       {
         heading: "The Arena in tab order",
         body: [
-          "With Arena on, the room walks the same order as the tabs: Home, Analytics, History, Library, Profile. Analytics has its own standing scoreboard. The coach no longer has a separate corner; Ask the coach still opens from Home, and answers show on the Home scoreboard.",
+          "With Arena on, the room walks the same order as the tabs: Home, Analytics, History, Library, Profile. Analytics has its own standing scoreboard.",
         ],
-        where: "Any tab with Arena on, or Home, Ask the coach",
+        where: "Any tab with Arena on",
       },
     ],
   },

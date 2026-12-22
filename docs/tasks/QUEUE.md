@@ -18,7 +18,7 @@ LANDED | ui4 arena wiring | one 3D room, camera move, platform per tab, all of t
 LANDED | ui5-strength-exercises.md | Strength first, one green number, wide graphs, e1RM chart first | builder, sonnet. After ui3
 LANDED | ui6-muscles-rows-ai-page.md | tap a muscle for its weeks; AI access page leads with the connector | builder, sonnet. Parallel with ui3
 LANDED | ui7 New best Home section | off by default, in the existing editor | opus, in-seat (smaller than its brief)
-DRAFT      | ui8 What's New | wave end
+LANDED | ui8 What's New | release `2026-12-arena-floor` | opus, in-seat
 
 **Free layout (FL), opened December 21, 2026 (Opus seat, desktop).** First
 unit through the Sonnet builder. Prototype: `docs/design/mocks/customize-free/`.
