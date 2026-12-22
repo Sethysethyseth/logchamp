@@ -1,12 +1,13 @@
 # HANDOFF — current state
 
-**Next action:** UI refresh wave, DESIGN stage. Preview + what is locked:
-`docs/design/mocks/ui-refresh/` (README = design of record). Home, Strength
-arena and New best (off by default) are locked; Muscles and Exercises wait
-for Seth's OK. Then build on `dev`: the look, removing the in-app coach
-(keep AI file fix + palette maker), and the matched-effort bug (`e1rmTrend`,
-`server/src/analytics/aggregate.js`: compares first vs latest SET, should be
-per session). No app code has changed yet.
+**Next action:** UI refresh wave, BUILDING (Seth's go, Dec 21). Design of
+record: `docs/design/mocks/ui-refresh/` (README; `index.html` is the
+clickable preview). Units and order: `docs/tasks/QUEUE.md`. Landed: e1RM
+trend fix, ui1 + ui2 (in-app coach gone; `/coach` redirects to
+`/profile/ai`). KEPT: palette maker, AI file fix, `/coach/status|key|palette|
+import-map|import-fix`, the `CoachConversation` tables (no migration).
+`lib/arenaPick.js` = the lift / muscle shared by pages and the arena. After
+the wave: light smoke, then stop for Seth's smoke.
 
 **Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
 push to `main` until he says so - he wants one big update. Before that push:

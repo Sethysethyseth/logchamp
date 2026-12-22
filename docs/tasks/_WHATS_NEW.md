@@ -23,15 +23,11 @@ first; read its header comment for the shape). Each release has:
 - an optional in-depth `details` layer: `[{ heading, body: string[],
   where? }]`
 
-The app guide is `server/data/app-guide.md`. It is the coach's source for
-"how do I..." questions.
-
 RELEASES-TO-WRITE (newest last; prepend so the newest ends up first):
 - <id> | date <YYYY-MM-DD> | covers ledger section "<heading>"
 
 FILES TO TOUCH:
 - client/src/data/whatsNew.js     (PREPEND new entries only)
-- server/data/app-guide.md        (update the sections the ledger changes)
 Do NOT modify anything outside these files.
 
 CHANGE:
@@ -74,7 +70,6 @@ ACCEPTANCE CRITERIA (machine-checkable):
   bullet is 25 words or fewer (count them in DELIVERY.md).
 - In the new copy, `grep -inE "endpoint|\bapi\b|schema|migration|component|qol[0-9]|\.jsx|workoutdb"`
   returns zero hits. "AI" alone is fine.
-- `wc -c server/data/app-guide.md` is under 12000.
 - DELIVERY.md has a table of every ledger entry, with where it went
   (release + section/detail) or why it was skipped.
 

@@ -11,8 +11,8 @@ record: `docs/design/mocks/ui-refresh/`. The arena room is built in-seat by
 Opus (judgment-heavy); builders take the rest. N grows as units are authored.
 ORDER: ui1 + ui2 in parallel (client / server, disjoint). Page units after ui1.
 
-DISPATCHED | ui1-coach-out-client.md | in-app coach out of the client, palette maker and AI file fix stay | builder, sonnet. Parallel with ui2
-DISPATCHED | ui2-coach-out-server.md | coach chat routes and modules out of the server, no DB change | builder, sonnet. Parallel with ui1
+LANDED | ui1-coach-out-client.md | in-app coach out of the client, palette maker and AI file fix stay | builder, sonnet. Parallel with ui2
+LANDED | ui2-coach-out-server.md | coach chat routes and modules out of the server, no DB change | builder, sonnet. Parallel with ui1
 DISPATCHED | ui3-arena-parts.md | 3D room, gear, sprite as modules, pixel parity with the preview | builder, sonnet. New files only, parallel with ui1 + ui2
 
 **Free layout (FL), opened December 21, 2026 (Opus seat, desktop).** First

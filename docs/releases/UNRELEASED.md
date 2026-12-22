@@ -14,3 +14,4 @@ it):
 Write what a lifter would notice. Internal-only work gets no entry.
 
 ---
+- [ui1] The coach chat is gone from the app: use your own AI through AI access instead. The palette maker and "Have AI fix this file" are still here. | Where: Profile > AI access | Files: client/src/pages/profile/AiConnectorPage.jsx
