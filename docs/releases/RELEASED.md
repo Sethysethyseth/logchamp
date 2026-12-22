@@ -7,6 +7,15 @@ shipped work to the words users read.
 
 ---
 
+## Folded in Dec 22, 2026 at the UI refresh 2 close-out (in-seat) -> RELEASES `2026-12-arena-floor` (not on prod yet)
+
+- [ui14] Tap the lift on the platform and it does a rep; dumbbells, pull-ups, cables and stacks each land with their own motion | Where: Analytics, Strength or Exercises, Arena on | Files: client/src/components/arena/room/gear.js
+- [ui14] History, Library and Profile redrawn to match Home; History's seats are a row per week and a section per day | Where: the top of each tab, Arena on | Files: client/src/components/arena/room/halls.js
+- [ui14] Settings are grouped, and one Layout page covers Home and Analytics | Where: Profile, then Layout | Files: client/src/pages/ProfilePage.jsx, client/src/pages/profile/LayoutPage.jsx
+- [ui15] Keep scrolling up past the top of a page and it opens into the full arena; scroll down and the page is back. Tapping the arena no longer opens it | Where: any tab, Arena on | Files: client/src/components/arena/ArenaStage.jsx
+- [ui15] Tap a rep max and the bar is loaded with that weight, plate for plate, with the number on the scoreboard | Where: Analytics, Exercises, open a lift, Working weight targets | Files: client/src/components/analytics/ExercisesView.jsx, client/src/components/arena/gearShow.js
+- [ui15] History is the stands, Library the weight room under them, Profile the locker room | Where: the top of each tab, Arena on | Files: client/src/components/arena/room/halls.js
+
 ## Folded in Dec 22, 2026 by ui13 (in-seat) -> RELEASES `2026-12-arena-floor` (not on prod yet)
 
 Also not in the copy, on purpose: the login crown can be thrown at the moon (easter egg, Seth, Dec 22).

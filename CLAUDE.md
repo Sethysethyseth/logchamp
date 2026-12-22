@@ -18,8 +18,8 @@
    name, that branch's HANDOFF is the newer truth.
 2. Read `docs/HANDOFF.md` on your branch.
 3. Know where you run: **cloud** = Linux, bash, `/home/user/logchamp`, a
-   fresh `claude/*` branch, cannot open onrender.com / vercel.app pages
-   (the Render API works). **Desktop** = Windows, PowerShell, OneDrive
+   fresh `claude/*` branch, cannot open vercel.app pages (the Render API
+   and the staging API do work). **Desktop** = Windows, PowerShell, OneDrive
    checkout, `C:\dev\worktrees\` lanes. AGENTS.md marks rules that only
    apply to one of them.
 

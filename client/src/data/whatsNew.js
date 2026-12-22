@@ -42,7 +42,7 @@ export const RELEASES = [
         heading: "The Arena",
         items: [
           "Go from Home to Analytics and the view moves down to the platform. Your lift's own gear stands there, loaded to your top set.",
-          "History, Library and Profile are rooms too: the stands with a fan for each recent workout, a weight room, and your locker room.",
+          "History, Library and Profile are parts of the arena too: the stands your workouts fill, the weight room, and your locker room.",
           "Logging in walks you down into the arena, through a city built from gym gear.",
         ],
       },
@@ -120,6 +120,13 @@ export const RELEASES = [
           "The coach chat has left the app. Have AI fix this file is still here when you import a block.",
         ],
         where: "Profile, then AI access",
+      },
+      {
+        heading: "Profile, sorted",
+        body: [
+          "Settings are in three groups: App, Account and Help. Layout is one page now, for both Home and Analytics.",
+        ],
+        where: "Profile, then Layout",
       },
       {
         heading: "New best",
