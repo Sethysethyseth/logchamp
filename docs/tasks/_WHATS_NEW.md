@@ -55,11 +55,6 @@ CHANGE:
    - No hype ("revolutionary", "seamless", "powerful", "supercharge"), no
      exclamation marks, no emoji.
    - Write "LogChamp", never "WorkoutDB".
-4. Update `app-guide.md` wherever a ledger entry changes how something is
-   done or where it lives. Add a section if a new area appeared. Keep the
-   guide's style and keep it under 12,000 characters (trim older, wordier
-   passages if you must). Update its "Not in LogChamp yet" list if
-   something on it now exists.
 
 ACCEPTANCE CRITERIA (machine-checkable):
 - Client `npm run build` clean. `npm run test:unit` green from `server/`.
