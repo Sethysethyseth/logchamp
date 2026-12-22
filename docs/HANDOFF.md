@@ -79,18 +79,15 @@ real dates on the two unreleased What's New entries (`whatsNew.js`:
 8. Profile, AI access: reads right, connect steps clear.
 9. Your own accent colour if you use one: arena and icons follow it.
 
-## OPEN BUG - the crown can't be grabbed on app open (prod AND dev; Seth's Pixel, Dec 22)
+## FIXED Dec 22 (cloud), needs Seth's phone: the opening crown can be thrown
 
-Touching the crown on the opening screen goes to the login form. Two crowns
-look alike: the boot intro (`CrownIntro.jsx`, full-screen canvas, z 2000,
-plays when an `authToken` is stored) and the page loader's throwable one
-(`useCrownThrow.js`) UNDER it. The intro's `onPointerDown` = `skip()`, so a
-touch wipes it and shows what is below: the login form if the session check
-already failed. Reproduced on `main`'s client, emulated Pixel 7 + stubbed
-API (dead token, fast answers); the loader's own crown throws fine there.
-Not confirmed on his phone. Proposed fix: a press ON the intro's crown grabs
-it (same physics, intro waits for it to land); a tap elsewhere still skips.
-Not started. Ships with the big update.
+Was: touching the crown on app open skipped to the login form (prod still
+does). The boot intro (`CrownIntro.jsx`) covers the loader's throwable crown
+and read every press as "skip". Now a press on its crown swaps in a real one
+on the same physics (`useCrownThrow`, options `canGrab` / `onPlay`), and the
+intro waits for it to land; a tap elsewhere still skips. Also after sign-in.
+Tested on an emulated Pixel 7 with a stubbed API, not on a real phone.
+Smoke: open the app, grab the crown and throw it; open again, tap below it.
 
 Staging login for smoke: username `test` (8 weeks of workouts to Dec 18).
 

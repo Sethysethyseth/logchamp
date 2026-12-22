@@ -152,6 +152,8 @@ export function startCrownIntro(o) {
   let stopped = false;
   let drewOnce = false;
   let coveredSent = false;
+  let crownAt = null; // { x, y, cell }: the crown as last drawn
+  let away = false; // someone has the crown in hand or in the air
 
   /* Phase machine: cover -> gather -> spin (repeats until ready) -> settle
      -> hold -> dissolve. */
@@ -486,7 +488,8 @@ export function startCrownIntro(o) {
     }
     let p = 0;
 
-    /* Advance. */
+    /* Advance. With the crown away the phase stands still until it lands. */
+    if (away) phaseStart = now;
     if (phase === "cover") {
       p = clamp01((now - phaseStart) / T.cover);
       if (p >= 1) setPhase("gather", now);
@@ -530,7 +533,8 @@ export function startCrownIntro(o) {
       const flash = now - lockAt < 90;
       drawGlow(G.cx, G.cy, 1);
       drawShock(now);
-      drawCrown(G.cx, G.cy - toss, G.cell, angle, flash ? colors.text : colors.accent);
+      crownAt = { x: G.cx, y: G.cy - toss, cell: G.cell };
+      if (!away) drawCrown(G.cx, G.cy - toss, G.cell, angle, flash ? colors.text : colors.accent);
     } else {
       const t = phase === "settle" ? clamp01((now - phaseStart) / T.settle) : 1;
       const e = easeOutExpo(t);
@@ -541,7 +545,10 @@ export function startCrownIntro(o) {
       drawShock(now);
       drawSparks(now, G.cx, G.cy);
       drawWordmark(phase === "settle" ? clamp01((t - 0.15) / 0.85) : 1);
-      if (t >= 1) drawLockupCrown();
+      crownAt = { x, y, cell };
+      if (away) {
+        /* the crown is out of its place in the wordmark */
+      } else if (t >= 1) drawLockupCrown();
       else drawCrown(x, y, cell, 0, now - landAt < 70 ? colors.text : colors.accent);
     }
 
@@ -589,9 +596,27 @@ export function startCrownIntro(o) {
   raf = requestAnimationFrame(frame);
 
   return {
+    /* The crown's box on screen if it can be picked up now, else null. */
+    crownBox() {
+      if (stopped || away || phase === "cover" || phase === "dissolve") return null;
+      const c = phase === "gather" || !crownAt ? { x: G.cx, y: G.cy, cell: G.cell } : crownAt;
+      const w = c.cell * COLS;
+      const h = c.cell * ROWS;
+      return { x: c.x - w / 2, y: c.y - h / 2, w, h };
+    },
+    /* The crown was picked up (true) or has landed (false). While it is
+       away the intro waits; then it carries on from the same beat. */
+    setCrownAway(on) {
+      if (stopped || away === on) return;
+      const now = performance.now();
+      away = on;
+      if (on && phase === "gather") setPhase("spin", now);
+      else if (on && phase === "settle") setPhase("hold", now);
+      else phaseStart = now;
+    },
     /* A tap: wipe out now. */
     skip() {
-      if (stopped || phase === "dissolve") return;
+      if (stopped || away || phase === "dissolve") return;
       dissolveMs = SKIP_DISSOLVE_MS;
       setPhase("dissolve", performance.now());
     },

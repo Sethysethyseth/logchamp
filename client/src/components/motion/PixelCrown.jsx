@@ -20,6 +20,7 @@ export function PixelCrown({ className = "" }) {
   return (
     <svg
       className={className}
+      data-crown=""
       viewBox={`0 0 ${CROWN[0].length} ${CROWN.length}`}
       shapeRendering="crispEdges"
       fill="currentColor"

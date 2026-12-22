@@ -3,6 +3,8 @@ import { hasStoredAuthToken, useAuth } from "../../context/AuthContext.jsx";
 import wordmarkWhite from "../../assets/brand/wordmark_white.png";
 import crownMask from "../../assets/brand/wordmark_crown_mask.png";
 import { startCrownIntro } from "./crownIntroEngine.js";
+import { PixelCrown } from "./PixelCrown.jsx";
+import { useCrownThrow } from "./useCrownThrow.js";
 import {
   claimBootIntro,
   prefersReducedMotion,
@@ -12,6 +14,7 @@ import "./crown-intro.css";
 
 const STALL_MS = 1500;
 const SLOW_MS = 4000;
+const GRAB_PAD = 22; // px around the crown that still counts as the crown
 
 /* Boot plays for someone who has signed in on this device before - a first
    visitor only ever lands on the login form, and that must not wait. The
@@ -39,7 +42,9 @@ function loginCrownRect() {
  * - "boot": a cold app open on a device that has signed in before. It covers
  *   the session check and its spin repeats until that check answers.
  * - "login": right after a successful sign-in or registration.
- * A tap anywhere skips it. Reduced motion: it never mounts.
+ * Press the crown and it is the loader's throwable crown (useCrownThrow): the
+ * intro waits for it to land. A tap anywhere else skips. Reduced motion: it
+ * never mounts.
  */
 export function CrownIntroHost() {
   const { authLoading } = useAuth();
@@ -52,6 +57,33 @@ export function CrownIntroHost() {
   const engineRef = useRef(null);
   const coveredRef = useRef(null);
   const readyRef = useRef(false);
+
+  /* The canvas draws the crown, so a press on it swaps in a real one of the
+     same size in the same place, and that one is thrown. */
+  const canGrab = (e) => {
+    const box = engineRef.current?.crownBox();
+    const toy = toyRef.current?.querySelector("[data-crown]");
+    const hit =
+      box &&
+      toy &&
+      e.clientX >= box.x - GRAB_PAD &&
+      e.clientX <= box.x + box.w + GRAB_PAD &&
+      e.clientY >= box.y - GRAB_PAD &&
+      e.clientY <= box.y + box.h + GRAB_PAD;
+    if (!hit) {
+      engineRef.current?.skip();
+      return false;
+    }
+    toy.style.left = `${box.x}px`;
+    toy.style.top = `${box.y}px`;
+    toy.style.width = `${box.w}px`;
+    toy.style.height = `${box.h}px`;
+    return true;
+  };
+  const toyRef = useCrownThrow(intro, {
+    canGrab,
+    onPlay: (on) => engineRef.current?.setCrownAway(on),
+  });
 
   useEffect(() => {
     readyRef.current = !authLoading;
@@ -125,11 +157,13 @@ export function CrownIntroHost() {
     <div
       ref={rootRef}
       className={`crown-intro${intro.mode === "boot" ? " crown-intro--solid" : ""}`}
-      onPointerDown={() => engineRef.current?.skip()}
       role="presentation"
     >
       <canvas ref={canvasRef} className="crown-intro__canvas" aria-hidden="true" />
-      {intro.mode === "boot" && slow ? (
+      <div ref={toyRef} className="crown-intro__grab" aria-hidden="true">
+        <PixelCrown className="crown-intro__toy" />
+      </div>
+      {intro.mode === "boot" && slow && authLoading ? (
         <p className="crown-intro__slow" role="status">
           Taking longer than usual…
         </p>
