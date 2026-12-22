@@ -8,6 +8,10 @@
  *   on Home's seat (room.js `seat("home")`), while Home's sheet rises under it.
  * - rest: a few windows go on and off every WINK_MS. No frame loop.
  *
+ * At rest the crown on the board is the page's (LoginCity.jsx), so it can be
+ * picked up; `onCrown` says where it stands. Thrown hard enough it reaches the
+ * moon: `hitMoon()` is the bang. The damage lasts until the app is reloaded.
+ *
  * Its pixel grid is Home's own (same size, same rows), so the walk ends on the
  * picture the stage is already showing. Reduced motion: lit from the first
  * frame, nothing moves. Colours: the arena's nine steps, no literals.
@@ -15,7 +19,8 @@
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { arenaSize } from "../../lib/arenaSheet.js";
 import { readAccent } from "./accent.js";
-import { clamp, ground, pen, rimLine, sky, skyline } from "./room/city.js";
+import { CROWN as BRAND } from "../motion/crownIntroEngine.js";
+import { clamp, ground, moon, moonAt, pen, rimLine, sky, skyline } from "./room/city.js";
 import { BAY, blit, makePix, rampFor } from "./room/pix.js";
 import { boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
 
@@ -33,13 +38,25 @@ const SHEET_MS = 480;
 const OUT = { tilt: 27, zoom: 0.5, hang: 35 }; // the seat outside; `hang` = the board above the platform's row
 const HOME_HANG = 64; // arenaEngine HANG.home
 const CROWN_ROWS = 6;
+const BRAND_W = BRAND[0].length;
+const BRAND_H = BRAND.length;
+/* The bang, in ms from the hit. */
+const CRACK_AT = 90;
+const CRACK_MS = 420;
+const RING_MS = 620;
+const SHAKE_MS = 360;
+const SAY_MS = 2600;
+/* What the scoreboard makes of it: first hit, second, the one that breaks it, and after that. */
+const SAYS = [["MOON", "SHOT"], ["NEW", "MOON PR"], ["MOON", "BROKEN"], ["NO MOON", "LEFT"]];
 const BOWL_W = 104; // room pixels the bowl covers; only a wider screen sees the streets
 
 const mix = (a, b, t) => a + (b - a) * t;
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const outCubic = (t) => 1 - (1 - t) ** 3;
 
-export function createCity(canvas) {
+let moonHits = 0; // shared: the walk into the arena shows the same moon
+
+export function createCity(canvas, { onCrown } = {}) {
   const G = canvas.getContext("2d");
   let ramp = rampFor(readAccent());
   let W = 0;
@@ -63,6 +80,10 @@ export function createCity(canvas) {
   let raf = 0;
   let wink = 0;
   let dead = false;
+  let crownKey = "";
+  let moonSpot = null;
+  let bang = null; // { t, spot, broke }: the hit being played
+  let bits = []; // { x, y, vx, vy, g, t, life, size, top }: fine pixels and seconds
 
   /** The stage's bottom edge on Home, in css px, before Home is there to be measured. */
   const homeEdge = () => (window.innerHeight * arenaSize({ pathname: "/" }).svh) / 100;
@@ -97,13 +118,32 @@ export function createCity(canvas) {
 
   const outside = () => ({ w: W, h: H, tilt: OUT.tilt, yaw: 0, zoom: OUT.zoom, oy, closed: true });
 
+  /** Css px per cell of the crown at rest: about half the board's width, less where the sky is short. */
+  const crownCell = (top) => clamp(Math.floor((top - 6) / BRAND_H), 2, Math.max(3, px - 1));
+  /* The crown standing on the board, from the board's rectangle: middle, top and width in css px. */
+  function crownBox(rect) {
+    const foot = y0 + (rect[1] + CROWN_ROWS + 1) * px;
+    const cell = crownCell(foot);
+    return { x: Math.round(W / 2) * px, y: foot - cell * BRAND_H, w: cell * BRAND_W };
+  }
+
+  /* How far the last hit has got into the moon. */
+  function moonState() {
+    if (!bang?.broke) return { hits: moonHits, k: 1, hot: false };
+    return { hits: moonHits, k: Math.round(outCubic(seg(bang.t, CRACK_AT, CRACK_AT + CRACK_MS)) * 12) / 12, hot: bang.t < CRACK_AT };
+  }
+
   /* Night sky and skyline on ground row `base`; kept until a light changes. */
   function cityPic(base, lit, slice) {
     const step = Math.round(lit * 40) / 40;
-    const key = `${base}|${step}|${slice}`;
+    const hurt = moonState();
+    const key = `${base}|${step}|${slice}|${hurt.hits}|${hurt.k}|${hurt.hot}`;
     if (key === backKey) return;
     backKey = key;
     sky(back, base, { lit: step });
+    moonSpot = moonAt(back.w, base);
+    moonSpot.low = base < moonSpot.y + moonSpot.r + 36; // hardly any sky: it is behind the towers
+    moon(back, moonSpot, hurt);
     if (W > BOWL_W) ground(back, base, { lit: step });
     const reach = W * GS * 0.62;
     skyline(back, base, {
@@ -152,32 +192,97 @@ export function createCity(canvas) {
     }
   }
 
+  /* Everything that flies: the crown's trail and what the moon loses. */
+  function drawBits(dt) {
+    const P = pen(fine);
+    bits = bits.filter((b) => (b.t += dt) < b.life);
+    for (const b of bits) {
+      b.vy += b.g * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const left = 1 - b.t / b.life;
+      const s = left < 0.35 && b.size > 1 ? b.size - 1 : b.size;
+      P.rect(b.x - s / 2, b.y - s / 2, s, s, Math.max(2, Math.round(b.top * Math.min(1, left * 1.7))));
+    }
+  }
+
+  function drawBang() {
+    const { t, spot, broke } = bang;
+    const P = pen(fine);
+    if (!broke) {
+      // no moon left to hit: a glint, far out
+      const n = Math.round(Math.sin(seg(t, 0, 420) * Math.PI) * 9);
+      if (n) {
+        P.rect(spot.x - n, spot.y, n * 2 + 1, 1, 8);
+        P.rect(spot.x, spot.y - n, 1, n * 2 + 1, 8);
+        P.rect(spot.x - 1, spot.y - 1, 3, 3, 8);
+      }
+      return;
+    }
+    if (t < 70) for (let q = 0; q < fine.data.length; q++) fine.data[q] = Math.min(8, fine.data[q] + 2);
+    if (t < 170) {
+      const R = spot.r * mix(0.7, 1.9, outCubic(t / 170));
+      for (let j = -Math.ceil(R); j <= R; j++) {
+        for (let i = -Math.ceil(R); i <= R; i++) {
+          // a ragged star, not a ball
+          const a = Math.atan2(j, i);
+          if (Math.hypot(i, j) < R * (0.72 + 0.28 * Math.sin(a * 7 + 1) * Math.cos(a * 3))) P.set(spot.x + i, spot.y + j, 8);
+        }
+      }
+    }
+    // two pixel rings, thinning out as they go
+    for (const [from, wide] of [[0, 5.6], [110, 3.8]]) {
+      const f = seg(t, from, from + RING_MS);
+      if (f <= 0 || f >= 1) continue;
+      const R = spot.r * mix(0.9, wide, outCubic(f));
+      const n = Math.ceil(R * 6.3);
+      for (let q = 0; q < n; q++) {
+        if (BAY[(q * 7) & 15] < f * 1.1 - 0.1) continue;
+        const a = (q / n) * Math.PI * 2;
+        const x = Math.round(spot.x + Math.cos(a) * R);
+        const y = Math.round(spot.y + Math.sin(a) * R);
+        P.rect(x, y, f < 0.4 ? 2 : 1, f < 0.4 ? 2 : 1, f < 0.35 ? 8 : f < 0.65 ? 6 : 4);
+      }
+    }
+  }
+
+  function shake() {
+    const t = bang?.broke ? bang.t : SHAKE_MS;
+    const f = 1 - seg(t, 0, SHAKE_MS);
+    const step = Math.floor(t / 36);
+    const n = Math.round(f * 3) * 2;
+    canvas.style.transform = n ? `translate(${step % 2 ? n : -n}px, ${step % 3 ? -n / 2 : n}px)` : "";
+  }
+
   function drawArrive(t, slice) {
     const lit = seg(t, landMs, landMs + LIGHTS_MS);
     const landed = t >= landMs;
     const after = t - landMs;
+    const said = bang && bang.t > 120 && bang.t < SAY_MS ? bang.says : null;
     const rect = bowl(outside(), {
       hang: OUT.hang,
       power: Math.round((0.1 + 0.9 * outCubic(lit)) * 50) / 50,
       towers: [landed ? 1 : 0, after > 200 ? 1 : 0],
-      board: { l1: after > 300 ? "LOG" : "", l2: after > 460 ? "CHAMP" : "" },
-      crown: landed,
+      board: said ? { l1: said[0], l2: said[1] } : { l1: after > 300 ? "LOG" : "", l2: after > 460 ? "CHAMP" : "" },
+      crown: false,
       city: 1,
       lit,
       slice,
     });
     dim(seg(t, 0, landMs) * 0.7 + seg(after, 0, 220) * 0.3);
     const P = pen(fine);
-    const top = rect[1] * GS;
+    const k = GS / px; // fine pixels per css px
+    const at = crownBox(rect);
     if (landed) {
-      P.crown(W + 1, top, GS, after < 90 ? 8 : 7); // over the dimming: it lights the rest
-      if (after < 140) P.rect(W + 1 - 24, top + CROWN_ROWS * GS, 48, 1, 8);
+      if (after < 140) P.rect((at.x - at.w / 2 - 8) * k, (rect[1] + CROWN_ROWS + 1) * GS, (at.w + 16) * k, 1, 8);
+      const key = `${at.x}|${at.y}|${at.w}`;
+      if (key !== crownKey) onCrown?.(at);
+      crownKey = key;
       return;
     }
     const f = glide(seg(t, 0, landMs));
-    const k = GS / px; // fine pixels per css px
-    const z = mix((from.w * k) / 9, GS, f);
-    P.crown(mix(from.x * k, W + 1, f), mix((from.y - y0) * k - z * 3, top, f) - Math.sin(f * Math.PI) * 18, z);
+    const z = (mix(from.w ?? at.w, at.w, f) * k) / BRAND_W;
+    P.art(BRAND, mix(from.x, at.x, f) * k, mix((from.y - y0) * k - (z * BRAND_H) / 2, (at.y - y0) * k, f) - Math.sin(f * Math.PI) * 18, z, 7);
   }
 
   function drawWalk(t, slice) {
@@ -186,8 +291,10 @@ export function createCity(canvas) {
     const edge = trip.edge ?? homeEdge();
     const b = { ...seat("home", { w: W, h: H }), oy: Math.round((edge - y0) / px) - 28 };
     const st = { ...a, tilt: mix(a.tilt, b.tilt, f), zoom: mix(a.zoom, b.zoom, f), oy: mix(a.oy, b.oy, f) };
-    bowl(st, {
+    const small = f > 0.62; // Home's board has its own little crown
+    const rect = bowl(st, {
       hang: mix(OUT.hang, HOME_HANG, f),
+      crown: small,
       power: 1,
       towers: [1, 1],
       board: f < 0.45 ? { l1: "LOG", l2: "CHAMP" } : { l1: "", l2: "" }, // Home fills it in
@@ -195,17 +302,24 @@ export function createCity(canvas) {
       roof: f > 0.9,
       slice,
     });
+    if (small) return;
+    const k = GS / px;
+    const z = (mix(crownBox(rect).w, (9 * GS) / k, f / 0.62) * k) / BRAND_W;
+    pen(fine).art(BRAND, Math.round(W / 2) * GS + f / 0.62, (rect[1] + CROWN_ROWS + 1) * GS - z * BRAND_H, z, 7);
   }
 
   function frame(now) {
     raf = 0;
     if (dead || !W) return;
     const calm = prefersReducedMotion();
-    clock += Math.min(STALL_MS, Math.max(0, now - last));
+    const dt = Math.min(STALL_MS, Math.max(0, now - last));
+    clock += dt;
     last = now;
+    if (bang) bang.t += dt;
     const t = calm && mode !== "walk" ? 1e6 : clock;
     const slice = calm ? 0 : Math.floor(now / WINK_MS);
     let going = false;
+    let wait = WINK_MS - (now % WINK_MS) + 20;
     if (mode === "wait" && !calm) {
       fine.data.fill(0);
     } else if (mode === "walk") {
@@ -216,14 +330,19 @@ export function createCity(canvas) {
       trip.onSheet(rise, trip.edge);
     } else {
       drawArrive(t, slice);
-      going = t < landMs + LIGHTS_MS + 60;
+      if (bang) drawBang();
+      if (bits.length) drawBits(dt / 1000);
+      shake();
+      going = t < landMs + LIGHTS_MS + 60 || bits.length > 0 || Boolean(bang && bang.t < SHAKE_MS + RING_MS);
+      if (bang && !going) wait = Math.max(0, SAY_MS - bang.t) + 20; // then the board says LOG CHAMP again
+      if (bang && bang.t >= SAY_MS) bang = null;
     }
     blit(fine, img, ramp);
     G.putImageData(img, 0, 0);
     window.clearTimeout(wink);
     if (going) raf = window.requestAnimationFrame(frame);
     else if (mode === "walk") trip.onDone();
-    else if (mode === "arrive" && !calm) wink = window.setTimeout(() => !document.hidden && kick(), WINK_MS - (now % WINK_MS) + 20);
+    else if (mode === "arrive" && !calm) wink = window.setTimeout(() => !document.hidden && kick(), wait);
   }
 
   function kick() {
@@ -236,7 +355,7 @@ export function createCity(canvas) {
     layout,
     /** The crown comes in: from a box on screen ({ x, y, w }: centre and width in css px), or from above. */
     arrive(box) {
-      from = box || { x: window.innerWidth / 2, y: -40, w: 72 };
+      from = box || { x: document.documentElement.clientWidth / 2, y: -40 };
       landMs = box ? FLY_MS : DROP_MS;
       mode = "arrive";
       clock = 0;
@@ -256,6 +375,50 @@ export function createCity(canvas) {
       last = performance.now();
       window.cancelAnimationFrame(raf);
       frame(last);
+    },
+    /** Where a crown can fly to: the moon's middle and width in css px, or null while it is not up (or out of sight). */
+    moon() {
+      if (mode !== "arrive" || !moonSpot || clock < landMs + LIGHTS_MS * 0.5) return null;
+      if (moonSpot.low) return null;
+      const k = px / GS;
+      return { x: moonSpot.x * k, y: y0 + moonSpot.y * k, w: moonSpot.r * 2 * k };
+    },
+    /** A puff behind the flying crown, at a spot in css px. */
+    trail(x, y) {
+      const k = GS / px;
+      for (let i = 0; i < 2; i++) {
+        const j = () => (Math.random() - 0.5) * 6;
+        bits.push({ x: x * k + j(), y: (y - y0) * k + j(), vx: j(), vy: 8 + j(), g: 30, t: 0, life: 0.3 + Math.random() * 0.3, size: 2, top: 8 });
+      }
+      kick();
+    },
+    /** The crown has reached the moon. */
+    hitMoon() {
+      if (!moonSpot) return;
+      const broke = moonHits < 3;
+      bang = { t: 0, spot: moonSpot, broke, says: SAYS[moonHits] };
+      if (broke) {
+        moonHits += 1;
+        const n = [46, 60, 96][moonHits - 1];
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const far = moonSpot.r * Math.random() * 0.8;
+          const v = 24 + Math.random() ** 2 * 170;
+          const chunk = i % 6 === 0; // these fall back over the city
+          bits.push({
+            x: moonSpot.x + Math.cos(a) * far,
+            y: moonSpot.y + Math.sin(a) * far,
+            vx: Math.cos(a) * v * (chunk ? 0.6 : 1),
+            vy: Math.sin(a) * v * (chunk ? 0.6 : 1) - (chunk ? 26 : 0),
+            g: chunk ? 120 : 22,
+            t: 0,
+            life: (chunk ? 1.3 : 0.5) + Math.random() * 0.7,
+            size: chunk ? 3 : 1 + (i % 2),
+            top: i % 3 ? 7 : 8,
+          });
+        }
+      }
+      kick();
     },
     recolor() {
       ramp = rampFor(readAccent());

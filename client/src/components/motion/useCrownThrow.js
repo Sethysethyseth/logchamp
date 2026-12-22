@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { FLIGHT_MS, moonshotAt } from "../../lib/moonshot.js";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { setCrownInPlay } from "./crownIntroStore.js";
 
@@ -34,12 +35,16 @@ const STEP_DEG = 4; // the crown turns in pixel-art steps, not smoothly
  * - `canGrab(event)`: false refuses the press (it was not on the crown).
  * - `onPlay(on)`: the crown was picked up / has landed. The default holds the
  *   page loader open (crownIntroStore).
+ * The login screen adds a third (LoginCity.jsx):
+ * - `launch({ vx, vy, half })`: asked on letting go. A target `{ x, y, scale,
+ *   onFly(x, y), onHit(), backMs }` takes the crown there instead of letting it
+ *   fall; it is back `backMs` after the hit. Null = an ordinary throw.
  */
-export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay } = {}) {
+export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch } = {}) {
   const ref = useRef(null);
-  const optsRef = useRef({ canGrab, onPlay });
+  const optsRef = useRef({ canGrab, onPlay, launch });
   useEffect(() => {
-    optsRef.current = { canGrab, onPlay };
+    optsRef.current = { canGrab, onPlay, launch };
   });
 
   useEffect(() => {
@@ -59,7 +64,7 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay } = {})
 
     const paint = () => {
       const deg = Math.round((toy.a * 180) / Math.PI / STEP_DEG) * STEP_DEG;
-      crown.style.transform = `translate(${Math.round(toy.x - toy.cx0)}px, ${Math.round(toy.y - toy.cy0)}px) rotate(${deg}deg)`;
+      crown.style.transform = `translate(${Math.round(toy.x - toy.cx0)}px, ${Math.round(toy.y - toy.cy0)}px) rotate(${deg}deg)${toy.scale ? ` scale(${toy.scale.toFixed(3)})` : ""}`;
     };
 
     const reset = () => {
@@ -124,7 +129,19 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay } = {})
       if (!toy) return;
       const dt = Math.max(0.001, Math.min(0.05, (now - toy.last) / 1000));
       toy.last = now;
-      if (toy.id != null) held(dt);
+      if (toy.shot) {
+        const { from, to } = toy.shot;
+        toy.shot.t += (dt * 1000) / FLIGHT_MS;
+        Object.assign(toy, moonshotAt(from, to, toy.shot.t));
+        toy.a += toy.w * dt;
+        to.onFly(toy.x, toy.y);
+        if (toy.shot.t >= 1) {
+          crown.style.visibility = "hidden";
+          timer = window.setTimeout(reset, to.backMs);
+          to.onHit();
+          return;
+        }
+      } else if (toy.id != null) held(dt);
       else {
         free(dt);
         if (toy.y - toy.half > window.innerHeight + 24) {
@@ -211,6 +228,11 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay } = {})
       toy.vx = clamp((toy.px - x0) / dt - toy.w * ry, MAX_SPEED);
       toy.vy = clamp((toy.py - y0) / dt + toy.w * rx, MAX_SPEED);
       toy.id = null;
+      const to = e.type === "pointerup" ? optsRef.current.launch?.({ vx: toy.vx, vy: toy.vy, half: toy.half }) : null;
+      if (to) {
+        toy.shot = { t: 0, to, from: { x: toy.x, y: toy.y, vx: toy.vx, vy: toy.vy } };
+        toy.w = (toy.w < 0 ? -1 : 1) * Math.max(16, Math.abs(toy.w));
+      }
     };
 
     coin.addEventListener("pointerdown", onDown);

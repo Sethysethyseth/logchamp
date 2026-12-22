@@ -47,9 +47,11 @@
   Desktop works on `dev` directly; a cloud seat (can push only its own
   branch) works on a branch cut from `dev`.
 - **Cloud seat, end of work:** push your branch, then OPEN A PULL REQUEST
-  into `dev` (base `dev`) with a short summary + the smoke list, and give
-  Seth the link - he merges it on GitHub (or a desktop session does). If
-  you cannot open a PR, say so and give him the compare URL
+  into `dev` (base `dev`) with a short summary + the smoke list, and MERGE
+  IT YOURSELF once CI is green (Seth, Dec 22, 2026), so his one staging
+  link always shows the newest work. Leave it open, and say why, only when
+  it needs a migration first, CI is red, or he asked to see it before it
+  lands. Only your own PRs, only into `dev`. If you cannot open a PR, say so and give him the compare URL
   `https://github.com/Sethysethyseth/logchamp/compare/dev...<branch>`.
   Your branch is not "landed" until it is in `dev`.
 - **Cloud seat: NEVER push your branch (or anything but `dev`) to

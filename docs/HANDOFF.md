@@ -1,7 +1,10 @@
 # HANDOFF — current state
 
-> **Dec 22 (cloud, Opus 5.6): UI refresh 2, 5/5 landed, waits on Seth's smoke** on
-> `claude/fervent-edison-4ikq8z` (PR 5 into `dev`, waits on Seth's merge). ui9
+> **Dec 22 (cloud, Opus 5.6): UI refresh 2 is on `dev`** (PR 5), 5/5, waits on
+> Seth's phone smoke. After it, in-seat: the login crown is the loader's own
+> (page element on the board, `useCrownThrow`), throwable; thrown up fast
+> (`lib/moonshot.js`, 1900 px/s) it hits the plate moon: crack, chunk, halves,
+> until reload. **Cloud sessions now merge their own PRs into `dev`** (CLAUDE.md). ui9
 > (arena polish) is in; ui10 (3D rooms for History / Library /
 > Profile: `arena/room/halls.js`, drawn once each and kept) is in; ui11 (Library + History pages) is in, its History pictures need the
 > server half (`sessionExercise` in GET /sessions/mine) deployed; ui12 (login city, open arena,
@@ -18,14 +21,15 @@
 > A long-running vite dev server can hold two copies of `crownIntroStore.js`
 > after edits (the crown then misses the board): test the opening on a build.
 
-**Next action:** Seth merges PR 5 into `dev`, then smokes on STAGING ("SMOKE
-LIST 2", then the older list). Fix what he finds, land on `dev`. Nothing goes
+**Next action:** Seth smokes on STAGING ("SMOKE LIST 2", then the older
+list). Fix what he finds, land on `dev`. Nothing goes
 to `main` until he says so.
 
-## SMOKE LIST 2 - UI refresh 2 (on the phone, after the merge)
+## SMOKE LIST 2 - UI refresh 2 (on the phone)
 
 1. Close and open the app: throw the crown, let it land on the board. Smooth?
-2. Log out: the city. Log in: the walk down. Any choppiness?
+2. Log out: the city. Throw the crown; flick it up hard for the moon, three
+   times. Is the flick too hard or too easy? Log in: the walk down.
 3. Tap and swipe through all five tabs; pull History, Library, Profile open.
 4. History: a gear picture on each row. Open a workout: its fan stands.
 5. Analytics: Strength, scroll down, pick a lift, scroll up. Bench. Muscles.
@@ -107,7 +111,7 @@ Staging login for smoke: username `test` (8 weeks of workouts to Dec 18).
 | Branch | State | What happens next |
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave + on-page editors + the UI refresh wave. No migration. `main` is behind it, so shipping is a fast-forward. | Seth: smoke on staging; `push-to-main` only on his word (one big update). |
-| `claude/fervent-edison-4ikq8z` | UI refresh 2 (ui9-ui13), crown fixes, public programs hidden. PR #5 into `dev`. No migration. | Seth merges, then SMOKE LIST 2 on staging. |
+| `claude/fervent-edison-4ikq8z` | Merged into `dev` (PR 5, then the moonshot PR). | Nothing. |
 | `claude/laughing-hawking-5jgf10` | 1 docs commit (HANDOFF note on the Dec 5 push-to-main change) - superseded by this rewrite. | Nothing; pruned once idle. |
 | `claude/sweet-meitner-wx80ze` | Dec 5 docs reorganization - merged to main `bb77683`, plus this HANDOFF. | Prune once idle. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR #4 into `dev`. | Seth's notes on the design; do not merge yet. |

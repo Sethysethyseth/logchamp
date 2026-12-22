@@ -1,5 +1,5 @@
 /* The LogChamp city at night, which stands around the arena on the login screen:
- * towers made of gym gear and a moon that is a weight plate. Drawn in the
+ * towers made of gym gear and a moon that is a weight plate (it can be broken). Drawn in the
  * arena's own nine palette steps (0..8), so any accent relights it. Pure: no
  * DOM, the same input always gives the same picture.
  * Look of record: docs/design/mocks/login-city/ (open arena). */
@@ -32,12 +32,18 @@ export function pen(pix) {
     const Y = (b) => Math.round(y + b * z);
     CROWN.forEach((r, b) => [...r].forEach((c, a) => c === "#" && rect(X(a), Y(b), X(a + 1) - X(a), Y(b + 1) - Y(b), b < 1 ? 8 : v)));
   };
-  return { set, rect, dith, crown };
+  /* Any `#` picture in one colour, its top row at `y`, `z` pixels to a cell. */
+  const art = (grid, cx, y, z, v) => {
+    const X = (a) => Math.round(cx + (a - grid[0].length / 2) * z);
+    const Y = (b) => Math.round(y + b * z);
+    grid.forEach((r, b) => [...r].forEach((c, a) => c === "#" && rect(X(a), Y(b), X(a + 1) - X(a), Y(b + 1) - Y(b), v)));
+  };
+  return { set, rect, dith, crown, art };
 }
 
 /* ---------- sky ---------- */
 
-/** Night sky down to `base`: dithered glow behind the skyline, stars, and a moon that is a weight plate. */
+/** Night sky down to `base`: dithered glow behind the skyline, and stars. */
 export function sky(pix, base, { lit = 1 } = {}) {
   const P = pen(pix);
   const cx = pix.w / 2;
@@ -54,18 +60,95 @@ export function sky(pix, base, { lit = 1 } = {}) {
     const y = Math.floor(hash(i, 9) * base * 0.62);
     P.set(x, y, hash(i, 5) < 0.2 ? 6 : 3);
   }
-  plateMoon(P, Math.round(pix.w * 0.6), Math.max(18, base - 118), 13);
 }
 
-function plateMoon(P, cx, cy, r) {
-  for (let j = -r - 7; j <= r + 7; j++) {
-    for (let i = -r - 7; i <= r + 7; i++) {
-      const d = hyp(i + 0.5, j + 0.5);
-      if (d > r) continue;
-      const k = (-i * 0.5 - j * 0.7) / r;
-      const v = d < 2.4 ? 0.4 : d < 4.6 ? 6.4 + k : d > r - 2.4 ? 6.6 + k * 1.4 : d > r - 4 ? 3.6 : 4.8 + k * 1.2;
-      P.dith(cx + i, cy + j, v);
+/* ---------- the moon ---------- */
+
+/** Where the plate hangs over a skyline standing on `base`: middle and radius. */
+export const moonAt = (w, base) => ({ x: Math.round(w * 0.75), y: Math.max(21, base - 120), r: 17 });
+
+/* Everything below is in shares of the radius, from the plate's middle. The crown comes in from the lower left. */
+const HIT = [-0.42, 0.3];
+/* Each crack runs from the hit outwards; the first hit opens the first three. */
+const CRACKS = [
+  [HIT, [-0.12, 0.12], [0.02, -0.2], [0.3, -0.32], [0.42, -0.62], [0.62, -0.84]],
+  [HIT, [-0.5, -0.02], [-0.36, -0.3], [-0.56, -0.56], [-0.5, -0.9]],
+  [HIT, [-0.2, 0.52], [0.06, 0.56], [0.16, 0.98]],
+  [[-0.12, 0.12], [0.24, 0.16], [0.44, 0.42], [0.86, 0.5]],
+  [[0.3, -0.32], [0.62, -0.2], [1, -0.26]],
+  [[-0.36, -0.3], [-0.12, -0.52], [-0.08, -1]],
+];
+
+/* The cracks' pixels, open to `k` of their length. */
+function crackMap(r, from, to, k) {
+  const out = new Set();
+  for (const line of CRACKS.slice(from, to)) {
+    const long = line.slice(1).reduce((n, p, i) => n + hyp(p[0] - line[i][0], p[1] - line[i][1]), 0);
+    let left = long * k;
+    for (let i = 1; i < line.length && left > 0; i++) {
+      const [ax, ay] = line[i - 1];
+      const [bx, by] = line[i];
+      const len = hyp(bx - ax, by - ay);
+      const part = Math.min(1, left / len);
+      const n = Math.ceil(len * r * 2);
+      for (let q = 0; q <= n * part; q++) {
+        const x = Math.floor((ax + ((bx - ax) * q) / n) * r);
+        const y = Math.floor((ay + ((by - ay) * q) / n) * r);
+        out.add(`${x},${y}`);
+        if (i < 3) out.add(`${x + 1},${y}`); // widest where it was hit
+      }
+      left -= len;
     }
+  }
+  return out;
+}
+
+/* Which side of the final break a spot is on: a jagged line down the first crack's way. */
+const side = (x, y, r) => (x * 0.62 + y * 0.78) / r + 0.05 + 0.09 * (Math.abs((((x * 0.78 - y * 0.62) / r) * 3.1 + 9) % 2 - 1) - 0.5);
+
+/**
+ * The plate moon after `hits` crowns: 0 whole, 1 cracked, 2 a piece out of it, 3 in two halves.
+ * `k` 0..1 is how far the last hit has got; `hot` whites it out for the flash.
+ */
+export function moon(pix, { x: cx, y: cy, r }, { hits = 0, k = 1, hot = false } = {}) {
+  const P = pen(pix);
+  const old = crackMap(r, 0, hits >= 3 ? 6 : hits === 2 ? 3 : 0, 1);
+  const fresh = hits === 1 ? crackMap(r, 0, 3, k) : hits === 2 ? crackMap(r, 3, 6, k) : null;
+  const cracked = (i, j) => old.has(`${i},${j}`) || Boolean(fresh?.has(`${i},${j}`));
+  const bite = hits >= 3 ? 1 : hits === 2 ? k : 0;
+  const plate = (i, j) => {
+    const d = hyp(i + 0.5, j + 0.5);
+    if (d > r) return -1;
+    if (bite) {
+      const b = hyp(i - HIT[0] * 1.55 * r, j - HIT[1] * 1.55 * r) / r;
+      if (b < (0.42 + 0.08 * Math.sin(i * 1.9 + j * 1.3)) * bite) return -1;
+    }
+    if (hot) return 8;
+    if (cracked(i, j)) return 0;
+    const lift = cracked(i - 1, j - 1) ? 1.6 : 0; // the far lip of a crack catches the light
+    const l = (-i * 0.5 - j * 0.7) / r;
+    const v = d < r * 0.17 ? 0.3 : d < r * 0.31 ? 7 + l : d > r - 2.6 ? 7.2 + l * 1.4 : d > r - 4.2 ? 3.6 : 5.4 + l * 1.5;
+    return Math.min(8, v + lift);
+  };
+  const gap = hits >= 3 ? k : 0;
+  const reach = r + 8;
+  for (const h of gap ? [-1, 1] : [0]) {
+    const sx = Math.round(h * 4 * gap);
+    const sy = Math.round(h * 5 * gap);
+    for (let j = -reach; j <= reach; j++) {
+      for (let i = -reach; i <= reach; i++) {
+        if (h && side(i, j, r) * h <= 0) continue;
+        const v = plate(i, j);
+        if (v >= 0) P.dith(cx + i + sx, cy + j + sy, v);
+      }
+    }
+  }
+  // what came off hangs around
+  if (hits >= 2) {
+    const far = hits >= 3 ? 1 : k;
+    [[-1.25, 0.55, 3, 2], [-1.05, 0.95, 2, 2], [-1.55, 0.2, 1, 1], [-0.75, 1.25, 1, 2], [-1.5, 0.95, 1, 1]].forEach(([a, b, w, h], i) => {
+      P.rect(cx + HIT[0] * r + (a - HIT[0]) * r * far, cy + HIT[1] * r + (b - HIT[1]) * r * far, w, h, 6 - (i % 3));
+    });
   }
 }
 
@@ -189,13 +272,14 @@ export function skyline(pix, base, { wave = () => true } = {}) {
   const P = pen(pix);
   const copies = Math.max(1, Math.ceil(pix.w / 300));
   const span = pix.w / copies;
+  const fit = clamp((base - 38) / 104, 0.35, 1); // under a short sky the city is lower, so the moon still shows
   for (const layer of [0, 1, 2]) {
     for (let c = 0; c < copies; c++) {
       PLAN.forEach(([kind, at, w, h, l, stand = 0], i) => {
         if (l !== layer) return;
         const x = Math.round(c * span + at * span - w / 2);
-        const tall = Math.round(h * (c % 2 ? 0.88 : 1));
-        const foot = base - Math.round(stand * (c % 2 ? 0.88 : 1));
+        const tall = Math.round(h * fit * (c % 2 ? 0.88 : 1));
+        const foot = base - Math.round(stand * fit * (c % 2 ? 0.88 : 1));
         const o = { wave, share: [0.3, 0.42, 0.46][l] };
         if (stand) KINDS.block(P, { x: x - 2, w: w + 4, top: foot, base, v: 2, on: 5, seed: i * 3 + 2 }, o);
         KINDS[kind](P, { x, w, top: base - tall, base: foot, v: [1, 2, 2][l], on: [4, 6, 6][l], seed: i + 1 + c * 17 }, o);

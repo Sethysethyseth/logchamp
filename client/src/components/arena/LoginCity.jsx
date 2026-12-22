@@ -1,18 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { PixelCrown } from "../motion/PixelCrown.jsx";
 import { registerCrownBoard, registerLoginCity, takeLoaderCrown, whenBootIntroEnds } from "../motion/crownIntroStore.js";
+import { useCrownThrow } from "../motion/useCrownThrow.js";
+import { isMoonshot } from "../../lib/moonshot.js";
 import { createCity } from "./cityEngine.js";
 import "./login-city.css";
 
 /* The walk must never strand a signed-in user behind a picture. */
 const WALK_LIMIT_MS = 3500;
 const FADE_MS = 200;
+/* After the moon, the crown stays away long enough to watch it break. */
+const CROWN_BACK_MS = 1700;
 
 /**
  * Login and Register in the Arena look: the form in front of the arena and its
  * city (cityEngine.js). The crown comes in from whatever wait was on screen
  * before - the page loader's coin or the app-open intro - or drops from above.
  * The form is there and usable from the first moment; it only slides up.
+ * Easter egg: the crown on the scoreboard is the loader's, and throws the same
+ * way (useCrownThrow). Thrown up hard enough it goes to the moon.
  */
 export function LoginCity({ tagline }) {
   const { pathname } = useLocation();
@@ -21,11 +28,39 @@ export function LoginCity({ tagline }) {
   const roomRef = useRef(null);
   const cityRef = useRef(null);
   const [waiting, setWaiting] = useState(true);
+  const [landed, setLanded] = useState(false);
+  const crownRef = useCrownThrow(landed, {
+    onPlay: (on) => {
+      if (on && crownRef.current) crownRef.current.dataset.dropped = ""; // from now on it comes back from above
+    },
+    launch: ({ vx, vy, half }) => {
+      const moon = isMoonshot(vx, vy) ? cityRef.current?.moon() : null;
+      if (!moon) return null;
+      return {
+        x: moon.x,
+        y: moon.y,
+        scale: (moon.w * 0.3) / (half * 2),
+        backMs: CROWN_BACK_MS,
+        onFly: (x, y) => cityRef.current?.trail(x, y),
+        onHit: () => {
+          navigator.vibrate?.(30);
+          cityRef.current?.hitMoon();
+        },
+      };
+    },
+  });
 
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-arena", ""); // Layout's skin, from the first paint
-    const city = createCity(canvasRef.current);
+    /* The crown the engine flew in stops being drawn the moment this one shows, in the same place. */
+    const onCrown = ({ x, y, w }) => {
+      const el = crownRef.current;
+      if (!el) return;
+      el.style.cssText = `display:block;left:${x - w / 2}px;top:${y}px;width:${w}px`;
+      setLanded(true);
+    };
+    const city = createCity(canvasRef.current, { onCrown });
     cityRef.current = city;
     const view = () => ({ cardTop: cardRef.current.offsetTop, roomPx: roomRef.current.offsetHeight });
     city.layout(view());
@@ -51,7 +86,7 @@ export function LoginCity({ tagline }) {
       cityRef.current = null;
       root.removeAttribute("data-arena");
     };
-  }, []);
+  }, [crownRef]);
 
   /* Register's form is taller than Login's: the arena moves up to stay in view. */
   useLayoutEffect(() => {
@@ -61,6 +96,15 @@ export function LoginCity({ tagline }) {
   return (
     <div className="auth-page auth-city" data-wait={waiting ? "" : undefined}>
       <canvas ref={canvasRef} className="auth-city__sky" role="img" aria-label="LogChamp" />
+      <div ref={crownRef} className="auth-city__crown" aria-hidden="true">
+        <PixelCrown className="auth-city__crown-art" />
+        <span className="crown-sparks">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
       <span ref={roomRef} className="auth-city__room" aria-hidden="true" />
       <div ref={cardRef} className="auth-city__card">
         <Outlet />
