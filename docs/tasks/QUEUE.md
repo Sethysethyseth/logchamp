@@ -17,6 +17,8 @@ LANDED (see git log "ui10") | ui10-halls-3d.md | History, Library, Profile rooms
 LANDED (see git log "ui11") | ui11-library-history-pages.md | Library and History pages match Home and Analytics | builder, sonnet; Opus added the lift name to GET /sessions/mine and Home's button corners. 3/5
 LANDED (see git log "ui12") | ui12 login city | open arena (Seth's pick): login scene, crown lands on the arena, walk into Home | opus, in-seat. 2/5
 LANDED (see git log "ui13") | ui13 What's New | folded into the unreleased `2026-12-arena-floor` | in-seat. 5/5
+LANDED PR 6-9 | ui14 Seth's first nitpicks | login crown + moonshot, gear reps, one Layout page | opus, in-seat
+LANDED cf01003 | ui15 Seth's second nitpicks | scroll into the full view, plates match the board, tappable rep targets, three rooms with depth | opus, in-seat. WAVE CLOSED Dec 22 (Seth: "this all looks good for now")
 
 **UI refresh (UI), opened December 21, 2026 (Opus seat, desktop).** Design of
 record: `docs/design/mocks/ui-refresh/`. The arena room is built in-seat by

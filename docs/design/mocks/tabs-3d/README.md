@@ -1,5 +1,8 @@
 # The other three tabs in 3D (Dec 22, 2026)
 
+> SUPERSEDED the same day (Seth, ui14 + ui15): the app draws three parts of the
+> arena with depth instead. The code is the record: `room/halls.js`.
+
 History, Library and Profile drawn with the same tracer, nine steps and hung
 board as Home and Analytics. `halls.png` = the look of record (History; Library
 with and without a running block; Profile). `halls.js` is a working, pure

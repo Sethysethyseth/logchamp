@@ -17,9 +17,8 @@
 - **CR2 is still the live UI work order** -
   `docs/tasks/cr2-critic-round-2-FINDINGS.md` (7.5/10). Author any UI polish
   block FROM it, never from memory; CR0/CR1 are superseded.
-- **The in-app coach is not discoverable** (Seth, deferred): the panel sits
-  under the Analytics stat tiles and on finished workouts; no obvious way to
-  chat.
+- **The in-app coach chat is gone** (Dec 21): `/coach` leads to `/profile/ai`.
+  Kept: the AI file fix and the palette maker.
 - **Gate follow-ups, not blockers:** show the requesting client's name on the
   connect confirm step if WorkOS exposes it; ID1's `revokeConsent` makes a
   LIVE WorkOS call wherever `WORKOS_API_KEY` is set - including the
@@ -90,6 +89,35 @@
   PNGs under `claudefiledrop/` onto the branch - they rode into `main`.
 - **Main-tree `node_modules` is CURRENT** (Sept 26: the `zod` install also
   pulled in `express-rate-limit` and `@cursor/sdk`; unit lane 324/324 there).
+
+## Arena map (Dec 22, 2026)
+
+Where things live under `client/src/`, for anyone changing the arena.
+
+- **Stage and gestures:** `components/arena/ArenaStage.jsx`. The full view is
+  the top of the page's scroll (`bindSwipe`): scroll up past the top opens it,
+  scrolling down closes it. A tap or a hold never does (Seth, Dec 22). A tap on
+  the gear does a rep, a sideways drag turns it, a pinch looks closer.
+- **Drawing loop:** `components/arena/arenaEngine.js`. Home and Analytics are
+  one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
+- **History / Library / Profile:** `room/halls.js`, each its own part of the
+  arena, not the bowl again: the stands (a row per week, a section per day), the
+  weight room under them, the locker room. The `tabs-3d` mock is outdated on
+  purpose.
+- **Gear:** `room/gear.js`. Plates always add up to the board's weight (tested).
+  Name -> gear and board name: `lib/liftGear.js`. `gearShow.js` is the small
+  stage used by Home's New best and the rep targets in Exercises.
+- **What stands on the platform and what the board says:**
+  `lib/arenaPlatform.js`; the lift, rep target or muscle that pages and arena
+  share: `lib/arenaPick.js`; facts pages publish: `lib/arenaFacts.js`.
+- **Login:** `LoginCity.jsx` + `cityEngine.js`; throwable crown `useCrownThrow`;
+  the moon `lib/moonshot.js` (1900 px/s is the flick it takes).
+- **Colours:** nine steps mixed from `--color-interactive` (`rampFor`).
+  `WALK_MS` (460) must match `shell-motion.css`.
+- **Rulings that replaced older ones:** figures stand on a board, Home has no
+  live bar, Analytics tabs go Strength, Exercises, Muscles, Execution.
+- Test the opening crown on a build: a long-running vite dev server can hold
+  two copies of `crownIntroStore.js` and the crown misses the board.
 
 ## Cloud smoke rig (Nov 12, 2026)
 
