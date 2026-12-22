@@ -183,9 +183,6 @@ function aggregateExerciseMetrics(enrichedSets, { from, to }) {
     let e1rmSeries = [];
 
     if (validSets.length > 0) {
-      const first = validSets[0].metrics.e1rm.epley;
-      const latest = validSets[validSets.length - 1].metrics.e1rm.epley;
-
       let bestSetEnriched = validSets[0];
       for (const s of validSets) {
         if (s.metrics.e1rm.epley > bestSetEnriched.metrics.e1rm.epley) {
@@ -194,7 +191,6 @@ function aggregateExerciseMetrics(enrichedSets, { from, to }) {
       }
       const best = bestSetEnriched.metrics.e1rm.epley;
 
-      e1rmTrend = { first, latest, best, delta: latest - first };
       bestSet = {
         weight: bestSetEnriched.input.weight,
         reps: bestSetEnriched.input.reps,
@@ -219,6 +215,12 @@ function aggregateExerciseMetrics(enrichedSets, { from, to }) {
       e1rmSeries = Array.from(sessionBest.values()).sort(
         (a, b) => a.performedAt.getTime() - b.performedAt.getTime()
       );
+
+      // First and latest are each session's best set, not its first or last
+      // one: a back-off set closing a session is not lost strength.
+      const first = e1rmSeries[0].epley;
+      const latest = e1rmSeries[e1rmSeries.length - 1].epley;
+      e1rmTrend = { first, latest, best, delta: latest - first };
     }
 
     // Heaviest weight actually lifted - independent of e1RM / validSets.

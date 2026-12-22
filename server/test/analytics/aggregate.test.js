@@ -546,6 +546,24 @@ describe("aggregateExerciseMetrics", () => {
     }
   });
 
+  test("e1rmTrend compares each session's best set, not the first and last set", () => {
+    const at = (weight, performedAt) => enrichSet({ exerciseName: BENCH, weight, reps: 5, rir: 2, performedAt });
+    // Session 1 opens light, session 2 closes with a back-off set.
+    const result = aggregateExerciseMetrics(
+      [
+        at(80, "2026-06-02T10:00:00Z"),
+        at(100, "2026-06-02T10:00:00Z"),
+        at(110, "2026-06-09T10:00:00Z"),
+        at(90, "2026-06-09T10:00:00Z"),
+      ],
+      { from, to }
+    );
+    const { first, latest, delta } = result[0].e1rmTrend;
+    expect(first).toBeCloseTo(100 * (1 + 5 / 30), 6);
+    expect(latest).toBeCloseTo(110 * (1 + 5 / 30), 6);
+    expect(delta).toBeGreaterThan(0);
+  });
+
   test("exercise with no valid epley sets gets empty e1rmSeries", () => {
     const sets = [
       enrichSet({
