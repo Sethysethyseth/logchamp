@@ -4,18 +4,16 @@ import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
 import { loadAnalyticsWeeks } from "../../lib/analyticsRangePref.js";
 import { countCompleted, weekStreak } from "../../lib/profileStats.js";
 import {
-  analyticsFaces,
   banners,
   blockBoard,
-  historyStrip,
-  libraryStrip,
-  profileStrip,
   STAND_WEEKS,
   seatSpot,
   seatIndex,
   weekFaces,
 } from "../../lib/arenaBoards.js";
 import { resetArenaFacts, useArenaFacts } from "../../lib/arenaFacts.js";
+import { readArenaPick, setArenaPick, subscribeArenaPick } from "../../lib/arenaPick.js";
+import { muscleNamed, platformFor } from "../../lib/arenaPlatform.js";
 import {
   ARENA_RAIL_ROWS,
   ARENA_STRIP_SVH,
@@ -24,6 +22,7 @@ import {
   stripPlace,
   stripReveal,
 } from "../../lib/arenaSheet.js";
+import { ANALYTICS_VIEW_KEYS, ANALYTICS_VIEW_LABELS } from "../../lib/screenLayout.js";
 import { noteArenaFold, setArenaFoldRoom } from "../../lib/arenaFold.js";
 import { useTrainingPrefs } from "../../lib/trainingPrefs.js";
 import { setArenaTour, useArenaTour } from "../../lib/arenaTour.js";
@@ -106,9 +105,10 @@ function roomFacts(sessions, midnight) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /* The Analytics page's views, in its tab order, as its tabs name them. */
-const ANALYTICS_VIEWS = ["muscles", "strength", "exercises", "execution"];
-const VIEW_LABELS = ["Muscles", "Strength", "Exercises", "Execution"];
-const viewIndex = (search) => Math.max(0, ANALYTICS_VIEWS.indexOf(new URLSearchParams(search).get("view")));
+const viewOf = (search) => {
+  const view = new URLSearchParams(search).get("view");
+  return ANALYTICS_VIEW_KEYS.includes(view) ? view : ANALYTICS_VIEW_KEYS[0];
+};
 
 /** The one line the full view keeps on screen, per place, from the same facts as the strip. */
 function peekLine(place, facts, live, weeks, here) {
@@ -164,6 +164,12 @@ function applyStrip(st, route) {
   }
 }
 
+/* The full view shows every row of the room; an open page only its own share, and
+   the rows above that are never drawn. */
+function showRows(st) {
+  st.arena.show(st.tour ? 0 : Math.max(st.geom.openPx, st.geom.stripPx), SETTLE_MS);
+}
+
 /* Target sizes in px, read only on a route change or a resize - never per scroll. */
 function measureStage(st) {
   const root = document.documentElement.style;
@@ -175,6 +181,7 @@ function measureStage(st) {
   const nav = document.querySelector(".app > .nav");
   const top = nav && getComputedStyle(nav).display !== "none" ? nav.offsetHeight : 0;
   root.setProperty("--arena-top", `${top}px`);
+  showRows(st);
   setArenaFoldRoom(st.mode === "open" ? Math.ceil(st.geom.openPx - st.geom.stripPx) : 0);
 }
 
@@ -188,10 +195,13 @@ function stageHeight(size) {
 const HOLD_MS = 480;
 /* Css px a press may wander and still count as a tap or a hold. */
 const TAP_PX = 10;
+/* Degrees the platform turns per css px of a sideways drag. */
+const TURN_DEG = 0.6;
 
 /* Look closer. Hold or pinch out to zoom in where you pressed (it turns the
    full view on first); drag to look around; a tap steps back, unless it
-   lands on the Log; pinch in steps back. A tap at 1x is left to the button's
+   lands on the Log; pinch in steps back. On Analytics a sideways drag at 1x
+   turns the platform (`st.turns`). A tap at 1x is left to the button's
    click, which toggles the full view. Returns the cleanup. */
 function bindLook(st, stage, canvas) {
   const ptrs = new Map();
@@ -218,7 +228,7 @@ function bindLook(st, stage, canvas) {
       st.swallow = true;
       return;
     }
-    press = { x0: e.clientX, y0: e.clientY, from: st.arena.focus(), moved: 0, dead: false, point: at(e) };
+    press = { x0: e.clientX, y0: e.clientY, from: st.arena.focus(), yaw: st.arena.yaw(), turning: false, moved: 0, dead: false, point: at(e) };
     if (st.arena.zoomed()) {
       try {
         stage.setPointerCapture(e.pointerId);
@@ -259,6 +269,20 @@ function bindLook(st, stage, canvas) {
     const dx = e.clientX - press.x0;
     const dy = e.clientY - press.y0;
     press.moved = Math.max(press.moved, Math.hypot(dx, dy));
+    if (st.turns && !press.dead && !st.arena.zoomed()) {
+      if (!press.turning && Math.abs(dx) >= TAP_PX && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        press.turning = true;
+        st.swallow = true;
+        window.clearTimeout(hold);
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch {
+          /* already released */
+        }
+      }
+      if (press.turning) st.arena.turn(press.yaw + dx * TURN_DEG);
+      return;
+    }
     if (press.dead || !st.arena.zoomed()) return;
     const r = canvas.getBoundingClientRect();
     st.arena.pan(press.from, dx / r.width, dy / r.height);
@@ -322,6 +346,7 @@ function bindSwipe(st, stage) {
     window.clearTimeout(settle);
     delete root.dataset.arenaDrag;
     root.style.removeProperty("--arena-drag-h");
+    showRows(st);
   };
   st.clearDrag = () => {
     if (g) drop(g);
@@ -384,6 +409,7 @@ function bindSwipe(st, stage) {
       g.dy0 = dy;
       g.track = st.restMode === "open" && g.hi - g.lo > 40;
       g.h = g.fromTour ? g.hi : g.lo;
+      st.arena.show(0); // the rows the pull uncovers
       st.swallow = true; // this touch is a swipe, not the tap that toggles the full view
       if (g.track) {
         root.dataset.arenaDrag = "";
@@ -470,6 +496,7 @@ export function ArenaStage() {
   useLayoutEffect(() => {
     // Facts published before this stage existed may belong to another account; pages publish again on their next load.
     resetArenaFacts();
+    setArenaPick({ lift: null, muscle: null });
     const canvas = canvasRef.current;
     const arena = createArena(canvas, stripRef.current);
     const st = {
@@ -485,6 +512,7 @@ export function ArenaStage() {
       restCss: "",
       clearDrag: () => {},
       coverTimer: 0,
+      turns: false, // a sideways drag turns the platform
       swallow: false, // the next click belongs to a closer-look gesture, not the full-view toggle
     };
     const stage = stageBtnRef.current;
@@ -631,13 +659,10 @@ export function ArenaStage() {
 
   /* Analytics follows the page's range: read on every render (so on entering it) and when another tab changes it. */
   const weeks = useSyncExternalStore(subscribeStorage, loadAnalyticsWeeks, loadAnalyticsWeeks);
-  useEffect(() => {
-    arenaRef.current?.set({ weeks });
-  }, [weeks]);
 
   /* The boards read what the pages already hold (arenaFacts); until a page publishes, its board keeps today's face. */
   const published = useArenaFacts();
-  const unit = loadWeightUnit() === "kg" ? "KG" : "LB";
+  const unit = loadWeightUnit() === "kg" ? "kg" : "lb";
   const weekSummary = published.week?.summary ?? null;
   const homeFaces = useMemo(
     () => weekFaces({ sets: facts.week.sets, workouts: facts.week.workouts, summary: weekSummary }),
@@ -649,20 +674,21 @@ export function ArenaStage() {
 
   // A summary published for another range than the page's is not shown.
   const analytics = published.analytics;
-  /* The exercise open on the Analytics page, if any: its top set goes on the board's bar. */
-  const openExercise = new URLSearchParams(search).get("exercise");
-  const faces = useMemo(
-    () =>
-      analytics && analytics.weeks === weeks
-        ? analyticsFaces(analytics.summary, { unit, selected: openExercise })
-        : null,
-    [analytics, weeks, unit, openExercise]
-  );
-  const view = viewIndex(search);
-  const board = faces ? faces[view] : null;
+  const summary = analytics && analytics.weeks === weeks ? analytics.summary : null;
+  const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick, readArenaPick);
+  const view = viewOf(search);
+  const stand = useMemo(() => platformFor(view, summary, pick), [view, summary, pick]);
   useEffect(() => {
-    arenaRef.current?.set({ board });
-  }, [board]);
+    arenaRef.current?.set({ stand, unit });
+  }, [stand, unit]);
+  /* Gear and plates turn under a sideways drag; the figure faces you. */
+  const turns = place === "analytics" && Boolean(stand.gear || stand.plan);
+  useEffect(() => {
+    if (stageRef.current) stageRef.current.turns = turns;
+  }, [turns]);
+  useEffect(() => {
+    if (view === "muscles" || place !== "analytics") arenaRef.current?.turn(0);
+  }, [view, place]);
 
   const block = useMemo(() => blockBoard(published.block), [published.block]);
   useEffect(() => {
@@ -684,18 +710,6 @@ export function ArenaStage() {
 
   const streak = useMemo(() => weekStreak(sessions, new Date(midnight - 1)), [sessions, midnight]);
   const workoutCount = useMemo(() => countCompleted(sessions), [sessions]);
-  const libraryWorkouts = published.library?.workouts ?? null;
-  const placeLines = useMemo(
-    () => ({
-      history: historyStrip({ seats: facts.seats, selected }),
-      library: libraryStrip({ block, workouts: libraryWorkouts }),
-      profile: profileStrip({ streak, workouts: workoutCount }),
-    }),
-    [facts.seats, selected, block, libraryWorkouts, streak, workoutCount]
-  );
-  useEffect(() => {
-    arenaRef.current?.set({ placeLines, streak });
-  }, [placeLines, streak]);
 
   const progress = published.block?.progress;
   const here = {
@@ -822,7 +836,7 @@ export function ArenaStage() {
   const livePeek = activeId != null ? { sets: liveSets } : null;
   let peek = peekLine(place, facts, livePeek, weeks, here);
   if (cheer) peek = "LOG CHAMP";
-  else if (place === "analytics" && faces) peek = `${VIEW_LABELS[view]} · last ${weeks} weeks`;
+  else if (place === "analytics") peek = `${stand.name || ANALYTICS_VIEW_LABELS[view]} · last ${weeks} weeks`;
 
   return (
     <>
@@ -833,12 +847,22 @@ export function ArenaStage() {
           className="arena-stage"
           aria-label="Full view of the arena"
           aria-pressed={tour}
+          data-no-tab-swipe={turns ? "" : undefined}
           onClick={(e) => {
             const st = stageRef.current;
             // A keyboard click (detail 0) always toggles.
             if (st?.swallow && e.detail !== 0) {
               st.swallow = false;
               return;
+            }
+            if (place === "analytics" && view === "muscles" && e.detail !== 0) {
+              const r = canvasRef.current.getBoundingClientRect();
+              const hit = st?.arena.muscleAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+              if (hit) {
+                const muscle = muscleNamed(summary, hit);
+                setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });
+                return;
+              }
             }
             setArenaTour(!tour);
           }}

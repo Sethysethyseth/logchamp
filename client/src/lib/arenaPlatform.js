@@ -1,0 +1,122 @@
+/**
+ * Arena view: what stands on the platform for each Analytics view, and the
+ * two lines the scoreboard says about it, from the summary the page already
+ * holds. Pure - no DOM, no React, no fetch.
+ *
+ * Strength and Exercises share one: the picked lift's gear, loaded to its top
+ * set. Muscles: the figure, front and back. Execution: a stack of plates per
+ * planned lift.
+ */
+
+import { pickedLift } from "./arenaPick.js";
+import { ledFit } from "./arenaSheet.js";
+import { buildExecutionVerdict } from "./executionVerdict.js";
+import { boardName, gearFor } from "./liftGear.js";
+
+const NOT_PAIRED = "not enough paired data";
+const ON_PLAN = "executed right on plan";
+const MAX_STACKS = 6;
+
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/* One decimal at most, `.0` dropped: 225 -> "225", 102.5 -> "102.5". */
+function short(n) {
+  const s = (Number(n) || 0).toFixed(1);
+  return s.endsWith(".0") ? s.slice(0, -2) : s;
+}
+
+/* The figure's names where the server says it another way. */
+const FIGURE = { abs: "abdominals" };
+const figureName = (muscle) => {
+  const name = String(muscle ?? "").toLowerCase();
+  return FIGURE[name] || name;
+};
+
+const MUSCLE_LED = {
+  "middle back": "MID BACK",
+  "lower back": "LOW BACK",
+  quadriceps: "QUADS",
+  hamstrings: "HAMS",
+  shoulders: "DELTS",
+  abdominals: "ABS",
+};
+const muscleLed = (name) => MUSCLE_LED[figureName(name)] || ledFit(name, 9);
+
+function liftStand(summary, lift) {
+  const ex = pickedLift(summary.perExercise, lift);
+  if (!ex) return null;
+  const weight = Number(ex.topSet.weight);
+  const reps = ex.topSet.reps != null ? Math.round(Number(ex.topSet.reps)) : null;
+  const gear = gearFor(ex.name);
+  return {
+    key: `lift ${ex.exerciseId} ${weight}`,
+    lines: [boardName(ex.name), reps == null ? short(weight) : `${short(weight)} X ${reps}`],
+    gear,
+    weight,
+    name: ex.name,
+  };
+}
+
+function muscleStand(summary, muscle) {
+  const rows = list(summary.perMuscle);
+  const sets = (m) => Number(m?.effectiveSets) || 0;
+  const top = rows.reduce((a, b) => (a && sets(a) >= sets(b) ? a : b), null);
+  if (!top || sets(top) <= 0) return null;
+  const heat = {};
+  for (const m of rows) heat[figureName(m.muscle)] = sets(m) / sets(top);
+  const shown = muscle == null ? top : rows.find((m) => figureName(m.muscle) === figureName(muscle));
+  const n = short(sets(shown));
+  return {
+    // The same figure however many muscles get tapped: only the range brings a new one.
+    key: `body ${rows.map((m) => `${m.muscle}${sets(m)}`).join()}`,
+    lines: [muscleLed(muscle ?? top.muscle), `${n} ${n === "1" ? "SET" : "SETS"}`],
+    bodies: { heat, selected: muscle == null ? null : figureName(muscle) },
+    name: muscle ?? top.muscle,
+  };
+}
+
+function planStand(summary) {
+  const rows = [];
+  for (const row of list(summary.execution)) {
+    const verdict = buildExecutionVerdict({
+      loadAdherence: row?.loadAdherence ?? null,
+      volumeAdherence: row?.volumeAdherence ?? null,
+      effortDrift: row?.effortDrift ?? null,
+    });
+    if (verdict !== NOT_PAIRED) rows.push({ done: row.volumeAdherence ?? 1, ok: verdict === ON_PLAN });
+  }
+  if (!rows.length) return null;
+  const pct = Math.round((rows.filter((r) => r.ok).length / rows.length) * 100);
+  const plan = rows.slice(0, MAX_STACKS);
+  return { key: `plan ${JSON.stringify(plan)}`, lines: ["ON PLAN", `${pct}%`], plan };
+}
+
+/** A view with nothing to show: an empty platform and its own name on the board. */
+export function emptyStand(view, loading = false) {
+  return { key: "", lines: [String(view).toUpperCase(), loading ? "" : "--"] };
+}
+
+/**
+ * The platform for one Analytics view.
+ * `pick` is lib/arenaPick.js's { lift, muscle }.
+ * @returns {{ key: string, lines: [string, string], name?: string,
+ *   gear?: string, weight?: number,
+ *   bodies?: { heat: Record<string, number>, selected: string | null },
+ *   plan?: { done: number, ok: boolean }[] }}
+ */
+export function platformFor(view, summary, pick = {}) {
+  if (!summary) return emptyStand(view, true);
+  const stand =
+    view === "muscles"
+      ? muscleStand(summary, pick.muscle ?? null)
+      : view === "execution"
+        ? planStand(summary)
+        : liftStand(summary, pick.lift ?? null);
+  return stand || emptyStand(view);
+}
+
+/** The summary's own name for a muscle tapped on the figure, or the figure's when the range has none of it. */
+export function muscleNamed(summary, figure) {
+  const row = list(summary?.perMuscle).find((m) => figureName(m.muscle) === figure);
+  return row ? row.muscle : figure;
+}

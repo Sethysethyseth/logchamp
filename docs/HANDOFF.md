@@ -4,10 +4,18 @@
 record: `docs/design/mocks/ui-refresh/` (README; `index.html` is the
 clickable preview). Units and order: `docs/tasks/QUEUE.md`. Landed: e1RM
 trend fix, ui1 + ui2 (in-app coach gone; `/coach` redirects to
-`/profile/ai`). KEPT: palette maker, AI file fix, `/coach/status|key|palette|
-import-map|import-fix`, the `CoachConversation` tables (no migration).
-`lib/arenaPick.js` = the lift / muscle shared by pages and the arena. After
-the wave: light smoke, then stop for Seth's smoke.
+`/profile/ai`), ui3 + ui4 (3D arena), ui6 (Muscles rows, AI access page).
+Left: ui5 (Strength / Exercises pages, with a builder), ui7 (New best
+card), ui8 (What's New). KEPT: palette maker, AI file fix,
+`/coach/status|key|palette|import-map|import-fix`, the `CoachConversation`
+tables (no migration). After the wave: light smoke, then stop for Seth's
+smoke.
+Arena now: Home + Analytics are one 3D room (`arena/room/`) seen from two
+seats, `fly` in `arenaEngine.js` moves between them; History / Library /
+Profile are the flat `hall.js`. What stands on the platform and what the
+board says per view = `lib/arenaPlatform.js`; the lift / muscle the pages
+and the arena share = `lib/arenaPick.js`. Colours: nine steps mixed from
+`--color-interactive` (`rampFor`; the one check-hex hit there is derived).
 
 **Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
 push to `main` until he says so - he wants one big update. Before that push:
@@ -37,7 +45,7 @@ below, and a refresh of the unreleased What's New entry
 > `EditBoard`, `EditDock`, `useLayoutEdit`), and Analytics is arranged on
 > Analytics. Range, block chips, all four view tabs and each view's main
 > card always stay (`locked` in `screenLayout.js`; Seth, Dec 21); only
-> Headline numbers, Ask the coach, Balance and Data quality can be hidden.
+> Headline numbers, Balance and Data quality can be hidden.
 > No editing in block scope. A held card no longer redraws the arena every
 > frame. The old Customize canvas is deleted.
 > Arena name signs removed; Top set / Top gain off the Home scoreboard too
@@ -55,7 +63,7 @@ below, and a refresh of the unreleased What's New entry
 
 **What Block Lens is (one paragraph):** the arena room now runs in tab
 order (Home, Analytics, History, Library, Profile) and the coach's corner
-is gone (the coach itself stays, on Home's board). Home is built from
+is gone. Home is built from
 sections (Start / Up next, This week, Beat last time, Highlights, Recent).
 Analytics gets block chips: pick a training block and the page scopes to
 it - progress ring, since-week-1 tiles, sets vs plan, per-lift charts with
@@ -128,10 +136,7 @@ branch's HANDOFF top note.
 4. **Follow-ups (not blockers, none authored):**
    - Arena: folded strip not keyboard-reachable; login / signup look
      Classic (outside Layout).
-   - coach: no per-user cap on saved conversations; `/coach` 2 MB JSON
-     parser runs before auth; paging cursors on `updatedAt` alone;
-     `/coach/stop` counts against the coach limiter; a dropped connection
-     no longer aborts a hung provider stream.
+   - `/coach` 2 MB JSON parser (AI file fix) runs before auth.
    - no rate limiter on `/block-templates/import*` or `/block-runs`.
    - carried: qol13 cold-server "Loading session" for logged-out visitors;
      qolf1 bar column matched by pathname; qolf1 ConfirmPanel focus ring on
@@ -142,10 +147,6 @@ branch's HANDOFF top note.
 
 ## Open questions for Seth (decisions, not work)
 
-- Coach answers: crown on coach answers + the Analytics coach card, or the
-  bubble everywhere?
-- `/coach/status` and `/coach/stop` count against the coach limit. OK?
-- Tapping outside the "still answering" sheet counts as Open. Fine?
 - "N sets have no RIR" sheet default button ("Finish anyway" vs "Add RIR").
 - R6 tagline pick; FP8 icon PNGs; the `docs/parked/*` ruling; BK0's facts
   (operator name, contact email, US state).
@@ -203,9 +204,9 @@ branch's HANDOFF top note.
   app open in the side pane while we test. Checks in `fl1/`: `stress3.cjs`
   (random drags), `ghost.cjs` (hide / show), `lock.cjs` (Analytics; `smooth`
   = frame times), `misc.cjs` (swipe, desktop, reduced motion), `tabs.cjs`.
-- **Cursor is retired as a BUILDER only.** The live coach still runs on a
-  Cursor API key on prod (`COACH_PROVIDER=cursor`): do not cancel that
-  account or revoke the key before moving the coach to another provider.
+- **Cursor is retired as a BUILDER only.** The AI file fix and the
+  palette maker still run on a Cursor API key on prod (`COACH_PROVIDER=cursor`): do not cancel that
+  account or revoke the key before moving them to another provider.
 - **Staging accounts:** `test123` / `password` (Seth's - READ-ONLY for
   agents); `demo.critic@example.com` / `CriticDemo!2026` (writable; no
   custom exercises - leave it that way).

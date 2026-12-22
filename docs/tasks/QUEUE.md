@@ -14,7 +14,7 @@ ORDER: ui1 + ui2 in parallel (client / server, disjoint). Page units after ui1.
 LANDED | ui1-coach-out-client.md | in-app coach out of the client, palette maker and AI file fix stay | builder, sonnet. Parallel with ui2
 LANDED | ui2-coach-out-server.md | coach chat routes and modules out of the server, no DB change | builder, sonnet. Parallel with ui1
 LANDED | ui3-arena-parts.md | 3D room, gear, sprite as modules, pixel parity with the preview | builder, sonnet. New files only, parallel with ui1 + ui2
-IN-SEAT    | ui4 arena wiring | one 3D room, camera move, platform per tab, all of today's arena behaviour kept | opus. After ui3
+LANDED | ui4 arena wiring | one 3D room, camera move, platform per tab, all of today's arena behaviour kept | opus. After ui3
 DISPATCHED | ui5-strength-exercises.md | Strength first, one green number, wide graphs, e1RM chart first | builder, sonnet. After ui3
 LANDED | ui6-muscles-rows-ai-page.md | tap a muscle for its weeks; AI access page leads with the connector | builder, sonnet. Parallel with ui3
 DRAFT      | ui7 New best Home section | off by default, in the existing editor | builder, sonnet. After ui4

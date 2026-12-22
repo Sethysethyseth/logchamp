@@ -1,0 +1,99 @@
+const fs = require("fs");
+const path = require("path");
+
+/* client/src/lib is ES modules and Jest here loads CommonJS only: join the
+   module with the ones it imports, imports and exports dropped. */
+const lib = (name) =>
+  fs
+    .readFileSync(path.join(__dirname, "../../../client/src/lib", name), "utf8")
+    .replace(/^import [^;]*;/gm, "")
+    .replace(/^export /gm, "");
+const scope = (name, out) => `const { ${out} } = (() => {\n${lib(name)}\nreturn { ${out} };\n})();`;
+const { platformFor, muscleNamed } = new Function(
+  [
+    scope("arenaPick.js", "pickedLift"),
+    scope("arenaSheet.js", "ledFit"),
+    scope("executionVerdict.js", "buildExecutionVerdict"),
+    scope("liftGear.js", "boardName, gearFor"),
+    lib("arenaPlatform.js"),
+    "return { platformFor, muscleNamed };",
+  ].join("\n")
+)();
+
+const summary = {
+  perExercise: [
+    { exerciseId: "a", name: "Barbell Bench Press", topSet: { weight: 220, reps: 5 }, matchedEffortTrend: { delta: 5 } },
+    { exerciseId: "b", name: "Incline Dumbbell Press", topSet: { weight: 82.5, reps: 8 }, matchedEffortTrend: { delta: 9 } },
+  ],
+  perMuscle: [
+    { muscle: "chest", effectiveSets: 3 },
+    { muscle: "middle back", effectiveSets: 6 },
+    { muscle: "Quadriceps", effectiveSets: 1 },
+  ],
+  execution: [
+    { loadAdherence: 1, volumeAdherence: 1, effortDrift: 0 },
+    { loadAdherence: 1, volumeAdherence: 1, effortDrift: 0 },
+    { loadAdherence: 1, volumeAdherence: 1, effortDrift: 0 },
+    { loadAdherence: 1, volumeAdherence: 0.8, effortDrift: 0 },
+    { loadAdherence: null, volumeAdherence: null, effortDrift: null },
+  ],
+};
+
+describe("Strength and Exercises share one platform", () => {
+  test("the picked lift's gear, its top set on the board", () => {
+    const at = platformFor("strength", summary, { lift: "a" });
+    expect(at).toMatchObject({ gear: "bench", weight: 220, lines: ["BENCH", "220 X 5"] });
+    expect(platformFor("exercises", summary, { lift: "a" })).toEqual(at);
+  });
+  test("no pick: the biggest gain at the same effort", () => {
+    expect(platformFor("strength", summary, {})).toMatchObject({ gear: "db", lines: ["INC PRESS", "82.5 X 8"] });
+  });
+  test("a top set without reps, and a new weight is a new landing", () => {
+    const one = { perExercise: [{ exerciseId: "a", name: "Barbell Squat", topSet: { weight: 300, reps: null } }] };
+    const two = { perExercise: [{ exerciseId: "a", name: "Barbell Squat", topSet: { weight: 305, reps: null } }] };
+    expect(platformFor("strength", one).lines).toEqual(["SQUAT", "300"]);
+    expect(platformFor("strength", one).key).not.toBe(platformFor("strength", two).key);
+  });
+});
+
+describe("Muscles", () => {
+  test("the figure glows by share of the top muscle, which the board names", () => {
+    const at = platformFor("muscles", summary);
+    expect(at.lines).toEqual(["MID BACK", "6 SETS"]);
+    expect(at.bodies).toEqual({ heat: { chest: 0.5, "middle back": 1, quadriceps: 1 / 6 }, selected: null });
+  });
+  test("a tapped muscle takes the board and never lands the figure again", () => {
+    const at = platformFor("muscles", summary, { muscle: "Quadriceps" });
+    expect(at.lines).toEqual(["QUADS", "1 SET"]);
+    expect(at.bodies.selected).toBe("quadriceps");
+    expect(at.key).toBe(platformFor("muscles", summary).key);
+  });
+  test("a muscle with no work in the range still answers", () => {
+    expect(platformFor("muscles", summary, { muscle: "calves" }).lines).toEqual(["CALVES", "0 SETS"]);
+  });
+  test("a tap on the figure becomes the summary's own name", () => {
+    expect(muscleNamed(summary, "quadriceps")).toBe("Quadriceps");
+    expect(muscleNamed(summary, "glutes")).toBe("glutes");
+  });
+});
+
+describe("Execution", () => {
+  test("a stack per paired lift, bright when on plan", () => {
+    const at = platformFor("execution", summary);
+    expect(at.lines).toEqual(["ON PLAN", "75%"]);
+    expect(at.plan).toEqual([{ done: 1, ok: true }, { done: 1, ok: true }, { done: 1, ok: true }, { done: 0.8, ok: false }]);
+  });
+  test("six stacks at most, the share counts them all", () => {
+    const execution = Array.from({ length: 10 }, (_, i) => ({ loadAdherence: 1, volumeAdherence: i < 8 ? 1 : 0.5, effortDrift: 0 }));
+    const at = platformFor("execution", { execution });
+    expect(at.plan).toHaveLength(6);
+    expect(at.lines[1]).toBe("80%");
+  });
+});
+
+test("nothing logged: an empty platform and the view's name", () => {
+  for (const view of ["strength", "muscles", "exercises", "execution"]) {
+    expect(platformFor(view, { perExercise: [], perMuscle: [], execution: [] })).toEqual({ key: "", lines: [view.toUpperCase(), "--"] });
+    expect(platformFor(view, null)).toEqual({ key: "", lines: [view.toUpperCase(), ""] });
+  }
+});

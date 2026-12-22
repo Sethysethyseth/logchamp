@@ -158,10 +158,11 @@ function boardWidth(board) {
 /**
  * Draw the whole room into `pix` (the seat's size).
  * - power 0..1, towers [left, right] 0..1, dim < 1 holds the room back.
+ * - from: the first row anyone can see; rows above it are left as they were.
  * - board: { w, y, l1, l2, days: boolean[7], rest, bar, hide } or null.
  * Returns the board's rectangle `[x0, y0, x1, y1]`, or null without a board.
  */
-export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim = 1 } = {}) {
+export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim = 1, from = 0 } = {}) {
   const C = seatCam(s);
   const { w: W, h: H, zoom: zm, closed } = s;
   const { sp } = C;
@@ -195,7 +196,7 @@ export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim
   const glow = 8 * Math.min(1, zm);
 
   /* floor, air, beams */
-  for (let j = 0; j < H; j++) {
+  for (let j = from; j < H; j++) {
     for (let i = 0; i < W; i++) {
       const x = i + 0.5;
       const y = j + 0.5;
@@ -254,7 +255,8 @@ export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim
     const [x, y] = C.at(c[0], c[1], c[2]);
     put(x, y, dv(c[4] < 0.08 ? 5 : c[4] < 0.35 ? 3 : 2));
   }
-  if (!closed || zm > 0.9) {
+  // A wide screen sees past the ends of the back wall, so there the rim goes all the way round.
+  if (!closed || zm > 0.9 || W > 130) {
     ring(50, 54, 2, 49);
     ring(50, 54, 4);
     ring(50, 49, 0);
@@ -374,6 +376,39 @@ export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim
   }
   if (board.days) board.days.forEach((on, i) => R(Math.round(W / 2) - 13 + i * 4, y + bh + 2, 2, 2, on ? 8 : 3));
   return rect;
+}
+
+/**
+ * The roof over a tall picture: purlins, the truss, and the two spots its beams
+ * come from. A picture no taller than the preview's never reaches it.
+ */
+export function drawRoof(pix, s, from = 0) {
+  const C = seatCam(s);
+  const cans = [-38, 38].map((x) => C.at(x, 114, 0).map(Math.round));
+  const y = cans[0][1] - 13; // the truss's lower rail
+  const row = (j, v, step = 1) => {
+    if (j >= from && j < pix.h) for (let i = 0; i < pix.w; i += step) pix.data[j * pix.w + i] = v;
+  };
+  if (y + 14 < from) return;
+  for (let j = from; j < Math.min(pix.h, y - 6); j++) pix.data.fill(1, j * pix.w, (j + 1) * pix.w);
+  for (let j = y - 13, gap = 7; j >= from; j -= gap, gap = Math.max(3, gap - 1)) row(j, 2);
+  for (let j = from; j < Math.min(pix.h, y - 6); j++) for (let i = (pix.w >> 1) % 25; i < pix.w; i += 25) pix.data[j * pix.w + i] = 2;
+  for (let j = y - 5; j < y; j++) row(j, 1);
+  row(y - 6, 4);
+  row(y, 4);
+  for (let i = 0; i < pix.w; i++) {
+    const t = i % 10;
+    const j = y - 5 + (t < 5 ? t : 9 - t);
+    if (j >= from && j < pix.h) pix.data[j * pix.w + i] = 3;
+  }
+  const box = (x, j0, w, h, v) => {
+    for (let j = Math.max(from, j0); j < Math.min(pix.h, j0 + h); j++) for (let i = Math.max(0, x); i < Math.min(pix.w, x + w); i++) pix.data[j * pix.w + i] = v;
+  };
+  for (const [x, j] of cans) {
+    box(x, y + 1, 1, j - 5 - y, 3);
+    box(x - 2, j - 4, 5, 4, 4);
+    box(x - 1, j, 3, 1, 8);
+  }
 }
 
 /** Blow the room up onto a picture `GS` times finer. */
