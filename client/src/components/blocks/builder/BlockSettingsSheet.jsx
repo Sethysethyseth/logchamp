@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Segmented } from "../ui/Segmented.jsx";
 import { BuilderSheet, useOverlayFocus } from "./BuilderSheet.jsx";
+import { PUBLIC_PROGRAMS } from "../../../lib/featureFlags.js";
 
 function ActionIcon({ children }) {
   return (
@@ -103,23 +104,25 @@ export function BlockSettingsSheet({
           <p className="bk-effort-note">{effortScaleNote(state?.effort || "none")}</p>
         </div>
 
-        <div className="bk-settings__field">
-          <label className="bk-settings__toggle">
-            <input
-              type="checkbox"
-              checked={Boolean(state?.isPublic)}
-              disabled={isDraft}
-              onChange={(e) => handlePublicChange(e.target.checked)}
-            />
-            <span>Public</span>
-          </label>
-          {publicNote ? <p className="bk-settings__hint">{PUBLIC_NOT_YET_MSG}</p> : null}
-          {isDraft ? (
-            <p className="bk-settings__hint">
-              Drafts stay private until you save them to your library.
-            </p>
-          ) : null}
-        </div>
+        {PUBLIC_PROGRAMS ? (
+          <div className="bk-settings__field">
+            <label className="bk-settings__toggle">
+              <input
+                type="checkbox"
+                checked={Boolean(state?.isPublic)}
+                disabled={isDraft}
+                onChange={(e) => handlePublicChange(e.target.checked)}
+              />
+              <span>Public</span>
+            </label>
+            {publicNote ? <p className="bk-settings__hint">{PUBLIC_NOT_YET_MSG}</p> : null}
+            {isDraft ? (
+              <p className="bk-settings__hint">
+                Drafts stay private until you save them to your library.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {onExport || (mode === "edit" && onDelete) ? (
           <div className="bk-ex-actions">

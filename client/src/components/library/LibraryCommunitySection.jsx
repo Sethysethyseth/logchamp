@@ -162,7 +162,7 @@ export function LibraryCommunitySection() {
               {t.description ? <p className="bk-lib-card__desc">{t.description}</p> : null}
               <div className="bk-lib-card__chips">
                 <Chip>{isBlock ? "Block" : "Workout"}</Chip>
-                <Chip tone="neutral">By {t.user?.email || "Unknown"}</Chip>
+                <Chip tone="neutral">By {t.user?.displayName || "a lifter"}</Chip>
               </div>
             </div>
             <div className="bk-lib-card__primary">

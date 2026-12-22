@@ -95,7 +95,8 @@ describe("Template integration", () => {
     expect(match).toHaveProperty("isPublic", true);
     expect(match).toHaveProperty("user");
     expect(match.user).toHaveProperty("id");
-    expect(match.user).toHaveProperty("email");
+    expect(match.user).toHaveProperty("displayName");
+    expect(match.user).not.toHaveProperty("email"); // readable without a login
 
     // When logged in as the owner, getPublicTemplates excludes your own templates.
     const ownerRes = await owner.get("/templates/public").send();

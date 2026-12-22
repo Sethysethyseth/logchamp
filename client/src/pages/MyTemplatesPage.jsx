@@ -22,6 +22,7 @@ import { useArenaView } from "../lib/arenaPref.js";
 import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
 import "../styles/blocks/bk-library.css";
 import "../styles/arena-pages.css";
+import { PUBLIC_PROGRAMS } from "../lib/featureFlags.js";
 
 function countLabel(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -64,7 +65,7 @@ export function MyTemplatesPage() {
   const navigate = useNavigate();
   const arenaView = useArenaView();
   const [searchParams, setSearchParams] = useSearchParams();
-  const area = searchParams.get("area") === "community" ? "community" : "yours";
+  const area = PUBLIC_PROGRAMS && searchParams.get("area") === "community" ? "community" : "yours";
 
   const [workouts, setWorkouts] = useState([]);
   const [blocks, setBlocks] = useState([]);
@@ -499,31 +500,33 @@ export function MyTemplatesPage() {
         />
       ) : null}
 
-      <div className="bk-lib-nav-row">
-        <Segmented
-          className="bk-lib-scope"
-          label="Library scope"
-          value={area}
-          onChange={setArea}
-          options={[
-            { value: "yours", label: "Yours" },
-            { value: "community", label: "Community" },
-          ]}
-        />
-        {area === "yours" && tab !== "exercises" ? (
-          <div className="bk-lib-filter-wrap">
-            <button
-              type="button"
-              className={`bk-lib-filter-toggle${visibility !== "all" || filterOpen ? " bk-lib-filter-toggle--active" : ""}`}
-              aria-expanded={filterOpen}
-              aria-controls="bk-lib-filter-panel"
-              onClick={() => setFilterOpen((open) => !open)}
-            >
-              Filter{visibility !== "all" ? `: ${filterLabel}` : ""}
-            </button>
-          </div>
-        ) : null}
-      </div>
+      {PUBLIC_PROGRAMS ? (
+        <div className="bk-lib-nav-row">
+          <Segmented
+            className="bk-lib-scope"
+            label="Library scope"
+            value={area}
+            onChange={setArea}
+            options={[
+              { value: "yours", label: "Yours" },
+              { value: "community", label: "Community" },
+            ]}
+          />
+          {area === "yours" && tab !== "exercises" ? (
+            <div className="bk-lib-filter-wrap">
+              <button
+                type="button"
+                className={`bk-lib-filter-toggle${visibility !== "all" || filterOpen ? " bk-lib-filter-toggle--active" : ""}`}
+                aria-expanded={filterOpen}
+                aria-controls="bk-lib-filter-panel"
+                onClick={() => setFilterOpen((open) => !open)}
+              >
+                Filter{visibility !== "all" ? `: ${filterLabel}` : ""}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {area === "yours" && tab !== "exercises" && filterOpen ? (
         <div

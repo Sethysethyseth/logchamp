@@ -8,8 +8,13 @@
 > Seth's pick) is in: `arena/cityEngine.js` + `LoginCity.jsx`; ui13 = What's New. Table: `docs/tasks/QUEUE.md`, top. This overrides three old rulings:
 > figures now stand on a board, Home has no live bar, tab order is Strength,
 > Exercises, Muscles, Execution.
-> OPEN, pre-existing: public templates send and show the author's EMAIL
-> (`templateController.js:150`, `blockTemplateController.js:97`); asked Seth.
+> **Public programs are hidden (Seth, Dec 22):** `client/src/lib/featureFlags.js`
+> `PUBLIC_PROGRAMS = false`; flip it to work on sharing. The server lists still
+> work, now with the author's `displayName`, never the email. PROD still sends
+> emails from `/templates/public` and `/block-templates/public` with no login,
+> until the next push to main.
+> Integration tests run in the cloud: throwaway local Postgres + `prisma/seed.js`
+> (60/60 on Dec 22); don't export JWT_SECRET for the unit lane.
 
 **Next action:** Seth's smoke of the UI refresh wave on STAGING (list: "SMOKE
 LIST" below). The wave is COMPLETE on `dev` (ui1-ui8). Fix what he finds,

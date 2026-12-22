@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { PUBLIC_PROGRAMS } from "../../lib/featureFlags.js";
 import { Card, Chip } from "../blocks/ui/index.js";
 import "../../styles/blocks/bk-library.css";
 
@@ -44,7 +45,9 @@ export function LibraryWorkoutCard({
         </p>
         {t.description ? <p className="bk-lib-card__desc">{t.description}</p> : null}
         <div className="bk-lib-card__chips">
-          <Chip tone={t.isPublic ? "accent" : "neutral"}>{t.isPublic ? "Public" : "Private"}</Chip>
+          {PUBLIC_PROGRAMS || t.isPublic ? (
+            <Chip tone={t.isPublic ? "accent" : "neutral"}>{t.isPublic ? "Public" : "Private"}</Chip>
+          ) : null}
           {isCurrent ? <Chip tone="good">Current</Chip> : null}
         </div>
       </div>
@@ -115,18 +118,20 @@ export function LibraryWorkoutCard({
             >
               Edit
             </Link>
-            <button
-              type="button"
-              className="bk-lib-btn bk-lib-btn--ghost"
-              onClick={() => onTogglePublic(t)}
-              disabled={busy}
-            >
-              {isActing && actingAction === "toggle"
-                ? "Updating…"
-                : t.isPublic
-                  ? "Make private"
-                  : "Make public"}
-            </button>
+            {PUBLIC_PROGRAMS || t.isPublic ? (
+              <button
+                type="button"
+                className="bk-lib-btn bk-lib-btn--ghost"
+                onClick={() => onTogglePublic(t)}
+                disabled={busy}
+              >
+                {isActing && actingAction === "toggle"
+                  ? "Updating…"
+                  : t.isPublic
+                    ? "Make private"
+                    : "Make public"}
+              </button>
+            ) : null}
             <button
               type="button"
               className="bk-lib-btn bk-lib-btn--ghost bk-lib-btn--danger"

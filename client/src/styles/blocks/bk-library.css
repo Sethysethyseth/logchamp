@@ -421,6 +421,10 @@
   margin-top: 10px;
 }
 
+.bk-lib-card__chips:empty {
+  display: none;
+}
+
 .bk-lib-card__primary {
   display: flex;
   flex-wrap: wrap;

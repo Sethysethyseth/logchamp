@@ -94,7 +94,7 @@ async function getPublicBlockTemplates(req, res, next) {
         user: {
           select: {
             id: true,
-            email: true,
+            displayName: true, // never the email: this list needs no login
           },
         },
       },

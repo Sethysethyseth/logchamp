@@ -153,7 +153,7 @@ export function CommunityProgramsSection() {
                   {t.description ? <p className="muted">{t.description}</p> : null}
                   <div className="row">
                     <span className="pill">{isBlock ? "Block" : "Workout"}</span>
-                    <span className="pill">By {t.user?.email || "Unknown"}</span>
+                    <span className="pill">By {t.user?.displayName || "a lifter"}</span>
                     {isBlock ? (
                       <span className="pill muted">{formatBlockTemplateSummary(t)}</span>
                     ) : (
