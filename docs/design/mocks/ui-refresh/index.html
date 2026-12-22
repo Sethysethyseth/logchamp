@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LogChamp look preview</title>
+<meta name="claude:search" content="Clickable preview of a refreshed look for LogChamp, a weightlifting tracker. Compare the current screens with new Home, Muscles, Strength, Exercises, Execution and AI access screens in a phone frame, tap muscles and lifts, and try each colour palette in dark and light. Pixel-art arena in navy and periwinkle. App redesign, UI mock-up, before and after.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--disp:"Chakra Petch",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#060913;color:#f1f5f9;font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid #aab4ff;outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}
+.wrap{max-width:1240px;margin:auto;padding:28px max(16px,3vw) 56px}
+header.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(30px,4.4vw,44px)/1.05 var(--disp)}
+.sub{color:#a9b6cb;margin-top:8px;max-width:56ch}
+.pals{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pals button{min-width:44px;height:44px;padding:0 10px;display:grid;place-items:center;font-size:14px;color:#a9b6cb}
+.pals i{width:22px;height:22px;background:var(--c);display:block}
+.pals [aria-pressed=true] i{box-shadow:0 0 0 3px #060913,0 0 0 5px #f1f5f9}
+.pals .mode[aria-pressed=true]{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.screens{display:flex;gap:6px;overflow-x:auto;margin:22px 0 24px;border-bottom:1px solid #26334a}
+.screens button{flex:none;height:46px;padding:0 14px;color:#a9b6cb;font:600 15px var(--disp);border-bottom:3px solid transparent}
+.screens [aria-pressed=true]{color:#fff;border-color:#8b9bff}
+.stagearea{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,372px) minmax(0,390px);gap:32px;align-items:start}
+.notes h2{font:700 24px/1.15 var(--disp);margin-bottom:12px}
+.notes ul{padding:0;list-style:none;display:grid;gap:12px;color:#c6d0e0;max-width:58ch}
+.notes b{color:#fff;display:block}
+.notes small{display:block;margin-top:18px;color:#94a3b8;font-size:13px}
+figure{margin:0}
+figcaption{font:600 15px var(--disp);color:#a9b6cb;margin-bottom:8px}
+.nownew{display:none}
+.frame{height:812px;border:1px solid #34465f;border-radius:26px;overflow:hidden;background:#0f1628;position:relative}
+.frame .roll{height:100%;overflow-y:auto;scrollbar-width:none}
+.frame .roll::-webkit-scrollbar{display:none}
+.frame img{width:100%;display:block}
+@media(max-width:1080px){.stagearea{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.notes{grid-column:1/-1;order:2}.stagearea figure{max-width:390px}}
+@media(max-width:680px){.stagearea{grid-template-columns:minmax(0,1fr)}.nownew{display:flex;border:1px solid #34465f;margin-bottom:12px}.nownew button{flex:1;height:44px;text-align:center;font:600 15px var(--disp);color:#a9b6cb}.nownew [aria-pressed=true]{background:#8b9bff;color:#0f172a}.stagearea figure{max-width:none}.stagearea[data-side=now] .f-new,.stagearea[data-side=new] .f-now{display:none}figcaption{display:none}.frame{height:760px}}
+
+/* ---------- the app ---------- */
+.app{--bg:#f1f5f9;--s1:#fff;--s2:#f8fafc;--s3:#eef2f7;--line:#e2e8f0;--text:#0f172a;--mute:#5b6b82;--acc:#5566c4;--on:#fff;--btn:#4453ad;--btnfg:#fff;--good:#166534;--warn:#92400e;
+ --mark:var(--acc);display:flex;flex-direction:column;height:100%;background:var(--s1);color:var(--text);font-size:15px;line-height:1.4}
+.app[data-mode=dark]{--bg:#060913;--s1:#0f1628;--s2:#141f35;--s3:#192744;--line:#34465f;--text:#f1f5f9;--mute:#94a3b8;--acc:#8b9bff;--on:#0f172a;--btn:#5b6ee8;--btnfg:#fff;--good:#86efac;--warn:#fbbf24}
+.app[data-pal=iron]{--bg:#f9f5f0;--s1:#fffdfa;--s2:#faf6f1;--s3:#f2ece4;--line:#e7ded2;--acc:#92400e;--mark:#f59e0b;--on:#fff;--btn:#f59e0b;--btnfg:#1c1917}
+.app[data-pal=iron][data-mode=dark]{--bg:#171310;--s1:#211c17;--s2:#2b241e;--s3:#352c24;--line:#43382e;--acc:#fbbf24;--mark:#fbbf24;--on:#1c1917}
+.app[data-pal=forest]{--bg:#f3f8f4;--s1:#fcfefc;--s2:#f5faf6;--s3:#eaf3ec;--line:#d9e7dc;--acc:#15803d;--btn:#166534}
+.app[data-pal=forest][data-mode=dark]{--bg:#0a140f;--s1:#102019;--s2:#152a21;--s3:#1b3429;--line:#27483a;--acc:#4ade80;--btn:#15803d;--on:#0a140f}
+.app[data-pal=crimson]{--bg:#fbf3f3;--s1:#fffcfc;--s2:#fbf5f5;--s3:#f5eaea;--line:#ecd9d9;--acc:#b91c1c;--mark:#c56b76;--btn:#991b1b}
+.app[data-pal=crimson][data-mode=dark]{--bg:#190c0e;--s1:#241114;--s2:#2f171a;--s3:#3a1c20;--line:#50292e;--acc:#f87171;--mark:#f0a8b0;--btn:#b91c1c;--on:#190c0e}
+.app[data-pal=chill]{--bg:#f2f4f8;--s1:#fcfdff;--s2:#f5f7fb;--s3:#e9edf4;--line:#d8dfeb;--acc:#496699;--btn:#496699}
+.app[data-pal=chill][data-mode=dark]{--bg:#0d0f1a;--s1:#141826;--s2:#1a1f30;--s3:#21273b;--line:#313a52;--acc:#7c9fd4;--btn:#5878b0;--on:#0d0f1a}
+.app .roll{flex:1}
+.app :focus-visible{outline-color:var(--acc)}
+.scene{position:relative;background:#04050a;line-height:0;border-bottom:2px solid var(--acc)}
+.scene canvas{width:100%;display:block;image-rendering:pixelated}
+.sheet{padding:18px 16px 28px;position:relative;isolation:isolate}
+.sheet::before{content:"";position:absolute;inset:0 0 auto;height:320px;z-index:-1;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--mark) 9%,transparent),transparent)}
+.app h2{font:700 25px/1.1 var(--disp)}
+.app h3{font:700 17px/1.2 var(--disp)}
+.num{font-family:var(--disp);font-weight:700;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.acc{color:var(--acc)}.good{color:var(--good)}.warn{color:var(--warn)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sec{padding-top:22px;margin-top:22px;border-top:1px solid var(--line)}
+.sec>.row:first-child{margin-bottom:12px}
+.s{font-size:13px}
+/* one corner for the whole app: a stepped pixel notch */
+.notch{clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.go{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:60px;margin-top:14px;background:var(--btn);color:var(--btnfg);font:700 19px var(--disp)}
+.go:active{transform:translateY(2px)}
+.link{height:44px;display:inline-flex;align-items:center;color:var(--acc);font-weight:600}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.week div{text-align:center;font-size:13px;color:var(--mute)}
+.week i{display:block;height:34px;margin-top:5px;background:var(--s3);font:700 15px/34px var(--disp);font-style:normal;color:var(--mute)}
+.week .on i{background:var(--mark);color:var(--on)}
+.app[data-pal=iron] .week .on i,.app[data-pal=crimson]:not([data-mode=dark]) .week .on i{color:#1c1917}
+.week .today i{box-shadow:inset 0 0 0 2px var(--text);color:var(--text)}
+.pr,.pick{background:linear-gradient(color-mix(in srgb,var(--mark) 13%,var(--s2)),var(--s2) 70%)}
+.pr{position:relative}
+.pr .cap{position:absolute;inset:0 0 auto;padding:14px 16px;color:#f4f6ff;text-shadow:0 1px 0 #04050a,0 0 8px #04050a;pointer-events:none}.pr .cap .mute{color:#c3c9dc}
+.pr .bd{padding:12px 16px 14px}
+.pr canvas{width:100%;display:block;image-rendering:pixelated;border-bottom:2px solid var(--acc)}
+.big{font:700 34px/1 var(--disp);font-variant-numeric:tabular-nums}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 0;border-top:1px solid var(--line)}
+.li:first-of-type{border-top:0}
+.li>span:first-child,.li .g{flex:1}
+.gear{width:60px;height:46px;flex:none;image-rendering:pixelated;margin:0 -2px 0 -6px}
+[data-spin]{touch-action:pan-y;cursor:grab}[data-spin]:active{cursor:grabbing}
+.li .t{font-weight:600;display:block}
+.arrow{color:var(--mute);padding:0 6px}
+.vol{width:64px;height:8px;background:var(--s3);display:block}.vol i{display:block;height:100%;background:var(--mark)}
+nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--s1);border-top:1px solid var(--line);padding:4px 2px 8px}
+nav button{height:52px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mute);position:relative}
+nav button[aria-current]{color:var(--acc)}
+nav button[aria-current]::before{content:"";position:absolute;top:-5px;width:32px;height:4px;background:var(--acc)}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--s2);padding:4px}
+.seg button{height:40px;text-align:center;font:600 14px var(--disp);color:var(--mute)}
+.seg [aria-pressed=true]{background:var(--s3);color:var(--text);box-shadow:inset 0 -3px var(--acc)}
+.range{display:flex;gap:2px;margin-right:-10px}
+.range button{min-width:44px;height:44px;text-align:center;font:600 14px var(--disp);color:var(--mute)}
+.range [aria-pressed=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:end}
+.hero .big{font-size:46px}
+.wk{display:flex;align-items:end;gap:4px;height:58px}.wk i{flex:1;background:color-mix(in srgb,var(--mark) 45%,var(--s3))}.wk i:last-child{background:var(--mark)}
+.facts{display:grid;grid-template-columns:.8fr 1fr 1.1fr;margin:18px 0 20px}
+.facts div+div{border-left:1px solid var(--line);padding-left:12px}
+.facts .num{font-size:19px;display:block}
+.pick{padding:14px 16px;margin-bottom:8px}
+.mrow{display:grid;grid-template-columns:92px 1fr 34px;gap:10px;align-items:center;width:100%;height:34px;font-size:14px}
+.mrow .b{height:10px;position:relative;background:var(--s3)}
+.mrow .b i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--mark) 38%,var(--s3))}
+.mrow .b i+i{background:var(--mark)}
+.mrow .num{text-align:right}
+.mrow[aria-pressed=true]{font-weight:700;background:var(--s2);box-shadow:-8px 0 var(--s2),8px 0 var(--s2)}
+.key{display:flex;gap:16px;font-size:13px;color:var(--mute);margin:6px 0 8px}.key i{display:inline-block;width:12px;height:10px;margin-right:6px}
+.bal{margin-top:14px}.bal .tr{height:10px;background:var(--s3);position:relative;margin:8px 0 4px}
+.bal .ok{position:absolute;inset:0 33%;background:color-mix(in srgb,var(--mark) 38%,var(--s3))}
+.bal .at{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--text)}
+.chart{position:relative;margin-top:14px;touch-action:pan-y}.chart svg{display:block;width:100%;height:170px;overflow:visible}
+.tip{position:absolute;top:0;padding:4px 8px;background:var(--text);color:var(--s1);font-size:13px;pointer-events:none;white-space:nowrap}
+.li[aria-pressed=true] .t{color:var(--acc)}
+.li svg{width:58px;height:26px;overflow:visible;flex:none}
+.li .d{width:74px;text-align:right;flex:none}
+input.q{width:100%;height:46px;margin:14px 0 4px;padding:0 14px;font:16px system-ui;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:0}
+.ex{padding:14px 0;border-top:1px solid var(--line)}
+.pvd{display:grid;grid-template-columns:60px 1fr 44px;gap:10px;align-items:center;font-size:13px;margin-top:8px}
+.pvd .b{height:10px;background:var(--s3);position:relative}.pvd .b i{position:absolute;inset:0 auto 0 0;background:var(--mark)}.pvd .b b{position:absolute;left:83.3%;top:-3px;width:2px;height:16px;background:var(--text)}
+.sw{width:52px;height:28px;background:var(--s3);padding:4px;flex:none}.sw i{display:block;width:20px;height:20px;background:var(--mute);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--btn)}.sw[aria-checked=true] i{transform:translateX(24px);background:var(--btnfg)}
+.say{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--s2);padding:12px 14px;margin-top:8px;width:100%;min-height:56px}
+.say span:last-child{color:var(--acc);font-weight:600;font-size:14px;flex:none}
+.tag{background:var(--mark);color:var(--on);font:700 13px var(--disp);padding:2px 7px}
+.app[data-pal=iron] .tag,.app[data-pal=crimson]:not([data-mode=dark]) .tag{color:#1c1917}
+.rise{animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(14px)}}
+.scene.fold{overflow:hidden;transition:height .52s cubic-bezier(.25,1,.5,1)}.tick{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--line);color:var(--mute);font:700 17px var(--disp)}.tick[aria-pressed=true]{background:var(--mark);color:#0f172a;border-color:var(--mark)}
+.cam{display:flex;align-items:center;gap:14px;max-width:560px;margin:0 0 18px;font:600 14px var(--disp);color:#c9d3e4}.cam input{flex:1;min-width:0;height:44px;accent-color:#8b9bff}.cam[hidden]{display:none}
+.card{border:1px solid var(--line);background:linear-gradient(color-mix(in srgb,var(--mark) 6%,var(--s1)),var(--s1) 160px);padding:16px 14px;margin-top:12px}.sheet{container-type:inline-size}
+.pills{display:flex;gap:8px;margin:12px 0}.pills.four{display:grid;grid-template-columns:repeat(4,1fr)}.pill{min-height:44px;padding:0 14px;text-align:center;border:1px solid var(--line);border-radius:22px;font:600 14px var(--disp);color:var(--text);background:var(--s1)}.four .pill{padding:0}.pill[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--mark) 24%,var(--s1));box-shadow:0 0 0 1px var(--acc)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{position:relative;border:1px solid var(--line);background:linear-gradient(color-mix(in srgb,var(--mark) 10%,var(--s1)),var(--s1) 70%);padding:14px 13px 12px;display:grid;align-content:start;gap:3px}.tile::before{content:"";position:absolute;inset:-1px -1px auto;height:3px;background:linear-gradient(90deg,var(--mark),transparent)}.tile small{font-size:12px;font-weight:700;color:var(--mute)}.tile b{font:700 23px/1.15 var(--disp)}
+.app .seg{margin:14px 0 0;border:1px solid var(--line)}.app .seg button{height:46px}.app .seg [aria-pressed=true]{background:color-mix(in srgb,var(--mark) 14%,var(--s1));color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.key .k0{background:color-mix(in srgb,var(--mark) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mark) 55%,transparent)}.key .k1{background:var(--mark)}
+.mv{display:block;width:100%;padding:7px 0 5px}.mv .num{font-size:15px}.mv b{font-weight:600}.mv[aria-expanded=true] b{color:var(--acc)}
+.mvb{display:block;position:relative;height:22px;margin-top:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),var(--line) calc(100%/var(--n) - 1px) calc(100%/var(--n)))}
+.mvb i{position:absolute;left:0;top:0;height:22px;background:color-mix(in srgb,var(--mark) 16%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mark) 55%,transparent)}
+.mvb i+i{top:6px;height:10px;box-shadow:none;background:linear-gradient(90deg,color-mix(in srgb,var(--mark) 62%,var(--s1)),var(--mark));clip-path:polygon(0 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,0 100%)}
+.ax{position:relative;height:20px;margin:4px 0 0;font-size:13px;color:var(--mute)}.ax span{position:absolute;transform:translateX(-50%)}.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
+.wkx{padding:10px 12px;margin:2px 0 8px;background:color-mix(in srgb,var(--mark) 9%,var(--s2))}.cols{display:flex;gap:6px;margin-top:8px}.cols>div{flex:1;min-width:0;text-align:center;white-space:nowrap}.col{display:block;position:relative;height:64px;border-bottom:1px solid var(--line)}.col i{position:absolute;inset:auto 0 0;background:color-mix(in srgb,var(--mark) 26%,var(--s1))}.col i+i{inset:auto 0 0;background:linear-gradient(var(--mark),color-mix(in srgb,var(--mark) 55%,var(--s1)))}
+.h1{background:color-mix(in srgb,var(--mark) 14%,var(--s1))}.h2{background:color-mix(in srgb,var(--mark) 34%,var(--s1))}.h3{background:color-mix(in srgb,var(--mark) 58%,var(--s1))}.h4{background:color-mix(in srgb,var(--mark) 88%,var(--s1))}
+.hm{display:grid;grid-template-columns:88px repeat(var(--c),1fr) 30px;gap:3px;align-items:center}.hm .c{height:32px;font:600 12px/32px var(--disp);text-align:center;color:var(--text)}.hm .h4,.hm .h3{color:var(--on)}.app[data-mode=light] .hm .h3{color:var(--text)}.hm .nm{font-size:13px}.hm .hd{text-align:center;font-size:12px;white-space:nowrap}.hm .num{text-align:right}
+.card table{width:100%;border-collapse:collapse;font-size:14px}.card th{text-align:right;font-weight:600;color:var(--mute);font-size:13px;padding:8px 0}.card td{text-align:right;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.card th:first-child,.card td:first-child{text-align:left}
+.bal{margin-top:16px}.bal .tr{height:12px;margin:9px 0 5px;box-shadow:inset 0 0 0 1px var(--line);background:var(--bg)}.bal .tr.off{opacity:.45}.bal .ok{inset:0 34%;background:color-mix(in srgb,var(--mark) 28%,var(--s1))}.bal .fl{position:absolute;top:2px;height:8px;background:var(--mark)}.bal .md{position:absolute;left:50%;top:-4px;width:2px;height:20px;margin-left:-1px;background:var(--mute)}.bal .at{top:-2px;width:16px;height:16px;margin-left:-8px;background:var(--mark);box-shadow:0 0 0 3px var(--s1);clip-path:none;border-radius:50%}
+.qm{width:78px;height:10px;flex:none;box-shadow:inset 0 0 0 1px var(--line);padding:2px}.qm i{display:block;width:95%;height:6px;background:var(--mark)}
+.lf{display:grid;width:100%;grid-template-columns:60px 1fr auto;grid-template-areas:"i n g" "i w w";gap:4px 10px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.lf .gear{grid-area:i;margin:0 0 0 -4px}.lf .nm{grid-area:n}.lf .t{font-weight:600;display:block}.lf[aria-pressed=true] .t{color:var(--acc)}.lf .gn{grid-area:g;font-size:16px}
+.wg{grid-area:w;display:flex;align-items:center;gap:10px}.pl{position:relative;flex:1;height:46px;margin:4px 3px}.pl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pl polygon{fill:var(--mark);opacity:.16}.pl polyline{fill:none;stroke:var(--mark);stroke-width:2.5}.pl i{position:absolute;width:6px;height:6px;margin:-3px;background:var(--mark)}.pl .z{width:10px;height:10px;margin:-5px;background:var(--good);box-shadow:0 0 0 2px var(--s1)}
+@container (min-width:500px){.lf{grid-template-columns:64px 190px 1fr auto;grid-template-areas:"i n w g"}.pl{height:52px}}
+.xr{border:1px solid var(--line);margin-top:8px;background:var(--s2)}.xr.on{border-color:var(--acc)}.xh{display:flex;align-items:center;gap:8px;width:100%;min-height:70px;padding:8px 12px 8px 10px}.xr.on .xh{background:color-mix(in srgb,var(--mark) 24%,var(--s1))}.xh .g{flex:1;min-width:0}.xh .t{font-weight:600;display:block}.xh .vl{text-align:right;flex:none}.xh .vl b{display:block;font-size:18px}
+.lp{padding:14px 12px 16px;background:var(--s1)}.lp section{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}.lp .st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lp .st div{background:linear-gradient(color-mix(in srgb,var(--mark) 12%,var(--s1)),var(--s2));padding:9px 8px}.lp .st small{display:block;font-size:12px;color:var(--mute)}.lp .st b{font-size:20px}
+.tg{display:grid;grid-template-columns:22px 1fr 74px;gap:10px;align-items:center;height:32px;color:var(--mute)}.tg:first-of-type{margin-top:8px}.tg .num{text-align:right}.tg .b{height:12px;background:var(--s3)}.tg .b i{display:block;height:12px;background:color-mix(in srgb,var(--mute) 60%,var(--s3))}.tg.on{color:var(--text)}.tg.on .b i{background:linear-gradient(90deg,color-mix(in srgb,var(--mark) 62%,var(--s1)),var(--mark))}
+.pb{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;margin-top:6px;background:var(--s2)}.pb b{flex:1}.pb.hi{min-height:52px;font-size:19px;background:color-mix(in srgb,var(--mark) 22%,var(--s1))}.tag2{min-width:62px;text-align:center;font:700 13px/24px var(--disp);color:var(--acc);background:color-mix(in srgb,var(--mark) 18%,var(--s1))}.tag2.es{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div><h1>LogChamp, sharper</h1><p class="sub">Same app, same features. Tap around the new one, press Start workout, tap a muscle, open a lift. History and Library are not redrawn yet.</p></div>
+  <div class="pals" id="pals" role="group" aria-label="Palette for the new screens"></div>
+</header>
+<div class="screens" id="screens" role="group" aria-label="Screen"></div>
+<div class="nownew" role="group" aria-label="Which version"><button id="side-now" aria-pressed="false">Now</button><button id="side-new" aria-pressed="true">New</button></div>
+<div class="cam" id="cam"><label for="zoom">Home zoom</label><span>out</span><input id="zoom" type="range" min="55" max="100" step="1" value="74"><span>in</span></div>
+<main class="stagearea" id="area" data-side="new">
+  <section class="notes" id="notes" aria-live="polite"></section>
+  <figure class="f-now"><figcaption>Now (scrolls)</figcaption><div class="frame"><div class="roll" id="nowroll" tabindex="0" aria-label="Current screen, scrollable"><img id="nowimg" alt=""></div></div></figure>
+  <figure class="f-new"><figcaption>New (live)</figcaption><div class="frame"><div class="app" id="app" data-pal="champ" data-mode="dark"></div></div></figure>
+</main>
+</div>
+<script>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+/* ---------- sample data: the local test account ---------- */
+const MUS={lats:[[5.65,3.76],[5.55,2.53],[5.65,3.76],[5.55,4.09],[5.65,5.33],[5.55,4.09],[5.65,5.08],[5,3.57]],chest:[[4.8,4.41],[4.8,4.41],[4.8,4.41],[4.8,4.41],[4.8,4.44],[4.8,4.41],[4.8,4.25],[4.8,4.41]],shoulders:[[3.6,3.36],[3.6,3.36],[3.6,3.36],[3.6,3.36],[3.6,3.37],[3.6,3.36],[3.6,3.15],[3.6,3.36]],triceps:[[3.45,3.19],[3.45,3.19],[3.45,3.19],[3.45,3.19],[3.45,3.2],[3.45,3.19],[3.45,3.07],[3.45,3.19]],"middle back":[[2.7,1.97],[2.7,1.12],[2.7,1.97],[2.7,1.69],[2.7,2.54],[2.7,1.68],[2.7,2.43],[2.5,1.5]],hamstrings:[[2.4,2.12],[1.8,1.55],[2.4,2.12],[1.8,1.55],[2.4,2.12],[1.8,1.55],[2.4,2.12],[1.8,1.55]],biceps:[[2.1,1.55],[2.1,.98],[2.1,1.55],[2.1,1.41],[2.1,1.98],[2.1,1.41],[2.1,1.9],[1.95,1.27]],glutes:[[2.15,1.93],[1.65,1.45],[2.15,1.93],[1.65,1.45],[2.15,1.93],[1.65,1.45],[2.15,1.93],[1.65,1.45]],quadriceps:[[1.95,1.8],[1.65,1.51],[1.95,1.8],[1.65,1.51],[1.95,1.8],[1.65,1.51],[1.95,1.8],[1.65,1.51]],"lower back":[[1.6,1.44],[1.2,1.06],[1.6,1.44],[1.2,1.06],[1.6,1.44],[1.2,1.06],[1.6,1.42],[1.2,1.06]],traps:[[1.45,1.08],[1.35,.7],[1.45,1.08],[1.35,.99],[1.45,1.37],[1.35,.99],[1.45,1.3],[1.25,.89]],forearms:[[.15,.14],[.15,.14],[.15,.14],[.15,.14],[.15,.14],[.15,.14],[.15,.14],[.15,.14]]};
+const LAST={hamstrings:3,glutes:3,quadriceps:3,"lower back":3};
+const wk=(d0,ws,r)=>ws.map((w,i)=>{const d=new Date(2026,9,d0+7*i);return{d,w,r}});
+const LIFTS=[
+ {n:'Barbell Bench Press',k:'bench',s:wk(28,[185,190,195,200,205,210,208.5,220],5),m:17,rir:3,e:257},
+ {n:'Barbell Squat',k:'rack',s:wk(30,[225,230,235,240,245,250,255,260],5),m:18,rir:2,e:303},
+ {n:'Barbell Deadlift',k:'floor',s:[315,325,335,345].map((w,i)=>({d:new Date(2026,9,30+14*i),w,r:3})),m:11,rir:2,e:380},
+ {n:'Bent Over Barbell Row',k:'floor',s:wk(28,[155,160,165,170,175,180,179.5,190],8),m:19,rir:3,e:241},
+ {n:'Close-Grip Bench Press',k:'bench',s:wk(32,[135,140,145,150,155,160,165,170],8),m:19,rir:2,e:215},
+ {n:'Romanian Deadlift',k:'floor',s:wk(30,[185,190,195,200,205,210,215,220],8),m:19,rir:3,e:279},
+ {n:'Standing Military Press',k:'stand',s:wk(28,[95,97.5,100,102.5,105,107.5,106.5,112.5],6),m:9,rir:2,e:135},
+ {n:'Incline Dumbbell Press',k:'db',s:wk(32,[65,67.5,70,72.5,75,77.5,80,82.5],8),m:9.5,rir:2,e:105},
+ {n:'Pullups',k:'belt',s:wk(32,[25,27.5,30,32.5,35,37.5,40,42.5],6),m:9,rir:2,e:51},
+ {n:'Seated Cable Rows',k:'row',s:wk(32,[140,142.5,145,147.5,150,152.5,155,157.5],10),m:7,rir:2,e:210},
+ {n:'Wide-Grip Lat Pulldown',k:'pulldown',s:wk(28,[130,132.5,135,137.5,140,142.5,140.5,147.5],10),m:10,rir:2,e:197}];
+const RECENT=[['Upper B','Yesterday','4 exercises, 12 sets',11.6],['Lower','Fri','2 exercises, 6 sets',9.8],['Upper A','Wed','4 exercises, 11 sets',13.3],['Upper B','Dec 13','4 exercises, 12 sets',11.3],['Lower','Dec 11','3 exercises, 8 sets',11.6]];
+const EXEC=[['Barbell Bench Press','3 × 6 at 203','3 × 6 at 206',101,100,'Stopped about 1 rep early','warn'],['Bent Over Barbell Row','3 × 8 at 180','3 × 8 at 183',102,100,'Stopped about 1 rep early','warn'],['Standing Military Press','3 × 6 at 108','3 × 6 at 109',101,100,'Effort on target','good'],['Wide-Grip Lat Pulldown','3 × 10 at 143','3 × 10 at 143',100,89,'Effort on target','good']];
+const n1=n=>n.toFixed(1),cap=s=>s[0].toUpperCase()+s.slice(1),f1=n=>(Math.round(n*10)/10).toString(),day=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const st={face:0,zoom:.74,live:null,saved:false,hspin:0,mspin:0,spin:0,bspin:0,bg:[0,0,0],view:'home',pal:'champ',mode:'dark',weeks:4,mus:null,open:0,mview:'bars',sview:'chart',xview:'chart',lens:'active',edit:false,off:{best:true},lift:0};
+const avg=(m,i)=>{const a=MUS[m].slice(-Math.min(8,st.weeks));return a.reduce((t,x)=>t+x[i],0)/a.length};
+
+/* ---------- pixel engine ---------- */
+const hex=h=>{h=h.trim();if(h.length===4)h='#'+[...h.slice(1)].map(c=>c+c).join('');return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))};
+const hyp=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],WHITE=[255,255,255];
+let RAMP=[],T={},ACC=[0,0,0];
+/* every colour comes from the palette's accent: a room ramp, plus steel, iron, paint, vinyl and skin tones */
+const ramp=()=>{const cs=getComputedStyle($('#app')),pv=n=>cs.getPropertyValue(n).trim(),a0=hex(pv('--mark').startsWith('#')?pv('--mark'):pv('--acc'));
+ const a=st.mode==='light'?mix(a0,WHITE,.28):a0,k=[4,5,10],s=mix([216,221,233],a,.13),i=mix(s,a,.22),st5=(c,l)=>l.map(t=>mix(k,c,t));ACC=a;
+ RAMP=[k,...[.07,.14,.24,.36,.5,.72,1].map(t=>mix(k,a,t)),mix(a,WHITE,.72)];
+ T={room:RAMP,steel:[...st5(s,[.05,.2,.42,.7,.95]),WHITE],iron:st5(i,[.06,.15,.26,.39,.55,.78]),paint:[...st5(a,[.08,.26,.5,.78,1]),mix(a,WHITE,.55)],vinyl:st5(mix(s,a,.55),[.07,.16,.27,.4,.55,.7]),skin:st5(mix(s,a,.3),[.06,.13,.22,.33,.45,.6]),floor:st5(mix(s,a,.55),[.04,.12,.21,.32,.46,.62])}};
+const tone=(s,l)=>{l=Math.max(0,Math.min(.9999,l))*(s.length-1);const i=l|0;return mix(s[i],s[i+1],l-i)};
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const step=(l,x,y,n=9,d=.7)=>Math.floor(l*n+.5+(BAY[(y&3)*4+(x&3)]-.5)*d)/n;
+const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+class Pix{constructor(c,w,h){c.width=w;c.height=h;this.g=c.getContext('2d');this.im=this.g.createImageData(w,h);this.w=w;this.h=h;this.l=new Uint8Array(w*h)}
+ rgb(x,y,c){x|=0;y|=0;if(x>=0&&y>=0&&x<this.w&&y<this.h){const i=(y*this.w+x)*4,d=this.im.data;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}}
+ p(x,y,v){x|=0;y|=0;if(x>=0&&y>=0&&x<this.w&&y<this.h){this.l[y*this.w+x]=v;this.rgb(x,y,RAMP[v])}}
+ r(x,y,w,h,v){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.p(x+i,y+j,v)}
+ clear(){this.im.data.fill(0)}
+ out(){this.g.putImageData(this.im,0,0)}
+ light(f){for(let y=0;y<this.h;y++)for(let x=0;x<this.w;x++){const v=Math.max(0,Math.min(6.4,f(x,y))),b=Math.floor(v);this.p(x,y,b+(v-b>BAY[(y&3)*4+(x&3)]?1:0))}}
+ text(s,cx,y,v,z=1){const w=s.length*4*z-z;let x=Math.round(cx-w/2);for(const ch of s){const q=FONT[ch];if(q)for(let i=0;i<15;i++)if(q[i]==='1')this.r(x+(i%3)*z,y+(i/3|0)*z,z,z,v);x+=4*z}}
+}
+const FONT={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"101101111001001",5:"111100111001111",6:"111100111101111",7:"111001001001001",8:"111101111101111",9:"111101111001111",A:"111101111101101",B:"110101110101110",C:"111100100100111",D:"110101101101110",E:"111100111100111",F:"111100111100100",G:"111100101101111",H:"101101111101101",I:"111010010010111",J:"001001001101111",K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"111101101101101",O:"111101101101111",P:"111101111100100",R:"111101110101101",S:"111100111001111",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",Y:"101101010010010",Z:"111001010100111",".":"000000000000010"};
+const CROWN=["....#....","#...#...#","##.###.##","#########","#########",".#######."];
+const crown=(P,cx,y,v,z=1)=>CROWN.forEach((r,j)=>[...r].forEach((c,i)=>c==='#'&&P.r(cx-4*z+i*z-(z>>1),y+j*z,z,z,j<2?Math.min(8,v+1):j>4?v-1:v)));
+
+const stage=R=>[cyl([0,-5,0],[0,0,0],R,'stage')];
+/* ---------- gear: real shapes in inches, lit and then cut down to pixels ---------- */
+const cyl=(a,b,r,m,x={})=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];return{cy:1,a,d,q:d[0]**2+d[1]**2+d[2]**2,r,m,...x}};
+const box=(x0,y0,z0,x1,y1,z1,m)=>({lo:[x0,y0,z0],hi:[x1,y1,z1],m});
+const PL=[45,35,25,10,5,2.5,1.25],PR={45:8.9,35:7.5,25:6.1,10:4.7,5:3.8,2.5:3.1,1.25:2.5},PT={45:2.3,35:2,25:1.7,10:1.4,5:1.1,2.5:.9,1.25:.7};
+const plates=(w,bar=45)=>{let s=(w-bar)/2;const o=[];for(const p of PL)while(s>=p-.01){o.push(p);s-=p}return o};
+/* t: 0..1, the plates slide on one after another */
+const barbell=(w,y,z,t=1)=>{const o=[cyl([-25.6,y,z],[25.6,y,z],.62,'steel',{knurl:1})],ps=plates(w);for(const s of[-1,1]){o.push(cyl([s*25.4,y,z],[s*26.8,y,z],1.7,'steel'),cyl([s*26.6,y,z],[s*43,y,z],1.02,'steel'));let x=27;ps.forEach((p,i)=>{const k=Math.max(0,Math.min(1,t*(1+ps.length*.35)-i*.35)),off=(1-k)**2*26;if(k>0)o.push(cyl([s*(x+off),y,z],[s*(x+off+PT[p]),y,z],PR[p],'iron',{plate:String(p)}));x+=PT[p]+.18});if(ps.length&&t>=1)o.push(cyl([s*x,y,z],[s*(x+1.3),y,z],1.9,'paint'))}return o};
+const post=(x,z,h,m='paint')=>box(x-1.3,0,z-1.3,x+1.3,h,z+1.3,m);
+const stack=(z,n,on,top=84,y0=5)=>{const o=[cyl([-3.2,0,z],[-3.2,top,z],.5,'steel'),cyl([3.2,0,z],[3.2,top,z],.5,'steel')];for(let i=0;i<n;i++)o.push(box(-6.500,y0+i*2.500,z-3,6.500,y0+i*2.500+2.1,z+3,n-i<=on?'paint':'iron'));o.push(cyl([0,y0+(n-on)*2.500+1,z+3],[0,y0+(n-on)*2.500+1,z+6],.8,'steel'));return o};
+const GEAR={
+ bench:(w,t)=>({p:[...stage(50),box(-5.5,15.5,-14,5.5,18.5,34,'vinyl'),box(-1.500,13.5,-12,1.500,15.5,32,'paint'),box(-1.500,0,26,1.500,13.5,29,'paint'),box(-9,0,26,9,2,29,'paint'),post(-19,-15,41),post(19,-15,41),box(-19,3,-16.2,19,5.500,-13.8,'paint'),box(-20.3,0,-24,-17.7,2,0,'paint'),box(17.7,0,-24,20.3,2,0,'paint'),box(-20.3,38,-14,-17.7,39.5,-9.500,'steel'),box(17.7,38,-14,20.3,39.5,-9.500,'steel'),...barbell(w,40.6,-11.5,t)],cam:{yaw:-34,pitch:10,d:190,at:[0,22,2],f:3.45}}),
+ rack:(w,t)=>({p:[...stage(46),post(-20,-10,78),post(20,-10,78),post(-20,12,78),post(20,12,78),box(-21.3,75.5,-11,21.3,78,-8.7,'paint'),box(-21.3,75.5,10.8,21.3,78,13.2,'paint'),box(-21.3,75.500,-10,-18.7,78,12,'paint'),box(18.7,75.500,-10,21.3,78,12,'paint'),box(-21.3,0,-10,-18.7,2.500,12,'paint'),box(18.7,0,-10,21.3,2.500,12,'paint'),box(-21.3,50,13,-18.7,51.5,18,'steel'),box(18.7,50,13,21.3,51.5,18,'steel'),...barbell(w,52.6,15.6,t)],cam:{yaw:-30,pitch:9,d:260,at:[0,38,0],f:3.7}}),
+ floor:(w,t)=>({p:[...stage(50),...barbell(w,8.9,0,t)],cam:{yaw:-36,pitch:10,d:160,at:[-1,12,0],f:3.3}}),
+ stand:(w,t)=>({p:[...stage(50),post(-19,-6,44),post(19,-6,44),box(-20.3,0,-18,-17.7,2,10,'paint'),box(17.7,0,-18,20.3,2,10,'paint'),box(-19,4,-7,19,6,-5,'paint'),box(-20.3,42,-5,-17.7,43.5,0,'steel'),box(17.7,42,-5,20.3,43.5,0,'steel'),...barbell(w,44.6,-2.3,t)],cam:{yaw:-24,pitch:8,d:210,at:[0,24,0],f:3.7}}),
+ db:(w,t)=>{const o=[...stage(15)],R=2.5+w/45,n=String(Math.floor(w));for(const[cx,z,s]of[[-1.500,-4.8,1],[1.500,5.2,1]]){const y=R*1.06,j=(1-t)*10;o.push(cyl([cx-3.2,y+j,z],[cx+3.2,y+j,z],.72,'steel',{knurl:1}));for(const q of[-1,1])o.push(cyl([cx+q*3,y+j,z],[cx+q*3.7,y+j,z],R*.62,'steel'),cyl([cx+q*3.7,y+j,z],[cx+q*8,y+j,z],R*1.05,'iron',{plate:n}),cyl([cx+q*8,y+j,z],[cx+q*8.35,y+j,z],R*.4,'steel'))}return{p:o,cam:{yaw:-42,pitch:13,d:70,at:[0,4,0],f:3.6}}},
+ belt:(w,t)=>{const o=[...stage(42),post(-26,0,92),post(26,0,92),box(-27.3,0,-14,-24.7,2.500,14,'paint'),box(24.7,0,-14,27.3,2.500,14,'paint'),cyl([-26,90,0],[26,90,0],.9,'steel',{knurl:1}),box(-27.3,88,-1.500,-24.7,93,1.500,'paint'),box(24.7,88,-1.500,27.3,93,1.500,'paint'),cyl([-7,90,0],[0,46,0],.55,'steel',{chain:1}),cyl([7,90,0],[0,46,0],.55,'steel',{chain:1})];let z=-2;for(const p of plates(w*2,0)){o.push(cyl([0,40+(1-t)*8,z],[0,40+(1-t)*8,z+PT[p]],PR[p]*1.7,'iron',{plate:String(p)}));z+=PT[p]+.15}o.push(cyl([0,40,-4],[0,40,z+2],1,'steel'));return{p:o,cam:{yaw:-22,pitch:5,d:270,at:[0,46,0],f:3.3}}},
+ pulldown:(w,t)=>{const on=Math.max(1,Math.round(w/12.5));return{p:[...stage(46),post(-10,-26,86),post(10,-26,86),box(-11.3,84,-27,11.3,87,-24.500,'paint'),box(-1.500,84,-27,1.500,87,24,'paint'),box(-1.500,0,-27,1.500,2.500,30,'paint'),box(-11.3,0,-28,11.3,2.500,-24,'paint'),...stack(-26,18,on),cyl([0,50,-26],[0,84,-26],.35,'steel'),cyl([-.9,82,-22],[.9,82,-22],3,'steel'),cyl([-.9,82,21],[.9,82,21],3,'steel'),cyl([0,82-(1-t)*10,24],[0,66,24],.4,'steel'),cyl([-17,66,24],[17,66,24],.85,'steel',{knurl:1}),cyl([-17,66,24],[-24,61,24],.85,'steel'),cyl([17,66,24],[24,61,24],.85,'steel'),post(0,14,28),box(-7,17,14,7,20,30,'vinyl'),box(-1.500,2,20,1.500,17,23,'paint'),cyl([-9,27,13],[9,27,13],2.4,'vinyl')],cam:{yaw:-38,pitch:9,d:270,at:[0,43,0],f:3.4}}},
+ row:(w,t)=>{const on=Math.max(1,Math.round(w/12.5));return{p:[...stage(50),post(-10,-36,66),post(10,-36,66),box(-11.3,64,-37.300,11.3,67,-34.700,'paint'),box(-11.3,0,-38,11.3,2.500,-34,'paint'),...stack(-36,18,on,64),box(-1.500,5,-36,1.500,8,44,'paint'),cyl([-.9,17,-28],[.9,17,-28],3,'steel'),cyl([0,17,-26],[0,17,2+(1-t)*-10],.4,'steel'),cyl([-5,17,4],[5,17,4],.85,'steel',{knurl:1}),cyl([-5,14,4],[-5,20,4],.85,'steel'),cyl([5,14,4],[5,20,4],.85,'steel'),box(-10,6,-20,-3,17,-18.500,'steel'),box(3,6,-20,10,17,-18.500,'steel'),box(-6.500,13,8,6.500,16,44,'vinyl'),box(-1.500,0,38,1.500,13,41,'paint'),box(-9,0,38,9,2,41,'paint')],cam:{yaw:-56,pitch:10,d:240,at:[0,30,0],f:3.35}}}
+};
+let ht,hx,hy,hz,hp,hcap;
+/* nearest hit. A group is skipped whole when the ray misses the ball around it */
+const trace=(ox,oy,oz,dx,dy,dz,ps,any)=>{ht=1e9;hp=null;return scan(ox,oy,oz,dx,dy,dz,ps,any)||hp!==null};
+const scan=(ox,oy,oz,dx,dy,dz,ps,any)=>{for(let i=0;i<ps.length;i++){const p=ps[i];
+ if(p.g){const x=ox-p.c[0],y=oy-p.c[1],z=oz-p.c[2],b=x*dx+y*dy+z*dz,c=x*x+y*y+z*z-p.r*p.r;if(b*b-c<0||(c>0&&b>0))continue;if(scan(ox,oy,oz,dx,dy,dz,p.g,any))return true}
+ else if(p.e){const M=p.M,x=ox-p.c[0],y=oy-p.c[1],z=oz-p.c[2],ax=M[0]*x+M[1]*y+M[2]*z,ay=M[3]*x+M[4]*y+M[5]*z,az=M[6]*x+M[7]*y+M[8]*z,bx=M[0]*dx+M[1]*dy+M[2]*dz,by=M[3]*dx+M[4]*dy+M[5]*dz,bz=M[6]*dx+M[7]*dy+M[8]*dz,A=bx*bx+by*by+bz*bz,B=ax*bx+ay*by+az*bz,h=B*B-A*(ax*ax+ay*ay+az*az-1);if(h<0)continue;const t=(-B-Math.sqrt(h))/A;if(t>.02&&t<ht){ht=t;hp=p;hcap=0;if(any)return true;const u=ax+t*bx,v=ay+t*by,w=az+t*bz;hx=M[0]*u+M[3]*v+M[6]*w;hy=M[1]*u+M[4]*v+M[7]*w;hz=M[2]*u+M[5]*v+M[8]*w;const n=1/hyp(hx,hy,hz);hx*=n;hy*=n;hz*=n}}
+ else if(p.cy){const a=p.a,b=p.d,x=ox-a[0],y=oy-a[1],z=oz-a[2],bd=b[0]*dx+b[1]*dy+b[2]*dz,bo=b[0]*x+b[1]*y+b[2]*z,q=p.q,k2=q-bd*bd+1e-9,k1=q*(x*dx+y*dy+z*dz)-bo*bd,k0=q*(x*x+y*y+z*z)-bo*bo-p.r*p.r*q;let h=k1*k1-k2*k0;if(h<0)continue;h=Math.sqrt(h);let t=(-k1-h)/k2;const v=bo+t*bd;
+  if(v>0&&v<q){if(t>.02&&t<ht){ht=t;hp=p;hcap=0;hx=(x+t*dx-b[0]*v/q)/p.r;hy=(y+t*dy-b[1]*v/q)/p.r;hz=(z+t*dz-b[2]*v/q)/p.r;if(any)return true}}
+  else{t=((v<0?0:q)-bo)/bd;if(Math.abs(k1+k2*t)<h&&t>.02&&t<ht){const s=(v<0?-1:1)/Math.sqrt(q);ht=t;hp=p;hcap=1;hx=b[0]*s;hy=b[1]*s;hz=b[2]*s;if(any)return true}}
+ }else{const l=p.lo,u=p.hi;let n=-1e9,f=1e9,ax=0;const O=[ox,oy,oz],D=[dx,dy,dz];for(let j=0;j<3;j++){const v=1/(D[j]||1e-9);let a=(l[j]-O[j])*v,b=(u[j]-O[j])*v;if(a>b){const c=a;a=b;b=c}if(a>n){n=a;ax=j}if(b<f)f=b}if(n<f&&n>.02&&n<ht){ht=n;hp=p;hcap=0;hx=ax===0?-Math.sign(dx):0;hy=ax===1?-Math.sign(dy):0;hz=ax===2?-Math.sign(dz):0;if(any)return true}}
+ }return false};
+const nrm=v=>{const l=hyp(...v);return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const fixed=p=>p.g||p.m==='deck'||p.m==='ground',bundle=ps=>{const st=ps.filter(fixed),x=ps.filter(p=>!fixed(p));if(x.length<4)return ps;const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const p of x)for(let i=0;i<3;i++){const l=p.lo?p.lo[i]:Math.min(p.a[i],p.a[i]+p.d[i])-p.r,h=p.hi?p.hi[i]:Math.max(p.a[i],p.a[i]+p.d[i])+p.r;a[i]=Math.min(a[i],l);b[i]=Math.max(b[i],h)}return[...st,{g:x,c:[0,1,2].map(i=>(a[i]+b[i])/2),r:hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2}]};
+/* a slow device draws chunkier while things move, then sharp again at rest */
+let slow=false;const timed=f=>{const t=performance.now();f();if(performance.now()-t>24)slow=true};
+const AA=[[.28,.22],[.78,.3],[.22,.72],[.72,.8]];
+const eye=(cam,spin=0)=>{const yw=(cam.yaw+spin)*Math.PI/180,pt=cam.pitch*Math.PI/180,o=[cam.at[0]+cam.d*Math.sin(yw)*Math.cos(pt),cam.at[1]+cam.d*Math.sin(pt),cam.at[2]+cam.d*Math.cos(yw)*Math.cos(pt)],F=nrm([0,1,2].map(i=>cam.at[i]-o[i])),R=nrm(cross(F,[0,1,0]));return{o,F,R,U:cross(R,F)}};
+
+/* ---------- the LogChamp arena as a model you look down into: platform, two light towers, stands on every side ---------- */
+const G0=-5,TIERS=9,SEAT=Array.from({length:4096},(_,i)=>[hash(i%64+3,(i>>6)+7),hash(i%64*3,(i>>6)+1),hash(i%64+9,(i>>6)+5)>.988]),seat=(c,r)=>SEAT[(((r*7+c)&63)<<6)+((c*5+r)&63)];
+const LOG=["..#..#..#..","..#######..",".ooooooooo.","obbbbbbbbbo","obbwbbbwbbo","obbbbbbbbbo","obbbmmmbbbo","obsbbbbbsbo","obbbbbbbbbo",".ooooooooo.","..d.....d.."],LOGINK={'#':1,o:.5,b:.78,w:1,m:.1,s:.62,d:.45};
+let bt=0;
+/* one bank of seats. w = distance out from the middle, a = along the row */
+const bank=(ow,oa,oy,dw,da,dy,W0,id,pow)=>{if(dw<=1e-4||ow>=W0)return-1;for(let i=0;i<TIERS;i++){const w=W0+24*i,h=14+15*i,t=(w-ow)/dw,y=oy+t*dy;
+  if(y<h){bt=t;if(i===0)return y>h-3.500?.34+.4*pow:y<G0?.03:.1+.07*pow+(((oa+t*da)/22|0)&1)*.025;return(y>h-1.800?.2:.075)*(.35+.65*pow)*Math.exp(-i*.13)+.02}
+  const t2=(w+13-ow)/dw,y2=oy+t2*dy-h,a=oa+t2*da,f=Math.exp(-i*.12)*(.3+.7*pow)*(.45+.55*Math.exp(-((a/150)**2)));
+  if(y2>0&&y2<34){if(id===0&&i===0&&Math.abs(a-108)<17){const g=LOG[10-Math.floor(y2/3)]?.[Math.floor((a-108+16.5)/3)];if(g&&g!=='.'){bt=t2;return LOGINK[g]*(.5+.5*pow)}}
+   else{const u=a/19+(i&1)*.5,c=Math.floor(u),x=(u-c-.5)*19,s=seat(c+40+id*17,i+id*5);if(s[0]>.13){const e=(s[0]-.5)*3;if((x-e)**2+(y2-24)**2<27){bt=t2;return s[2]?.95*pow:f*(.3+.24*s[1])+.02}if(y2<18.500&&Math.abs(x-e)<8.200-(y2>15?2.500:0)){bt=t2;return f*(.15+.27*s[1])+.02}}}}
+  const t3=(h-oy)/dy;if(dy<0&&ow+t3*dw<w+24){bt=t3;return .1*f+.02}}
+ bt=1e8;return .02};
+const room=(ox,oy,oz,dx,dy,dz,pow)=>{let b=1e9,l=.02;const t=(w,a,dw,da,W0,id)=>{const v=bank(w,a,oy,dw,da,dy,W0,id,pow);if(v>=0&&bt<b){b=bt;l=v}};t(-oz,ox,-dz,dx,122,0);t(ox,oz,dx,dz,158,1);t(-ox,oz,-dx,dz,158,2);t(oz,ox,dz,dx,150,3);return l};
+const project=(P,cam,spin,p)=>{const{o,F,R,U}=eye(cam,spin),d=[p[0]-o[0],p[1]-o[1],p[2]-o[2]],z=dot(d,F);return[P.w/2+dot(d,R)/z*cam.f*P.w/2,P.h/2-dot(d,U)/z*cam.f*P.w/2]};
+const arena=(P,cam,{spin=0,pow=1,fast=false}={})=>{const key=[cam.yaw+spin,cam.pitch,cam.d,cam.at,cam.f,pow,fast?(slow?2:1):0,ACC].join();if(P.bk===key){P.im.data.set(P.bg);return}const{o,F,R,U}=eye(cam,spin),w=P.w,h=P.h,S=fast?[[.5,.5]]:[[.25,.3],[.75,.7]];
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(fast&&slow&&((i&1)||(j&1))){const q=((j&~1)*w+(i&~1))*4,d=P.im.data;P.rgb(i,j,[d[q],d[q+1],d[q+2]]);continue}let l=0;for(const[a,b]of S){const u=(i+a-w/2)/(w/2)/cam.f,v=(h/2-j-b)/(w/2)/cam.f,x=F[0]+R[0]*u+U[0]*v,y=F[1]+R[1]*u+U[1]*v,z=F[2]+R[2]*u+U[2]*v,n=1/hyp(x,y,z);l+=room(o[0],o[1],o[2],x*n,y*n,z*n,pow)}
+  P.rgb(i,j,tone(RAMP,step(l/S.length,i,j,18,.7)))}P.bk=key;P.bg=P.im.data.slice()};
+/* the platform, the floor round it, and the two towers */
+const ground=box(-158,-7,-122,158,G0,420,'ground'),deck=box(-62,G0,-46,62,0,46,'deck');
+const tower=x=>{const s=Math.sign(x),z=-62,H=104;return[box(x-6,G0,z-6,x+6,-2,z+6,'iron'),cyl([x,G0,z],[x,H,z],1.3,'paint'),box(x-13,H,z-3,x+13,H+9,z+3,'iron'),...[-8,0,8].map(k=>box(x+k-2.800,H+1.500,z+3,x+k+2.800,H+7.500,z+3.600,'bulb'))]};
+const TOWERS=[...tower(-104),...tower(104)];
+const wrap=g=>{const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const p of g)for(let i=0;i<3;i++){a[i]=Math.min(a[i],p.lo?p.lo[i]:Math.min(p.a[i],p.a[i]+p.d[i])-p.r);b[i]=Math.max(b[i],p.hi?p.hi[i]:Math.max(p.a[i],p.a[i]+p.d[i])+p.r)}return{g,c:[0,1,2].map(i=>(a[i]+b[i])/2),r:hyp(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2}};
+const HOUSE=[ground,deck,wrap(tower(-104)),wrap(tower(104))];
+const move=(ps,x,y,z)=>ps.map(p=>p.lo?{...p,lo:[p.lo[0]+x,p.lo[1]+y,p.lo[2]+z],hi:[p.hi[0]+x,p.hi[1]+y,p.hi[2]+z]}:{...p,a:[p.a[0]+x,p.a[1]+y,p.a[2]+z],kx:x});
+/* haze in the beams, laid over everything the way the old arena does it */
+const haze=(P,cam,spin,pow,k=1)=>{const T=[-104,104].map(x=>[project(P,cam,spin,[x,107,-58]),project(P,cam,spin,[x*.1,0,0])]);for(let j=0;j<P.h;j++)for(let i=0;i<P.w;i++){let l=0;for(const[[lx,ly],[cx,cy]]of T){const ax=cx-lx,ay=cy-ly,L=ax*ax+ay*ay,t=((i-lx)*ax+(j-ly)*ay)/L;if(t>0&&t<1.1){const d=Math.abs((i-lx)*ay-(j-ly)*ax)/Math.sqrt(L)/(3+30*t);if(d<1)l+=(1-d)**1.3*(.44-.4*Math.min(1,t))}const g=hyp(i-lx,j-ly);if(g<13)l+=(1-g/13)**2*.55}
+  l=step(l*pow*k,i,j,12,.9);if(l>0){const q=(j*P.w+i)*4,d=P.im.data;P.rgb(i,j,mix([d[q],d[q+1],d[q+2]],ACC,Math.min(.8,l)))}}};
+const hang=(P,cx,y,z,l1,l2,bw=38)=>{const w=bw*z,h=17*z,x=Math.round(cx-w/2);for(const c of[x+6*z,x+w-7*z])P.r(c,0,1,y,3);P.r(x,y,w,h,4);P.r(x,y,w,1,6);P.r(x+z,y+z,w-2*z,h-2*z,0);P.text(l1,cx,y+3*z,6,z);P.text(l2,cx,y+10*z,8,z);crown(P,cx+(z>1?1:.5),y-7*z,7,z)};
+
+/* draw what's on the stage. pow = how far the lights are up */
+const render=(P,{p:ps,cam},{spin=0,pow=1,fast=false,sel=null,crease=.5}={})=>{const w=P.w,h=P.h,{o,F,R,U}=eye(cam,spin);ps=bundle(ps);P.id=new Int16Array(w*h);P.mu=new Array(w*h).fill(0);let bodies=false;
+ const K=nrm([0,1,2].map(i=>-R[i]*.5+U[i]*.95-F[i]*.55)),B=nrm([0,1,2].map(i=>R[i]*.9+U[i]*.25+F[i]*.35)),H=nrm([0,1,2].map(i=>K[i]-F[i]));
+ const flesh=(q,l)=>mix(tone(T.skin,.06+l*.94),tone(T.paint,.12+l*.84),Math.min(1,(q.lit||0)*1.05));
+ const one=(i,j,fi,fj)=>{const u=(i+fi-w/2)/(w/2)/cam.f,v=(h/2-j-fj)/(w/2)/cam.f;let dx=F[0]+R[0]*u+U[0]*v,dy=F[1]+R[1]*u+U[1]*v,dz=F[2]+R[2]*u+U[2]*v;const n=1/hyp(dx,dy,dz);dx*=n;dy*=n;dz*=n;
+  if(!trace(o[0],o[1],o[2],dx,dy,dz,ps))return null;const t=ht,q=hp,N=[hx,hy,hz],cap=hcap,X=[o[0]+dx*t,o[1]+dy*t,o[2]+dz*t];let m=q.m;const raw=dot(N,K);let dif=Math.max(0,raw);
+  if(m==='body'){P.id[j*w+i]=q.id;P.mu[j*w+i]=q.mus;bodies=true}
+  const dn=2*dot([dx,dy,dz],N),rx=dx-dn*N[0],ry=dy-dn*N[1],rz=dz-dn*N[2];
+  if(dif>0&&trace(X[0]+N[0]*.05,X[1]+N[1]*.05,X[2]+N[2]*.05,K[0],K[1],K[2],ps,true))dif*=m==='body'?.45:.18;
+  let l=.13+.62*dif,sp=Math.max(0,dot(N,H))**(m==='steel'?26:m==='iron'?14:m==='paint'?18:m==='body'?12:8)*(dif>.12?1:.15),c=null;
+  if(m==='steel'){l=.24+.55*dif+.8*sp+.34*Math.max(0,1-Math.abs(ry-.35)*3);if(q.knurl&&((X[0]*2.2|0)+(j&1))%2&&Math.abs(X[0]-(q.kx||0))>5&&Math.abs(X[0]-(q.kx||0))<22)l-=.13;if(q.chain&&(X[1]*.7|0)%2)l*=.35}
+  else if(m==='iron'){l=.22+.74*dif+.42*sp;if(q.plate){if(cap){const f=[X[0]-q.a[0],X[1]-q.a[1],X[2]-q.a[2]],hu=f[0]*N[2]-f[2]*N[0],r=hyp(hu,f[1])/q.r;
+     if(r>.93)l+=.18;else if(r>.86){if(q.r>4){m='paint';l=.2+.62*dif+.2*sp}else l-=.17}else if(r<.3)l+=r>.24?.2:.04;else{l-=.2;const s=+q.plate<10?'':q.plate,z=q.r*(s.length>2?.05:.066),W=s.length*4-1;for(const sg of[1,-1]){const c=Math.floor(sg*hu/z+W/2),e=Math.floor(2.5-(sg*f[1]/z-.68*q.r/z));if(c>=0&&c<W&&e>=0&&e<5&&c%4<3&&FONT[s[c>>2]]?.[e*3+c%4]==='1')m='mark'}}}
+    else l+=.05}}
+  else if(m==='paint')l=.24+.76*dif+.4*sp;
+  else if(m==='vinyl')l=.24+.6*dif+.22*sp;
+  else if(m==='body'){l=.13+.56*dif+.3*(raw*.5+.5)+.12*sp+.09;if(q.part==='hd'){const a=q.hc,p=((X[0]-a[0])*a[3]+(X[2]-a[2])*a[4])/IN,y=(X[1]-a[1])/IN;l*=y>172||(p<1&&y>160)?.45:y>166.500&&y<169&&p>5?.6:y<161&&p>0?.72:1.12}}
+  else if(m==='bulb')l=1;
+  else if(m==='ground'){const e=(X[0]/88)**2+((X[2]-6)/78)**2;l=.07+.34*Math.exp(-e*1.1)*(.25+.75*dif/.8);const cx=Math.floor(X[0]/6+4.5),cy=Math.floor((X[2]-62)/6);if(cy>=0&&cy<6&&CROWN[cy]?.[cx]==='#')l+=.16;else if(Math.abs(hyp(X[0],(X[2])*1.12)-118)<1.300)l+=.09;c=tone(RAMP,step(l*(.35+.65*pow),i,j,18,.7))}
+  else if(m==='deck'){if(N[1]>.5){const ax=Math.abs(X[0]),e=1-Math.min(1,(X[0]/80)**2+(X[2]/70)**2);if(ax>60.300||Math.abs(X[2])>44.300)m='edge';else{l=(ax<25?.2:.1)+dif*(ax<25?.34:.2)*(.5+.7*e);if(ax<25&&Math.abs(X[0]/7-Math.round(X[0]/7))<.05)l-=.07;if(Math.abs(ax-25)<.8)l-=.09;
+     if(!fast&&trace(X[0],X[1]+.05,X[2],rx,ry,rz,ps)){const e2=hp,l2=.15+.6*Math.max(0,hx*K[0]+hy*K[1]+hz*K[2]);if(e2.m!=='ground')c=mix(tone(T.floor,step(l*(.3+.7*pow),i,j,11,.6)),e2.m==='body'?flesh(e2,l2):tone(T[e2.m]||T.floor,l2),.13)}}}else l=X[1]>-1.500?.4:.15+.2*dif}
+  l*=.3+.7*pow;if(!c){if(m==='mark')c=tone(T.steel,step(.62+.45*dif,i,j)*(.4+.6*pow));else if(m==='bulb')c=mix(ACC,WHITE,.35+.6*pow);else if(m==='edge')c=tone(T.paint,.25+.3*pow);else if(m==='body')c=flesh(q,step(l,i,j,13,.6));else c=tone(T[m==='deck'?'floor':m],step(l,i,j,11,m==='deck'?.6:.8))}
+  if(m!=='deck'&&m!=='edge'&&m!=='ground'&&m!=='bulb'){const rim=Math.max(0,dot(N,B))**3*(m==='body'?.42:.5)*pow;if(rim>.06)c=mix(c,ACC,step(rim,i,j,5,.8))}
+  return c};
+ /* one sample everywhere, three more only where the picture changes sharply */
+ const px=new Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;if(fast&&slow&&((i&1)||(j&1))){const q=(j&~1)*w+(i&~1);px[k]=px[q];P.id[k]=P.id[q];P.mu[k]=P.mu[q]}else px[k]=one(i,j,.5,.5)}
+ const far=(a,b)=>a===b?false:!a||!b||Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])>70;
+ const ids=P.id.slice(),mus=P.mu.slice();
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=j*w+i,c=px[q];let n=c?1:0,s=c||[0,0,0];
+  if(!fast&&((i&&far(c,px[q-1]))||(i<w-1&&far(c,px[q+1]))||(j&&far(c,px[q-w]))||(j<h-1&&far(c,px[q+w])))){for(const[a,b]of AA){const e=one(i,j,a,b);if(e){n++;s=[s[0]+e[0],s[1]+e[1],s[2]+e[2]]}}if(!n)continue;s=s.map(v=>v/n);const k=q*4,d=P.im.data;if(n<5&&d[k+3])s=mix([d[k],d[k+1],d[k+2]],s,n/5);else if(n<3)continue}
+  else if(!c)continue;P.rgb(i,j,s)}
+ P.id=ids;P.mu=mus;
+ /* a dark line where one muscle meets the next, a bright one round the picked muscle */
+ if(bodies){const d=P.im.data,I=P.id,M=P.mu;for(let j=0;j<h-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(I[k]&&((I[k+1]&&I[k+1]!==I[k])||(I[k+w]&&I[k+w]!==I[k])))for(let q=0;q<3;q++)d[k*4+q]*=crease;if(sel&&M[k]!==sel&&(M[k+1]===sel||M[k-1]===sel||M[k+w]===sel||(j&&M[k-w]===sel)))P.rgb(i,j,RAMP[8])}}};
+
+/* ---------- the model: every muscle is its own solid form, front at +z, in centimetres ---------- */
+/* [muscle, from, to, width, depth, tag]; anything off the centre line is mirrored; same tag = one form, no line between */
+const FORMS=[['o',[0,162,.2],[0,177.5,.2],8.6,9.8,'hd'],['o',[0,154.5,2.6],[0,172,2.6],6.6,7,'hd'],['o',[7.700,163,-1],[7.700,170,-1],1.300,2.200,'hd'],['o',[0,142,-1.5],[0,166,-.5],5,5.400,'nk'],
+ ['o',[0,106,0],[0,152,-.5],16,9.6,'tr'],['o',[0,90,0],[0,128,0],13,8.4,'tr'],['o',[0,83,0],[0,108,0],14.8,9,'pv'],
+ ['o',[8.5,100,0],[11,44,0],7.6,7.8],['o',[11,57,0],[11,6,-1],4.8,5],['o',[11,57,3.4],[11,44.500,3.4],4.400,4.300],['o',[10.8,5,-8],[14.500,3.800,14],4.800,4.600],
+ ['chest',[-1.5,141,4.2],[20.5,144,2.4],7,6.800,'ch'],['chest',[-2,136,4.6],[20,139.500,2.800],8.200,7.300,'ch'],
+ ['shoulders',[15.500,151.500,3],[25,129,4],5.600,5.400],['shoulders',[18.500,154,-.5],[27.500,128,0],5.800,5.600],['shoulders',[15.500,151,-4],[25,131,-3.5],5.600,5],
+ ['abdominals',[-.8,124.500,6.200],[8.200,125,5.400],4,4.200,'a1'],['abdominals',[-.8,117,6.200],[8,117,5.400],4,4.200,'a2'],['abdominals',[-.8,109.500,6],[7.600,109.500,5.300],4,4.100,'a3'],['abdominals',[3.300,107,5.500],[2.400,86,6],3.900,3.800,'a4'],
+ ['o',[13.400,125,2.500],[10.200,94,4],5,5.800],['o',[15.500,133,3],[11.500,121,5],3.400,4.200],
+ ['traps',[1.500,158,-2.500],[20.500,147.500,-2],4.300,4.800],['traps',[3.600,156,-5],[1.500,119,-7],6.200,4.400],['middle back',[4,143,-6.500],[18.500,134,-5.500],5.800,5],
+ ['lats',[18.500,141,-2.500],[4.500,101,-5.500],7.600,6.200],['lower back',[3.600,123,-5.500],[3.200,95,-5.500],3.600,5],
+ ['glutes',[8.600,103,-4],[8.200,80,-5],7.600,7.400],['o',[4.800,97,3],[7.200,62,1.5],5,5.600],['o',[13.600,103,1.500],[16,78,1],4.300,6.600],
+ ['quadriceps',[10,97,4],[11.200,52.500,4.500],5.600,6.200],['quadriceps',[15.200,94,1.200],[14.600,53,2.800],5.200,6.600],['quadriceps',[6.800,82,3.200],[7.800,49.500,4],4.800,5.600],
+ ['hamstrings',[13,89,-2.800],[14.300,47,-2.800],5.200,6],['hamstrings',[7.400,89,-2.800],[7.800,47,-2.800],5,6],
+ ['calves',[13.900,53,-2.500],[12.500,17,-3],4.600,5.300],['calves',[8.300,53,-2.500],[9.900,15,-3],4.500,5.500],['calves',[12.300,51,2],[11.300,10,.800],3.900,4.200]];
+const ARMS={stand:[['o',[19.500,150,0],[27,112,0],4.600,4.800],['o',[26.700,124,0],[32,92,1.5],3.8,3.8],['o',[31.600,96,2],[34,78,4],3.300,3.900],['biceps',[21.800,140,3.2],[27.200,114,3.4],4.600,4.700],['triceps',[23,143,-3],[27.600,114,-3],4.900,5],['triceps',[25.600,139,-.6],[29.400,115,-.8],3.400,4],['forearms',[26.200,121.500,2.2],[32,92,3.2],4.300,4],['forearms',[29.600,123,-.6],[33.800,94,1.400],3.700,3.900]],
+ lock:[['o',[19.500,150,0],[24.500,112,1],4.700,4.900],['o',[24.500,122,1],[26,86,9],3.900,3.900],['biceps',[21.500,141,3.2],[25,113,4.500],4.800,4.900],['triceps',[23,143,-3],[26,113,-1.500],5,5.200],['triceps',[25.200,139,-.6],[27.500,114,0],3.600,4.200],['forearms',[24,121,3.500],[25.600,88,10],4.400,4.100],['forearms',[27,122,.5],[27,90,8],3.900,4]]};
+const TAG={},IN=.4,shapes=list=>list.flatMap(f=>f[1][0]===0?[f]:[f,[f[0],[-f[1][0],...f[1].slice(1)],[-f[2][0],...f[2].slice(1)],f[3],f[4],f[5]?f[5]+'m':0]]).map(([mus,a,b,r1,r2,tag],i)=>{const d=[0,1,2].map(k=>(b[k]-a[k])*IN),L=hyp(...d),w=nrm(d),u=nrm(cross(w,Math.abs(w[2])>.8?[0,1,0]:[0,0,1])),v=cross(u,w);const y=(a[1]+b[1])/2;return{mus,part:i>=1e3?"arm":tag&&tag.startsWith("hd")?"hd":y<92?"leg":"tor",id:tag?(TAG[tag]??=100+Object.keys(TAG).length):i+1,c:[0,1,2].map(k=>(a[k]+b[k])/2*IN),ax:[u.map(x=>x/r1/IN),v.map(x=>x/r2/IN),w.map(x=>x/(L*.54))]}});
+const BODY={stand:shapes([...FORMS,...ARMS.stand]),lock:shapes([...FORMS,...ARMS.lock])};{const n=shapes(FORMS).length;for(const b of Object.values(BODY))b.forEach((q,i)=>{if(i>=n||q.mus==="shoulders")q.part="arm"})}
+const model=(x,y,z,yaw,lit={},pose="stand")=>{const c=Math.cos(yaw*Math.PI/180),s=Math.sin(yaw*Math.PI/180),rot=([a,b,d])=>[a*c+d*s,b,d*c-a*s],put=p=>{const q=rot(p);return[q[0]+x,q[1]+y,q[2]+z]};
+ const char=pose==='lock'?[x,y,z]:0,g=BODY[pose].filter(q=>!char||true).map(q=>({e:1,part:q.part,char,hc:[x,y,z,s,c],m:'body',mus:q.mus,id:q.id,lit:lit[q.mus]||0,c:put(q.c),M:q.ax.flatMap(rot)}));
+ g.push(cyl(put([0,70,.4]),put([0,72,.4]),3.3,'paint'));for(let i=0;i<6;i++){const a=i*Math.PI/3,p=[3*Math.sin(a),0,.4+3*Math.cos(a)];g.push(cyl(put([p[0],71.5,p[2]]),put([p[0]*1.06,74.2,p[2]*1.06]),.62,'paint'),)}
+ return{g,c:[x,y+37,z],r:42}};
+const litNow=()=>{const mx=Math.max(...Object.keys(MUS).map(m=>avg(m,1)));return Object.fromEntries(Object.keys(MUS).map(m=>[m,avg(m,1)/mx]))};
+const ease=t=>1-(1-t)**3;
+
+/* every screen is the same arena; only the seat you watch from changes. It swoops in as the lights come up */
+const swoop=(cam,t)=>{const k=1-ease(t);return{...cam,d:cam.d*(1+.28*k),pitch:cam.pitch+7*k}};
+const film=(P,ps,cam,{spin=0,t=1,pow=.4+.6*ease(t),k=1,...o}={})=>{cam=swoop(cam,t);const fast=t<1||!!drag;arena(P,cam,{spin,pow,fast});render(P,{p:[...HOUSE,...ps],cam},{spin,pow,fast,...o});haze(P,cam,spin,pow,k)};
+const lift=(w,x,z,l,t)=>[model(x,0,z,0,l,'lock'),wrap(move(barbell(w,32.3,4.800,t),x,0,z))];
+/* who stands where for each lift: he pulls the bars off the floor, spots the bench, waits by the rest */
+const WHERE={bench:[0,-33,0],rack:[60,4,-20],stand:[0,-24,0],db:[0,-15,0],belt:[-44,8,15],pulldown:[40,14,-25],row:[42,10,-35]};
+const SHOT={bench:[-30,27,2.700,27],rack:[-26,25,2.500,34],stand:[-22,25,2.800,31],floor:[-26,25,2.900,30],db:[-24,24,3.300,33],belt:[-20,20,2.400,42],pulldown:[-32,24,2.600,36],row:[-46,27,2.700,26]};
+const pw=t=>.4+.6*ease(t);
+const gear=(k,w,t)=>GEAR[k](w,t).p.filter(p=>p.m!=='stage');
+/* ---------- one arena, four seats ----------
+   Today's room (arenaEngine.js) with depth. Units are that room's own pixels: x from the platform's middle, y up, z toward you.
+   Same nine colours, dither, beams, board and towers. VW says where you sit: size, tilt, turn, zoom, the row the platform sits on. */
+const GS = 2, HD = 210, PLAT = 2.5, PX = 27, PZ = 18; let HR = [], VW = null;
+const homeRamp = () => { HR = [5, 9, 14, 21, 31, 45, 64, 100].map(p => mix([0, 0, 0], ACC, p / 100)); HR.push(mix(WHITE, ACC, .3)); };
+const seatCam = () => { const p = VW.tilt * Math.PI / 180, w = VW.yaw * Math.PI / 180, sp = Math.sin(p), cp = Math.cos(p), sw = Math.sin(w), cw = Math.cos(w), { zoom: zm, oy } = VW, mx = VW.w / 2;
+ return { sp, cp, sw, cw, oy, at(x, y, z) { const X = x * cw - z * sw, Z = x * sw + z * cw, d = HD / Math.max(20, HD - (Z * cp + y * sp)) * zm; return [mx + X * d, oy - (y * cp - Z * sp) * d, d]; },
+  floor(i, j) { const u = (i - mx) / HD / zm, v = (oy - j) / HD / zm, dy = v * cp - sp, dz = -v * sp - cp; if (dy >= -1e-4) return null; const t = -HD * sp / dy, X = u * t, Z = HD * cp + dz * t; return [X * cw + Z * sw, -X * sw + Z * cw]; } }; };
+const RING = { a: 47, b: 36 }, bend = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+/* the bowl: a rounded ring. Closed seats (Home) see it go all the way round, low at the front; the others look in over an open front */
+const ringPt = (r, q) => { if (!VW.closed) { if (q < Math.PI) return [-RING.a - r, (Math.PI - q) * 50]; if (q > Math.PI * 2) return [RING.a + r, (q - Math.PI * 2) * 50]; } return [(RING.a + r) * bend(Math.cos(q), .72), (RING.b + r) * bend(Math.sin(q), .72)]; };
+const rise = z => VW.closed && z > 0 ? Math.max(0, 1 - z / 30) ** 1.4 : 1;
+const CROWDS = {}, crowd = () => CROWDS[!!VW.closed] ??= (() => { const o = [], c = VW.closed, q0 = c ? Math.PI * .5 : Math.PI * .8, q1 = c ? Math.PI * 2.5 : Math.PI * 2.2;
+ const row = (r, h, k, gap) => { let left = 0, p = null; for (let q = q0; q < q1; q += .002) { const n = ringPt(r, q); if (p) left += hyp(n[0] - p[0], n[1] - p[1]); p = n; if (left >= gap) { left = 0; o.push([n[0], h * rise(n[1]), n[1], k, hash(Math.round(n[0] * 3) + k * 31, k + (n[1] > 0 ? 50 : 0))]); } } };
+ for (let i = 0; i < 8; i++) row(3 + i * 5.5, 13 + i * 4.6, i, c ? 3.3 : 2.6); for (let i = 0; i < 9; i++) row(56 + i * 5.5, 68 + i * 5.5, 10 + i, c ? 4 : 3.2); return o; })();
+/* o: power 0..1, towers [left, right] 0..1, board {l1, l2, w, y, rest}, dim: hold the room back behind a sprite */
+const roomDraw = (P, { power = 1, towers = [1, 1], board = null, dim = 1 } = {}) => {
+ const C = seatCam(), W = VW.w, H = VW.h, { sp } = C, zm = VW.zoom, put = (x, y, v) => P.rgb(Math.floor(x), Math.floor(y), HR[Math.max(0, Math.min(8, v))]), R = (x, y, w, h, v) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, v); };
+ const tw = s => { const [x, y] = C.at(s * 38, 0, 0), [X, Y] = C.at(s * 38, 61, 0); return { x: Math.round((x + X) / 2), y: Math.round(y), Y: Math.round(Y) }; }, T = [tw(-1), tw(1)];
+ const L = (a, b, half, p, t) => { const [x, y] = t ? [t.x + .5, t.Y - 2] : C.at(...a), [tx, ty] = C.at(...b); return { x, y, half, p, ax: tx - x, ay: ty - y, len: hyp(tx - x, ty - y) }; };
+ const li = [L(0, [0, 2, 0], .42, power * towers[0], T[0]), L(0, [0, 2, 0], .42, power * towers[1], T[1]), L([-38, 114, 0], [0, 2, 0], .1, .25 * power), L([38, 114, 0], [0, 2, 0], .1, .25 * power)], lamp = (towers[0] + towers[1]) / 2;
+ const inRing = (x, z) => { const e = 2 / .72; return Math.abs(x / RING.a) ** e + Math.abs(z / RING.b) ** e; }, glow = 8 * Math.min(1, zm);
+ for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+  const x = i + .5, y = j + .5, f = C.floor(x, y), on = f && (!VW.closed && f[1] > 0 ? Math.abs(f[0]) < RING.a : inRing(f[0], f[1]) < 1), k = Math.max(0, Math.min(1, (y - (C.oy - 110)) / 110)); let v = .05 + .15 * k * k - (y > C.oy + 8 ? .008 * (y - C.oy - 8) : 0), b = 0;
+  for (const l of li) { const qx = x - l.x, qy = y - l.y, d = hyp(qx, qy); if (d < 1 || d > l.len * 1.3) continue; const g = Math.acos(Math.max(-1, Math.min(1, (qx * l.ax + qy * l.ay) / (d * l.len)))); if (g < l.half) b += l.p * .62 * (1 - g / l.half) ** 1.3 * (1 - .35 * d / l.len); v += l.p * .5 * Math.max(0, 1 - d / glow); }
+  if (on) { const e = hyp(f[0] / 48, (f[1] - (VW.closed ? 3 : 9)) / 35); v += b * .4 + Math.max(0, 1 - e) ** 1.2 * 1.18 * power * (.35 + .65 * lamp) + .02; } else v += b * (1 - .25 * sp);
+  v = Math.max(0, Math.min(.999, v * dim)) * 7; const lo = Math.floor(v); P.rgb(i, j, HR[v - lo > BAY[(j & 3) * 4 + (i & 3)] ? lo + 1 : lo]); }
+ const q0 = VW.closed ? Math.PI * .5 : Math.PI * .78, q1 = VW.closed ? Math.PI * 2.5 : Math.PI * 2.22, dv = v => dim < .8 ? Math.max(1, v - 1) : v;
+ const ring = (r, h, v, h0) => { let p = null; for (let q = q0; q <= q1 + .01; q += .02) { const [x, z] = ringPt(r, q), g = Math.max(h > 1 && h < 20 ? .2 : 0, rise(z)), a = C.at(x, h * g, z), n = [a[0], a[1], h0 == null ? 0 : C.at(x, h0 * g, z)[1]]; if (p) { const m = Math.ceil(Math.max(Math.abs(n[0] - p[0]), Math.abs(n[1] - p[1])) * 1.5) + 1; for (let k = 0; k <= m; k++) { const t = k / m, X = p[0] + (n[0] - p[0]) * t, Y = Math.round(p[1] + (n[1] - p[1]) * t); if (h0 == null) put(X, Y, dv(v)); else for (let y = Y, e = Math.round(p[2] + (n[2] - p[2]) * t); y < e; y++) put(X, y, v); } } p = n; } };
+ const all = crowd(), wide = VW.closed ? .85 : 1;
+ for (const s of all) { if (s[3] < 10 || (VW.closed && s[2] > 12)) continue; const [x, y] = C.at(s[0], s[1], s[2]); put(x, y, dv(s[4] < .08 ? 5 : s[4] < .35 ? 3 : 2)); }
+ if (!VW.closed || zm > .9) { ring(50, 54, 2, 49); ring(50, 54, 4); ring(50, 49, 0); }
+ else { let p = null; for (let q = Math.PI * .97; q <= Math.PI * 2.03; q += .015) { const [x, z] = ringPt(50, q), a = C.at(x, 54, z), b = C.at(x, 49, z), X = a[0]; if (p != null) for (let u = Math.min(p, X); u <= Math.max(p, X) + .5; u += .5) { for (let y = Math.round(a[1]); y <= Math.round(b[1]); y++) put(u, y, y === Math.round(a[1]) ? 4 : y === Math.round(b[1]) ? 0 : 2); } p = X; } }
+ for (const s of all) { if (s[3] >= 10 || s[4] > .93) continue; const [x, y] = C.at(s[0], s[1], s[2]), g = Math.max(0, 1 - hyp(s[0] / 70, (s[2] + 36) / 60)), hot = s[4] < .12; put(x, y, dv(hot ? 6 : s[4] < .42 ? 4 + (g * power > .5) : 3)); if (wide === 1) put(x, y + 1, dv(s[4] < .42 ? 3 : 2)); }
+ ring(0, 9, 2, 0); ring(0, 9, 5);
+ { const [x, z] = ringPt(3, Math.PI * 1.72), [X, Y] = C.at(x, 12, z), a = Math.round(X), b = Math.round(Y); if (dim > .8) { R(a - 1, b, 3, 2, 5); put(a, b - 1, 7); } }
+ for (const [i, { x, y, Y }] of T.entries()) { R(x - 2, y - 1, 5, 2, 3); R(x, Y, 1, y - Y, 4); R(x - 3, Y - 4, 7, 4, 2); for (let k = 0; k < 3; k++) R(x - 2 + k * 2, Y - 3, 1, 2, towers[i] > .5 && power > .5 ? 8 : k === 1 ? 6 : 4); }
+ const quad = (o, u, w, f) => { const n = Math.ceil(hyp(...u) * 1.6 * Math.max(1, zm)) + 1, m = Math.ceil(hyp(...w) * 1.6 * Math.max(1, zm)) + 1; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n, b = j / m, [X, Y] = C.at(o[0] + u[0] * a + w[0] * b, o[1] + u[1] * a + w[1] * b, o[2] + u[2] * a + w[2] * b), v = typeof f === 'function' ? f(a, b, Math.floor(X), Math.floor(Y)) : f; put(X, Y, v); } };
+ const dith = (v, x, y) => { const lo = Math.floor(v); return v - lo > BAY[(y & 3) * 4 + (x & 3)] ? lo + 1 : lo; }, line = (a, b, v) => quad(a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], [0, 0, 0], v);
+ quad([-PX, PLAT, -PZ], [PX * 2, 0, 0], [0, 0, PZ * 2], (a, b, x, y) => dith((3.3 + (VW.closed ? 2.9 : 2.7) * power * (.3 + .7 * lamp) * Math.max(0, 1 - hyp((a - .5) * 1.7, (b - .55) * 1.5))) * (dim < .8 ? .8 : 1), x, y));
+ for (const s of [-1, 1]) if (s * C.sw < 0) quad([s * PX, 0, -PZ], [0, 0, PZ * 2], [0, PLAT, 0], 3);
+ quad([-PX, 0, PZ], [PX * 2, 0, 0], [0, PLAT, 0], 3); line([-PX, PLAT, PZ], [PX, PLAT, PZ], 5); line([-PX, PLAT, -PZ], [PX, PLAT, -PZ], 5); for (const s of [-1, 1]) line([s * PX, PLAT, -PZ], [s * PX, PLAT, PZ], 5);
+ P.board = null; if (!board) return;
+ /* the scoreboard hangs square to you and keeps its size, so it can always be read */
+ const bw = Math.round(board.w || 38), bh = 17, x = Math.round(W / 2 - bw / 2), y = board.y, up = Math.round(5 * sp), lit = power > .8; P.board = [x, y - 7 - up, x + bw, y + bh];
+ for (const c of [x + 4, x + bw - 5]) R(c, 0, 1, y, 3); for (let k = 1; k <= up; k++) R(x + Math.ceil(k / 2), y - k, bw - 2 * Math.ceil(k / 2), 1, k === up ? 4 : 3); R(x, y, bw, bh, 4); R(x + 1, y + 1, bw - 2, bh - 2, 0);
+ CROWN.forEach((r, b) => [...r].forEach((c, a) => c === '#' && put(Math.round(W / 2) - 4 + a, y - 7 - up + b, b < 1 ? 8 : 7)));
+ const T2 = (s, tx, ty, v, z = 1) => { for (const ch of s) { const q = FONT[ch]; if (q) for (let i = 0; i < 15; i++) if (q[i] === '1') R(tx + i % 3 * z, ty + (i / 3 | 0) * z, z, z, v); tx += 4 * z; } }, mid = (s, ty, v) => T2(s, Math.round(x + bw / 2 - (s.length * 4 - 1) / 2), ty, v);
+ if (board.hide) return;
+ if (board.rest) { const n = (board.rest.length * 4 - 1) * 2, a = Math.round(x + bw / 2 - (19 + n) / 2); T2('REST', a, y + 5, 6); T2(board.rest, a + 19, y + 2, 8, 2); R(x + 2, y + 13, bw - 4, 2, 3); R(x + 2, y + 13, Math.round((bw - 4) * board.bar), 2, 7); }
+ else { mid(board.l1, y + 3, 6); mid(board.l2, y + 10, 8); }
+ if (board.days) DAYS.forEach((d, i) => R(Math.round(W / 2) - 13 + i * 4, y + bh + 2, 2, 2, d[2] ? 8 : 3));
+};
+/* the room is drawn once in its big pixels, then blown up; gear and sprites go on top in finer ones */
+let SMALL = null; const roomTo = (P, o) => { if (!SMALL || SMALL.w !== VW.w || SMALL.h !== VW.h) SMALL = new Pix(document.createElement('canvas'), VW.w, VW.h); roomDraw(SMALL, o); const s = SMALL.im.data, d = P.im.data; for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const a = ((j / GS | 0) * VW.w + (i / GS | 0)) * 4, b = (j * P.w + i) * 4; d[b] = s[a]; d[b + 1] = s[a + 1]; d[b + 2] = s[a + 2]; d[b + 3] = 255; } };
+const boardOver = P => { const t = SMALL.board, s = SMALL.im.data; if (t) for (let j = Math.max(0, t[1]) * GS; j < t[3] * GS; j++) for (let i = t[0] * GS; i < t[2] * GS; i++) { const a = ((j / GS | 0) * VW.w + (i / GS | 0)) * 4; P.rgb(i, j, [s[a], s[a + 1], s[a + 2]]); } };
+
+/* ---------- the detailed gear, shaded straight into the room's nine colours ---------- */
+const STAND = { floor: [.67, -34], bench: [.62, -34, 4], rack: [.5, -28], stand: [.6, -24], db: [1.15, -40], belt: [.46, -20], pulldown: [.44, -36], row: [.52, -50, 3] };
+const shade = (P, ps, cam, { oy = P.h / 2, pow = 1, fast = false, boards = null } = {}) => {
+ const H = P.h, Wd = P.w, f = cam.f; ps = bundle(ps); const { o, F, R, U } = eye(cam);
+ const K = nrm([0, 1, 2].map(i => -R[i] * .45 + U[i] * .8 - F[i] * .55)), Hv = nrm([0, 1, 2].map(i => K[i] - F[i])), UP = nrm([K[0] * .35, 1, K[2] * .35]); let kind = 0, part = null;
+ const one = (i, j) => { const u = (i - Wd / 2) / (Wd / 2) / f, v = (oy - j) / (Wd / 2) / f; let dx = F[0] + R[0] * u + U[0] * v, dy = F[1] + R[1] * u + U[1] * v, dz = F[2] + R[2] * u + U[2] * v; const n = 1 / hyp(dx, dy, dz); dx *= n; dy *= n; dz *= n; kind = 0; part = null;
+  if (!trace(o[0], o[1], o[2], dx, dy, dz, ps)) { const s = -o[1] / dy; if (boards && s > 0) { const X = o[0] + dx * s, Z = o[2] + dz * s; if (boards(X, Z) && trace(X, .05, Z, UP[0], UP[1], UP[2], ps, true)) { kind = 1; return 1.7; } } return -1; }
+  const s = ht, q = hp, n0 = hx, n1 = hy, n2 = hz, cap = hcap, X = o[0] + dx * s, Y = o[1] + dy * s, Z = o[2] + dz * s, m = q.m;
+  let dif = Math.max(0, n0 * K[0] + n1 * K[1] + n2 * K[2]); const sp = Math.max(0, n0 * Hv[0] + n1 * Hv[1] + n2 * Hv[2]) ** (m === 'steel' ? 18 : 10);
+  if (dif > 0 && trace(X + n0 * .06, Y + n1 * .06, Z + n2 * .06, K[0], K[1], K[2], ps, true)) dif *= .3; kind = 2; part = q;
+  if (m === 'steel') return 6.1 + dif * 2 + sp * 1.5 - (q.chain && (Y * .5 | 0) & 1 ? 2.5 : 0);
+  if (m === 'iron') { let l = 3 + dif * 2.8 + sp * 1.5; if (cap && q.plate) { const a = X - q.a[0], b = Y - q.a[1], c = Z - q.a[2], h = a * n0 + b * n1 + c * n2, e = hyp(a - n0 * h, b - n1 * h, c - n2 * h) / q.r; if (e > .85) l = Math.max(l + 2.6, 7.1); else if (e > .72) l -= 1.2; else if (e < .3) l += 1.7; } else if (!cap) l += 1; return l; }
+  return m === 'paint' ? 4.5 + dif * 3.7 + sp : 3 + dif * 2.6 + sp; };
+ const V = new Float32Array(Wd * H).fill(-1), O = new Uint8Array(Wd * H), Q = new Array(Wd * H);
+ for (let j = 0; j < H; j++) for (let i = 0; i < Wd; i++) { const q = j * Wd + i; V[q] = one(i + .5, j + .5); O[q] = kind; Q[q] = part; }
+ if (!fast) for (let j = 1; j < H - 1; j++) for (let i = 1; i < Wd - 1; i++) { const q = j * Wd + i, nb = [q - 1, q + 1, q - Wd, q + Wd]; if (O[q] === 2 && nb.every(k => O[k] === 2 && Q[k] === Q[q])) continue; if (O[q] !== 2 && !nb.some(k => O[k] === 2)) continue; let n = 0, s = 0, b = null; for (const [a, c] of AA) { const e = one(i + a, j + c); if (kind === 2) { n++; s += e; b = part; } } if (n > 1) { V[q] = s / n; O[q] = 2; Q[q] = b; } else if (!n && O[q] === 2) { O[q] = 0; V[q] = -1; } }
+ for (let j = 0; j < H; j++) for (let i = 0; i < Wd; i++) { const q = j * Wd + i, c = O[q]; if (c === 2) P.rgb(i, j, HR[Math.max(1, Math.min(8, Math.floor(V[q] * (.45 + .55 * pow) + .5 + (BAY[(j & 3) * 4 + (i & 3)] - .5) * .5)))]);
+  else if ((i && O[q - 1] === 2) || (i < Wd - 1 && O[q + 1] === 2) || (j && O[q - Wd] === 2) || (j < H - 1 && O[q + Wd] === 2)) P.rgb(i, j, HR[0]);
+  else if (c === 1) P.rgb(i, j, HR[BAY[((j / GS | 0) & 3) * 4 + ((i / GS | 0) & 3)] > .45 ? 2 : 1]); } };
+const gearOn = (P, kind, w, t, pow, fast, turn) => { const [k, y0, zz = 0] = STAND[kind], yaw = turn ?? y0, a = yaw * Math.PI / 180, cy = Math.cos(a), sy = Math.sin(a); let ps = GEAR[kind](w, t).p.filter(p => p.m !== 'stage'); if (zz) ps = move(ps, 0, 0, -zz);
+ shade(P, ps, { yaw: yaw + VW.yaw, pitch: VW.tilt, d: HD / k, at: [0, -PLAT / k, 0], f: HD * VW.zoom / (VW.w / 2) }, { oy: VW.oy * GS, pow, fast, boards: (X, Z) => Math.abs((X * cy - Z * sy) * k) < PX && Math.abs((X * sy + Z * cy) * k) < PZ }); };
+Object.assign(FONT, { ':': '000010000010000', '\u00b7': '000000010000000', '-': '000000111000000' });
+const FACES = [['7 DAYS', '29 SETS'], ['WORKOUTS', '3'], ['RECORDS', '22']];
+const LED = { 'Barbell Bench Press': 'BENCH', 'Barbell Squat': 'SQUAT', 'Barbell Deadlift': 'DEADLIFT', 'Bent Over Barbell Row': 'ROW', 'Close-Grip Bench Press': 'CG BENCH', 'Romanian Deadlift': 'RDL', 'Standing Military Press': 'PRESS', 'Incline Dumbbell Press': 'INC PRESS', 'Pullups': 'PULLUPS', 'Seated Cable Rows': 'CABLE ROW', 'Wide-Grip Lat Pulldown': 'PULLDOWN' };
+const MLED = { 'middle back': 'MID BACK', 'lower back': 'LOW BACK', shoulders: 'DELTS', quadriceps: 'QUADS', hamstrings: 'HAMS' };
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), REST_S = 90;
+/* Home's lights and board while a workout starts, runs and ends, the way the app does it now: towers click on one by one, the board widens */
+const stage0 = { power: 1, towers: [1, 1], wide: 0 };
+const homeBoard = () => { const L = st.live, w = 38 + 26 * stage0.wide, b = { w, y: 16, days: stage0.wide < .5 }; if (st.saved) return { ...b, l1: 'SAVED', l2: 'UPPER A' }; if (!L) { const f = FACES[st.face % 3]; return { ...b, l1: f[0], l2: f[1], hide: stage0.wide > .1 }; }
+ const now = performance.now(), left = L.rest ? REST_S - (now - L.rest) / 1000 : 0; if (left > 0) return { ...b, rest: mmss(Math.ceil(left)), bar: left / REST_S };
+ return { ...b, l1: 'UPPER A', l2: `${mmss((now - L.t0) / 1000)} \u00b7 SET ${L.sets + 1}`, hide: stage0.wide < .9 }; };
+const SCENES = {
+ home: { w: 200, h: 216, draw(P, t) { homeRamp(); VW = { w: 100, h: 108, tilt: 30, yaw: st.hspin, zoom: st.zoom, oy: 80, closed: true }; const L = st.live, left = L?.rest ? REST_S - (performance.now() - L.rest) / 1000 : 0; roomTo(P, { power: (.35 + .65 * ease(t)) * stage0.power * (left > 0 ? 1 - .6 * left / REST_S : 1), towers: stage0.towers, board: homeBoard() }); } },
+ strength: { w: 200, h: 200, draw(P, t) { homeRamp(); const L = LIFTS[st.lift], l = pts(L).at(-1), pow = .35 + .65 * ease(t); VW = { w: 100, h: 100, tilt: 30, yaw: st.spin, zoom: 1, oy: 79.5 }; roomTo(P, { power: pow, board: { w: 38, y: 11, l1: LED[L.n] || L.n.toUpperCase().slice(0, 9), l2: `${l.w} X ${l.r}` } }); gearOn(P, L.k, l.w, t, pow, t < 1 || !!drag); boardOver(P); } }
+};
+const SPRITE={"front":["........ooooo........",".......ooooooo.......",".......ooooooo.......",".......ooooooo.......","........ooooo........",".........ooo.........","......TTToooTTT......","...SSSSCCCCCCCSSSS...","..SSSSCCCCCCCCCSSSS..","..SSSSCCCCCCCCCSSSS..","..SSSCCCCCCCCCCCSSS..","..BBB.CCCCCCCCC.BBB..","..BBB..AAAAAAA..BBB..","..BBB..AAAAAAA..BBB..","..BBB..AAAAAAA..BBB..","..BBB..AAAAAAA..BBB..","..FFF..AAAAAAA..FFF..","..FFF..AAAAAAA..FFF..","..FFF..AAAAAAA..FFF..","..FFF...ooooo...FFF..","..FF...ooooooo...FF..","..oo..QQQQ.QQQQ..oo..","..oo..QQQQ.QQQQ..oo..","......QQQQ.QQQQ......","......QQQQ.QQQQ......","......QQQQ.QQQQ......","......QQQQ.QQQQ......","......QQQQ.QQQQ......","......QQQQ.QQQQ......",".......QQQ.QQQ.......",".......QQQ.QQQ.......",".......ooo.ooo.......",".......ooo.ooo.......","......KKKK.KKKK......","......KKKK.KKKK......","......KKKK.KKKK......","......KKKK.KKKK......",".......KKK.KKK.......",".......KKK.KKK.......",".......KKK.KKK.......",".......ooo.ooo.......","......oooo.oooo......"],"back":["........ooooo........",".......ooooooo.......",".......ooooooo.......",".......ooooooo.......","........ooooo........",".........ooo.........","......TTTTTTTTT......","...SSSSTTTTTTTSSSS...","..SSSSLTTTTTTTLSSSS..","..SSSSLLMMMMMLLSSSS..","..SSSLLLMMMMMLLLSSS..","..RRR.LLLMMMLLL.RRR..","..RRR.LLLMMMLLL.RRR..","..RRR..LLLMLLL..RRR..","..RRR..LLWWWLL..RRR..","..RRR...WWWWW...RRR..","..FFF...WWWWW...FFF..","..FFF...WWWWW...FFF..","..FFF..GGGGGGG..FFF..","..FFF.GGGGGGGGG.FFF..","..FF..GGGGGGGGG..FF..","..oo..GGGGGGGGG..oo..","..oo..GGGGGGGGG..oo..","......HHHH.HHHH......","......HHHH.HHHH......","......HHHH.HHHH......","......HHHH.HHHH......","......HHHH.HHHH......","......HHHH.HHHH......",".......HHH.HHH.......",".......HHH.HHH.......",".......ooo.ooo.......",".......ooo.ooo.......","......KKKK.KKKK......","......KKKK.KKKK......","......KKKK.KKKK......","......KKKK.KKKK......",".......KKK.KKK.......",".......KKK.KKK.......",".......KKK.KKK.......",".......ooo.ooo.......","......oooo.oooo......"]};
+/* ---------- today's Analytics board, sharper ----------
+   BODY holds the app's own sprite rows (arenaEngine BODY_FRONT / BODY_BACK). Same figure, same letters: it is only rounded, split into heads and lit. */
+FONT.Q ??= '111101101111001';
+const PART = { C: 'chest', S: 'shoulders', B: 'biceps', F: 'forearms', Q: 'quadriceps', T: 'traps', L: 'lats', M: 'middle back', W: 'lower back', R: 'triceps', G: 'glutes', H: 'hamstrings' };
+const SC = 2.6, FGW = 52, FGH = 110, FIGS = {};
+const figArt = side => FIGS[side] ??= (() => {
+ const rows = SPRITE[side], L = new Array(FGW * FGH), id = new Array(FGW * FGH), lum = new Float32Array(FGW * FGH), cut = new Uint8Array(FGW * FGH);
+ for (let j = 0; j < FGH; j++) for (let i = 0; i < FGW; i++) { const u = (i + .5) / SC, v = (j + .5) / SC, votes = {}; let best = '.', bw = 0;
+  for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = Math.floor(u) + a, y = Math.floor(v) + b, ch = rows[y]?.[x] ?? '.', w = Math.exp(-((u - x - .5) ** 2 + (v - y - .5) ** 2) / .56); if ((votes[ch] = (votes[ch] || 0) + w) > bw) { bw = votes[ch]; best = ch; } }
+  const q = j * FGW + i, r = Math.abs(u - 10.5), sd = u < 10.5 ? 'l' : 'r'; L[q] = best; let s = 0;
+  if (best === 'A') s = r > 2.5 ? 9 : Math.min(3, Math.floor((v - 12) / 1.75)); else if (best === 'Q') s = v > 26 && r < 1.7 + (v - 26) * .1 ? 2 : r > 3.1 ? 1 : 0; else if (best === 'H') s = r > 2.2 ? 1 : 0; else if (best === 'K') s = r > 2.3 ? 1 : 0;
+  else if (best === 'S') s = r > 6.35 + (v - 9) * .12 ? 1 : 0; else if (best === 'R') s = r > 6.5 ? 1 : 0; else if (best === 'C') s = v < 8.5 + r * .06 ? 1 : 0; else if (best === 'M') s = v > 11 ? 1 : 0; else if (best === 'o') s = 20 + (v < 5 ? 0 : v < 7 ? 1 : v < 24 ? (r > 5 ? 2 : 3) : v < 35 ? 4 : v < 41.2 ? 5 : 6);
+  id[q] = best === '.' ? '' : best + (best === 'o' && s < 22 ? '' : sd) + s; }
+ const at = (i, j) => i < 0 || j < 0 || i >= FGW || j >= FGH ? '' : id[j * FGW + i], hgt = new Float32Array(FGW * FGH), R = 4.5;
+ for (let j = 0; j < FGH; j++) for (let i = 0; i < FGW; i++) { const q = j * FGW + i, me = id[q]; if (!me) continue; let d = R; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (at(i + a, j + b) !== me) d = Math.min(d, hyp(a, b)); hgt[q] = Math.sqrt(1 - (1 - d / R) ** 2) * R;
+  const n1 = at(i + 1, j), n2 = at(i, j + 1); cut[q] = [n1, n2].some(n => n && n !== me && n[0] !== me[0]) ? 2 : [n1, n2].some(n => n && n !== me) ? 1 : 0; }
+ for (let j = 0; j < FGH; j++) for (let i = 0; i < FGW; i++) { const q = j * FGW + i; if (!id[q]) continue; let gx = 0, gy = 0; for (let k = -1; k <= 1; k++) { const h = (a, b) => at(i + a, j + b) === id[q] ? hgt[(j + b) * FGW + i + a] : hgt[q] * .4; gx += h(-1, k) - h(1, k); gy += h(k, -1) - h(k, 1); } const l = 1 / hyp(gx / 6, gy / 6, 1); lum[q] = -(gx / 6 * .5 + gy / 6 * .75) * l + l * .55; if (at(i, j)[0] === 'L' && ((i * (i < 27 ? 1 : -1) + j * 2 + 200) % 7) < 1) lum[q] -= .22; }
+ return { L, id, lum, cut };
+})();
+const drawBody = (P, side, x0, y0, heat, sel) => { const { L, lum, cut } = figArt(side);
+ for (let j = 0; j < FGH; j++) for (let i = 0; i < FGW; i++) { const q = j * FGW + i, c = L[q]; if (c === '.') continue; const X = x0 + i, Y = y0 + j, m = PART[c], f = m ? heat[m] || 0 : 0; if (m) P.mu[Y * P.w + X] = m;
+  if (m && m === sel) { let e = false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const A = i + a, B = j + b; if (A < 0 || B < 0 || A >= FGW || B >= FGH || L[B * FGW + A] !== c) e = true; } if (e) { P.rgb(X, Y, HR[8]); continue; } }
+  let v = (m ? f > 0 ? 3.3 + f * 3.7 : 2.5 : c === 'o' ? 3 : 2.5) + (lum[q] - .42) * (m && f > 0 ? 3.6 : 2.6); if (cut[q] === 2) v = 1; else if (cut[q]) v -= 1.7;
+  P.rgb(X, Y, HR[Math.max(1, Math.min(8, Math.floor(v + .5 + (BAY[(Y & 3) * 4 + (X & 3)] - .5) * .45)))]); } };
+
+const led = (P, s, x, y, v, z = 2) => { for (const ch of String(s).toUpperCase()) { const q = FONT[ch]; if (q) for (let i = 0; i < 15; i++) if (q[i] === '1') for (let b = 0; b < z; b++) for (let a = 0; a < z; a++) P.rgb(x + i % 3 * z + a, y + (i / 3 | 0) * z + b, HR[v]); x += 4 * z; } }, ledW = (s, z = 2) => (String(s).length * 4 - 1) * z;
+/* the big board on its two legs, in the same arena as the rest */
+const BD = { x: 8, y: 28, w: 180, h: 118 };
+const bigBoard = (P, t) => { const { x, y, w, h } = BD, R = (a, b, c, d, v) => { for (let j = 0; j < d; j++) for (let i = 0; i < c; i++) P.rgb(a + i, b + j, HR[v]); }; homeRamp(); VW = { w: 98, h: 100, tilt: 20, yaw: 0, zoom: 1.25, oy: 88 }; roomTo(P, { power: .35 + .65 * ease(t) });
+ for (const lx of [x + 28, x + w - 36]) { R(lx, y + h, 8, 34, 3); R(lx, y + h, 2, 34, 5); R(lx + 6, y + h, 2, 34, 1); R(lx - 6, y + h + 32, 20, 6, 3); R(lx - 6, y + h + 32, 20, 1, 5); }
+ R(x, y, w, h, 4); R(x, y, w, 1, 6); R(x, y, 1, h, 5); R(x, y + h - 1, w, 1, 2); R(x + 2, y + 2, w - 4, h - 4, 1); R(x + 3, y + 3, w - 6, h - 6, 0);
+ CROWN.forEach((r, b) => [...r].forEach((c, a) => c === '#' && R(98 - 9 + a * 2, y - 14 + b * 2, 2, 2, b < 1 ? 8 : b > 4 ? 6 : 7))); return R; };
+
+const SIZE = { 45: [9, 72], 35: [8, 60], 25: [7, 48], 10: [6, 36], 5: [5, 28], 2.5: [4, 20], 1.25: [3, 14] };
+/* a slab seen side on: lit along the top, dark underneath, a bright front edge */
+const slab = (P, x, y, w, h, top) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if ((j < 2 || j >= h - 2) && (i < 1 || i >= w - 1)) continue; const f = j / h, l = top - 4.2 * Math.abs(f - .3) ** 1.1 * (f > .3 ? 1.15 : 1.5) + (i === 0 ? .9 : i === w - 1 ? -1.4 : 0) - (j === 0 ? -.8 : 0); P.rgb(x + i, y + j, HR[Math.max(1, Math.min(8, Math.floor(l + .5 + (BAY[((y + j) & 3) * 4 + ((x + i) & 3)] - .5) * .5)))]); } };
+const loadPic = (P, L, w, t) => { const cx = 98, cy = BD.y + 64, R = (a, b, c, d, v) => { for (let j = 0; j < d; j++) for (let i = 0; i < c; i++) P.rgb(a + i, b + j, HR[v]); }, on = ease(t);
+ if (L.k === 'row' || L.k === 'pulldown') { const n = 12, lit = Math.round(w / 18), h = 4; R(cx - 1, BD.y + 26, 2, 12, 6); for (let i = 0; i < n; i++) { const up = i < lit, y = BD.y + 36 + i * 5 - (up ? 3 * on : 0); slab(P, cx - 34, Math.round(y), 68, h, up ? 7.6 : 3.6); } R(cx - 40, BD.y + 26, 2, 71, 4); R(cx + 38, BD.y + 26, 2, 71, 4); const py = Math.round(BD.y + 36 + (lit - 1) * 5 - 3 * on) + 1; R(cx + 34, py, 14, 2, 8); return; }
+ if (L.k === 'db') { R(cx - 26, cy - 3, 52, 6, 5); R(cx - 26, cy - 3, 52, 1, 8); for (let i = -22; i < 22; i += 3) R(cx + i, cy - 1, 1, 3, 3); for (const s of [-1, 1]) [[0, 14, 50], [15, 12, 42], [28, 7, 30]].forEach(([o, bw, h], k) => { const x = s > 0 ? cx + 26 + o : cx - 26 - o - bw; slab(P, Math.round(x + s * (1 - on) * 20 * (k + 1)), cy - h / 2, bw, h, 7.4 - k * .5); }); return; }
+ if (L.k === 'belt') { for (let y = BD.y + 24; y < cy - 18; y += 4) { R(cx - 1 + (y >> 2 & 1), y, 2, 3, y >> 2 & 1 ? 5 : 7); } const r = 28; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = hyp(i, j), y = cy + 8 + j; if (d > r || d < 5) continue; const k = (-i * .5 - j * .8) / Math.max(1, d), l = d > r - 3 ? 5.6 + k * 2.4 : d > r - 6 ? 2.6 - k : d < 10 ? 5 + k * 2 : 4.2 + k * 1.3; P.rgb(cx + i, y, HR[Math.max(1, Math.min(8, Math.floor(l + BAY[(y & 3) * 4 + ((cx + i) & 3)])))]); } return; }
+ R(cx - 82, cy - 1, 164, 1, 7); R(cx - 82, cy, 164, 1, 5); R(cx - 82, cy + 1, 164, 1, 3); for (const s of [-1, 1]) { const x = s > 0 ? cx + 34 : cx - 82; R(x, cy - 2, 48, 1, 7); R(x, cy - 1, 48, 3, 5); R(x, cy + 2, 48, 1, 3); } for (let i = -26; i < 27; i += 2) if (Math.abs(i) > 7) P.rgb(cx + i, cy, HR[3]);
+ const ps = plates(w); for (const s of [-1, 1]) { slab(P, s > 0 ? cx + 31 : cx - 34, cy - 8, 3, 16, 7); let o = 35; ps.forEach((p, i) => { const [pw, h] = SIZE[p], go = ease(Math.max(0, Math.min(1, t * (ps.length + 1) / 1.6 - i * .5))); if (go <= 0) return; const x = o + (1 - go) * 26; slab(P, Math.round(s > 0 ? cx + x : cx - x - pw), cy - h / 2, pw, h, p === 45 ? 8.3 : p >= 25 ? 7.3 : 6.3); o += pw + 1; }); } };
+
+const BOARDS = {
+ muscles: { w: 196, h: 200, draw(P, t) { const R = bigBoard(P, t), g = ease(t), ms = Object.keys(MUS), mx = Math.max(...ms.map(m => avg(m, 0))), heat = Object.fromEntries(ms.map(m => [m, avg(m, 0) / mx * g])), top = ms.reduce((a, b) => avg(b, 0) > avg(a, 0) ? b : a), m = st.mus || top, x = BD.x + 111, y = BD.y; P.mu = new Array(P.w * P.h).fill(0);
+   drawBody(P, 'front', BD.x + 2, y + 5, heat, st.mus); drawBody(P, 'back', BD.x + 54, y + 5, heat, st.mus);
+   led(P, 'MUSCLES', x, y + 7, 6); led(P, m === top ? 'TOP' : 'PICKED', x, y + 27, 5); led(P, MLED[m] || m, x, y + 41, 8); led(P, avg(m, 0).toFixed(1) + ' SETS', x, y + 55, 7); led(P, 'NONE DUE', x, y + 77, 5); [2, 3, 4, 5, 6, 7, 8].forEach((v, i) => R(x + i * 9, y + 95, 8, 8, v)); } },
+ exercises: { w: 196, h: 200, draw(P, t) { bigBoard(P, t); const L = LIFTS[st.open ?? 2], s = L.s.at(-1), n = String(s.w), x = BD.x, y = BD.y; led(P, 'EXERCISES', x + 7, y + 7, 6); const nx = x + BD.w - 7 - ledW(n, 4); led(P, n, nx, y + 7, 8, 4); if (nx - 8 - ledW('TOP') > x + 13 + ledW('EXERCISES')) led(P, 'TOP', nx - 8 - ledW('TOP'), y + 17, 5); loadPic(P, L, s.w, t); const b = `${LONG[L.n] || L.n.replace('Barbell ', '')} X${s.r}`; led(P, b, Math.round(98 - ledW(b) / 2), y + 104, 6); } },
+ execution: { w: 196, h: 200, draw(P, t) { const R = bigBoard(P, t), x = BD.x, y = BD.y, g = ease(t); led(P, 'EXECUTION', x + 7, y + 7, 6); led(P, String(Math.round(75 * g)), x + 12, y + 32, 8, 8); led(P, 'ON PLAN', x + 84, y + 40, 6); R(x + 11, y + 87, 158, 16, 3); R(x + 12, y + 88, 156, 14, 1); slab(P, x + 12, y + 88, Math.max(1, Math.round(156 * .75 * g)), 14, 7.6); for (let i = 1; i < 4; i++) R(x + 12 + i * 39, y + 84, 1, 3, 5); } }
+};
+const LONG = { 'Bent Over Barbell Row': 'BENT OVER ROW', 'Close-Grip Bench Press': 'CG BENCH PRESS', 'Standing Military Press': 'MILITARY PRESS', 'Incline Dumbbell Press': 'INCLINE DB PRESS', 'Wide-Grip Lat Pulldown': 'LAT PULLDOWN', 'Seated Cable Rows': 'CABLE ROWS' };
+Object.assign(SCENES, BOARDS);
+const drawBest = (P, t) => { homeRamp(); const pow = .35 + .65 * ease(t); VW = { w: 98, h: 54, tilt: 24, yaw: st.bspin, zoom: 1.5, oy: 40 }; roomTo(P, { power: pow }); gearOn(P, 'floor', 220, t, pow, t < 1 || !!drag, -42); };
+const paintHome = () => { if (st.view === 'home' && pic.P) { SCENES.home.draw(pic.P, 1); pic.P.out(); } };
+const logger = () => `<div class="sheet"><div class="row"><h2>Upper A</h2><button class="link" id="finish">Finish</button></div>${[['Barbell Bench Press', '220 \u00d7 5', 3], ['Bent Over Barbell Row', '190 \u00d7 8', 3]].map(([n, w, c], e) => `<section class="sec"><h3>${n}</h3>${Array.from({ length: c }, (_, i) => { const k = e * 3 + i; return `<div class="li"><span class="mute">Set ${i + 1}</span><span class="num">${w}</span><button class="tick" data-tick="${k}" aria-pressed="${!!st.live?.done?.[k]}" aria-label="${n}, set ${i + 1} done">\u2713</button></div>`; }).join('')}</section>`).join('')}<p class="mute s" style="margin-top:16px">Stand-in list. Your real logging screen stays as it is.</p></div>`;
+const FOLD = .37;
+const foldTo = shut => { const s = $('.scene'), w = s.clientWidth; s.style.height = s.offsetHeight + 'px'; s.offsetHeight; s.style.height = Math.round(w * (shut ? FOLD : 1.08)) + 2 + 'px'; };
+const swapSheet = html => { $('.sheet').outerHTML = html; $('.sheet').classList.add('rise'); $('#roll').scrollTo({ top: 0 }); };
+let run = 0; const play = (ms, f, end) => { cancelAnimationFrame(run); cancelAnimationFrame(raf); if (calm.matches) { f(ms); end?.(); return; } const t0 = performance.now(), g = n => { const t = Math.min(ms, Math.max(0, n - t0)); f(t); paintHome(); t < ms ? run = requestAnimationFrame(g) : end?.(); }; run = requestAnimationFrame(g); };
+const startLog = () => { st.live = { t0: performance.now(), sets: 0, done: {} }; st.hspin = 0; let shut = false;
+ play(1150, t => { stage0.towers = [t > 160 ? 1 : 0, t > 420 ? 1 : 0]; stage0.power = t < 160 ? .3 : t < 420 ? .7 : 1; stage0.wide = ease(Math.max(0, Math.min(1, (t - 420) / 260))); if (t >= 640 && !shut) { shut = true; foldTo(true); swapSheet(logger()); } }, paintHome); };
+const endLog = () => { st.live = null; st.saved = true; let open = false; play(1500, t => { stage0.wide = 1 - ease(Math.min(1, t / 260)); if (!open) { open = true; foldTo(false); swapSheet(homeSheet()); paint('home', false); } if (t >= 1500) st.saved = false; }, () => { st.saved = false; stage0.wide = 0; $('.scene').style.height = ''; paintHome(); }); };
+let raf=0,drag=null;const pic={};
+const redraw=()=>{if(drag?.k==='bspin'||(!drag&&pic.last==='bspin')){drawBest(pic.B,1);pic.B.out()}else{SCENES[st.view].draw(pic.P,1);pic.P.out()}};
+const paint=(id,anim)=>{cancelAnimationFrame(raf);const c=$('#scene'),b=$('#prbar'),S=c&&SCENES[id];
+ pic.P=c&&new Pix(c,S.w,S.h);pic.B=b&&new Pix(b,196,108);const f=t=>{if(c){S.draw(pic.P,t);pic.P.out()}if(b){drawBest(pic.B,t);pic.B.out()}};
+ if(anim&&!calm.matches){f(0);const t0=performance.now(),g=n=>{const t=Math.max(0,Math.min(1,(n-t0)/800));t<1?timed(()=>f(t)):f(1);if(t<1)raf=requestAnimationFrame(g);};raf=requestAnimationFrame(g)}else f(1);
+ $$('canvas[data-gear]').forEach(e=>{const L=LIFTS[e.dataset.gear],P=new Pix(e,90,69),G=GEAR[L.k](pts(L).at(-1).w,1);G.p=G.p.filter(q=>q.m!=='stage');homeRamp();shade(P,G.p,{...G.cam,f:G.cam.f*({floor:1.25,db:1.05}[L.k]||1),yaw:L.k==='floor'?-50:G.cam.yaw});P.out()})};
+
+/* the board turns to the next number, as it does today */
+setInterval(()=>{if(st.view==='home'&&!calm.matches&&!drag&&!document.hidden&&!st.live&&!st.saved){st.face++;paintHome()}},4200);
+setInterval(()=>{if(st.live&&!document.hidden&&stage0.wide===1)paintHome()},1000);
+
+/* ---------- screens ---------- */
+const EXD=[{"t":[8,24,24,21.85],"ts":[[220,5,"2026-12-16T17:30:00.000Z"],[210,5,"2026-12-02T17:30:00.000Z"],[208.55,5,"2026-12-09T17:30:00.000Z"],[205,5,"2026-11-25T17:30:00.000Z"],[200,5,"2026-11-18T17:30:00.000Z"]],"h":[["2026-10-28T17:30:00.000Z",215.8],["2026-11-04T17:30:00.000Z",221.7],["2026-11-11T17:30:00.000Z",227.5],["2026-11-18T17:30:00.000Z",233.3],["2026-11-25T17:30:00.000Z",239.2],["2026-12-02T17:30:00.000Z",245],["2026-12-09T17:30:00.000Z",243.3],["2026-12-16T17:30:00.000Z",256.7]],"m":[39.900000000000006,3,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.8],["2026-12-01T04:59:59.999Z",3,2.75],["2026-12-08T04:59:59.999Z",3,2.55],["2026-12-15T04:59:59.999Z",3,2.75]],"rt":[[1,248.4,true],[3,233.3,true],[5,220,false],[8,202.6,false],[10,192.5,true],[12,183.3,true],[15,171.1,true]],"pr":[["Weight","220 lbs × 5","2026-12-16T17:30:00.000Z"],["e1RM","~257 lbs","2026-12-16T17:30:00.000Z"],["Reps","198 lbs × 8","2026-12-16T17:30:00.000Z"]]},{"t":[8,24,24,22],"ts":[[260,5,"2026-12-18T17:30:00.000Z"],[255,5,"2026-12-11T17:30:00.000Z"],[250,5,"2026-12-04T17:30:00.000Z"],[245,5,"2026-11-27T17:30:00.000Z"],[240,5,"2026-11-20T17:30:00.000Z"]],"h":[["2026-10-30T17:30:00.000Z",262.5],["2026-11-06T17:30:00.000Z",268.3],["2026-11-13T17:30:00.000Z",274.2],["2026-11-20T17:30:00.000Z",280],["2026-11-27T17:30:00.000Z",285.8],["2026-12-04T17:30:00.000Z",291.7],["2026-12-11T17:30:00.000Z",297.5],["2026-12-18T17:30:00.000Z",303.3]],"m":[40.83333333333337,2,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.75],["2026-12-01T04:59:59.999Z",3,2.75],["2026-12-08T04:59:59.999Z",3,2.75],["2026-12-15T04:59:59.999Z",3,2.75]],"rt":[[1,293.6,true],[3,275.8,true],[5,260,false],[8,239.5,false],[10,227.5,true],[12,216.7,true],[15,202.2,true]],"pr":[["Weight","260 lbs × 5","2026-12-18T17:30:00.000Z"],["e1RM","~303 lbs","2026-12-18T17:30:00.000Z"],["Reps","235 lbs × 8","2026-12-18T17:30:00.000Z"]]},{"t":[4,8,8,7.6],"ts":[[345,3,"2026-12-11T17:30:00.000Z"],[335,3,"2026-11-27T17:30:00.000Z"],[325,3,"2026-11-13T17:30:00.000Z"],[315,3,"2026-10-30T17:30:00.000Z"]],"h":[["2026-10-30T17:30:00.000Z",346.5],["2026-11-13T17:30:00.000Z",357.5],["2026-11-27T17:30:00.000Z",368.5],["2026-12-11T17:30:00.000Z",379.5]],"m":[33.00000000000006,2,4],"wv":[["2026-11-24T04:59:59.999Z",2,1.9],["2026-12-01T04:59:59.999Z",0,null],["2026-12-08T04:59:59.999Z",2,1.9],["2026-12-15T04:59:59.999Z",0,null]],"rt":[[1,367.3,true],[3,345,false],[5,325.3,true],[8,299.6,true],[10,284.6,true],[12,271.1,true],[15,253,true]],"pr":[["Weight","345 lbs × 3","2026-12-11T17:30:00.000Z"],["e1RM","~380 lbs","2026-12-11T17:30:00.000Z"]]},{"t":[8,24,24,21.8],"ts":[[190,8,"2026-12-16T17:30:00.000Z"],[180,8,"2026-12-02T17:30:00.000Z"],[179.45,8,"2026-12-09T17:30:00.000Z"],[175,8,"2026-11-25T17:30:00.000Z"],[170,8,"2026-11-18T17:30:00.000Z"]],"h":[["2026-10-28T17:30:00.000Z",196.3],["2026-11-04T17:30:00.000Z",202.7],["2026-11-11T17:30:00.000Z",209],["2026-11-18T17:30:00.000Z",215.3],["2026-11-25T17:30:00.000Z",221.7],["2026-12-02T17:30:00.000Z",228],["2026-12-09T17:30:00.000Z",227.3],["2026-12-16T17:30:00.000Z",240.7]],"m":[44.33333333333334,3,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.75],["2026-12-01T04:59:59.999Z",3,2.75],["2026-12-08T04:59:59.999Z",3,2.55],["2026-12-15T04:59:59.999Z",3,2.75]],"rt":[[1,232.9,true],[3,218.8,true],[5,206.3,true],[8,190,false],[10,180.5,true],[12,171.9,true],[15,160.4,true]],"pr":[["Weight","190 lbs × 8","2026-12-16T17:30:00.000Z"],["e1RM","~241 lbs","2026-12-16T17:30:00.000Z"]]},{"t":[8,24,24,22],"ts":[[170,8,"2026-12-20T05:30:00.000Z"],[165,8,"2026-12-13T17:30:00.000Z"],[160,8,"2026-12-06T17:30:00.000Z"],[155,8,"2026-11-29T17:30:00.000Z"],[150,8,"2026-11-22T17:30:00.000Z"]],"h":[["2026-11-01T17:30:00.000Z",171],["2026-11-08T17:30:00.000Z",177.3],["2026-11-15T17:30:00.000Z",183.7],["2026-11-22T17:30:00.000Z",190],["2026-11-29T17:30:00.000Z",196.3],["2026-12-06T17:30:00.000Z",202.7],["2026-12-13T17:30:00.000Z",209],["2026-12-20T05:30:00.000Z",215.3]],"m":[44.333333333333314,2,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.75],["2026-12-01T04:59:59.999Z",3,2.75],["2026-12-08T04:59:59.999Z",3,2.75],["2026-12-15T04:59:59.999Z",3,2.75]],"rt":[[1,208.4,true],[3,195.8,true],[5,184.6,true],[8,170,false],[10,161.5,true],[12,153.8,true],[15,143.6,true]],"pr":[["Weight","170 lbs × 8","2026-12-20T05:30:00.000Z"],["e1RM","~215 lbs","2026-12-20T05:30:00.000Z"]]},{"t":[8,24,24,20.4],"ts":[[220,8,"2026-12-18T17:30:00.000Z"],[215,8,"2026-12-11T17:30:00.000Z"],[210,8,"2026-12-04T17:30:00.000Z"],[205,8,"2026-11-27T17:30:00.000Z"],[200,8,"2026-11-20T17:30:00.000Z"]],"h":[["2026-10-30T17:30:00.000Z",234.3],["2026-11-06T17:30:00.000Z",240.7],["2026-11-13T17:30:00.000Z",247],["2026-11-20T17:30:00.000Z",253.3],["2026-11-27T17:30:00.000Z",259.7],["2026-12-04T17:30:00.000Z",266],["2026-12-11T17:30:00.000Z",272.3],["2026-12-18T17:30:00.000Z",278.7]],"m":[44.333333333333314,3,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.55],["2026-12-01T04:59:59.999Z",3,2.55],["2026-12-08T04:59:59.999Z",3,2.55],["2026-12-15T04:59:59.999Z",3,2.55]],"rt":[[1,269.7,true],[3,253.3,true],[5,238.9,true],[8,220,false],[10,209,true],[12,199.1,true],[15,185.8,true]],"pr":[["Weight","220 lbs × 8","2026-12-18T17:30:00.000Z"],["e1RM","~279 lbs","2026-12-18T17:30:00.000Z"]]},{"t":[8,24,24,22.5],"ts":[[112.5,6,"2026-12-16T17:30:00.000Z"],[107.5,6,"2026-12-02T17:30:00.000Z"],[106.7,6,"2026-12-09T17:30:00.000Z"],[105,6,"2026-11-25T17:30:00.000Z"],[102.5,6,"2026-11-18T17:30:00.000Z"]],"h":[["2026-10-28T17:30:00.000Z",114],["2026-11-04T17:30:00.000Z",117],["2026-11-11T17:30:00.000Z",120],["2026-11-18T17:30:00.000Z",123],["2026-11-25T17:30:00.000Z",126],["2026-12-02T17:30:00.000Z",129],["2026-12-09T17:30:00.000Z",128],["2026-12-16T17:30:00.000Z",135]],"m":[21,2,7],"wv":[["2026-11-24T04:59:59.999Z",3,2.85],["2026-12-01T04:59:59.999Z",3,2.85],["2026-12-08T04:59:59.999Z",3,2.55],["2026-12-15T04:59:59.999Z",3,2.85]],"rt":[[1,130.7,true],[3,122.7,true],[5,115.7,true],[8,106.6,true],[10,101.3,true],[12,96.4,true],[15,90,true]],"pr":[["Weight","112.5 lbs × 6","2026-12-16T17:30:00.000Z"],["e1RM","~135 lbs","2026-12-16T17:30:00.000Z"]]},{"t":[8,24,24,22],"ts":[[82.5,8,"2026-12-20T05:30:00.000Z"],[80,8,"2026-12-13T17:30:00.000Z"],[77.5,8,"2026-12-06T17:30:00.000Z"],[75,8,"2026-11-29T17:30:00.000Z"],[72.5,8,"2026-11-22T17:30:00.000Z"]],"h":[["2026-11-01T17:30:00.000Z",82.3],["2026-11-08T17:30:00.000Z",85.5],["2026-11-15T17:30:00.000Z",88.7],["2026-11-22T17:30:00.000Z",91.8],["2026-11-29T17:30:00.000Z",95],["2026-12-06T17:30:00.000Z",98.2],["2026-12-13T17:30:00.000Z",101.3],["2026-12-20T05:30:00.000Z",104.5]],"m":[22.16666666666667,2,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.75],["2026-12-01T04:59:59.999Z",3,2.75],["2026-12-08T04:59:59.999Z",3,2.75],["2026-12-15T04:59:59.999Z",3,2.75]],"rt":[[1,101.1,true],[3,95,true],[5,89.6,true],[8,82.5,false],[10,78.4,true],[12,74.6,true],[15,69.7,true]],"pr":[["Weight","82.5 lbs × 8","2026-12-20T05:30:00.000Z"],["e1RM","~105 lbs","2026-12-20T05:30:00.000Z"]]},{"t":[8,24,24,22.8],"ts":[[42.5,6,"2026-12-20T05:30:00.000Z"],[40,6,"2026-12-13T17:30:00.000Z"],[37.5,6,"2026-12-06T17:30:00.000Z"],[35,6,"2026-11-29T17:30:00.000Z"],[32.5,6,"2026-11-22T17:30:00.000Z"]],"h":[["2026-11-01T17:30:00.000Z",30],["2026-11-08T17:30:00.000Z",33],["2026-11-15T17:30:00.000Z",36],["2026-11-22T17:30:00.000Z",39],["2026-11-29T17:30:00.000Z",42],["2026-12-06T17:30:00.000Z",45],["2026-12-13T17:30:00.000Z",48],["2026-12-20T05:30:00.000Z",51]],"m":[21,2,8],"wv":[["2026-11-24T04:59:59.999Z",3,2.85],["2026-12-01T04:59:59.999Z",3,2.85],["2026-12-08T04:59:59.999Z",3,2.85],["2026-12-15T04:59:59.999Z",3,2.85]],"rt":[[1,49.4,true],[3,46.4,true],[5,43.7,true],[8,40.3,true],[10,38.3,true],[12,36.4,true],[15,34,true]],"pr":[["Weight","42.5 lbs × 6","2026-12-20T05:30:00.000Z"],["e1RM","~51 lbs","2026-12-20T05:30:00.000Z"]]},{"t":[8,24,24,11.4],"ts":[[157.5,10,"2026-12-20T05:30:00.000Z"],[155,10,"2026-12-13T17:30:00.000Z"],[152.5,10,"2026-12-06T17:30:00.000Z"],[150,10,"2026-11-29T17:30:00.000Z"],[147.5,10,"2026-11-22T17:30:00.000Z"]],"h":[["2026-11-01T17:30:00.000Z",186.7],["2026-11-08T17:30:00.000Z",190],["2026-11-15T17:30:00.000Z",193.3],["2026-11-22T17:30:00.000Z",196.7],["2026-11-29T17:30:00.000Z",200],["2026-12-06T17:30:00.000Z",203.3],["2026-12-13T17:30:00.000Z",206.7],["2026-12-20T05:30:00.000Z",210]],"m":[20,2,4],"wv":[["2026-11-24T04:59:59.999Z",3,2.85],["2026-12-01T04:59:59.999Z",3,null],["2026-12-08T04:59:59.999Z",3,2.85],["2026-12-15T04:59:59.999Z",3,null]],"rt":[[1,203.2,true],[3,190.9,true],[5,180,true],[8,165.8,true],[10,157.5,false],[12,150,true],[15,140,true]],"pr":[["Weight","157.5 lbs × 10","2026-12-20T05:30:00.000Z"],["e1RM","~210 lbs","2026-12-20T05:30:00.000Z"]]},{"t":[8,23,23,13],"ts":[[147.5,10,"2026-12-16T17:30:00.000Z"],[142.5,10,"2026-12-02T17:30:00.000Z"],[140.65,10,"2026-12-09T17:30:00.000Z"],[140,10,"2026-11-25T17:30:00.000Z"],[137.5,10,"2026-11-18T17:30:00.000Z"]],"h":[["2026-10-28T17:30:00.000Z",173.3],["2026-11-04T17:30:00.000Z",176.7],["2026-11-11T17:30:00.000Z",180],["2026-11-18T17:30:00.000Z",183.3],["2026-11-25T17:30:00.000Z",186.7],["2026-12-02T17:30:00.000Z",190],["2026-12-09T17:30:00.000Z",187.5],["2026-12-16T17:30:00.000Z",196.7]],"m":[13.333333333333343,2,4],"wv":[["2026-11-24T04:59:59.999Z",3,2.85],["2026-12-01T04:59:59.999Z",3,2.85],["2026-12-08T04:59:59.999Z",3,2.55],["2026-12-15T04:59:59.999Z",2,1.9]],"rt":[[1,190.3,true],[3,178.8,true],[5,168.6,true],[8,155.3,true],[10,147.5,false],[12,140.5,true],[15,131.1,true]],"pr":[["Weight","147.5 lbs × 10","2026-12-16T17:30:00.000Z"],["e1RM","~197 lbs","2026-12-16T17:30:00.000Z"]]}];
+const pts=L=>{const n=st.weeks>=8?8:st.weeks;return L.s.length===4?L.s.slice(-Math.max(2,Math.ceil(n/2))):L.s.slice(-n)};
+const gain=L=>{const p=pts(L);return p.at(-1).w-p[0].w};
+const spark=L=>{const p=pts(L),a=Math.min(...p.map(x=>x.w)),b=Math.max(...p.map(x=>x.w)),q=p.map((x,i)=>[i/(p.length-1)*70+2,23-(x.w-a)/(b-a||1)*20]);return`<svg viewBox="0 0 74 26" aria-hidden="true"><polyline points="${q.join(' ')}" fill="none" stroke="var(--mark)" stroke-width="2"/><rect x="${q.at(-1)[0]-3}" y="${q.at(-1)[1]-3}" width="6" height="6" fill="var(--text)"/></svg>`};
+const DAYS=[['T',15],['W',16,1],['T',17],['F',18,1],['S',19],['S',20,1],['M',21,0,1]];
+const weekHTML=()=>`<div class="week">${DAYS.map(([a,n,on,t])=>`<div class="${on?'on':''} ${t?'today':''}">${a}<i>${n}</i></div>`).join('')}</div>`;
+const BEAT=[['Incline Dumbbell Press','82.5 × 8','9'],['Pullups','42.5 × 6','7'],['Seated Cable Rows','157.5 × 10','11']];
+const beat=`<section class="sec"><div class="row"><h3>Beat last time</h3><span class="mute s">one more rep</span></div>${BEAT.map(([n,l,r])=>`<div class="li"><span class="t">${n}</span><span class="num"><span class="mute">${l}</span><span class="arrow">→</span><span class="acc" style="font-size:19px">${r}</span></span></div>`).join('')}</section>`;
+const recent=`<section class="sec"><div class="row"><h3>Recent workouts</h3><span class="acc s">History</span></div>${RECENT.map(([n,d,x,v])=>`<div class="li"><span><span class="t">${n}</span><span class="mute s">${d}, ${x}</span></span><span style="text-align:right"><span class="num">${v}k lbs</span><span class="vol"><i style="width:${v/13.3*100}%"></i></span></span></div>`).join('')}</section>`;
+const best=`<div class="pr notch"><div class="row cap"><h3>New best</h3><span class="mute s">Wed, Dec 16</span></div><canvas id="prbar" data-spin="bspin" role="img" aria-label="A bar loaded to 220 pounds: 45, 35, 5 and 2.5 a side. Drag to turn it"></canvas><div class="bd"><div class="row"><span class="big">220 × 5</span><span class="num mute">e1RM 257</span></div><p class="mute" style="margin-top:4px">Barbell Bench Press. 21 more records this week.</p></div></div>`;
+const start=`<button class="go notch" id="startlog">Start workout</button>`;
+const dumb='<p class="mute s" style="margin-top:14px">Since last week: lats down 0.7 sets, hamstrings 0.6, glutes 0.5. You did fewer sets than planned, but lifted heavier.</p>',edit=n=>`<div style="text-align:center;margin-top:18px"><button class="link">Edit ${n}</button></div>`;
+const NEWVIEWS={};
+/* ---------- Analytics, from today's pages ---------- */
+const nWk = () => Math.min(8, st.weeks), pill = (k, v, on, t) => `<button class="pill" id="${k}-${v}" data-set="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+const anTop = () => { const ms = Object.keys(MUS), s = i => ms.reduce((t, m) => t + avg(m, i), 0), g = LIFTS.reduce((a, b) => b.m > a.m ? b : a);
+ return `<h2>Analytics</h2><p class="mute" style="margin-top:4px">Volume, strength trends, and balance from your logged sets.</p><div class="pills four" role="group" aria-label="Range">${[2, 4, 8, 12].map(w => `<button class="pill" id="w${w}" data-weeks="${w}" aria-pressed="${st.weeks === w}">${w} weeks</button>`).join('')}</div>
+ <div class="tiles">${[['Stimulating / week', st.weeks === 4 ? '26.8' : s(1).toFixed(1), 'effort-weighted sets (RIR or RPE)'], ['Sets / week', s(0).toFixed(1), `effective sets across ${ms.length} muscles`], ['Top set', '345 lbs × 3', 'Barbell Deadlift'], ['Top gain', `<span class="good">+${g.m} lbs ↗</span>`, `${g.n} @ ${g.rir} RIR`]].map(([a, b, c]) => `<div class="tile"><small>${a}</small><b>${b}</b><span class="mute s">${c}</span></div>`).join('')}</div>`; };
+const tabs = () => `<div class="seg" role="group" aria-label="View">${['muscles', 'strength', 'exercises', 'execution'].map(v => `<button data-go="${v}" aria-pressed="${st.view === v}">${cap(v)}</button>`).join('')}</div>`;
+const quality = `<section class="card"><h3>Data quality</h3><div class="row" style="margin-top:8px;align-items:center"><span>Effort (RIR or RPE) logged on 95% of sets</span><span class="qm"><i></i></span><span class="num">95%</span></div><p class="mute s" style="margin-top:6px">Two sets of 10 can be worlds apart: one at the limit, one with five reps left. Front and rear delts are not split yet.</p></section>${edit('Analytics')}`;
+const weekLab = i => { const d = new Date(2026, 11, 14 - 7 * i); return day(d); };
+const lastT = m => LAST[m] ? LAST[m] + ' days ago' : 'yesterday';
+const volBars = () => { const ms = Object.keys(MUS).sort((a, b) => avg(b, 0) - avg(a, 0)), mx = Math.ceil(avg(ms[0], 0) / 2) * 2;
+ return `<div class="key"><span><i class="k0"></i>Effective sets/wk</span><span><i class="k1"></i>Stimulating (effort-weighted)</span></div>${ms.map(m => { const on = m === st.mus, w = MUS[m].slice(-nWk()), wm = Math.max(...w.map(x => x[0])); return `<button class="mv" data-mus="${m}" aria-expanded="${on}"><span class="row"><b>${cap(m)}</b><span class="num"><span>${n1(avg(m, 0))}</span> <span class="acc">${n1(avg(m, 1))}</span></span></span><span class="mvb" style="--n:${mx / 2}"><i style="width:${avg(m, 0) / mx * 100}%"></i><i style="width:${avg(m, 1) / mx * 100}%"></i></span></button>${on ? `<div class="wkx"><div class="row s mute"><span>Week by week</span><span>trained ${lastT(m)}</span></div><div class="cols">${w.map((x, i) => `<div><span class="num s">${n1(x[1])}</span><span class="col"><i style="height:${x[0] / wm * 100}%"></i><i style="height:${x[1] / wm * 100}%"></i></span><span class="mute s">${w.length > 6 && i % 2 ? '&nbsp;' : weekLab(w.length - 1 - i)}</span></div>`).join('')}</div></div>` : ''}`; }).join('')}<div class="ax" aria-hidden="true">${Array.from({ length: mx / 2 + 1 }, (_, i) => `<span style="left:${i / (mx / 2) * 100}%">${i * 2}</span>`).join('')}</div>`; };
+const volTrend = () => { const ms = Object.keys(MUS).sort((a, b) => avg(b, 1) - avg(a, 1)), n = nWk(), mx = Math.max(...ms.flatMap(m => MUS[m].slice(-n).map(x => x[1])));
+ return `<div class="key"><span>fewer</span>${[1, 2, 3, 4].map(i => `<i class="h${i}"></i>`).join('')}<span>more</span></div><div class="hm" style="--c:${n}"><span></span>${Array.from({ length: n }, (_, i) => `<span class="mute s hd">${n > 6 && i % 2 ? '' : weekLab(n - 1 - i)}</span>`).join('')}<span class="mute s hd">avg</span>${ms.map(m => `<span class="nm">${cap(m)}</span>${MUS[m].slice(-n).map(x => `<span class="c h${Math.max(1, Math.ceil(x[1] / mx * 4))}">${n1(x[1])}</span>`).join('')}<span class="num s">${n1(avg(m, 1))}</span>`).join('')}</div>`; };
+const volTable = () => `<table><thead><tr><th>Muscle</th><th>Effective</th><th>Stimulating</th></tr></thead><tbody>${Object.keys(MUS).sort((a, b) => avg(b, 0) - avg(a, 0)).map(m => `<tr><td>${cap(m)}</td><td>${n1(avg(m, 0))}</td><td>${n1(avg(m, 1))}</td></tr>`).join('')}</tbody></table>`;
+const scale = (n, v, a, b) => { const p = 50 + Math.log2(v) * 50; return `<div class="bal"><div class="row"><span style="font-size:17px">${n}</span><span class="num" style="font-size:17px">${v ? v + ' : 1' : '<span class="mute s">not available</span>'}</span></div><div class="tr${v ? '' : ' off'}"><span class="ok"></span>${v ? `<span class="fl" style="left:${Math.min(50, p)}%;width:${Math.abs(p - 50)}%"></span>` : ''}<span class="md"></span>${v ? `<span class="at" style="left:${p}%"></span>` : ''}</div>${v ? `<div class="row mute s"><span>${a}</span><span>balanced</span><span>${b}</span></div>` : ''}</div>`; };
+
+/* a lift's graph as wide as the row lets it be */
+const wide = L => { const p = pts(L), w = p.map(x => x.w), lo = Math.min(...w), hi = Math.max(...w), X = i => i / (p.length - 1) * 100, Y = v => 88 - (v - lo) / (hi - lo || 1) * 72, q = p.map((x, i) => `${X(i)},${Y(x.w)}`).join(' ');
+ return `<span class="wg"><span class="num s mute">${p[0].w}</span><span class="pl"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,100 ${q} 100,100"/><polyline points="${q}" vector-effect="non-scaling-stroke"/></svg>${p.map((x, i) => `<i style="left:${X(i)}%;top:${Y(x.w)}%"${i === p.length - 1 ? ' class="z"' : ''}></i>`).join('')}</span><span class="num s">${p.at(-1).w}</span></span>`; };
+const liftRows = () => LIFTS.map((x, i) => { const l = x.s.at(-1); return `<button class="lf" data-lift="${i}" aria-pressed="${i === st.lift}"><canvas class="gear" data-gear="${i}" aria-hidden="true"></canvas><span class="nm"><span class="t">${x.n}</span><span class="mute s">${l.w} × ${l.r}, same effort <span class="good">+${x.m}</span></span></span>${wide(x)}<span class="num good gn">↗ ${f1(gain(x))} lbs</span></button>`; }).join('');
+const liftTable = () => `<table><thead><tr><th>Lift</th><th>Top set</th><th>Change</th><th>Same effort</th></tr></thead><tbody>${LIFTS.map(x => `<tr><td>${x.n}</td><td>${x.s.at(-1).w} × ${x.s.at(-1).r}</td><td class="good">+${f1(gain(x))}</td><td class="good">+${x.m} @ ${x.rir} RIR</td></tr>`).join('')}</tbody></table>`;
+
+/* one lift, opened: everything today's page shows */
+const rp = w => Math.round(w / 2.5) * 2.5, fd = s => day(new Date(s)), f2 = n => +n.toFixed(2);
+const liftPage = i => { const L = LIFTS[i], E = EXD[i], tx = Math.max(...E.rt.map(r => r[1])), wm = Math.max(...E.wv.map(w => w[1]), 1);
+ return `<div class="lp"><div class="four st">${[['Sessions', E.t[0]], ['Sets', E.t[1]], ['Effective', f2(E.t[2])], ['Stimulating', f2(E.t[3])]].map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('')}</div>
+ <section><div class="row"><h3>e1RM history</h3><span class="num">${Math.round(E.h.at(-1)[1])} lbs</span></div><div class="chart" data-e="${i}"><svg role="img" aria-label="Estimated one rep max from ${Math.round(E.h[0][1])} to ${Math.round(E.h.at(-1)[1])} pounds"></svg></div></section>
+ <section><h3>Working weight targets</h3><p class="mute s">Estimated from your best set. Bright rows are reps you have logged.</p>${E.rt.map(([r, w, x]) => `<div class="tg${x ? '' : ' on'}"><span class="num">${r}</span><span class="b"><i style="width:${w / tx * 100}%"></i></span><span class="num">${rp(w)} lbs</span></div>`).join('')}</section>
+ <section><h3>Personal records</h3>${E.pr.map(([k, v, d]) => `<div class="pb"><span class="tag2${k === 'e1RM' ? ' es' : ''}">${k}</span><b class="num">${v}</b><span class="mute s">${fd(d)}</span></div>`).join('')}</section>
+ <section><h3>Top sets</h3>${E.ts.map(([w, r, d], k) => `<div class="pb${k ? '' : ' hi'}"><b class="num">${f1(w)} lbs × ${r}</b><span class="mute s">${fd(d)}</span></div>`).join('')}</section>
+ <section><div class="row"><h3>Weekly volume</h3><span class="mute s">effective and stimulating</span></div><div class="cols">${E.wv.map(w => `<div><span class="num s">${f1(w[1])}</span><span class="col"><i style="height:${w[1] / wm * 100}%"></i><i style="height:${(w[2] || 0) / wm * 100}%"></i></span><span class="mute s">${day(new Date(+new Date(w[0]) + 864e5 / 2))}</span></div>`).join('')}</div></section>
+ <section><div class="row"><h3>Matched effort</h3><span><b class="num good">+${Math.round(E.m[0])} lbs</b> <span class="mute s">@ ${E.m[1]} RIR, ${E.m[2]} sessions</span></span></div></section></div>`; };
+const exRow = (L, i) => { const l = L.s.at(-1), on = st.open === i, ago = Math.round((new Date(2026, 11, 21) - l.d) / 864e5); return `<div class="xr${on ? ' on' : ''}" data-n="${L.n.toLowerCase()}"><button class="xh" data-open="${i}" aria-expanded="${on}"><canvas class="gear" data-gear="${i}" aria-hidden="true"></canvas><span class="g"><span class="t">${L.n}</span><span class="mute s">${ago < 2 ? 'yesterday' : ago + ' days ago'} · ${L.s.length} sessions, ${pts(L).length} in ${st.weeks}w · best e1RM ${Math.round(EXD[i].h.at(-1)[1])}</span></span><span class="vl"><b class="num">${l.w} × ${l.r}</b><span class="good s">+${f1(gain(L))} lbs, ${st.weeks}w</span></span></button>${on ? liftPage(i) : ''}</div>`; };
+
+/* Home's sections. New best ships off, and lives in the same editor as the rest */
+const HOMEPARTS = [['start', 'Start a workout', 1], ['week', 'This week'], ['beat', 'Beat last time'], ['high', 'Highlights'], ['recent', 'Recent workouts'], ['best', 'New best']];
+const editHome = () => st.edit ? `<section class="card" id="edithome"><div class="row"><h3>Edit Home</h3><button class="link" id="editdone">Done</button></div>${HOMEPARTS.map(([k, n, lock]) => `<div class="li"><span>${n}${k === 'best' ? ' <span class="tag">New</span>' : ''}</span>${lock ? '<span class="mute s">always on</span>' : `<button class="sw" id="sec-${k}" data-sec="${k}" role="switch" aria-checked="${!st.off[k]}" aria-label="${n}"><i></i></button>`}</div>`).join('')}</section>` : `<div style="text-align:center;margin-top:18px"><button class="link" id="edithomego">Edit Home</button></div>`;
+const homeSheet = () => { const s = (k, h) => st.off[k] ? '' : h; return `<div class="sheet"><div class="row"><h2>Monday</h2><span class="mute">December 21</span></div>${start}<div class="row" style="align-items:center"><span class="mute s">Last one: Upper B, yesterday</span><button class="link">Templates</button></div>
+ ${s('week', `<div style="margin:6px 0 20px">${weekHTML()}<p class="mute s" style="margin-top:10px">3 workouts, 29 sets, 22 records in the last 7 days</p></div>`)}${s('best', best)}${s('high', dumb)}${s('beat', beat)}${s('recent', recent)}${editHome()}</div>`; };
+const boardTop = (t, sp) => `<div class="scene"><canvas id="scene" role="img" aria-label="${t}"${sp || ''}></canvas></div>`;
+Object.assign(NEWVIEWS, {
+ muscles: () => `${boardTop('The Muscles board: your body front and back, each muscle brighter the more sets it got. Tap one to see it. Every muscle is also a button in the list below', ' style="cursor:pointer"')}<div class="sheet">${anTop()}${tabs()}
+  <section class="card"><h3>Weekly volume by muscle</h3><div class="pills">${['bars', 'trend', 'table'].map(v => pill('mview', v, st.mview === v, cap(v))).join('')}</div>${st.mview === 'bars' ? volBars() : st.mview === 'trend' ? volTrend() : volTable()}</section>
+  <section class="card"><h3>Balance</h3><p class="mute s">Push vs. pull and quad vs. hamstring volume ratios from effective sets.</p>${scale('Push : Pull', 1.03, 'pull-heavy', 'push-heavy')}${scale('Quad : Hamstring', .86, 'ham-heavy', 'quad-heavy')}${scale('Front : Rear delt')}</section>${quality}</div>`,
+ exercises: () => { const L = LIFTS[st.open ?? 2]; return `${boardTop(`The Exercises board: ${L.n}, ${L.s.at(-1).w} pounds for ${L.s.at(-1).r}`)}<div class="sheet">${anTop()}${tabs()}<div class="pills">${pill('lens', 'active', st.lens === 'active', 'Active')}${pill('lens', 'all', st.lens === 'all', 'All')}</div><input class="q" id="q" placeholder="Search exercises" aria-label="Search exercises"><div id="exlist">${LIFTS.map(exRow).join('')}</div>${edit('Analytics')}</div>`; }
+});
+const VIEWS={
+ home:()=>`<div class="scene fold"${st.live?' style="height:'+Math.round(390*FOLD)+'px"':''}><canvas id="scene" role="img" data-spin="hspin" aria-label="The arena from the stands, with an empty platform in the ring. Scoreboard: 29 sets, 3 workouts and 22 records in the last 7 days. Drag to look around"></canvas></div>${st.live?logger():homeSheet()}`,
+ strength:()=>{const L=LIFTS[st.lift],p=pts(L),l=p.at(-1),g=gain(L);const how={db:'per dumbbell',belt:'added to bodyweight',row:'on the stack',pulldown:'on the stack'}[L.k]||plates(l.w).join(' + ')+' a side';
+  return`<div class="scene"><canvas id="scene" role="img" data-spin="spin" aria-label="${esc(L.n)} loaded to ${l.w} pounds. Drag to turn it"></canvas></div><div class="sheet">${anTop()}${tabs()}
+  <h3 style="margin-top:20px">${L.n}</h3><div class="row" style="margin-top:6px"><span class="big">${l.w} × ${l.r}</span><span class="num good" style="font-size:19px">↗ ${f1(g)} lbs</span></div><p class="mute s" style="margin-top:4px">${cap(how)}. Up ${L.m} lbs at the same effort (${L.rir} reps left). Best e1RM ${L.e}.</p>
+  <div class="chart" id="chart"><svg role="img" aria-label="Top set by session: ${p.map(x=>day(x.d)+' '+x.w).join(', ')}"></svg></div>
+  <section class="card"><div class="row" style="align-items:center"><h3>Strength trends</h3><div class="pills" style="margin:0">${pill('sview','chart',st.sview==='chart','Chart')}${pill('sview','table',st.sview==='table','Table')}</div></div>${st.sview==='chart'?liftRows():liftTable()}</section>${quality}</div>`},
+ execution:()=>`<div class="scene"><canvas id="scene" aria-hidden="true"></canvas></div><div class="sheet">${anTop()}${tabs()}<div class="row" style="margin:20px 0 12px"><h3>Execution</h3><div class="pills" style="margin:0">${pill('xview','chart',st.xview==='chart','Chart')}${pill('xview','table',st.xview==='table','Table')}</div></div><p class="mute s" style="margin-bottom:12px">Planned vs. logged. The line is the plan.</p>${st.xview==='table'?`<div class="card" style="margin:0 0 12px"><table><thead><tr><th>Lift</th><th>Load</th><th>Volume</th></tr></thead><tbody>${EXEC.map(([n,,,l,v])=>`<tr><td>${n}</td><td>${l}%</td><td>${v}%</td></tr>`).join('')}</tbody></table></div>`:EXEC.map(([n,a,b,l,v,e,c])=>`<div class="ex"><div class="row"><b>${n}</b></div><p class="s"><span class="mute">${a}</span><span class="arrow">→</span>${b}</p>${[['Load',l],['Volume',v]].map(([k,q])=>`<div class="pvd"><span class="mute">${k}</span><span class="b"><i style="width:${q/1.2}%"></i><b></b></span><span class="num" style="text-align:right">${q}%</span></div>`).join('')}<p class="s ${c}" style="margin-top:8px">${e}</p></div>`).join('')}${quality}</div>`,
+ ai:()=>`<div class="sheet" style="padding-top:26px"><button class="link" data-go="home">← Profile</button><h2>Use your own AI</h2><p class="mute" style="margin-top:6px">Talk to Claude, or any assistant that takes connectors. It reads your numbers and sends programs here as drafts.</p>
+  <section class="sec"><div class="row"><h3>Waiting for you</h3><span class="tag">Draft</span></div><div class="pick notch"><b class="num" style="font-size:19px">4 week upper / lower</b><p class="mute s">4 weeks, 16 days, 88 sets. Sent today.</p><button class="go notch" style="height:50px;font-size:16px">Review draft</button></div></section>
+  <section class="sec"><div class="row"><h3>Things to say</h3></div>${['Build me a 4 week upper / lower block from my last 8 weeks and send it to LogChamp.','Here is my old spreadsheet. Turn it into a LogChamp block.','What stalled this month, and what would you change?'].map((t,i)=>`<button class="say" id="say${i}" data-copy="${t}"><span>${t}</span><span>Copy</span></button>`).join('')}</section>
+  <section class="sec"><div class="row"><h3>What it can do</h3></div>${[['Read my training','Totals, trends and records'],['Send draft programs','Never edits or deletes. You save it first.']].map(([a,b],i)=>`<div class="li"><span><span class="t">${a}</span><span class="mute s">${b}</span></span><button class="sw" id="sw${i}" role="switch" aria-checked="true" aria-label="${a}"><i></i></button></div>`).join('')}</section>
+  <section class="sec"><div class="row"><h3>Connect another</h3></div><p class="mute s">Copy the link, then add it as a custom connector in your assistant's settings.</p><button class="link">Copy connector link</button></section></div>`
+};
+Object.assign(VIEWS,NEWVIEWS);
+const NOTES={
+ home:['Home',[['Locked in','Arena, scoreboard, workout start and zoom are as you approved them.'],['New best is off by default','Scroll down, tap Edit Home and switch it on to see it. In the app it joins the editor you already have.']]],
+ muscles:['Muscles',[['Your figure, sharper','The same body and the same board. Its edges are rounded, each muscle is lit and split where it splits in real life.'],['The page you built is back','Headline numbers, Bars, Trend and Table, both numbers on every bar, the scale, the Balance sliders and Data quality.'],['New: tap a muscle','On the body or in the list. It gets an outline, the board shows its sets and the row opens week by week.']]],
+ strength:['Strength',[['Arena and gear: locked in','Tap a lift to put its gear on the platform.'],['Graphs fill the row','They run from the picture to the edge, with every session marked, the shaded fill, and the first and last weight, like the old cards. On a wider screen they stretch further.'],['Chart and Table are both here','The table was missing from the last preview.']]],
+ exercises:['Exercises',[['Built from your current tab','Its own board with the loaded bar, Active and All, search, and the row that opens in place.'],['Everything inside a lift is back','Stats, working weight targets, personal records, top sets, weekly volume, matched effort and e1RM history.'],['What is better','e1RM history is a full chart you can drag along, and sits first. The bar on the board loads to whichever lift you open. Weekly bars show stimulating sets too.']]],
+ execution:['Execution',[['Its own board is back','The last preview showed the Strength arena here.'],['Plan as a line','Bars run up to, or past, the mark you planned.'],['Plain effort note','"Stopped about 1 rep early" stays. "Sandbagging" goes.']]],
+ ai:['AI access',[['No chat bot in the app','The coach page, bubble, cards and saved chats come out.'],['Your assistant does the work','Drafts it sends wait at the top of this page.'],['Prompts to copy','So a new user knows what to ask for.']]]
+};
+const ICON={home:'<path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5"/>',an:'<path d="M5 20V11M10 20V5M15 20v-6M20 20V4"/>',hist:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.5l3.5 2"/>',lib:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',prof:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4 3-6.5 7.5-6.5s7.5 2.500 7.500 6.500"/>'};
+const nav=()=>{const v=st.view,on=v==='home'?'home':v==='ai'?'prof':'an';return`<nav aria-label="App">${[['home','Home','home'],['an','Analytics','muscles'],['hist','History'],['lib','Library'],['prof','Profile','ai']].map(([k,n,g])=>`<button ${g?`data-go="${g}"`:'aria-disabled="true" title="Not redrawn yet"'} ${on===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</button>`).join('')}</nav>`};
+const chart=()=>$$('#app .chart').forEach(chartIn);
+const chartIn=box=>{const ex=box.dataset.e,svg=$('svg',box),W=svg.clientWidth,H=170,p=ex?EXD[ex].h.map(([d,w])=>({d:new Date(d),w})):pts(LIFTS[st.lift]),ws=p.map(x=>x.w),lo=Math.min(...ws),hi=Math.max(...ws),pad=(hi-lo)*.18||5,X=i=>10+i*(W-54)/(p.length-1),Y=v=>18+(hi+pad-v)/(hi-lo+2*pad)*(H-46);
+ const step=[5,10,20,25,50].find(s=>(hi-lo)/s<=3)||50,gr=[];for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)gr.push(v);
+ const line=p.map((x,i)=>X(i)+' '+Y(x.w)).join('L');
+ svg.innerHTML=gr.map(v=>`<path d="M10 ${Y(v)}H${W-40}" stroke="var(--line)"/><text x="${W}" y="${Y(v)+4}" text-anchor="end" fill="var(--mute)" font-size="13">${v}</text>`).join('')+`<path d="M${X(0)} ${H-26}L${line}L${X(p.length-1)} ${H-26}Z" fill="var(--mark)" opacity=".16"/><path d="M${line}" fill="none" stroke="var(--mark)" stroke-width="2.500"/>`+p.map((x,i)=>`<rect x="${X(i)-4}" y="${Y(x.w)-4}" width="8" height="8" fill="${i===p.length-1?'var(--text)':'var(--mark)'}" stroke="var(--s1)" stroke-width="2" paint-order="stroke"/>`).join('')+`<text x="10" y="${H-4}" fill="var(--mute)" font-size="13">${day(p[0].d)}</text><text x="${X(p.length-1)+6}" y="${H-4}" text-anchor="end" fill="var(--mute)" font-size="13">${day(p.at(-1).d)}</text><path class="cur" stroke="var(--text)" stroke-width="1" d=""/>`;
+ const move=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(p.length-1,Math.round((e.clientX-r.left-10)/(W-54)*(p.length-1))));$('.cur',box).setAttribute('d',`M${X(i)} 26V${H-26}`);let t=$('.tip',box);if(!t){t=document.createElement('div');t.className='tip';box.append(t)}t.textContent=`${day(p[i].d)}: ${ex?Math.round(p[i].w)+' lbs':p[i].w+' × '+p[i].r}`;t.style.left=Math.max(0,Math.min(W-t.offsetWidth,X(i)-t.offsetWidth/2))+'px'};
+ svg.onpointermove=svg.onpointerdown=move;svg.onpointerleave=()=>{$('.tip',box)?.remove();$('.cur',box)?.setAttribute('d','')}};
+
+const draw=(anim,keep)=>{const a=$('#app');a.dataset.pal=st.pal;a.dataset.mode=st.mode;ramp();const y=keep?$('.roll',a)?.scrollTop||0:0,f=keep&&a.contains(document.activeElement)?document.activeElement:null,sel=f&&(f.id?'#'+f.id:['mus','lift','go','weeks','open'].map(k=>f.dataset[k]!=null&&`[data-${k}="${f.dataset[k]}"]`).find(Boolean));
+ a.innerHTML=`<div class="roll" id="roll">${VIEWS[st.view]()}</div>${nav()}`;$('.roll',a).scrollTop=y;if(anim&&!keep)$('.sheet',a)?.classList.add('rise');if(sel)$(sel,a)?.focus({preventScroll:true});paint(st.view,anim);chart()};
+const show=(v,push)=>{if(!VIEWS[v])v='home';st.view=v;if(push)history.replaceState(null,'','#'+v);
+ $('#cam').hidden=v!=='home';const[t,l]=NOTES[v];$('#notes').innerHTML=`<h2>${t}</h2><ul>${l.map(([b,x])=>`<li><b>${b}</b>${x}</li>`).join('')}</ul><small>Sample data from the test account, not your real log.</small>`;
+ const im=$('#nowimg');im.src=`now-${v}.jpg`;im.alt='The current '+t+' screen';$('#nowroll').scrollTop=0;
+ $$('#screens button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scr===v));draw(push)};
+$('#screens').innerHTML=[['home','Home'],['muscles','Muscles'],['strength','Strength'],['exercises','Exercises'],['execution','Execution'],['ai','AI access']].map(([k,n])=>`<button data-scr="${k}">${n}</button>`).join('');
+$('#pals').innerHTML=[['champ','#8b9bff'],['iron','#fbbf24'],['chill','#7c9fd4'],['forest','#4ade80'],['crimson','#f87171']].map(([p,c])=>`<button data-p="${p}" aria-label="${cap(p)}" title="${cap(p)}" style="--c:${c}"><i></i></button>`).join('')+'<button class="mode" data-m="dark">Dark</button><button class="mode" data-m="light">Light</button>';
+const pal=()=>$$('#pals button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===st.pal||b.dataset.m===st.mode));
+$('#pals').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)st.pal=b.dataset.p;else st.mode=b.dataset.m;pal();draw(false,true)};
+$('#screens').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.scr,true)};
+for(const s of['now','new'])$('#side-'+s).onclick=()=>{$('#area').dataset.side=s;for(const q of['now','new'])$('#side-'+q).setAttribute('aria-pressed',q===s);chart()};
+$('#app').onclick=e=>{const b=e.target.closest('button'),c=e.target.closest('#scene');
+ if(c&&st.view==='muscles'){if(moved>4)return;const r=c.getBoundingClientRect(),P=pic.P,x=Math.floor((e.clientX-r.left)/r.width*P.w),y=Math.floor((e.clientY-r.top)/r.height*P.h);let hit=null,bd=5;
+  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=P.w||Y>=P.h)continue;const m=P.mu[Y*P.w+X],d=Math.hypot(i,j);if(m&&MUS[m]&&d<bd){bd=d;hit=m}}
+  if(hit){st.mus=hit===st.mus?null:hit;draw(false,true)}return}
+ if(!b)return;const d=b.dataset;
+ if(b.id==='startlog'){startLog();return}if(b.id==='finish'){endLog();return}if(d.tick){const L=st.live,on=!L.done[d.tick];L.done[d.tick]=on;b.setAttribute('aria-pressed',on);L.sets+=on?1:-1;L.rest=on?performance.now():0;paintHome();return}
+ if(d.go)show(d.go,true);else if(d.weeks){st.weeks=+d.weeks;draw(true,true)}else if(d.mus){st.mus=d.mus===st.mus?null:d.mus;draw(false,true)}else if(d.set){st[d.set]=d.v;draw(false,true)}
+ else if(d.sec){st.off[d.sec]=!st.off[d.sec];pic.last=null;draw(false,true)}else if(b.id==='edithomego'||b.id==='editdone'){st.edit=!st.edit;draw(false,true);if(st.edit)$('#edithome').scrollIntoView({block:'end'})}
+ else if(d.lift!=null){st.lift=+d.lift;st.spin=0;draw(true,true);$('#roll').scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})}
+ else if(d.open!=null){st.open=st.open===+d.open?null:+d.open;draw(true,true);if(st.open!=null){const r=$('#roll'),h=$('.xr.on');r.scrollTop+=h.getBoundingClientRect().top-r.getBoundingClientRect().top-8}}
+ else if(b.role==='switch'||b.getAttribute('role')==='switch')b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');
+ else if(d.copy){const l=b.lastElementChild;navigator.clipboard?.writeText(d.copy).then(()=>{l.textContent='Copied';setTimeout(()=>l.textContent='Copy',1500)},()=>{l.textContent='Select it'})}};
+let moved=0;$('#app').addEventListener('pointerdown',e=>{moved=0;const k=e.target.dataset?.spin;if(k){drag={k,x:e.clientX,v:st[k]};pic.last=k;e.target.setPointerCapture(e.pointerId)}});
+$('#app').addEventListener('pointermove',e=>{if(!drag)return;moved=Math.max(moved,Math.abs(e.clientX-drag.x));if(moved<4)return;st[drag.k]=Math.max(-32,Math.min(32,drag.v-(e.clientX-drag.x)*.5));cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>drag&&timed(redraw))});
+for(const q of['pointerup','pointercancel'])$('#app').addEventListener(q,()=>{if(!drag)return;drag=null;if(moved<4)return;cancelAnimationFrame(raf);redraw()});
+$('#app').oninput=e=>{if(e.target.id==='q')$$('#exlist .xr').forEach(l=>l.hidden=!l.dataset.n.includes(e.target.value.toLowerCase())),$$('#exlist .xr').forEach(l=>l.style.display=l.hidden?'none':'')};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));addEventListener('resize',chart);
+$('#zoom').oninput=e=>{st.zoom=e.target.value/100;paintHome()};
+pal();show(location.hash.slice(1)||'home');
+}</script>
+</body>
+</html>

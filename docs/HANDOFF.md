@@ -1,7 +1,12 @@
 # HANDOFF — current state
 
-**Next action:** Seth brings the next task (a UI-look task). Nothing is in
-flight. The free-layout work is CLOSED and on `dev`.
+**Next action:** UI refresh wave, DESIGN stage. Preview + what is locked:
+`docs/design/mocks/ui-refresh/` (README = design of record). Home, Strength
+arena and New best (off by default) are locked; Muscles and Exercises wait
+for Seth's OK. Then build on `dev`: the look, removing the in-app coach
+(keep AI file fix + palette maker), and the matched-effort bug (`e1rmTrend`,
+`server/src/analytics/aggregate.js`: compares first vs latest SET, should be
+per session). No app code has changed yet.
 
 **Shipping plan (Seth, Dec 21):** keep landing changes on `dev`; do NOT
 push to `main` until he says so - he wants one big update. Before that push:
