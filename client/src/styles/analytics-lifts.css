@@ -1,0 +1,166 @@
+/* Shared pieces of the Strength and Exercises tabs: the gear picture, the
+   one-line history chart, the gain number, and the Exercises row changes.
+   Colours are tokens only. */
+
+.gear-icon {
+  width: 60px;
+  height: 46px;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+/* -- One gain number -- */
+
+.analytics-page .lift-gain {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.analytics-page .lift-gain.is-up {
+  color: var(--chart-up-text);
+}
+
+.analytics-page .lift-gain.is-down {
+  color: var(--chart-down);
+}
+
+/* -- Line history chart -- */
+
+.line-history {
+  position: relative;
+  min-width: 0;
+  height: 180px;
+  touch-action: pan-y;
+}
+
+.line-history:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-interactive) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.line-history svg {
+  display: block;
+  overflow: visible;
+}
+
+.line-history__grid {
+  stroke: color-mix(in srgb, var(--color-text) 14%, transparent);
+  stroke-width: 1;
+}
+
+.line-history__cross {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1;
+}
+
+.line-history__axis {
+  fill: var(--color-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-history__value {
+  fill: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-history__line {
+  fill: none;
+  stroke: var(--chart-line, var(--color-interactive));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line-history__dot {
+  fill: var(--chart-accent, var(--color-interactive));
+}
+
+.line-history__ring {
+  fill: none;
+  stroke: var(--chart-accent, var(--color-interactive));
+  stroke-width: 1.5;
+}
+
+.line-history__tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .analytics-page .line-history__line {
+    animation: ax-wipe var(--mx-draw) var(--mx-ease-draw) both;
+    animation-delay: var(--ax-row-delay);
+  }
+}
+
+/* -- Exercises roster: the gear picture joins the row -- */
+
+.analytics-page .exercise-roster-row.lift-roster-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon main hero";
+  gap: 6px 10px;
+}
+
+.lift-roster-row .gear-icon {
+  grid-area: icon;
+  margin-left: -6px;
+}
+
+.lift-roster-row .exercise-roster-main {
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the numbers move under the name so the picture does not squeeze it. */
+@media (max-width: 479px) {
+  .analytics-page .exercise-roster-row.lift-roster-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon main"
+      "icon hero";
+    row-gap: 2px;
+  }
+
+  .analytics-page .lift-roster-row .exercise-roster-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 2px 10px;
+    text-align: left;
+  }
+}
+
+@media (min-width: 720px) {
+  .analytics-page .exercise-roster-row.lift-roster-row {
+    grid-template-columns: auto minmax(0, 1fr) 120px auto;
+    grid-template-areas: "icon main spark hero";
+    gap: 6px 16px;
+  }
+}
+
+/* A gain of nothing is a word: keep it apart from the "same effort" label. */
+.lift-roster-row .lift-gain:not(.is-up):not(.is-down)::after {
+  content: " \00b7";
+}
+
+/* -- Opened lift: the history chart takes the whole width -- */
+
+.analytics-page .ex-detail-panel--inline > .ex-history-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+}

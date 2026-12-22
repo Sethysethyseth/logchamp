@@ -18,28 +18,150 @@
 .analytics-page .analytics-table-card,
 .analytics-page .analytics-chart-body,
 .st-chart,
-.st-featured,
-.st-featured > *,
-.st-row,
-.st-compact,
-.st-compact-row {
+.lift-rows,
+.lift-trends,
+.lift-row,
+.picked-lift {
   min-width: 0;
   max-width: 100%;
 }
 
-.st-row-head {
-  flex-wrap: wrap;
-  min-width: 0;
-  max-width: 100%;
+/* -- The picked lift -- */
+
+.picked-lift {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 6px;
 }
 
-.st-delta,
-.st-matched,
-.st-compact-delta {
-  white-space: normal;
+/* One line, so picking another lift never shifts the rows below. */
+.picked-lift__name {
+  margin: 0;
   min-width: 0;
-  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picked-lift__figures {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 40px;
+}
+
+.picked-lift__top {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.picked-lift__gain {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  min-width: 0;
+}
+
+.analytics-page .picked-lift__gain .lift-gain {
+  font-size: 20px;
+}
+
+.picked-lift__best {
+  margin: 0;
+}
+
+/* -- Lift rows -- */
+
+.st-chart__key {
+  margin: 0;
+}
+
+.lift-rows {
+  display: grid;
+}
+
+.lift-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon name gain"
+    "graph graph graph";
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 10px 6px;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lift-row:hover {
+  background: color-mix(in srgb, var(--color-surface-2) 60%, transparent);
+}
+
+.lift-row[aria-pressed="true"] {
+  border-left-color: var(--color-interactive);
+  background: color-mix(in srgb, var(--color-interactive) 8%, transparent);
+}
+
+.lift-row:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-interactive) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.lift-row .gear-icon {
+  grid-area: icon;
+}
+
+.lift-row__name {
+  grid-area: name;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.lift-row__title {
+  font-weight: 600;
+  line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.lift-row__top,
+.lift-row__kind {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.lift-row__graph {
+  grid-area: graph;
+  min-width: 0;
+}
+
+.lift-row__gain {
+  grid-area: gain;
+  display: grid;
+  justify-items: end;
+  min-width: 0;
+}
+
+@media (min-width: 720px) {
+  .lift-row {
+    grid-template-columns: 60px 176px minmax(0, 1fr) 7.5em;
+    grid-template-areas: "icon name graph gain";
+    gap: 4px 14px;
+  }
 }
 
 .st-sparkline {

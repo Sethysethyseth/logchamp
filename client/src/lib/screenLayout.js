@@ -25,13 +25,13 @@ export const ANALYTICS_TOP_SECTIONS = [
  * main card is locked, so a view (and its tab) can never be emptied.
  */
 export const ANALYTICS_VIEW_SECTIONS = {
+  strength: [
+    { id: "trends", label: "Strength trends", defaultOn: true, locked: true },
+    { id: "quality", label: "Data quality", defaultOn: true, shared: true },
+  ],
   muscles: [
     { id: "volume", label: "Weekly volume by muscle", defaultOn: true, locked: true },
     { id: "balance", label: "Balance", defaultOn: true },
-    { id: "quality", label: "Data quality", defaultOn: true, shared: true },
-  ],
-  strength: [
-    { id: "trends", label: "Strength trends", defaultOn: true, locked: true },
     { id: "quality", label: "Data quality", defaultOn: true, shared: true },
   ],
   exercises: [{ id: "explorer", label: "Exercise explorer", defaultOn: true, locked: true }],
@@ -41,11 +41,12 @@ export const ANALYTICS_VIEW_SECTIONS = {
   ],
 };
 
-export const ANALYTICS_VIEW_KEYS = ["muscles", "strength", "exercises", "execution"];
+/** Tab order; the first is the page's default view. */
+export const ANALYTICS_VIEW_KEYS = ["strength", "muscles", "exercises", "execution"];
 
 export const ANALYTICS_VIEW_LABELS = {
-  muscles: "Muscles",
   strength: "Strength",
+  muscles: "Muscles",
   exercises: "Exercises",
   execution: "Execution",
 };

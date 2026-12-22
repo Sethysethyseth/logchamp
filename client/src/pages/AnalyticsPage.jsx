@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "../styles/analytics-motion.css";
 import * as analyticsApi from "../api/analyticsApi.js";
@@ -13,7 +13,7 @@ import { ChartTableToggle } from "../components/analytics/ChartTableToggle.jsx";
 import { StatTiles } from "../components/analytics/StatTiles.jsx";
 import { MuscleVolumeChart } from "../components/analytics/MuscleVolumeChart.jsx";
 import { MuscleVolumeHeatmap } from "../components/analytics/MuscleVolumeHeatmap.jsx";
-import { StrengthTrendChart } from "../components/analytics/StrengthTrendChart.jsx";
+import { PickedLift, StrengthTrendChart } from "../components/analytics/StrengthTrendChart.jsx";
 import { ExercisesView } from "../components/analytics/ExercisesView.jsx";
 import {
   hasPlayedEntrance,
@@ -37,6 +37,7 @@ import { formatRepsValue } from "../lib/repsDisplay.js";
 import { loadWeightUnit } from "../lib/weightUnitPref.js";
 import { loadAnalyticsWeeks, saveAnalyticsWeeks } from "../lib/analyticsRangePref.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
+import { pickedLift, readArenaPick, setArenaPick, subscribeArenaPick } from "../lib/arenaPick.js";
 import { formatHonestyNote } from "../lib/honestyNoteCopy.js";
 import { formatEstimate, formatWeight } from "../lib/weightDisplay.js";
 import { buildExecutionVerdict, formatPlanActual, formatPlannedSummary, formatActualSummary } from "../lib/executionVerdict.js";
@@ -64,12 +65,10 @@ const RANGE_PRESETS = [
     punish a 10-day rotation. */
 const STALE_MUSCLE_DAYS = 14;
 
-const ANALYTICS_VIEWS = ["muscles", "strength", "exercises", "execution"];
-
+/** Strength is the first tab, and what a missing or unknown ?view= opens. */
 function parseAnalyticsView(searchParams) {
   const raw = searchParams.get("view");
-  if (raw === "strength" || raw === "execution" || raw === "exercises") return raw;
-  return "muscles";
+  return ANALYTICS_VIEW_KEYS.includes(raw) ? raw : "strength";
 }
 
 /** View tabs filtered by the Customize layout (hidden views drop out). */
@@ -191,10 +190,13 @@ function MatchedEffortCell({ trend }) {
     return <span className="analytics-unlock">log RIR or RPE across 2+ sessions</span>;
   }
   const sign = trend.delta >= 0 ? "+" : "-";
+  const whole = Math.round(trend.delta);
   return (
     <span>
-      {sign}
-      {formatEstimate(Math.abs(trend.delta))}{" "}
+      <span className={`lift-gain${whole > 0 ? " is-up" : ""}${whole < 0 ? " is-down" : ""}`}>
+        {sign}
+        {formatEstimate(Math.abs(trend.delta))}
+      </span>{" "}
       <span className="muted small">
         @ {formatEffort({ rir: trend.rir, effortUnit: trend.effortUnit })} ·{" "}
         {trend.sessions} sessions
@@ -408,81 +410,91 @@ export function PerExerciseSection({ perExercise }) {
     () => partitionStrengthTableRows(perExercise),
     [perExercise]
   );
+  const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick);
+  const hero = pickedLift(perExercise, pick.lift);
+  /* The picked row stays pressed even without a weight to show up top; with no
+     pick (or one that left the range) it is the lift shown above. */
+  const pickedId = perExercise.some((ex) => ex.exerciseId === pick.lift)
+    ? pick.lift
+    : (hero?.exerciseId ?? null);
 
   return (
-    <section className="card analytics-table-card">
-      <ChartCardHead
-        title="Strength trends"
-        cardName="Strength trends"
-        sub={
-          <>
-            Matched-effort <HowCalculatedButton title="Matched effort" copy={HOW_MATCHED_EFFORT} />{" "}
-            trend per exercise where unlocked, with each session's top set, the weight you
-            actually lifted, as the evidence.
-          </>
-        }
-        view={view}
-        onViewChange={setView}
-      />
-      {view === "chart" ? (
-        <div className="analytics-chart-body">
-          <StrengthTrendChart
-            perExercise={mainRows}
-            betweenRows={
-              collapseSingles ? (
-                <StrengthSinglesCollapse
-                  count={singleRows.length}
-                  showSingles={showSingles}
-                  onToggle={() => setShowSingles((open) => !open)}
-                />
-              ) : null
-            }
-            afterPerExercise={collapseSingles && showSingles ? singleRows : null}
-          />
-        </div>
-      ) : (
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Exercise</th>
-                <th scope="col">Top set</th>
-                <th scope="col">Top-set trend</th>
-                <th scope="col">
-                  <span>Matched effort</span>{" "}
-                  <HowCalculatedButton title="Matched effort" copy={HOW_MATCHED_EFFORT} />
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {mainRows.map((ex) => (
-                <StrengthExerciseTableRow key={ex.exerciseId} ex={ex} />
-              ))}
-              {collapseSingles ? (
-                <>
+    <div className="stack lift-trends">
+      {hero ? <PickedLift ex={hero} /> : null}
+      <section className="card analytics-table-card">
+        <ChartCardHead
+          title="Strength trends"
+          cardName="Strength trends"
+          sub={
+            <>
+              Matched-effort <HowCalculatedButton title="Matched effort" copy={HOW_MATCHED_EFFORT} />{" "}
+              trend per exercise where unlocked, with each session's top set, the weight you
+              actually lifted, as the evidence.
+            </>
+          }
+          view={view}
+          onViewChange={setView}
+        />
+        {view === "chart" ? (
+          <div className="analytics-chart-body">
+            <StrengthTrendChart
+              perExercise={mainRows}
+              betweenRows={
+                collapseSingles ? (
                   <StrengthSinglesCollapse
                     count={singleRows.length}
                     showSingles={showSingles}
                     onToggle={() => setShowSingles((open) => !open)}
-                    asTableRow
                   />
-                  {showSingles
-                    ? singleRows.map((ex) => (
-                        <StrengthExerciseTableRow key={ex.exerciseId} ex={ex} />
-                      ))
-                    : null}
-                </>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {/* Until N3 lands, ?view=exercises falls back to muscles via
-          parseAnalyticsView - acceptable, this ships before N3 by design. */}
-      <p className="small analytics-card-footlink">
-        <Link to="?view=exercises">Estimated 1RM has its own view</Link>
-      </p>
-    </section>
+                ) : null
+              }
+              afterPerExercise={collapseSingles && showSingles ? singleRows : null}
+              pickedId={pickedId}
+              onPick={(lift) => setArenaPick({ lift })}
+            />
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Exercise</th>
+                  <th scope="col">Top set</th>
+                  <th scope="col">Top set change</th>
+                  <th scope="col">
+                    <span>Same effort</span>{" "}
+                    <HowCalculatedButton title="Matched effort" copy={HOW_MATCHED_EFFORT} />
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {mainRows.map((ex) => (
+                  <StrengthExerciseTableRow key={ex.exerciseId} ex={ex} />
+                ))}
+                {collapseSingles ? (
+                  <>
+                    <StrengthSinglesCollapse
+                      count={singleRows.length}
+                      showSingles={showSingles}
+                      onToggle={() => setShowSingles((open) => !open)}
+                      asTableRow
+                    />
+                    {showSingles
+                      ? singleRows.map((ex) => (
+                          <StrengthExerciseTableRow key={ex.exerciseId} ex={ex} />
+                        ))
+                      : null}
+                  </>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="small analytics-card-footlink">
+          <Link to="?view=exercises">Estimated 1RM has its own view</Link>
+        </p>
+      </section>
+    </div>
   );
 }
 
@@ -786,7 +798,7 @@ export function AnalyticsPage() {
      from the side of the tab the user moved toward. Remembered across the
      render so the Cascade below can read where we came from. */
   const prevViewRef = useRef(view);
-  const axis = axisBetween(ANALYTICS_VIEWS, prevViewRef.current, view);
+  const axis = axisBetween(ANALYTICS_VIEW_KEYS, prevViewRef.current, view);
   useEffect(() => {
     prevViewRef.current = view;
   }, [view]);
@@ -821,7 +833,7 @@ export function AnalyticsPage() {
   }
 
   function setView(nextView) {
-    if (!ANALYTICS_VIEWS.includes(nextView)) return;
+    if (!ANALYTICS_VIEW_KEYS.includes(nextView)) return;
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);

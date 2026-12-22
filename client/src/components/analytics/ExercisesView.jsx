@@ -11,8 +11,12 @@ import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { formatEstimate, formatWeight, roundToPlate } from "../../lib/weightDisplay.js";
 import { useReducedMotion } from "../../lib/useReducedMotion.js";
+import { setArenaPick } from "../../lib/arenaPick.js";
+import { liftGain } from "../../lib/liftGain.js";
 import { ExercisesEmptyGhost } from "./EmptyStateGhosts.jsx";
-import { SparklinePlot } from "./StrengthTrendChart.jsx";
+import { GearIcon } from "./GearIcon.jsx";
+import { LineHistoryChart } from "./LineHistoryChart.jsx";
+import { GainNumber, SparklinePlot } from "./StrengthTrendChart.jsx";
 
 /** Bottom edge of the sticky top chrome the Analytics page sits under
     (desktop `.nav`; phone bottom-nav hides it so this returns 0). */
@@ -82,82 +86,6 @@ function formatShortDate(iso) {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function bareEstimate(n) {
-  return formatEstimate(n).replace(/ (lbs|kg)$/, "");
-}
-
-function paddedRange(min, max) {
-  if (min === max) {
-    const pad = Math.max(Math.abs(min) * 0.1, 1);
-    return { min: min - pad, max: max + pad };
-  }
-  const span = max - min;
-  const pad = span * 0.12;
-  return { min: min - pad, max: max + pad };
-}
-
-function E1rmSparkline({ history }) {
-  if (!Array.isArray(history) || history.length === 0) {
-    return <span className="muted small">not enough data</span>;
-  }
-
-  const series = history.map((p) => ({ performedAt: p.date, weight: p.e1rm }));
-  const first = series[0];
-  const last = series[series.length - 1];
-  const values = series.map((p) => p.weight);
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  const { min, max } = paddedRange(rawMin, rawMax);
-
-  const tMin = new Date(series[0].performedAt).getTime();
-  const tMax = new Date(series[series.length - 1].performedAt).getTime();
-  const tSpan = tMax - tMin || 1;
-
-  const W = 100;
-  const H = 40;
-  const padX = 4;
-  const padY = 6;
-
-  const xOf =
-    series.length === 1 ? () => W / 2 : (t) => padX + ((t - tMin) / tSpan) * (W - padX * 2);
-  const yOf = (v) => padY + (1 - (v - min) / (max - min)) * (H - padY * 2);
-
-  const points = series.map((p) => {
-    const t = new Date(p.performedAt).getTime();
-    return `${xOf(t)},${yOf(p.weight)}`;
-  });
-
-  const endX = xOf(new Date(last.performedAt).getTime());
-  const endY = yOf(last.weight);
-
-  return (
-    <div className="st-sparkline chart-tip-host" tabIndex={0}>
-      <span className="st-sparkline-val st-sparkline-val--first">
-        {series.length > 1 ? bareEstimate(first.weight) : null}
-      </span>
-      <svg
-        className="st-sparkline-svg"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {series.length > 1 ? (
-          <>
-            <polygon
-              className="st-sparkline-area"
-              points={`${points.join(" ")} ${endX},${H - padY} ${points[0].split(",")[0]},${H - padY}`}
-            />
-            <polyline className="st-sparkline-line" points={points.join(" ")} />
-          </>
-        ) : null}
-        <path className="st-sparkline-dot-ring" d={`M ${endX} ${endY} l 0.0001 0`} />
-        <path className="st-sparkline-dot" d={`M ${endX} ${endY} l 0.0001 0`} />
-      </svg>
-      <span className="st-sparkline-val st-sparkline-val--last">{bareEstimate(last.weight)}</span>
-    </div>
-  );
 }
 
 function fmtSets(n) {
@@ -447,7 +375,21 @@ function ExerciseDetailPanel({ id, detail, weeks, loading, error, onClose }) {
         </div>
       </div>
 
+      <section className="card stack ex-detail-support ex-history-card">
+        <h3 className="analytics-section-title">
+          e1RM history{" "}
+          <HowCalculatedButton title="e1RM history" copy={HOW_E1RM_HISTORY} />
+        </h3>
+        <LineHistoryChart
+          points={(e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }))}
+          format={formatEstimate}
+          label={`${detail.name} estimated 1RM by session`}
+        />
+      </section>
+
       <RepTargetsCard repTargets={repTargets} />
+
+      <PersonalRecordsCard personalRecords={detail.personalRecords} />
 
       <section className="card stack ex-detail-support ex-top-sets-card">
         <h3 className="analytics-section-title">Top sets</h3>
@@ -484,16 +426,6 @@ function ExerciseDetailPanel({ id, detail, weeks, loading, error, onClose }) {
         </h3>
         <MatchedEffortBlock trend={matchedEffortTrend} />
       </section>
-
-      <section className="card stack ex-detail-support">
-        <h3 className="analytics-section-title">
-          e1RM history{" "}
-          <HowCalculatedButton title="e1RM history" copy={HOW_E1RM_HISTORY} />
-        </h3>
-        <E1rmSparkline history={e1rmHistory} />
-      </section>
-
-      <PersonalRecordsCard personalRecords={detail.personalRecords} />
     </section>
   );
 }
@@ -516,8 +448,8 @@ function rangeStatsFor(row, stats) {
   return stats.byName.get(String(row.name || "").toLowerCase()) || null;
 }
 
-/** One row = the name plus ONE hero number (the top set in range) with its
-    range delta under it; best e1RM and session counts live in the meta line;
+/** One row = the gear picture, the name, the top set in range and ONE gain
+    number under it (the same one Strength shows); best e1RM and session counts live in the meta line;
     everything else is on demand in the detail panel. The sparkline column
     appears on wide screens only (analytics-motion.css). Returns the row
     button only - the parent `<li>` owns the inline detail panel. */
@@ -527,19 +459,20 @@ function RosterRow({ row, stats, selected, weeks, panelId, onSelect }) {
     ago === 0 ? "today" : ago === 1 ? "yesterday" : `${ago} days ago`;
   const series = Array.isArray(stats?.topSetSeries) ? stats.topSetSeries : [];
   const inRange = series.length;
-  const delta = series.length >= 2 ? series[series.length - 1].weight - series[0].weight : null;
+  const gain = liftGain(stats);
   const top = stats?.topSet ?? null;
   const best = stats?.e1rmTrend?.best ?? null;
   const heroLabel = top ? "top set" : inRange ? "top set" : "no sets in range";
   return (
     <button
       type="button"
-      className={`exercise-roster-row${selected ? " is-selected" : ""}${inRange ? "" : " exercise-roster-row--idle"}`}
+      className={`exercise-roster-row lift-roster-row${selected ? " is-selected" : ""}${inRange ? "" : " exercise-roster-row--idle"}`}
       aria-pressed={selected}
       aria-expanded={selected}
       aria-controls={selected ? panelId : undefined}
       onClick={onSelect}
     >
+      <GearIcon name={row.name} weight={top?.weight} />
       <span className="exercise-roster-main">
         <span className="exercise-roster-name">{row.name}</span>
         <span className="exercise-roster-meta muted small">
@@ -569,14 +502,15 @@ function RosterRow({ row, stats, selected, weeks, panelId, onSelect }) {
             ? `${formatWeight(top.weight)}${top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}`
             : "-"}
         </span>
-        <span
-          className={`exercise-roster-hero__delta${delta > 0 ? " is-up" : ""}${delta < 0 ? " is-down" : ""}`}
-        >
-          {delta == null
-            ? heroLabel
-            : delta === 0
-              ? `no change, ${weeks}w`
-              : `${delta > 0 ? "+" : "−"}${formatWeight(Math.abs(delta))}, ${weeks}w`}
+        <span className="exercise-roster-hero__delta">
+          {gain ? (
+            <>
+              <GainNumber gain={gain} />{" "}
+              {gain.kind === "effort" ? "same effort" : "top set"}
+            </>
+          ) : (
+            heroLabel
+          )}
         </span>
       </span>
     </button>
@@ -680,13 +614,12 @@ export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, o
 
   const activeEmpty = rosterLens === "active" && exercises.length > 0 && lensed.length === 0;
   const rangeStats = useMemo(() => indexRangeStats(perExercise), [perExercise]);
-  /* Rows with activity in the selected range float up, biggest top-set move first. */
+  /* Rows with activity in the selected range float up, biggest gain first. */
   const ordered = useMemo(() => {
     const scored = filtered.map((row) => {
       const st = rangeStatsFor(row, rangeStats);
       const series = Array.isArray(st?.topSetSeries) ? st.topSetSeries : [];
-      const delta = series.length >= 2 ? series[series.length - 1].weight - series[0].weight : null;
-      return { row, st, inRange: series.length, delta };
+      return { row, st, inRange: series.length, delta: liftGain(st)?.delta ?? null }; // sorted by the gain the row shows
     });
     scored.sort((a, b) => {
       if ((b.inRange > 0) !== (a.inRange > 0)) return b.inRange > 0 ? 1 : -1;
@@ -697,6 +630,16 @@ export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, o
     });
     return scored;
   }, [filtered, rangeStats]);
+
+  /* An open lift is the picked one, however it was opened (a tap or
+     ?exercise=). Closing leaves the pick alone. */
+  const openRow = exerciseParam
+    ? exercises.find((row) => serializeExerciseParam(row.identity) === exerciseParam)
+    : null;
+  const openLift = openRow ? (rangeStatsFor(openRow, rangeStats)?.exerciseId ?? null) : null;
+  useEffect(() => {
+    if (openLift != null) setArenaPick({ lift: openLift });
+  }, [exerciseParam, openLift]);
 
   function selectRow(row) {
     const param = serializeExerciseParam(row.identity);

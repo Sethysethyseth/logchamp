@@ -4,8 +4,9 @@
 record: `docs/design/mocks/ui-refresh/` (README; `index.html` is the
 clickable preview). Units and order: `docs/tasks/QUEUE.md`. Landed: e1RM
 trend fix, ui1 + ui2 (in-app coach gone; `/coach` redirects to
-`/profile/ai`), ui3 + ui4 (3D arena), ui6 (Muscles rows, AI access page).
-Left: ui5 (Strength / Exercises pages, with a builder), ui7 (New best
+`/profile/ai`), ui3 + ui4 (3D arena), ui5 (Strength first, Exercises), ui6
+(Muscles rows, AI access page).
+Left: ui7 (New best
 card), ui8 (What's New). KEPT: palette maker, AI file fix,
 `/coach/status|key|palette|import-map|import-fix`, the `CoachConversation`
 tables (no migration). After the wave: light smoke, then stop for Seth's

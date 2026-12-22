@@ -1,40 +1,41 @@
 import "../../styles/analytics-strength.css";
-import { formatEffort } from "../../lib/effortDisplay.js";
+import "../../styles/analytics-lifts.css";
+import { liftGain } from "../../lib/liftGain.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { formatEstimate, formatWeight } from "../../lib/weightDisplay.js";
 import { StrengthEmptyGhost } from "./EmptyStateGhosts.jsx";
+import { GearIcon } from "./GearIcon.jsx";
+import { LineHistoryChart } from "./LineHistoryChart.jsx";
 
 /**
- * Sparkline chart: top-set weight per session via topSetSeries (N2) - the
- * weight actually lifted, whole numbers, never decimal e1RM. Mark spec per
- * the signed July 9 mock: 2px accent line (round join/cap), 10% accent wash
- * under the line, ringed end dot on the latest point, 40px plot. Single
- * series per row, so no legend box - the flanking first/last endpoint
- * values are the labels. Delta chip and trend summary use topSetSeries
- * endpoints so the chip describes the drawn line.
+ * Strength rows, the picked lift, and the shared sparkline: top-set weight per
+ * session via topSetSeries (N2) - the weight actually lifted, whole numbers,
+ * never decimal e1RM. Mark spec per the signed July 9 mock: 2px accent line
+ * (round join/cap), 10% accent wash under the line, ringed end dot on the
+ * latest point, 40px plot. Single series per row, so no legend box - the
+ * flanking first/last endpoint values are the labels. The one gain number per
+ * lift comes from lib/liftGain.js.
  */
+
+/** How a lift's gain (lib/liftGain.js) reads: the signed number and its
+    direction. A matched-effort delta is an estimate, so it is whole. */
+function gainParts(gain) {
+  const format = gain.kind === "effort" ? formatEstimate : formatWeight;
+  const size = format(Math.abs(gain.delta));
+  if (parseFloat(size) === 0) return { text: "same", dir: "" };
+  return gain.delta > 0 ? { text: `+${size}`, dir: " is-up" } : { text: `−${size}`, dir: " is-down" };
+}
+
+/** The gain number, signed and coloured. Exercises rows use it too. */
+export function GainNumber({ gain }) {
+  const { text, dir } = gainParts(gain);
+  return <b className={`lift-gain${dir}`}>{text}</b>;
+}
 
 /** formatWeight minus the unit suffix, for labels whose context already
     carries the unit (endpoint labels, the delta chip's top-set note). */
 function bareWeight(n) {
   return formatWeight(n).replace(/ (lbs|kg)$/, "");
-}
-
-function topSetLine(ex) {
-  const ts = ex.topSet;
-  const weight = ts ? bareWeight(ts.weight) : bareWeight(ex.series[ex.series.length - 1].weight);
-  const reps = ts?.reps != null ? ` × ${formatRepsValue(ts.reps)}` : "";
-  if (ex.series.length < 2 || ex.delta === 0) return `Top set ${weight}${reps}`;
-  const dir = ex.delta > 0 ? "up" : "down";
-  return `Top set ${weight}${reps}, ${dir} ${formatWeight(Math.abs(ex.delta))}`;
-}
-
-function matchedLine(trend) {
-  const dir =
-    trend.delta > 0 ? `up ${formatEstimate(trend.delta)}` : trend.delta < 0 ? `down ${formatEstimate(Math.abs(trend.delta))}` : "unchanged";
-  const effort = formatEffort({ rir: trend.rir, effortUnit: trend.effortUnit });
-  const sessions = `${trend.sessions} ${trend.sessions === 1 ? "session" : "sessions"}`;
-  return `Matched effort ${dir} at ${effort}, ${sessions}`;
 }
 
 function paddedRange(min, max) {
@@ -47,7 +48,7 @@ function paddedRange(min, max) {
   return { min: min - pad, max: max + pad };
 }
 
-export function SparklinePlot({ series, compact = false }) {
+export function SparklinePlot({ series, compact = false, inButton = false }) {
   const first = series[0];
   const last = series[series.length - 1];
   const values = series.map((p) => p.weight);
@@ -88,8 +89,8 @@ export function SparklinePlot({ series, compact = false }) {
   return (
     <div
       className={`st-sparkline chart-tip-host${compact ? " st-sparkline--compact" : ""}${dir}`}
-      tabIndex={compact ? -1 : 0}
-      aria-label={tip}
+      tabIndex={inButton ? undefined : compact ? -1 : 0}
+      aria-label={inButton ? undefined : tip}
       data-tip={compact ? undefined : tip}
     >
       {compact ? null : (
@@ -131,83 +132,111 @@ function buildTrendRows(perExercise) {
   // Preserve caller order - Strength trends partition owns sort (abs matched-
   // effort delta). Do not re-sort by raw top-set weight delta here.
   return list
-    .map((ex) => {
-      const series = Array.isArray(ex.topSetSeries) ? ex.topSetSeries : [];
-      const delta =
-        series.length >= 2
-          ? series[series.length - 1].weight - series[0].weight
-          : series.length === 1
-            ? 0
-            : null;
-      return { ...ex, series, delta };
-    })
+    .map((ex) => ({ ...ex, series: Array.isArray(ex.topSetSeries) ? ex.topSetSeries : [] }))
     .filter((ex) => ex.series.length > 0 || ex.topSet != null);
 }
 
-/** Compact form for the long tail: name, delta, a slim sparkline. */
-function StrengthCompactRow({ ex }) {
+function topSetText(ex) {
+  const set = ex.topSet ?? ex.series[ex.series.length - 1];
+  if (!set) return null;
+  return set.reps != null ? `${formatWeight(set.weight)} × ${formatRepsValue(set.reps)}` : formatWeight(set.weight);
+}
+
+function sessionsNote(series) {
+  return series.length === 1 ? "1 session" : "not enough data";
+}
+
+/** One lift: picture, name and top set, ONE gain number, and its top-set
+    graph. A button - it picks the lift for the section head and the arena. */
+function LiftRow({ ex, index, pressed, onPick }) {
   const { series } = ex;
-  const up = ex.delta > 0;
-  const down = ex.delta < 0;
+  const gain = liftGain(ex);
+  const parts = gain ? gainParts(gain) : null;
+  const top = topSetText(ex);
+  const graphed = series.length > 1;
+  const trend = ex.matchedEffortTrend;
+
+  const spoken = [
+    ex.name,
+    top ? `top set ${top}` : null,
+    parts ? `${parts.text} ${gain.kind === "effort" ? "same effort" : "top set"}` : null,
+    gain?.kind === "effort" && trend?.sessions ? `over ${trend.sessions} matched sessions` : null,
+    graphed
+      ? `${series.length} sessions, top set ${formatWeight(series[0].weight)} to ${formatWeight(series[series.length - 1].weight)}`
+      : sessionsNote(series),
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  /* --row staggers the graph's draw (analytics-motion.css). */
   return (
-    <div className="st-compact-row">
-      <span className="st-name">{ex.name}</span>
-      <span className="st-compact-spark" aria-hidden="true">
-        {series.length > 1 ? <SparklinePlot series={series} compact /> : null}
+    <button
+      type="button"
+      className="lift-row"
+      aria-pressed={pressed}
+      aria-label={spoken}
+      style={{ "--row": index }}
+      onClick={() => onPick(ex.exerciseId)}
+    >
+      <GearIcon name={ex.name} weight={ex.topSet?.weight ?? series[series.length - 1]?.weight} />
+      <span className="lift-row__name">
+        <span className="lift-row__title">{ex.name}</span>
+        {top ? <span className="lift-row__top">{top}</span> : null}
       </span>
-      <span
-        className={`st-compact-delta${up ? " st-compact-delta--up" : ""}${down ? " st-compact-delta--down" : ""}`}
-      >
-        {series.length <= 1
-          ? "1 session"
-          : ex.delta === 0
-            ? "no change"
-            : `${up ? "+" : "−"}${formatWeight(Math.abs(ex.delta))}`}
+      <span className="lift-row__graph">
+        {graphed ? (
+          <SparklinePlot series={series} inButton />
+        ) : (
+          <span className="muted small">{sessionsNote(series)}</span>
+        )}
       </span>
-    </div>
+      <span className="lift-row__gain">
+        {gain ? <GainNumber gain={gain} /> : null}
+        {gain?.kind === "top" ? <span className="lift-row__kind">top set</span> : null}
+      </span>
+    </button>
   );
 }
 
-function StrengthTrendRow({ ex, featured = false, index = 0 }) {
-  const { series } = ex;
-  if (series.length === 0) {
-    return (
-      <div className="st-row">
-        <div className="row st-row-head">
-          <span className="st-name">{ex.name}</span>
-          <span className="muted small">not enough data</span>
-        </div>
-      </div>
-    );
+/** The picked lift, large, above the Strength trends card. */
+export function PickedLift({ ex }) {
+  const series = Array.isArray(ex.topSetSeries) ? ex.topSetSeries : [];
+  const gain = liftGain(ex);
+  const rir = ex.matchedEffortTrend?.rir;
+  const best = ex.e1rmTrend?.best;
+
+  let basis = "top set";
+  if (gain?.kind === "effort") {
+    basis = rir == null ? "same effort" : `same effort, ${formatRepsValue(rir)} ${Number(rir) === 1 ? "rep" : "reps"} left`;
   }
 
-  const tip =
-    series.length === 1
-      ? `${ex.name}: top set ${formatWeight(series[0].weight)} · 1 session in range`
-      : `${ex.name}: top set ${formatWeight(series[0].weight)} → ${formatWeight(series[series.length - 1].weight)} · ${series.length} sessions`;
-
-  /* --row staggers the draw: line, then area, then the end dot, then the
-     delta chip (analytics-motion.css). */
   return (
-    <div
-      className={`st-row${featured ? " st-row--featured" : ""}`}
-      aria-label={tip}
-      style={{ "--row": index }}
-    >
-      <div className="st-row-copy">
-        <span className="st-name">{ex.name}</span>
-        <p className={`st-meta${ex.delta > 0 ? " st-meta--up" : ""}${ex.delta < 0 ? " st-meta--down" : ""}`}>
-          {topSetLine(ex)}
-        </p>
-        {ex.matchedEffortTrend ? (
-          <p
-            className={`st-meta${ex.matchedEffortTrend.delta > 0 ? " st-meta--up" : ""}${ex.matchedEffortTrend.delta < 0 ? " st-meta--down" : ""}`}
-          >
-            {matchedLine(ex.matchedEffortTrend)}
-          </p>
-        ) : null}
+    <div className="picked-lift">
+      <h3 className="picked-lift__name" title={ex.name}>
+        {ex.name}
+      </h3>
+      <div className="picked-lift__figures">
+        <span className="picked-lift__top">{topSetText({ ...ex, series })}</span>
+        <span className="picked-lift__gain">
+          {gain ? (
+            <>
+              <GainNumber gain={gain} />
+              <span className="muted small">{basis}</span>
+            </>
+          ) : (
+            <span className="muted small">{sessionsNote(series)}</span>
+          )}
+        </span>
       </div>
-      <SparklinePlot series={series} />
+      <p className="muted small picked-lift__best">
+        {best != null ? `Best e1RM ${formatEstimate(best)}` : "Best e1RM: not enough data"}
+      </p>
+      <LineHistoryChart
+        key={ex.exerciseId}
+        points={series.map((p) => ({ at: p.performedAt, value: p.weight }))}
+        format={formatWeight}
+        label={`${ex.name} top set by session`}
+      />
     </div>
   );
 }
@@ -217,8 +246,16 @@ function StrengthTrendRow({ ex, featured = false, index = 0 }) {
  * @param {Array} props.perExercise - main/noteworthy rows (caller-ordered)
  * @param {React.ReactNode} [props.betweenRows] - e.g. singles collapse chip
  * @param {Array} [props.afterPerExercise] - rows after betweenRows (expanded singles)
+ * @param {string|null} [props.pickedId] - exerciseId of the pressed row
+ * @param {(exerciseId: string) => void} props.onPick
  */
-export function StrengthTrendChart({ perExercise, betweenRows = null, afterPerExercise = null }) {
+export function StrengthTrendChart({
+  perExercise,
+  betweenRows = null,
+  afterPerExercise = null,
+  pickedId = null,
+  onPick,
+}) {
   const rows = buildTrendRows(perExercise);
   const afterRows = buildTrendRows(afterPerExercise);
 
@@ -233,38 +270,16 @@ export function StrengthTrendChart({ perExercise, betweenRows = null, afterPerEx
     );
   }
 
-  /* The caller orders rows by |matched-effort delta|, so the first few are
-     the movers: they get the full card treatment; the rest read as a
-     compact list, so a long roster is a ranking instead of a wall. */
-  const FEATURED = 4;
-  const featured = rows.slice(0, FEATURED);
-  const tail = rows.slice(FEATURED);
+  const renderRow = (ex, i) => (
+    <LiftRow key={ex.exerciseId} ex={ex} index={i} pressed={ex.exerciseId === pickedId} onPick={onPick} />
+  );
 
   return (
     <div className="st-chart stack">
-      {featured.length > 0 ? (
-        <div className="st-featured">
-          {featured.map((ex, i) => (
-            <StrengthTrendRow key={ex.exerciseId} ex={ex} featured index={i} />
-          ))}
-        </div>
-      ) : null}
-      {tail.length > 0 ? (
-        <div className="st-compact">
-          <p className="st-compact__label muted small">Everything else in range</p>
-          {tail.map((ex) => (
-            <StrengthCompactRow key={ex.exerciseId} ex={ex} />
-          ))}
-        </div>
-      ) : null}
+      <p className="muted small st-chart__key">Green is what you gained at the same effort.</p>
+      {rows.length > 0 ? <div className="lift-rows">{rows.map(renderRow)}</div> : null}
       {betweenRows}
-      {afterRows.length > 0 ? (
-        <div className="st-compact">
-          {afterRows.map((ex) => (
-            <StrengthCompactRow key={ex.exerciseId} ex={ex} />
-          ))}
-        </div>
-      ) : null}
+      {afterRows.length > 0 ? <div className="lift-rows">{afterRows.map(renderRow)}</div> : null}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # TASK ui5: Strength leads Analytics, one green number, wide graphs, Exercises kept whole
 
-STATUS: DISPATCHED
+STATUS: LANDED
 MODEL: sonnet
 
 CONTEXT:
