@@ -1,0 +1,24 @@
+# Exercise Search Terms Rationale
+
+`exercise-search-terms.json` lists other names people type for a lift the
+catalog calls something else. SEARCH ONLY: it helps a lift show up, and the
+lifter still taps it. It never decides what a typed name counts toward; that is
+`exercise-aliases.json`, which has stricter rules. Change this file in the same
+commit as the JSON. OK'd by Seth, Dec 22, 2026.
+
+## Where the terms come from
+
+Dec 22, 2026: 26 of the 53 custom exercises on prod were lifts the catalog
+already had under another name ("quad extensions", "hip abductor", "peck deck").
+The rest are common gym names for the same movement.
+
+## Rules
+
+- Same movement and same equipment, or it does not belong here.
+- Single words that always mean the same ("single" / "one", "laying" / "lying",
+  "sitting" / "seated") live in `SAME_WORD` in
+  `server/src/analytics/searchWords.js`, not here.
+- Write the term with the word search uses: "one arm", not "single arm".
+- "Hammer Strength" and "plate loaded" mean the catalog's "Leverage" machines.
+- A name shared by two lifts goes to the common one ("reverse lunge" is the
+  dumbbell one).
