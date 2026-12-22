@@ -55,3 +55,9 @@ seeded into the DB.
 How common each lift is (`staple`, `common`, `known`; unlisted = rare), used only
 to order search results. Rationale in `exercise-popularity-rationale.md`, same
 same-commit rule. Disk-only, not seeded into the DB.
+
+## `exercise-search-terms.json`
+
+Other names people type for a lift (`"<exercise_id>": ["<term>"]`). Search only,
+unlike aliases: they never decide what a logged name counts toward. Rationale in
+`exercise-search-terms-rationale.md`, same same-commit rule. Disk-only.

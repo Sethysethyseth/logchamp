@@ -16,6 +16,20 @@ const SHORTHAND = {
   ups: "up",
 };
 
+/* Two words for the same thing. The first is what people type, the second is
+   the one both sides are read as. */
+const SAME_WORD = {
+  single: "one",
+  1: "one",
+  legged: "leg",
+  armed: "arm",
+  laying: "lying",
+  sitting: "seated",
+  peck: "pec",
+  calve: "calf",
+  quadricep: "quad",
+};
+
 /* Written as one word, two words or with a hyphen: all three are the same lift. */
 const COMPOUNDS = new Map(
   [
@@ -33,7 +47,8 @@ function foldWord(word) {
   let w = word;
   if (w.length > 4 && /(ss|ch|sh|x)es$/.test(w)) w = w.slice(0, -2);
   else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
-  return SHORTHAND[w] || w;
+  w = SHORTHAND[w] || w;
+  return SAME_WORD[w] || w;
 }
 
 /** "Pull-Ups (wide)" -> ["pullup", "wide"]. */
@@ -57,9 +72,14 @@ function searchWords(text) {
   return out;
 }
 
-/** The halves of any compound in the list, so "pull u" still finds pull-ups mid-typing. */
-function compoundParts(words) {
-  return words.flatMap((w) => COMPOUNDS.get(w) || []);
+const OTHER_WORDS = new Map();
+for (const [typed, word] of Object.entries(SAME_WORD)) {
+  OTHER_WORDS.set(word, [...(OTHER_WORDS.get(word) || []), typed]);
+}
+
+/** What else half-typed words may be on the way to: "pull u" is pull-ups, "singl" is one-arm. */
+function wordParts(words) {
+  return words.flatMap((w) => [...(COMPOUNDS.get(w) || []), ...(OTHER_WORDS.get(w) || [])]);
 }
 
 /** Edits between two words (a swap of neighbours is one edit), or limit + 1 once past the limit. */
@@ -116,4 +136,4 @@ function closestWords(word, vocabulary) {
   return best;
 }
 
-module.exports = { searchWords, compoundParts, splitWord, closestWords, editDistance };
+module.exports = { searchWords, wordParts, splitWord, closestWords, editDistance };

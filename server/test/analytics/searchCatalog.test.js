@@ -339,9 +339,55 @@ describe("searchCatalog", () => {
     });
 
     test("a lift the catalog lacks is not guessed into another one", () => {
-      for (const q of ["belt squat", "bulgarian split squat", "nordic curl", "hip abduction", "pendulum squat"]) {
+      for (const q of ["belt squat", "bulgarian split squat", "nordic curl", "pendulum squat"]) {
         expect(search(q).results).toEqual([]);
       }
+    });
+  });
+
+  describe("other names for a lift", () => {
+    const catalog = loadCatalog();
+    const first = (q) => searchCatalog(catalog, new Map(), q, { limit: 5 }).results[0]?.name;
+
+    /* Typed by real people who then had to make a custom exercise. */
+    test.each([
+      ["hip abductor", "Thigh Abductor"],
+      ["hip abductions", "Thigh Abductor"],
+      ["hip adduction machine", "Thigh Adductor"],
+      ["peck deck", "Butterfly"],
+      ["peck fly", "Butterfly"],
+      ["quad extensions", "Leg Extensions"],
+      ["single quad extension", "Single-Leg Leg Extension"],
+      ["seated hamstring curl", "Seated Leg Curl"],
+      ["sitting hamstring curls", "Seated Leg Curl"],
+      ["laying leg curl", "Lying Leg Curls"],
+      ["sitting calf raises", "Seated Calf Raise"],
+      ["single arm lat pulldown", "One Arm Lat Pulldown"],
+      ["single arm lat raise", "One-Arm Side Laterals"],
+      ["single arm cable biceps curl", "Standing One-Arm Cable Curl"],
+      ["hammer strength shoulder press", "Leverage Shoulder Press"],
+      ["incline bench fly", "Incline Dumbbell Flyes"],
+      ["skullcrusher dumbbell", "Lying Dumbbell Tricep Extension"],
+      ["hyper extension", "Hyperextensions (Back Extensions)"],
+      ["one arm row", "One-Arm Dumbbell Row"],
+      ["single arm row", "One-Arm Dumbbell Row"],
+      ["singl", "One-Arm Dumbbell Row"],
+    ])("%s -> %s", (query, name) => {
+      expect(first(query)).toBe(name);
+    });
+
+    test("they help search only: the resolver does not know them", () => {
+      const { resolveExercise } = require("../../src/analytics");
+      expect(resolveExercise({ exerciseName: "hip abductor" }).resolved).toBe(false);
+      expect(resolveExercise({ exerciseName: "peck deck" }).resolved).toBe(false);
+    });
+
+    test("every term belongs to a real lift and to one lift only", () => {
+      const entries = Object.entries(require("../../data/exercise-search-terms.json"));
+      expect(entries.filter(([id]) => !catalog.byId.has(id))).toEqual([]);
+      const terms = entries.flatMap(([, list]) => list);
+      expect(new Set(terms).size).toBe(terms.length);
+      expect(terms.filter((t) => catalog.byAlias.has(t) || catalog.byNormalizedName.has(t))).toEqual([]);
     });
   });
 

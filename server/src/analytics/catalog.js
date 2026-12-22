@@ -9,6 +9,7 @@ const dataDir = path.join(__dirname, "..", "..", "data");
 const exercisesPath = path.join(dataDir, "exercises.json");
 const weightsPath = path.join(dataDir, "muscle-weights.json");
 const aliasesPath = path.join(dataDir, "exercise-aliases.json");
+const searchTermsPath = path.join(dataDir, "exercise-search-terms.json");
 const popularityPath = path.join(dataDir, "exercise-popularity.json");
 
 let cache = null;
@@ -88,7 +89,10 @@ function loadCatalog() {
     for (const id of ids) popularity.set(id, tier);
   }
 
-  cache = { byId, byNormalizedName, byAlias, muscleWeights, popularity };
+  // Search only, never the resolver: other names people type for a lift.
+  const searchTerms = new Map(Object.entries(readJson(searchTermsPath)));
+
+  cache = { byId, byNormalizedName, byAlias, muscleWeights, popularity, searchTerms };
   return cache;
 }
 

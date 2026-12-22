@@ -1,5 +1,5 @@
 const { normalizeExerciseName } = require("./normalize");
-const { searchWords, compoundParts, splitWord, closestWords } = require("./searchWords");
+const { searchWords, wordParts, splitWord, closestWords } = require("./searchWords");
 
 const LIFTING_CATEGORIES = new Set([
   "strength",
@@ -64,7 +64,7 @@ const PLAIN_SUFFIX = /\s+-\s+medium grip$/i;
 function makeText(text) {
   const words = searchWords(text);
   const core = searchWords(String(text ?? "").replace(PLAIN_SUFFIX, ""));
-  return { words, core, parts: compoundParts(words), key: core.join(" ") };
+  return { words, core, parts: wordParts(words), key: core.join(" ") };
 }
 
 /** Every catalog lift with its name, aliases and equipment as search words. Built once per catalog. */
@@ -89,6 +89,9 @@ function docsFor(catalog) {
   }
   for (const [alias, entry] of (catalog.byAlias || new Map()).entries()) {
     docs.get(entry.id)?.aliases.push({ ...makeText(alias), text: alias });
+  }
+  for (const [id, terms] of (catalog.searchTerms || new Map()).entries()) {
+    for (const term of terms) docs.get(id)?.aliases.push({ ...makeText(term), text: term });
   }
   const list = [...docs.values()];
   catalogDocs.set(catalog, list);
