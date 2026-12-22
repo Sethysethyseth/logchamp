@@ -76,24 +76,65 @@ function pairRow(seId, index, leftSet, rightSet) {
   };
 }
 
-function groupPerSide(sortedSets) {
-  const units = [];
-  let i = 0;
-  let pairNum = 1;
-  while (i < sortedSets.length) {
-    if (i + 1 < sortedSets.length) {
-      const a = sortedSets[i];
-      const b = sortedSets[i + 1];
-      const left = a.side === "R" ? b : a;
-      const right = a.side === "R" ? a : b;
-      units.push({ kind: "pair", index: pairNum - 1, pairOrdinal: pairNum, left, right });
-      pairNum += 1;
-      i += 2;
-    } else {
-      units.push({ kind: "single", index: pairNum - 1, pairOrdinal: pairNum, set: sortedSets[i] });
-      pairNum += 1;
-      i += 1;
+const isSided = (set) => set?.side === "L" || set?.side === "R";
+
+/**
+ * Left/right sets as the pairs they were logged in. Never pairs two of the
+ * same side: whatever has lost its partner stands alone under its own side.
+ *
+ * Pairs are created back to back, and deleting a set leaves a gap in `order`
+ * that never closes, so each unbroken run is paired first: "L R _ R" keeps the
+ * last right alone. What is left over (all lefts logged before the rights, with
+ * other lifts in between) is then paired 1st left with 1st right, and so on.
+ *
+ * @param {{id: number, side?: string|null, order?: number}[]} sortedSets by order
+ * @returns {{ left: object|null, right: object|null, plain: object|null }[]}
+ */
+export function pairBySide(sortedSets) {
+  const sets = Array.isArray(sortedSets) ? sortedSets : [];
+  const partner = new Map();
+  const join = (left, right) => {
+    partner.set(left, right);
+    partner.set(right, left);
+  };
+  const match = (list) => {
+    const lefts = list.filter((s) => s.side === "L");
+    const rights = list.filter((s) => s.side === "R");
+    lefts.slice(0, rights.length).forEach((left, i) => join(left, rights[i]));
+  };
+  const matchRun = (list) => {
+    const lefts = list.filter((s) => s.side === "L").length;
+    if (lefts * 2 === list.length) return match(list);
+    // Uneven: a side is missing. A right only belongs to a left before it.
+    const waiting = [];
+    for (const set of list) {
+      if (set.side === "L") waiting.push(set);
+      else if (waiting.length) join(waiting.shift(), set);
     }
+  };
+
+  let run = [];
+  sets.forEach((set, i) => {
+    const prev = sets[i - 1];
+    if (!isSided(set) || (prev && set.order - prev.order > 1)) {
+      matchRun(run);
+      run = [];
+    }
+    if (isSided(set)) run.push(set);
+  });
+  matchRun(run);
+  match(sets.filter((s) => isSided(s) && !partner.has(s)));
+
+  const units = [];
+  const placed = new Set();
+  for (const set of sets) {
+    if (placed.has(set)) continue;
+    const other = partner.get(set) ?? null;
+    placed.add(set);
+    if (other) placed.add(other);
+    if (!isSided(set)) units.push({ left: null, right: null, plain: set });
+    else if (set.side === "L") units.push({ left: set, right: other, plain: null });
+    else units.push({ left: other, right: set, plain: null });
   }
   return units;
 }
@@ -122,23 +163,17 @@ export function buildCanonicalQuickSlots(input) {
       for (let i = 0; i < sideGhostPairs; i += 1) rows.push(pairRow(seId, i, null, null));
       return { kind: "rows", rows };
     }
-    const loggedPairs = Math.max(
-      sortedSets.filter((s) => s.side === "L").length,
-      sortedSets.filter((s) => s.side === "R").length
-    );
-    const units = groupPerSide(sortedSets);
-    const rows = units.map((unit) => {
-      if (unit.kind === "pair") return pairRow(seId, unit.index, unit.left, unit.right);
-      const set = unit.set;
-      const side = set.side === "L" || set.side === "R" ? set.side : null;
-      const label = side === "L" ? `Set ${unit.pairOrdinal} - Left` : side === "R" ? `Set ${unit.pairOrdinal} - Right` : null;
-      return savedSingle(seId, set, unit.index, {
+    const rows = pairBySide(sortedSets).map(({ left, right, plain }, i) => {
+      // A side still to log keeps its last-time row next to the one that is in.
+      if ((left && right) || (!plain && i < sideGhostPairs)) return pairRow(seId, i, left, right);
+      const set = plain ?? left ?? right;
+      return savedSingle(seId, set, i, {
         key: `qset-${set.id}`,
-        ghostIndex: unit.index,
-        labelOverride: label,
+        ghostIndex: i,
+        labelOverride: plain ? `Set ${i + 1}` : `Set ${i + 1} - ${left ? "Left" : "Right"}`,
       });
     });
-    for (let i = loggedPairs; i < sideGhostPairs; i += 1) {
+    for (let i = rows.length; i < sideGhostPairs; i += 1) {
       rows.push(pairRow(seId, i, null, null));
     }
     return { kind: "rows", rows };
@@ -186,19 +221,14 @@ function reviveSlot(slot, sortedSets, bindings, used) {
   return { ...slot, setId: set.id, isDraft: false };
 }
 
-function extraSingle(set) {
-  return {
-    type: "single",
-    key: `qset-${set.id}`,
-    setId: set.id,
-    isDraft: false,
-    draftSlot: null,
-    side: set.side === "L" || set.side === "R" ? set.side : null,
-    ghostIndex: null,
-    ordinal: null,
-    pairOrdinal: null,
-    labelOverride: null,
-  };
+/** True when a set the held rows show is gone: it was deleted, so the shape is out of date. */
+export function quickHoldIsStale(heldRows, sortedSets, bindings) {
+  const ids = new Set((sortedSets || []).map((s) => s.id));
+  const slots = (heldRows || []).flatMap((row) => (row.type === "pair" ? row.sides : [row]));
+  return slots.some((slot) => {
+    const id = bindings?.get?.(slot.key) ?? slot.setId;
+    return id != null && !ids.has(id);
+  });
 }
 
 /**
@@ -216,10 +246,19 @@ export function applyQuickHold(heldRows, sortedSets, bindings) {
     }
     return reviveSlot(row, sets, bindings, used);
   });
-  for (const set of sets) {
-    if (used.has(set.id)) continue;
-    rows.push(extraSingle(set));
-    used.add(set.id);
+  for (const { left, right, plain } of pairBySide(sets.filter((s) => !used.has(s.id)))) {
+    const i = rows.length;
+    if (left && right) {
+      rows.push(pairRow(`x${left.id}`, i, left, right));
+      continue;
+    }
+    const set = plain ?? left ?? right;
+    rows.push(
+      savedSingle(null, set, i, {
+        key: `qset-${set.id}`,
+        labelOverride: plain ? null : `Set ${i + 1} - ${left ? "Left" : "Right"}`,
+      })
+    );
   }
   return { kind: rows.length === 0 ? "message" : "rows", rows };
 }
