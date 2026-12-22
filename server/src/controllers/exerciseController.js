@@ -3,6 +3,7 @@ const { loadCatalog, resolveExercise, normalizeExerciseName, searchCatalog } = r
 const { buildUserExerciseIndex } = require("../analytics/userExercises");
 const { selectRowsToAdopt } = require("../lib/customExerciseRename");
 
+const { similarLift } = require("../analytics/similarLift");
 const MAX_NAMES = 100;
 const MAX_EXERCISE_NAME_LENGTH = 120;
 
@@ -103,6 +104,19 @@ function mapResolveResult(name, resolution) {
     userExerciseId: null,
     canonicalName: null,
   };
+}
+
+/** The catalog lift a new exercise's name is most like, to fill its muscles in from. */
+async function getSimilarExercise(req, res, next) {
+  try {
+    if (!req.authUserId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    const name = String(req.query.name ?? "").trim().slice(0, MAX_EXERCISE_NAME_LENGTH);
+    return res.json({ similar: similarLift(loadCatalog(), name) });
+  } catch (err) {
+    return next(err);
+  }
 }
 
 async function getMuscles(req, res, next) {
@@ -583,6 +597,7 @@ async function searchExercises(req, res, next) {
 
 module.exports = {
   getMuscles,
+  getSimilarExercise,
   createCustomExercise,
   listCustomExercises,
   updateCustomExercise,

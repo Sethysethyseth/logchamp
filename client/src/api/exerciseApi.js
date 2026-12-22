@@ -31,3 +31,7 @@ export function updateCustomExercise(id, patch) {
 export function deleteCustomExercise(id) {
   return http(`/exercises/custom/${id}`, { method: "DELETE" });
 }
+
+export function getSimilarExercise(name) {
+  return http(`/exercises/similar?${new URLSearchParams({ name }).toString()}`);
+}

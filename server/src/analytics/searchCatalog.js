@@ -296,4 +296,4 @@ function searchCatalog(catalog, userIndex, query, { limit = 10, usageByKey } = {
   };
 }
 
-module.exports = { searchCatalog };
+module.exports = { searchCatalog, docsFor };
