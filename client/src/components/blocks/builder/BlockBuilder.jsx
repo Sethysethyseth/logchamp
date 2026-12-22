@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../../../api/http.js";
 import * as blockTemplateApi from "../../../api/blockTemplateApi.js";
-import { getCoachStatus } from "../../../api/coachApi.js";
 import { loadWeightUnit } from "../../../lib/weightUnitPref.js";
 import { ErrorMessage } from "../../ErrorMessage.jsx";
 import { GlyphIcon } from "../../GlyphIcon.jsx";
 import { LoadingState } from "../../LoadingState.jsx";
-import { AiWait } from "../../coach/AiWait.jsx";
-import { CoachPanel } from "../../coach/CoachPanel.jsx";
 import { Chip } from "../ui/Chip.jsx";
 import { DayPicker } from "../ui/DayPicker.jsx";
 import { SectionRule } from "../ui/SectionRule.jsx";
@@ -16,9 +13,7 @@ import { Segmented } from "../ui/Segmented.jsx";
 import { StickyHeader } from "../ui/StickyHeader.jsx";
 import { useHoldToReorder } from "../ui/useHoldToReorder.js";
 import { WeekStrip } from "../ui/WeekStrip.jsx";
-import { ImportPreviewStep } from "../import/ImportPreviewStep.jsx";
 import "../../../styles/blocks/bk-builder.css";
-import "../../../styles/blocks/bk-import.css";
 import {
   addDay,
   addExercise,
@@ -66,7 +61,6 @@ import {
 import { BlockSettingsSheet, EFFORT_OPTIONS, effortScaleNote } from "./BlockSettingsSheet.jsx";
 import { BuilderSheet, useOverlayFocus } from "./BuilderSheet.jsx";
 import { BuilderToast } from "./BuilderToast.jsx";
-import { CoachDraftCard } from "./CoachDraftCard.jsx";
 import { CopyForwardSheet } from "./CopyForwardSheet.jsx";
 import { DraftBanner } from "./DraftBanner.jsx";
 import { ExerciseCard } from "./ExerciseCard.jsx";
@@ -78,12 +72,6 @@ import {
   readBuilderDraft,
   writeBuilderDraft,
 } from "./builderDraftStorage.js";
-
-const BLOCK_COACH_SUGGESTIONS = [
-  "Is the volume balanced?",
-  "Where should the deload go?",
-  "Are the effort caps realistic?",
-];
 
 function countDaySets(day) {
   return (day?.exercises || []).reduce((n, ex) => n + (ex.sets?.length || 0), 0);
@@ -97,7 +85,7 @@ function slugifyBlockName(name) {
   return s || "block";
 }
 
-/** Hide coach/import "Week N" labels that duplicate the WEEK N title. */
+/** Hide AI/import "Week N" labels that duplicate the WEEK N title. */
 function weekSubLabel(weekNum, label) {
   const t = String(label || "").trim();
   if (!t) return null;
@@ -137,11 +125,6 @@ function parseEmptyDayPath(path) {
   const m = String(path || "").match(/^weeks\[(\d+)\]\.days\[(\d+)\]$/);
   if (!m) return null;
   return { weekIdx: Number(m[1]), dayIdx: Number(m[2]) };
-}
-
-function weekLabelPlural(n) {
-  const count = Number(n) || 0;
-  return count === 1 ? "Drafted 1 week" : `Drafted ${count} weeks`;
 }
 
 /**
@@ -207,15 +190,6 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
   const [exportCopyOpen, setExportCopyOpen] = useState(false);
   const undoRef = useRef(null);
 
-  // BK12 coach assist (optional - hidden when coach unavailable)
-  const [coachStatus, setCoachStatus] = useState(null);
-  const [coachAskOpen, setCoachAskOpen] = useState(false);
-  const [coachPreview, setCoachPreview] = useState(null);
-  const [coachRenames, setCoachRenames] = useState({});
-  const [coachBlockName, setCoachBlockName] = useState("");
-  const [coachPreviewBusy, setCoachPreviewBusy] = useState(false);
-  const [coachCreating, setCoachCreating] = useState(false);
-  const [coachIncludeWarmups, setCoachIncludeWarmups] = useState(true);
   const [draftOffer, setDraftOffer] = useState(null); // { state } | null
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [nameEditing, setNameEditing] = useState(isCreate);
@@ -291,24 +265,6 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
     onClose: () => setConfirmDeleteWeek(false),
     focusRef: cancelDeleteWeekRef,
   });
-
-  useEffect(() => {
-    if (!isCreate && blockId == null && templateId == null) return undefined;
-    const savedId = blockId ?? templateId;
-    if (savedId == null && !isNewEmpty) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await getCoachStatus();
-        if (!cancelled) setCoachStatus(data);
-      } catch {
-        if (!cancelled) setCoachStatus(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [isCreate, blockId, templateId, isNewEmpty]);
 
   // Toast from import navigation
   useEffect(() => {
@@ -576,72 +532,6 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
           }
         : null,
     });
-  }
-
-  async function handleCoachDrafted(data) {
-    setCoachPreviewBusy(true);
-    setError(null);
-    try {
-      const preview = await blockTemplateApi.previewBlockImport({
-        text: JSON.stringify(data.block),
-        kind: "json",
-        options: { unit: displayUnit },
-      });
-      setCoachPreview(preview);
-      setCoachRenames({});
-      // Keep a name the user already typed over the coach's suggested name.
-      const userName = String(state.name || "").trim();
-      const aiName = preview?.block?.name ? String(preview.block.name) : "";
-      setCoachBlockName(userName || aiName);
-      setCoachIncludeWarmups(true);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 422) {
-        setError(new Error("The coach's draft didn't pass import checks. Tweak the description and try again."));
-      } else {
-        setError(err instanceof Error ? err : new Error("Couldn't preview the coach draft."));
-      }
-    } finally {
-      setCoachPreviewBusy(false);
-    }
-  }
-
-  async function handleCoachCreate() {
-    if (!coachPreview?.block) return;
-    setCoachCreating(true);
-    setError(null);
-    try {
-      const block = {
-        ...coachPreview.block,
-        name: coachBlockName.trim() || coachPreview.block.name,
-      };
-      const data = await blockTemplateApi.importBlock({
-        block,
-        renames: Object.keys(coachRenames).length ? coachRenames : undefined,
-      });
-      const id = data?.blockTemplate?.id;
-      const weeks = coachPreview?.stats?.weeks ?? block?.weeks?.length ?? 0;
-      if (id) {
-        clearBuilderDraft("new");
-        navigate(`/blocks/${id}/edit`, {
-          state: {
-            importToast: `${weekLabelPlural(weeks)} - review and tweak anything`,
-          },
-        });
-      }
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? new Error(err.message || "Couldn't create the block. Try again.")
-          : new Error("Couldn't reach the server. Check your connection and try again.")
-      );
-    } finally {
-      setCoachCreating(false);
-    }
-  }
-
-  function openAskCoach() {
-    setSettingsOpen(false);
-    setCoachAskOpen(true);
   }
 
   function openWeekActions() {
@@ -1022,59 +912,6 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
     );
   }
 
-  if (coachPreview) {
-    return (
-      <div className="bk bk-import">
-        <div className="bk-shell">
-          <StickyHeader title="COACH DRAFT" />
-          <ImportPreviewStep
-            preview={coachPreview}
-            renames={coachRenames}
-            onRename={(from, to) => {
-              setCoachRenames((prev) => {
-                const next = { ...prev };
-                if (!to) delete next[from];
-                else next[from] = to;
-                return next;
-              });
-            }}
-            onLibraryMatched={(from, libraryName) => {
-              const to = String(libraryName || "").trim();
-              const fromName = String(from || "").trim();
-              if (!fromName || !to) return;
-              setCoachPreview((prev) => {
-                if (!prev) return prev;
-                const exercises = Array.isArray(prev.exercises)
-                  ? prev.exercises.map((ex) =>
-                      ex?.name === fromName
-                        ? { ...ex, resolved: true, matchedName: to }
-                        : ex
-                    )
-                  : prev.exercises;
-                return { ...prev, exercises };
-              });
-              if (to !== fromName) {
-                setCoachRenames((prev) => ({ ...prev, [fromName]: to }));
-              }
-            }}
-            includeWarmups={coachIncludeWarmups}
-            onIncludeWarmupsChange={setCoachIncludeWarmups}
-            blockName={coachBlockName}
-            onBlockNameChange={setCoachBlockName}
-            onBack={() => {
-              setCoachPreview(null);
-              setError(null);
-            }}
-            onCreate={() => void handleCoachCreate()}
-            creating={coachCreating}
-            unit={displayUnit}
-          />
-          <ErrorMessage error={error} />
-        </div>
-      </div>
-    );
-  }
-
   if (!isCreate && !currentWeek && error) {
     return (
       <div className="bk bk-shell">
@@ -1219,13 +1056,9 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
         ) : null}
 
         {isNewEmpty ? (
-          <CoachDraftCard
-            unit={displayUnit}
-            onDrafted={(data) => void handleCoachDrafted(data)}
-          />
-        ) : null}
-        {coachPreviewBusy ? (
-          <AiWait variant="block" verb="Previewing coach draft..." />
+          <p className="muted small" style={{ margin: 0 }}>
+            <Link to="/profile/ai">Build it with your own AI</Link>
+          </p>
         ) : null}
 
         {currentDay ? (
@@ -1474,11 +1307,6 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
             : undefined
         }
         exporting={exporting}
-        onAskCoach={
-          coachStatus?.available && (blockId != null || (!isCreate && templateId != null))
-            ? () => openAskCoach()
-            : undefined
-        }
         onDelete={
           blockId != null || !isCreate
             ? () => {
@@ -1510,23 +1338,6 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
         <p className="bk-effort-note">{effortScaleNote(effortValue)}</p>
       </BuilderSheet>
 
-      <BuilderSheet
-        open={coachAskOpen}
-        title="Ask the coach"
-        onClose={() => setCoachAskOpen(false)}
-        wide
-      >
-        <CoachPanel
-          mode="ask"
-          focus={{
-            type: "block",
-            blockId: Number(blockId ?? templateId),
-          }}
-          suggestions={BLOCK_COACH_SUGGESTIONS}
-          collapsedLabel="Ask about this block"
-          defaultOpen
-        />
-      </BuilderSheet>
       <BuilderSheet
         open={exportCopyOpen}
         title="Export ready"

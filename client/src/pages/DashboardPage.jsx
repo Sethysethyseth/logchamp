@@ -18,7 +18,6 @@ import {
 } from "../components/home/index.js";
 import { HomeBoard } from "../components/home/HomeBoard.jsx";
 import { isRunFinished } from "../components/blocks/run/dayStatusTiles.js";
-import { CoachMarkIcon } from "../components/coach/CoachMarkIcon.jsx";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
 import { useActiveSession } from "../context/ActiveSessionContext.jsx";
 import { readCurrentProgram } from "../lib/currentProgramStorage.js";
@@ -29,7 +28,6 @@ import { loadWeightUnit } from "../lib/weightUnitPref.js";
 import { HOME_SECTIONS, resolveLayout } from "../lib/screenLayout.js";
 import { useLayout } from "../lib/layoutPref.js";
 import { CrownEgg } from "../components/motion/CrownEgg.jsx";
-import "../styles/coach-page.css";
 import "../styles/workout-bar.css";
 
 /** Session hint so Home can reserve the block-card slot before /block-runs/active resolves. */
@@ -412,9 +410,6 @@ export function DashboardPage() {
             <CrownEgg />
             <h1 className="home-masthead__wordmark">LogChamp</h1>
           </div>
-          <Link className="coach-masthead-btn" to="/coach" aria-label="Ask the coach">
-            <CoachMarkIcon />
-          </Link>
         </div>
         <p className="home-masthead__date">{mastheadDate}</p>
       </header>

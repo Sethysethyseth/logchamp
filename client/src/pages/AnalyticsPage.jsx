@@ -15,7 +15,6 @@ import { MuscleVolumeChart } from "../components/analytics/MuscleVolumeChart.jsx
 import { MuscleVolumeHeatmap } from "../components/analytics/MuscleVolumeHeatmap.jsx";
 import { StrengthTrendChart } from "../components/analytics/StrengthTrendChart.jsx";
 import { ExercisesView } from "../components/analytics/ExercisesView.jsx";
-import { CoachPanel } from "../components/coach/CoachPanel.jsx";
 import {
   hasPlayedEntrance,
   markEntrancePlayed,
@@ -23,7 +22,6 @@ import {
   putAnalytics,
   setAnalyticsQuiet,
 } from "../lib/analyticsSessionCache.js";
-import { buildSuggestedQuestions } from "../lib/coachSuggestions.js";
 import { Meter } from "../components/analytics/Meter.jsx";
 import { BalanceScale } from "../components/analytics/BalanceScale.jsx";
 import {
@@ -33,7 +31,6 @@ import {
 } from "../components/analytics/EmptyStateGhosts.jsx";
 import { BlockScopeChips } from "../components/analytics/block/BlockScopeChips.jsx";
 import { BlockScopeView } from "../components/analytics/block/BlockScopeView.jsx";
-import { toDateOnlyString } from "../lib/dateOnly.js";
 import { localDayRange } from "../lib/dateRange.js";
 import { formatEffort } from "../lib/effortDisplay.js";
 import { formatRepsValue } from "../lib/repsDisplay.js";
@@ -129,14 +126,6 @@ const EFFORT_RATIONALE_SHORT =
     "4 weeks" = 28 local days including today. */
 function rangeForWeeks(weeks) {
   return localDayRange(weeks * 7);
-}
-
-/** Coach /ask body stays date-only - its contract is date labels, not datetimes. */
-function coachRangeForWeeks(weeks) {
-  const today = new Date();
-  const fromDate = new Date(today);
-  fromDate.setDate(fromDate.getDate() - (weeks * 7 - 1));
-  return { from: toDateOnlyString(fromDate), to: toDateOnlyString(today) };
 }
 
 /** 2 / 4 / 8 / 12 weeks. Selects instantly (the body dims while it
@@ -1019,12 +1008,6 @@ export function AnalyticsPage() {
   const indexExerciseCount = exerciseIndex?.exercises?.length ?? 0;
   const isNewUser = indexReady && exerciseIndex != null && indexExerciseCount === 0;
 
-  const coachRange = useMemo(() => coachRangeForWeeks(weeks), [weeks]);
-  const coachSuggestions = useMemo(
-    () => (summary ? buildSuggestedQuestions(summary, { view }) : []),
-    [summary, view]
-  );
-
   /* The page itself is arranged with these (EditBoard). The range, the block
      chips and the view tabs are not cards: they always stay. So does each
      view's main card (`locked` in screenLayout), which keeps its tab. */
@@ -1039,17 +1022,6 @@ export function AnalyticsPage() {
 
   function renderTop(id) {
     if (id === "tiles") return <StatTiles summary={summary} />;
-    if (id === "coach") {
-      return (
-        <CoachPanel
-          mode="ask"
-          range={coachRange}
-          weeks={weeks}
-          focus={{ type: "view", view }}
-          suggestions={coachSuggestions}
-        />
-      );
-    }
     return null;
   }
 

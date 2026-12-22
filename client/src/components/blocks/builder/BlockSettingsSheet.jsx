@@ -36,7 +36,6 @@ export function BlockSettingsSheet({
   onChange,
   onDelete,
   onExport,
-  onAskCoach,
   exporting = false,
   mode,
 }) {
@@ -122,7 +121,7 @@ export function BlockSettingsSheet({
           ) : null}
         </div>
 
-        {onExport || onAskCoach || (mode === "edit" && onDelete) ? (
+        {onExport || (mode === "edit" && onDelete) ? (
           <div className="bk-ex-actions">
             {onExport ? (
               <button
@@ -139,14 +138,6 @@ export function BlockSettingsSheet({
                 <span className="bk-ex-actions__label">
                   {exporting ? "Exporting…" : "Export block"}
                 </span>
-              </button>
-            ) : null}
-            {onAskCoach ? (
-              <button type="button" className="bk-ex-actions__row" onClick={() => onAskCoach()}>
-                <ActionIcon>
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </ActionIcon>
-                <span className="bk-ex-actions__label">Ask the coach about this block</span>
               </button>
             ) : null}
             {mode === "edit" && onDelete ? (

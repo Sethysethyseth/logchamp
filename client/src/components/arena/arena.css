@@ -11,8 +11,7 @@
    --arena-h     the route's stage height (ArenaStage.jsx, from arenaSheet.js)
    --arena-top   the desktop navbar's height; 0 on a phone (measured)
    --arena-strip-h  fold end: strip (18svh) or rail (11 * --arena-px)
-   --arena-px    one room pixel in css px (arenaEngine resize)
-   --arena-stage-h  the stage's real height in px (for Coach inset) */
+   --arena-px    one room pixel in css px (arenaEngine resize) */
 
 html[data-arena] {
   --arena-px: 4px;
@@ -21,7 +20,6 @@ html[data-arena] {
   /* What the full view leaves of the sheet: the one line and the nav. */
   --arena-tour-gap: calc(var(--arena-peek-h) + var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
   --arena-room-h: calc(100svh - var(--arena-tour-gap));
-  --arena-stage-h: var(--arena-h, 40svh);
 }
 
 .arena-spacer {

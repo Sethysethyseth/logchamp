@@ -58,7 +58,7 @@ const SKELETON_VARIANTS = {
       ))}
     </div>
   ),
-  /* Analytics: KPI tiles, the coach row, the view tabs, then a chart card
+  /* Analytics: KPI tiles, the view tabs, then a chart card
      with a stack of bar-shaped rows so the height lands where the real
      chart will. */
   analytics: () => (
@@ -69,7 +69,6 @@ const SKELETON_VARIANTS = {
         <div className="skeleton__tile" />
         <div className="skeleton__tile" />
       </div>
-      <div className="skeleton__bar" />
       <div className="skeleton__tabs" aria-hidden="true">
         <span className="skeleton__tab" />
         <span className="skeleton__tab" />

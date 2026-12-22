@@ -10,7 +10,7 @@ import {
   getCoachStatus,
 } from "../api/coachApi.js";
 import { loadWeightUnit } from "../lib/weightUnitPref.js";
-import { AiWaitButtonLabel } from "../components/coach/AiWait.jsx";
+import { AiWaitButtonLabel } from "../components/ai/AiWait.jsx";
 import { StickyHeader } from "../components/blocks/ui/StickyHeader.jsx";
 import {
   AiFileFixOffer,
@@ -121,7 +121,7 @@ export function ImportBlockPage() {
     };
   }, []);
 
-  // Coach status for the AI-fix consent gate.
+  // AI status for the AI-fix consent gate.
   useEffect(() => {
     if (!delimitedSource) {
       setCoachStatus(null);
@@ -312,7 +312,7 @@ export function ImportBlockPage() {
       if (data?.kind === "recipe") {
         const nextRecipe = data.recipe;
         if (!nextRecipe) {
-          setErrors([{ path: "", message: "The coach didn't return a layout recipe." }]);
+          setErrors([{ path: "", message: "The AI didn't return a layout recipe." }]);
           setStep(1);
           return;
         }
@@ -372,7 +372,7 @@ export function ImportBlockPage() {
         return;
       }
 
-      setErrors([{ path: "", message: "The coach didn't return a fix." }]);
+      setErrors([{ path: "", message: "The AI didn't return a fix." }]);
       setStep(1);
     } catch (err) {
       if (!aliveRef.current) return;
@@ -426,7 +426,7 @@ export function ImportBlockPage() {
 
   /**
    * Restore the pre-AI deterministic preview or error card and clear the recipe.
-   * Does not call the coach (no coach questions).
+   * Does not call the AI (no AI uses).
    */
   function onUseOriginalRead() {
     if (!aiReadCompare) return;

@@ -22,7 +22,6 @@ html[data-arena] #root .bk-card,
 html[data-arena] #root .sub-card,
 html[data-arena] #root .settings-group,
 html[data-arena] #root .loading-state,
-html[data-arena] #root .coach-leave-note,
 html[data-arena] #root .training-prefs-strip {
   border: 1px solid var(--color-border);
   border-radius: 0;
@@ -62,7 +61,6 @@ html[data-arena] #root .workout-hero,
 html[data-arena] #root .bk-up-next,
 html[data-arena] #root .weekly-report,
 html[data-arena] #root .bk-run-day,
-html[data-arena] #root .coach-launch,
 html[data-arena] #root .session-exercise-block--active {
   border: 1px solid color-mix(in srgb, var(--color-interactive) 45%, var(--color-border));
   border-radius: 0;
@@ -126,25 +124,12 @@ html[data-arena] #root .history-row__date {
   box-shadow: none;
 }
 
-html[data-arena] #root .coach-page-suggest__row {
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-html[data-arena] #root .coach-page__mark {
-  border-radius: 0;
-}
-
 /* ---------- logger ---------- */
 
 /* The folded stage (strip or rail) holds the top of the screen, so a sticky
    exercise header stops under it, not over it (reviewer fix, ar-r1b). */
 html[data-arena] #root .session-detail-page {
-  --session-sticky-top: calc(
-    var(--arena-top, 0px) + var(--arena-strip-h) + var(--coach-working-chip-h, 0px)
-  );
+  --session-sticky-top: calc(var(--arena-top, 0px) + var(--arena-strip-h));
 }
 
 html[data-arena] #root .session-exercise-heading-sticky {
@@ -244,8 +229,7 @@ html[data-arena] #root input[inputmode="numeric"] {
 
 /* The primary call to action stays round (prototype .go). */
 html[data-arena] #root .btn,
-html[data-arena] #root .bk-lib-btn--primary,
-html[data-arena] #root .coach-page__send {
+html[data-arena] #root .bk-lib-btn--primary {
   border-radius: 8px;
   box-shadow: none;
 }
@@ -288,7 +272,6 @@ html[data-arena] #root .view-mode-toggle-buttons .btn:not(.btn-secondary) {
 }
 
 html[data-arena] #root .analytics-view-tabs,
-html[data-arena] #root .history-view-tabs,
 html[data-arena] #root .bk-segmented {
   border-color: var(--color-border);
   border-radius: 0;
@@ -297,21 +280,18 @@ html[data-arena] #root .bk-segmented {
 }
 
 html[data-arena] #root .analytics-view-tab,
-html[data-arena] #root .history-view-tab,
 html[data-arena] #root .bk-segmented__option {
   border-radius: 0;
 }
 
-html[data-arena] #root .analytics-view-tabs > .mx-slide-ind,
-html[data-arena] #root .history-view-tabs > .mx-slide-ind {
+html[data-arena] #root .analytics-view-tabs > .mx-slide-ind {
   border: 1px solid var(--color-interactive);
   border-radius: 0;
   background: var(--color-surface-2);
   box-shadow: none;
 }
 
-html[data-arena] #root .analytics-view-tab.is-active,
-html[data-arena] #root .history-view-tab.is-active {
+html[data-arena] #root .analytics-view-tab.is-active {
   color: var(--color-interactive-ink);
 }
 

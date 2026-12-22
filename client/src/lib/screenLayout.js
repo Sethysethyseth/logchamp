@@ -13,10 +13,10 @@ export const HOME_SECTIONS = [
   { id: "recent", label: "Recent workouts", defaultOn: true, locked: false, joinable: true },
 ];
 
-/** Top-of-page Analytics sections (above the view tabs). */
+/** Top-of-page Analytics sections (above the view tabs).
+    Retired ids, never to be reused: `coach`. */
 export const ANALYTICS_TOP_SECTIONS = [
   { id: "tiles", label: "Headline numbers", defaultOn: true, locked: false },
-  { id: "coach", label: "Ask the coach", defaultOn: true, locked: false },
 ];
 
 /**

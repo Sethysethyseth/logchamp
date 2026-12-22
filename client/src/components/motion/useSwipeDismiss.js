@@ -5,7 +5,7 @@ import { createShedder, scatterBar } from "./pixelScatter.js";
 
 /**
  * Swipe a floating bar sideways to hide it (MXF11). Shared by the
- * resume-workout bar and the coach bar. Zero deps: pointer events plus
+ * resume-workout bar. Zero deps: pointer events plus
  * inline transform/opacity, timed by the `--mx-*` tokens.
  *
  * Feel:
@@ -18,7 +18,7 @@ import { createShedder, scatterBar } from "./pixelScatter.js";
  *   entries) then calls `onDismiss`; return springs it home
  *   (`--mx-ease-spring`, overshoot <= 1.15x). Pointer cancel springs back.
  * - A gesture that locked to x swallows the click it started on (Resume,
- *   open coach, the X). A tap (no lock) clicks normally.
+ *   the X). A tap (no lock) clicks normally.
  * - Reduced motion (`useReducedMotion`): identical recognition, zero
  *   motion. Past the threshold the bar is simply gone; under it nothing
  *   ever moved.
@@ -37,8 +37,7 @@ import { createShedder, scatterBar } from "./pixelScatter.js";
  *
  * @param {{ onDismiss?: () => void, resetKey?: unknown, scatter?: { toHome?: boolean, accentSelector?: string } }} opts
  *   `resetKey` - when it changes, any thrown-out / mid-gesture styling is
- *   cleared. Pass the identity of what the bar shows (session id, coach
- *   phase+beat) so a bar that comes back on the SAME element starts clean.
+ *   cleared. Pass the identity of what the bar shows (session id) so a bar that comes back on the SAME element starts clean.
  * @returns {{ ref: import("react").RefObject<HTMLElement>, handlers: object }}
  */
 
@@ -445,7 +444,7 @@ export function useSwipeDismiss({ onDismiss, resetKey, scatter } = {}) {
     }
   }, []);
 
-  /* Same element, new content (the coach bar coming back as "answered"
+  /* Same element, new content (a bar coming back
      before its close animation unmounted it): start from a clean slate. */
   useLayoutEffect(() => {
     clearEnd();

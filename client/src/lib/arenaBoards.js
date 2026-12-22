@@ -12,7 +12,6 @@ import { buildExecutionVerdict } from "./executionVerdict.js";
 const NOT_PAIRED = "not enough paired data";
 const ON_PLAN = "executed right on plan";
 const BLOCK_WEEKS = 8;
-const CHALK_CHARS = 9;
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -218,41 +217,6 @@ export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}) {
   return faces;
 }
 
-/** The first sentence: up to the first `.`, `!` or `?` that ends the text or is followed by a space. */
-export function firstSentence(text) {
-  const s = String(text ?? "").replace(/\s+/g, " ").trim();
-  const m = s.match(/^.*?[.!?](?= |$)/);
-  return m ? m[0] : s;
-}
-
-/** A sentence for the full-view line (markdown marks dropped), cut at a word to `max` characters. */
-export function chalkSentence(text, max = 60) {
-  const s = firstSentence(String(text ?? "").replace(/[*_`#]+/g, ""));
-  if (s.length <= max) return s;
-  const cut = s.slice(0, max + 1).replace(/\s+\S*$/, "");
-  return cut || s.slice(0, max);
-}
-
-/** The chalkboard: a coach answer's first sentence on at most two LED lines. */
-export function chalkLines(text) {
-  const clean = ledFit(firstSentence(text), Number.MAX_SAFE_INTEGER);
-  if (!clean) return ["ASK ME", "ANYTHING"];
-  const lines = [];
-  let cur = "";
-  for (const raw of clean.split(" ")) {
-    const word = raw.slice(0, CHALK_CHARS);
-    if (!cur) cur = word;
-    else if (cur.length + 1 + word.length <= CHALK_CHARS) cur += ` ${word}`;
-    else {
-      lines.push(cur);
-      cur = word;
-      if (lines.length === 2) break;
-    }
-  }
-  if (cur && lines.length < 2) lines.push(cur);
-  return lines;
-}
-
 /**
  * The rack's program board. `cells[w][d]`: 2 done, 1 the next day (first
  * not-done day of the current week), 0 otherwise. At most 8 weeks shown.
@@ -374,7 +338,6 @@ export function mmss(sec) {
  *   history?: { count?: number } | null,
  *   library?: { label?: string, done?: number, total?: number, workouts?: number } | null,
  *   profile?: { streak?: number, workouts?: number } | null,
- *   chalk?: { thinking?: boolean, lines?: string[], dots?: number } | null,
  * }} input
  */
 export function boardFace(input = {}) {
@@ -399,13 +362,6 @@ export function boardFace(input = {}) {
     return { l1, l2, wide: true };
   }
   const place = input.place || "home";
-  if (place === "coach") {
-    if (input.chalk?.thinking) {
-      return { dots: input.chalk.dots ?? 3 };
-    }
-    const lines = input.chalk?.lines?.length ? input.chalk.lines : ["ASK ME", "ANYTHING"];
-    return { l1: lines[0], l2: lines[1] || "", chalk: true };
-  }
   if (place === "analytics" && input.analytics) {
     return { l1: input.analytics[0], l2: input.analytics[1] };
   }

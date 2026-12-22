@@ -9,7 +9,7 @@ import {
   getCoachStatus,
 } from "../../api/coachApi.js";
 import { useTheme } from "../../context/ThemeContext.jsx";
-import { AiWait } from "../../components/coach/AiWait.jsx";
+import { AiWait } from "../../components/ai/AiWait.jsx";
 import { CustomizePanel, LookPanel } from "../../components/prefs/customize/index.js";
 import "../../styles/customize.css";
 

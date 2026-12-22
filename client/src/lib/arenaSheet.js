@@ -6,7 +6,7 @@
  * - open: arrival size on the browsing routes.
  * - strip: the scoreboard strip (18svh) - live Home, and the live logger
  *   while the rest timer is switched on.
- * - rail: 11 room rows - every other folded state (Coach, past workout,
+ * - rail: 11 room rows - every other folded state (past workout,
  *   scrolled open routes, unlisted routes).
  */
 

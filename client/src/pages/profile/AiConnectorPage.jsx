@@ -349,7 +349,7 @@ export function AiConnectorPage() {
       <header className="settings-page-header">
         <h1 className="settings-page-title">AI access</h1>
         <p className="settings-page-subtitle muted small">
-          One switch for the in-app coach and for outside AI assistants.
+          One switch for AI in the app and for outside AI assistants.
         </p>
       </header>
 
@@ -398,25 +398,19 @@ export function AiConnectorPage() {
       {granted ? (
         <section className="settings-section" aria-labelledby="settings-coach-heading">
           <h2 id="settings-coach-heading" className="settings-section-heading">
-            Coach in the app
+            AI in the app
           </h2>
           <div className="settings-group settings-security-form">
             <p>
-              The coach has its own page. <Link to="/coach">Open it</Link> from the chat
-              bubble at the top of Home. It also appears on Analytics and on every finished
-              workout. It reads the same numbers you see and explains them; it
-              never computes a stat of its own.
-            </p>
-            <p>
-              Your coach conversations are saved to your account. Find or delete them in
-              History, under Coach.
+              AI in LogChamp can fix a block file that will not import, and make a color
+              palette on the Appearance page.
             </p>
             <p
               className={`ai-coach-status${coachStatus?.available ? " ai-coach-status--ready" : ""}`}
               aria-busy={coachStatus ? undefined : true}
             >
               <span className="ai-coach-status__dot" aria-hidden="true" />
-              {coachStatus ? coachStatusLine(coachStatus) : "Checking the coach…"}
+              {coachStatus ? coachStatusLine(coachStatus) : "Checking AI…"}
             </p>
 
             <details className="ai-key-details">
@@ -460,7 +454,7 @@ export function AiConnectorPage() {
                       Save key
                     </button>
                     <p className="muted small" style={{ margin: 0 }}>
-                      Your key is encrypted and stored on our server. It's only used for your coach requests and is never shown again.
+                      Your key is encrypted and stored on our server. It's only used for your AI requests and is never shown again.
                     </p>
                   </form>
                 ) : (
@@ -625,7 +619,7 @@ export function AiConnectorPage() {
         open={confirmRemoveKey}
         tone="danger"
         title="Remove your key?"
-        body="The coach stops using it right away. You can add it again any time."
+        body="LogChamp stops using it right away. You can add it again any time."
         confirmLabel="Remove key"
         cancelLabel="Keep key"
         busy={keyBusy}

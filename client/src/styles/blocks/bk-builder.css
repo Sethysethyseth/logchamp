@@ -1176,13 +1176,6 @@ html.bk-builder-kbd .bk-builder__weeks {
   padding: 10px 12px;
 }
 
-/* Coach-draft textarea lives on the builder; keep it >= 16px. */
-.bk-builder .bk-import-textarea,
-.bk-builder .bk-builder-coach-draft,
-.bk-builder #bk-coach-draft {
-  font-size: 16px;
-}
-
 .bk-settings__textarea {
   min-height: 72px;
   resize: vertical;
@@ -1218,48 +1211,6 @@ html.bk-builder-kbd .bk-builder__weeks {
   color: var(--bk-bad);
   font: 600 14px/1 var(--font-sans);
   cursor: pointer;
-}
-
-.bk-coach-draft-toggle {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 12px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--bk-line);
-  background: var(--bk-surface);
-  color: var(--bk-ink);
-  font: 600 15px/1.2 var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-
-.bk-coach-draft-toggle:hover {
-  background: var(--bk-accent-soft);
-}
-
-.bk-builder-coach-draft-wrap {
-  margin-top: 12px;
-  animation: bk-coach-draft-in 180ms ease-out;
-}
-
-@keyframes bk-coach-draft-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bk-builder-coach-draft-wrap {
-    animation: none;
-  }
 }
 
 /* Picker rows */

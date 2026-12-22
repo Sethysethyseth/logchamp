@@ -2,7 +2,7 @@
  * The shell's spatial model (MX5, "Shared axis A"): the five nav sections
  * sit left-to-right in nav order, and inside a section deeper routes sit to
  * the right of shallower ones. A route change slides the page along that
- * axis; anything the model cannot place (coach, hello, dev tools) fades.
+ * axis; anything the model cannot place (hello, dev tools) fades.
  *
  * Pure functions, no DOM, so they can be unit-tested the day the client
  * gets a runner.

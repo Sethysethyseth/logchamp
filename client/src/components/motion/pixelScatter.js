@@ -55,7 +55,7 @@ function homeTarget() {
  * @param {HTMLElement} el  the bar, wherever the finger left it
  * @param {{ ux?: number, speed?: number, toHome?: boolean, accentSelector?: string }} [o]
  *   `ux`, `uy` the unit direction it was thrown; `speed` px/ms; `accentSelector` marks
- *   extra accent pixels inside the bar (the coach crown).
+ *   extra accent pixels inside the bar (a crown).
  */
 export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, accentSelector } = {}) {
   const R = el.getBoundingClientRect();

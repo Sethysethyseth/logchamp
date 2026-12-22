@@ -192,7 +192,7 @@ export function ImportPreviewStep({
 
       {typeof aiFixCost === "number" && aiFixCost > 0 ? (
         <p className="bk-import-hint" role="status">
-          AI fix used {aiFixCost} coach {aiFixCost === 1 ? "use" : "uses"}.
+          AI fix used {aiFixCost} AI {aiFixCost === 1 ? "use" : "uses"}.
         </p>
       ) : null}
 

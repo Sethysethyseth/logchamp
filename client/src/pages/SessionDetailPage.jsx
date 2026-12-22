@@ -23,7 +23,6 @@ import { WorkoutSetRowShell } from "../components/workout/WorkoutSetRowShell.jsx
 import { MetricInfoButton } from "../components/workout/MetricInfoButton.jsx";
 import { AddExerciseToLibrarySheet } from "../components/workout/AddExerciseToLibrarySheet.jsx";
 import { ConfirmPanel } from "../components/ConfirmPanel.jsx";
-import { CoachPanel } from "../components/coach/CoachPanel.jsx";
 import { CompletedSessionSummary } from "../components/workout/CompletedSessionSummary.jsx";
 import {
   hasPendingFlip,
@@ -4936,13 +4935,6 @@ export function SessionDetailPage() {
                 </button>
               );
             }}
-          />
-
-          <CoachPanel
-            mode="debrief"
-            focus={{ type: "session", sessionId }}
-            collapsedLabel="Debrief this workout"
-            autoAsk="Debrief this workout."
           />
           </div>
 

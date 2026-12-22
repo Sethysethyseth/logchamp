@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useArenaView } from "../lib/arenaPref.js";
 import { useArenaTour } from "../lib/arenaTour.js";
 import { ArenaStage } from "./arena/ArenaStage.jsx";
-import { CoachWorkingBar } from "./coach/CoachWorkingBar.jsx";
 import { BottomNav } from "./layout/BottomNav.jsx";
 import { Navbar } from "./layout/Navbar.jsx";
 import { PersistentWorkoutBar } from "./workout/PersistentWorkoutBar.jsx";
@@ -33,7 +32,6 @@ export function Layout() {
 
   const page = (
     <>
-      <CoachWorkingBar />
       <div className="persistent-workout-bar-wrap container">
         <PersistentWorkoutBar />
       </div>

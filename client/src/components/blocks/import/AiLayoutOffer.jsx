@@ -3,7 +3,7 @@
  * Replaces the old AiLayoutOffer / pre-preview convert buttons.
  */
 
-import { AiWait } from "../../coach/AiWait.jsx";
+import { AiWait } from "../../ai/AiWait.jsx";
 
 const IMPORT_FIX_MAX_COST = 4;
 const IMPORT_FIX_SLOW_COPY =
@@ -54,13 +54,13 @@ export function AiFileFixOffer({
 
   let costLine;
   if (weeklyCap == null) {
-    costLine = "Uses 1-4 coach uses.";
+    costLine = "Costs 1-4 AI uses.";
   } else if (notEnough) {
     costLine = when
-      ? `Needs 4 coach uses - you have ${remaining} left. More free up ${when}.`
-      : `Needs 4 coach uses - you have ${remaining} left.`;
+      ? `Needs 4 AI uses - you have ${remaining} left. More free up ${when}.`
+      : `Needs 4 AI uses - you have ${remaining} left.`;
   } else {
-    costLine = `Uses 1-4 coach uses - you have ${remaining} left this week.`;
+    costLine = `Costs 1-4 AI uses - you have ${remaining} left this week.`;
   }
 
   return (

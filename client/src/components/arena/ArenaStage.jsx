@@ -1,15 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
-import { useCoachSession } from "../../context/CoachSessionContext.jsx";
 import { loadAnalyticsWeeks } from "../../lib/analyticsRangePref.js";
 import { countCompleted, weekStreak } from "../../lib/profileStats.js";
 import {
   analyticsFaces,
   banners,
   blockBoard,
-  chalkLines,
-  chalkSentence,
   historyStrip,
   libraryStrip,
   profileStrip,
@@ -47,8 +44,6 @@ const SETTLE_MS = 460;
 function placeFor(pathname, activeId) {
   if (pathname === "/") return ["home", "home"];
   if (pathname.startsWith("/analytics")) return ["analytics", "analytics"];
-  /* The coach has no corner in the room: it stands at Home and talks on the scoreboard. */
-  if (pathname.startsWith("/coach")) return ["home", "coach"];
   if (pathname.startsWith("/profile")) return ["profile", "profile"];
   if (pathname.startsWith("/sessions/")) {
     const live = activeId != null && pathname === `/sessions/${activeId}`;
@@ -115,15 +110,6 @@ const ANALYTICS_VIEWS = ["muscles", "strength", "exercises", "execution"];
 const VIEW_LABELS = ["Muscles", "Strength", "Exercises", "Execution"];
 const viewIndex = (search) => Math.max(0, ANALYTICS_VIEWS.indexOf(new URLSearchParams(search).get("view")));
 
-/** The coach's latest finished answer, or "". */
-function latestAnswer(thread) {
-  for (let i = (thread?.length ?? 0) - 1; i >= 0; i -= 1) {
-    const m = thread[i];
-    if (m?.role === "assistant" && !m.pending && !m.error && String(m.content ?? "").trim()) return m.content;
-  }
-  return "";
-}
-
 /** The one line the full view keeps on screen, per place, from the same facts as the strip. */
 function peekLine(place, facts, live, weeks, here) {
   if (live && place === "home") return `In progress · ${plural(live.sets, "set", "sets")} logged`;
@@ -145,7 +131,6 @@ function peekLine(place, facts, live, weeks, here) {
     return `Last ${n} weeks: ${plural(facts.bars.slice(-n).reduce((a, b) => a + b, 0), "set", "sets")}`;
   }
   if (place === "history") return `${plural(facts.seats, "workout", "workouts")} · one fan each, a row per week`;
-  if (place === "coach") return "Ask the coach anything";
   if (place === "library") return "Your workouts and blocks";
   return `${plural(facts.seats, "workout", "workouts")} logged`;
 }
@@ -190,8 +175,6 @@ function measureStage(st) {
   const nav = document.querySelector(".app > .nav");
   const top = nav && getComputedStyle(nav).display !== "none" ? nav.offsetHeight : 0;
   root.setProperty("--arena-top", `${top}px`);
-  /* Coach (and other rail-first pages) size against the stage's real height. */
-  root.setProperty("--arena-stage-h", st.geom.openPx ? `${st.geom.openPx}px` : `var(--arena-h)`);
   setArenaFoldRoom(st.mode === "open" ? Math.ceil(st.geom.openPx - st.geom.stripPx) : 0);
 }
 
@@ -608,7 +591,6 @@ export function ArenaStage() {
       document.documentElement.style.removeProperty("--arena-h");
       document.documentElement.style.removeProperty("--arena-top");
       document.documentElement.style.removeProperty("--arena-strip-h");
-      document.documentElement.style.removeProperty("--arena-stage-h");
       document.documentElement.style.removeProperty("--arena-px");
       document.documentElement.style.removeProperty("--arena-drag-h");
       delete document.documentElement.dataset.arenaDrag;
@@ -730,13 +712,6 @@ export function ArenaStage() {
       : null,
   };
 
-  const { thread, streaming } = useCoachSession();
-  const answer = useMemo(() => latestAnswer(thread), [thread]);
-  const chalk = useMemo(() => ({ thinking: Boolean(streaming), lines: chalkLines(answer) }), [streaming, answer]);
-  useEffect(() => {
-    arenaRef.current?.set({ chalk });
-  }, [chalk]);
-
   const liveStart = activeSession ? new Date(activeSession.startedAt || activeSession.performedAt).getTime() : null;
   const liveSets = setsOf(activeSession);
   const publishedLive = published.liveBlock;
@@ -845,10 +820,8 @@ export function ArenaStage() {
   }, []);
 
   const livePeek = activeId != null ? { sets: liveSets } : null;
-  let peek = peekLine(facet === "coach" ? "coach" : place, facts, livePeek, weeks, here);
+  let peek = peekLine(place, facts, livePeek, weeks, here);
   if (cheer) peek = "LOG CHAMP";
-  else if (facet === "coach" && streaming) peek = "The coach is thinking";
-  else if (facet === "coach" && answer) peek = chalkSentence(answer, 60);
   else if (place === "analytics" && faces) peek = `${VIEW_LABELS[view]} · last ${weeks} weeks`;
 
   return (

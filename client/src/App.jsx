@@ -3,7 +3,6 @@ import { ProtectedRoute } from "./components/ProtectedRoute.jsx";
 import { Layout } from "./components/Layout.jsx";
 import { AuthLayout } from "./components/AuthLayout.jsx";
 import { DashboardPage } from "./pages/DashboardPage.jsx";
-import { CoachPage } from "./pages/CoachPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { RegisterPage } from "./pages/RegisterPage.jsx";
 import { ConnectorLoginPage } from "./pages/ConnectorLoginPage.jsx";
@@ -29,7 +28,6 @@ import { DevFeedbackPage } from "./pages/DevFeedbackPage.jsx";
 import { HelloPage } from "./pages/HelloPage.jsx";
 import { RouteTransition } from "./components/motion/RouteTransition.jsx";
 import { CrownIntroHost } from "./components/motion/CrownIntro.jsx";
-import { CoachSessionProvider } from "./context/CoachSessionContext.jsx";
 
 function HomeRoute() {
   const location = useLocation();
@@ -46,7 +44,7 @@ function HomeRoute() {
 
 export default function App() {
   return (
-    <CoachSessionProvider>
+    <>
     <CrownIntroHost />
     <Routes>
       <Route element={<AuthLayout />}>
@@ -142,14 +140,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/coach"
-          element={
-            <ProtectedRoute>
-              <CoachPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/coach" element={<Navigate to="/profile/ai" replace />} />
         <Route
           path="/sessions/:id"
           element={
@@ -235,6 +226,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    </CoachSessionProvider>
+    </>
   );
 }
