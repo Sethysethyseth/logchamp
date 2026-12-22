@@ -1,3 +1,46 @@
+## ARCHIVED December 22, 2026 (cloud session, Exercises wave se3-se5) -
+## the se1 + se2 top notes and PICK UP HERE 1 they replaced, moved verbatim.
+
+> **Dec 22, 2026 (cloud, in-seat, [se1]): exercise search reworked.** Common
+> lifts first, your own logged lifts learned (last 90 days count most), spacing /
+> plurals / `db` `bb` `kb` read as one form, typo guesses only when nothing else
+> matches (API `fuzzy: true`; Enter in the logger then keeps the typed name).
+> Code: `searchCatalog.js` (points table at the top), `searchWords.js`; ranks in
+> `server/data/exercise-popularity.json` + rationale. Search only: the resolver
+> (what a set counts toward) is untouched. No migration.
+
+> **Same session, [se2]: left/right sets fixed in the logger** (Seth's report).
+> Pairs were built by position, so deleting one side showed a left as "Right".
+> Now `pairBySide` (`client/src/lib/quickSetSlots.js`) pairs by real side, using
+> the gap a delete leaves in `order`; X removes only the side tapped (was both);
+> no more "Set null" rows after Add set; the right row stays after logging the
+> left. The held-rows state is React state now, not refs. Saved data was never
+> wrong. Block days use their own per-side lists and were not affected.
+
+**Next action (Seth):** smoke search and left/right sets on staging, then answer the open questions
+in PICK UP HERE 1.
+
+1. **Exercises wave, parts 2 to 4** (Seth, Dec 22; part 1 = search, done).
+   Waiting on his answers; nothing authored.
+   - **Missing exercises.** Catalog lacks: bulgarian split squat, belt squat,
+     pendulum squat, nordic curl, landmine press, chest supported row, bayesian
+     curl, pendlay row. Compare with people's custom exercises first (prod read =
+     ask first; names and counts only). Each new lift needs its row in the
+     `Exercise` table BEFORE the code (foreign key), so it ships as a migration.
+     Adding a name also outranks a user's custom of the same name in
+     `resolveExercise`: name-only rows would move to the catalog lift.
+   - **Gear models.** 276 of 675 lifts fall back to the plain weight peg
+     (`liftGear.js` "peg"): 56 machine, 49 cable, 66 bodyweight. Biggest gaps:
+     leg press, hack squat, leg extension / curl, Smith, chest press, cable
+     station, calf raise.
+   - **Gear for custom exercises.** `gearFor(name)` already guesses from the name
+     but has no confidence: "Belt Squat" would stand in a squat rack. A saved
+     correction needs a column on `UserExercise` = migration.
+   - **Custom exercise sheet** (`AddExerciseToLibrarySheet.jsx`): dead-end search
+     step, then 17 empty muscle chips. Redesign around a prefilled guess.
+   - **Search synonyms** ("single arm" = "one arm", "hip abduction" = Thigh
+     Abductor) still HELD: ask before writing.
+
 ## ARCHIVED December 22, 2026 (cloud session, exercise search) -
 ## the top note and PICK UP HERE 1 it replaced, moved verbatim.
 

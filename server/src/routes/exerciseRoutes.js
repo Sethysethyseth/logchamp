@@ -2,6 +2,7 @@ const express = require("express");
 const authRequired = require("../middleware/authRequired");
 const {
   getMuscles,
+  getSimilarExercise,
   createCustomExercise,
   listCustomExercises,
   updateCustomExercise,
@@ -13,6 +14,7 @@ const {
 const router = express.Router();
 
 router.get("/search", authRequired, searchExercises);
+router.get("/similar", authRequired, getSimilarExercise);
 router.get("/muscles", authRequired, getMuscles);
 router.get("/custom", authRequired, listCustomExercises);
 router.post("/custom", authRequired, createCustomExercise);

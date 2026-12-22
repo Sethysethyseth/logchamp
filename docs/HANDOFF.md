@@ -1,23 +1,15 @@
 # HANDOFF - current state
 
-> **Dec 22, 2026 (cloud, in-seat, [se1]): exercise search reworked.** Common
-> lifts first, your own logged lifts learned (last 90 days count most), spacing /
-> plurals / `db` `bb` `kb` read as one form, typo guesses only when nothing else
-> matches (API `fuzzy: true`; Enter in the logger then keeps the typed name).
-> Code: `searchCatalog.js` (points table at the top), `searchWords.js`; ranks in
-> `server/data/exercise-popularity.json` + rationale. Search only: the resolver
-> (what a set counts toward) is untouched. No migration.
+> **Dec 22, 2026 (cloud, in-seat): Exercises wave, se1-se5.** On `dev`, no
+> migration: [se1] search ranking, [se2] left/right sets, [se3] search knows
+> other names for a lift (`exercise-search-terms.json`, search only, never the
+> resolver), [se5] the custom exercise sheet is one screen that opens filled in:
+> `similarLift.js` guesses the muscles from the name and stays quiet when unsure
+> (`GET /exercises/similar`). Details of se1 + se2: HANDOFF-ARCHIVE.
+> [se4] missing lifts = its own PR, **HELD for a migration** (Open branches).
 
-> **Same session, [se2]: left/right sets fixed in the logger** (Seth's report).
-> Pairs were built by position, so deleting one side showed a left as "Right".
-> Now `pairBySide` (`client/src/lib/quickSetSlots.js`) pairs by real side, using
-> the gap a delete leaves in `order`; X removes only the side tapped (was both);
-> no more "Set null" rows after Add set; the right row stays after logging the
-> left. The held-rows state is React state now, not refs. Saved data was never
-> wrong. Block days use their own per-side lists and were not affected.
-
-**Next action (Seth):** smoke search and left/right sets on staging, then answer the open questions
-in PICK UP HERE 1.
+**Next action (Seth):** smoke search, left/right sets and the custom exercise
+sheet on staging; say "migrate staging" when ready for the new lifts.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -36,26 +28,20 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Exercises wave, parts 2 to 4** (Seth, Dec 22; part 1 = search, done).
-   Waiting on his answers; nothing authored.
-   - **Missing exercises.** Catalog lacks: bulgarian split squat, belt squat,
-     pendulum squat, nordic curl, landmine press, chest supported row, bayesian
-     curl, pendlay row. Compare with people's custom exercises first (prod read =
-     ask first; names and counts only). Each new lift needs its row in the
-     `Exercise` table BEFORE the code (foreign key), so it ships as a migration.
-     Adding a name also outranks a user's custom of the same name in
-     `resolveExercise`: name-only rows would move to the catalog lift.
+1. **Exercises wave, what is left** (Seth, Dec 22).
+   - **[se4] missing lifts:** chosen from the 53 custom exercises on prod (names
+     only, Seth's export). Merge = staging migration (Render's build runs
+     `migrate deploy`), so it waits for "migrate staging". Prod: "migrate prod",
+     from the desktop, BEFORE `push-to-main`.
    - **Gear models.** 276 of 675 lifts fall back to the plain weight peg
      (`liftGear.js` "peg"): 56 machine, 49 cable, 66 bodyweight. Biggest gaps:
      leg press, hack squat, leg extension / curl, Smith, chest press, cable
      station, calf raise.
-   - **Gear for custom exercises.** `gearFor(name)` already guesses from the name
-     but has no confidence: "Belt Squat" would stand in a squat rack. A saved
-     correction needs a column on `UserExercise` = migration.
-   - **Custom exercise sheet** (`AddExerciseToLibrarySheet.jsx`): dead-end search
-     step, then 17 empty muscle chips. Redesign around a prefilled guess.
-   - **Search synonyms** ("single arm" = "one arm", "hip abduction" = Thigh
-     Abductor) still HELD: ask before writing.
+   - **Gear for custom exercises.** `gearFor(name)` guesses with no confidence:
+     "Belt Squat" stands in a squat rack. Plan: use the gear of the lift
+     `similarLift` finds, "not sure, pick one" otherwise, on the new sheet. A
+     saved correction needs a column on `UserExercise` = migration.
+   - Open question: shorten names like "Barbell Bench Press - Medium Grip"?
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
@@ -111,7 +97,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2. No migration. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `claude/fervent-edison-4ikq8z`, `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
+| `claude/fervent-edison-4ikq8z` | [se4] missing lifts: catalog + migration. Open PR into `dev`. | HELD: merge only after Seth says "migrate staging". |
+| `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
 ## Repo / deploy state (`main` checked Dec 22 from git; prod Render last checked Dec 5)

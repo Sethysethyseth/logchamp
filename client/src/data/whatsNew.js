@@ -56,6 +56,7 @@ export const RELEASES = [
         heading: "Also changed",
         items: [
           "Exercise search puts the everyday lift first, learns the ones you log, and forgives typos.",
+          "Adding your own exercise is one screen now, and it fills in the muscles for you when it knows the movement.",
           "The coach chat is gone. Connect Claude or ChatGPT in AI access and ask about your training there.",
         ],
       },

@@ -1,0 +1,83 @@
+const { docsFor, searchCatalog } = require("./searchCatalog");
+const { searchWords, wordParts } = require("./searchWords");
+
+/**
+ * A starting point for a custom exercise: the catalog lift its name is most
+ * like, whose muscles can be copied. A suggestion the lifter sees and can
+ * change, never used to attribute anything by itself.
+ *
+ * Lifts sharing words with the name vote on the main muscle, rarer shared words
+ * and commoner lifts counting more. When the vote is split ("... press" is
+ * chest, shoulders or legs) there is no answer: an empty form beats a wrong one.
+ */
+const WEIGHT = { staple: 4, common: 3, known: 2 };
+const AGREE = 0.7; // share of the vote the winning muscle needs
+const NEAR = 0.75; // how close to the best match a lift must be to vote
+
+/* How a lift is loaded or set up says little about what it works. */
+const SETUP = new Set(
+  "barbell dumbbell kettlebell cable machine smith band ez bar rope chain with plate loaded hammer strength one two arm leg seated standing lying kneeling bodyweight weighted wide close narrow grip medium the a on to of from in and".split(" ")
+);
+/* What kind of lift it is. A name that says one is only like lifts that say it too. */
+const MOVES = new Set(
+  "curl row press raise fly flye pulldown pullup chinup pullover pushdown pushup extension squat lunge deadlift dip shrug crunch situp plank thrust kickback abductor adductor abduction adduction snatch clean carry walk swing skullcrusher rdl hyperextension".split(" ")
+);
+/* "Leg" and "arm" are setup in "one leg", the lift itself in "leg press". */
+function tellingWords(words) {
+  return words.filter((w, i) => !SETUP.has(w) || (w === "leg" && words[i - 1] !== "one"));
+}
+
+function rarity(docs) {
+  const seen = new Map();
+  for (const doc of docs) for (const w of new Set(doc.allWords)) seen.set(w, (seen.get(w) || 0) + 1);
+  return (w) => Math.log(1 + docs.length / (seen.get(w) || docs.length));
+}
+
+function similarLift(catalog, name, { skipId = null } = {}) {
+  const typed = [...new Set(searchWords(name))];
+  const telling = new Set(tellingWords(typed));
+  if (!telling.size) return null;
+  if (!skipId) {
+    const found = searchCatalog(catalog, new Map(), name, { limit: 1 });
+    if (found.results.length && !found.fuzzy) return found.results[0];
+  }
+  const moves = typed.filter((w) => MOVES.has(w));
+  const docs = docsFor(catalog)
+    .filter((doc) => doc.row.exerciseId !== skipId)
+    .map((doc) => {
+      const texts = [doc.name, ...doc.aliases];
+      return { doc, allWords: texts.flatMap((t) => [...t.words, ...wordParts(t.words)]).concat(doc.equipment) };
+    });
+  const worth = rarity(docs);
+  const scored = [];
+  for (const { doc, allWords } of docs) {
+    const shared = typed.filter((w) => allWords.includes(w));
+    const own = shared.filter((w) => telling.has(w));
+    if (!own.length || !moves.every((w) => allWords.includes(w))) continue;
+    const score =
+      own.reduce((sum, w) => sum + worth(w), 0) +
+      shared.filter((w) => !telling.has(w)).reduce((sum, w) => sum + 0.35 * worth(w), 0) -
+      0.1 * Math.max(0, doc.name.core.length - shared.length);
+    scored.push({ row: doc.row, score, say: WEIGHT[catalog.popularity?.get(doc.row.exerciseId)] || 1 });
+  }
+  if (!scored.length) return null;
+
+  const best = Math.max(...scored.map((s) => s.score));
+  const near = scored.filter((s) => s.score >= best * NEAR);
+  const votes = new Map();
+  let total = 0;
+  for (const s of near) {
+    const say = s.say * s.score * s.score;
+    total += say;
+    const main = s.row.primaryMuscles[0];
+    votes.set(main, (votes.get(main) || 0) + say);
+  }
+  const [muscle, share] = [...votes].sort((a, b) => b[1] - a[1])[0];
+  if (share / total < AGREE) return null;
+  const [pick] = near
+    .filter((s) => s.row.primaryMuscles[0] === muscle)
+    .sort((a, b) => b.score + b.say * 0.3 - (a.score + a.say * 0.3) || a.row.name.localeCompare(b.row.name));
+  return pick.row;
+}
+
+module.exports = { similarLift };

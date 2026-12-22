@@ -603,9 +603,10 @@ html[data-arena] .add-exercise-library-sheet__card {
 html[data-arena] .add-exercise-library-sheet__card::before {
   content: "";
   display: block;
+  flex-shrink: 0;
   width: 34px;
   height: 3px;
-  margin: 0 auto 8px;
+  margin: 10px auto 0;
   background: var(--color-border);
 }
 
@@ -623,7 +624,7 @@ html[data-arena] .add-exercise-library-sheet__card textarea {
 }
 
 html[data-arena] .add-exercise-library-sheet__match,
-html[data-arena] .add-exercise-library-sheet__role-btn,
+html[data-arena] .add-exercise-library-sheet__already-tracked,
 html[data-arena] .add-exercise-library-sheet__muscle-chips button {
   border-radius: 0;
 }

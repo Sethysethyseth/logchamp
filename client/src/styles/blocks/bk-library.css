@@ -378,17 +378,6 @@
   }
 }
 
-.bk-lib-edit-note,
-.bk-lib-edit-error {
-  margin: 0;
-  font: 400 13px/1.4 var(--font-sans);
-  color: var(--bk-muted);
-}
-
-.bk-lib-edit-error {
-  color: var(--bk-bad);
-}
-
 .bk-lib-card__title {
   margin: 0;
   font: 700 22px/1.1 var(--bk-display);

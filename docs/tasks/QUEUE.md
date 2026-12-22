@@ -7,10 +7,13 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 ## Waves (newest first)
 
 **Exercises (SE), opened December 22, 2026 (Opus seat, cloud session).** Search,
-missing lifts, gear models, custom exercises. Parts 2 to 4 wait on Seth's answers.
+missing lifts, gear models, custom exercises. Gear models not authored yet.
 
 LANDED (see git log "se1") | se1 exercise search | common lifts first, learns yours, typos and spacing | opus, in-seat
 LANDED (see git log "se2") | se2 left/right sets | pairs by side, X removes one side, no "Set null" rows | opus, in-seat
+LANDED (see git log "se3") | se3 search names | other names for a lift find it, search only | opus, in-seat
+AWAITING-REVIEW | se4 missing lifts | catalog + migration | opus, in-seat. HELD for "migrate staging"
+LANDED (see git log "se5") | se5 custom exercise sheet | one screen, muscles filled in from the name | opus, in-seat
 
 **UI refresh 2 (UI2), opened December 22, 2026 (Opus seat, cloud session).**
 Seth's staging feedback. Base is the cloud branch
