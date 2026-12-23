@@ -24,7 +24,7 @@ import {
   stripReveal,
 } from "../../lib/arenaSheet.js";
 import { ANALYTICS_VIEW_KEYS, ANALYTICS_VIEW_LABELS } from "../../lib/screenLayout.js";
-import { noteArenaFold, setArenaFoldRoom } from "../../lib/arenaFold.js";
+import { noteArenaEdge, setArenaFoldRoom } from "../../lib/arenaFold.js";
 import { useTrainingPrefs } from "../../lib/trainingPrefs.js";
 import { setArenaTour, useArenaTour } from "../../lib/arenaTour.js";
 import { REST_TIMER_EVENT, readRestRun } from "../../lib/restTimer.js";
@@ -184,7 +184,7 @@ function measureStage(st) {
   const top = nav && getComputedStyle(nav).display !== "none" ? nav.offsetHeight : 0;
   root.setProperty("--arena-top", `${top}px`);
   showRows(st);
-  setArenaFoldRoom(st.mode === "open" ? Math.ceil(st.geom.openPx - st.geom.stripPx) : 0);
+  setArenaFoldRoom(st.mode === "open" ? Math.ceil(st.geom.openPx - st.geom.stripPx) : 0, st.geom.openPx);
 }
 
 /* A size from arenaSheet.js as the css height of the stage. */
@@ -412,7 +412,7 @@ function bindSwipe(st, stage) {
     const dy = t.clientY - g.y0;
     if (!g.on) {
       if (Math.hypot(dx, dy) < SWIPE_SLOP) return;
-      const mine = (g.fromTour ? dy < 0 : dy > 0) && Math.abs(dy) > Math.abs(dx);
+      const mine = (g.fromTour ? dy < 0 : dy > 0) && Math.abs(dy) > Math.abs(dx) * 1.3;
       if (!mine || e.defaultPrevented || st.arena.zoomed() || (!g.fromTour && window.scrollY > 0)) {
         if (g.carried && !e.defaultPrevented) return; // the page may come back to its top
         drop(g);
@@ -638,8 +638,8 @@ export function ArenaStage() {
   /* The stage's height belongs to the route (or the full view); the sheet starts below it. */
   const height = stageHeight(size);
   const restHeight = stageHeight(rest);
-  /* Leaving an open page: remember whether its room was folded, so the next
-     page arrives the same way (lib/arenaFold.js). Runs before the effect
+  /* Leaving a tab: remember how much of its room was showing, so the next
+     page arrives with the same (lib/arenaFold.js). Runs before the effect
      below, while the geometry and the mode are still the old route's. */
   const leftPathRef = useRef(pathname);
   useLayoutEffect(() => {
@@ -648,9 +648,11 @@ export function ArenaStage() {
     leftPathRef.current = pathname;
     // A swipe still settling belongs to the page being left.
     st?.clearDrag();
-    if (!st || st.mode !== "open") return;
-    const roomPx = st.geom.openPx - st.geom.stripPx;
-    noteArenaFold(roomPx > 0 && window.scrollY >= roomPx - 1);
+    if (!st) return;
+    if (st.mode === "strip") noteArenaEdge(st.geom.stripPx); // Home with a workout running
+    if (st.mode === "tour") noteArenaEdge(Infinity);
+    if (st.mode !== "open") return;
+    noteArenaEdge(window.scrollY <= 0 ? Infinity : Math.max(st.geom.stripPx, st.geom.openPx - window.scrollY));
   }, [pathname]);
   useLayoutEffect(() => {
     const st = stageRef.current;

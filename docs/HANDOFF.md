@@ -1,5 +1,15 @@
 # HANDOFF - current state
 
+> **Dec 23, 2026 (cloud): changing tab is smooth.** Client only, no migration. The page's
+> top edge never moves on a tab change (`lib/arenaFold.js`; all five rooms open at 58svh);
+> the next tab rides in as a picture of the real page (`lib/tabPictures.js`, drawn ahead by
+> `TabWarm.jsx`), rows trailing the finger; swipes never wait for the last one; the arena
+> passes a pillar with depth. Checked against staging data on an emulated Pixel 7: edge
+> still in 32 of 32 swipes, 8 of 8 fast swipes at three speeds, live workout, reduced
+> motion. NOT checked: a real phone.
+> **In talks with Seth, nothing built:** what each tab shows under the open arena (Home is
+> right; Analytics shows controls and no numbers). A preview comes first, he picks.
+
 > **Dec 22, 2026 (desktop, late): assistants can see and fix sets. LANDED on `dev`
 > (`ff23210`), staging migrated** (`20261223030000_ai_set_changes`: one nullable column,
 > one new table). Off by default: Profile > AI access. Rules, limits and what the server
@@ -12,6 +22,8 @@
 > work: archive, top entries.
 
 **Next action (Seth):** smoke on staging, on your phone:
+- Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
+  arena never comes back down by itself. Same with a workout running, and by tapping.
 - Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
   (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
   If Claude does not see the new tools, reconnect the connector.
@@ -159,8 +171,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   5173, Playwright through the session's proxy with localhost bypassed.
   Integration tests: throwaway local Postgres + `prisma/seed.js`; don't export
   JWT_SECRET for the unit lane. Also REFERENCE "Cloud smoke rig".
-- **Staging accounts:** `test` / `password` (Seth's smoke login; its 24
-  workouts are all dated Dec 22, so History shows one section); `test123` /
+- **Staging accounts:** `test` / `password` (Seth's smoke login; 51
+  workouts, 27 of them in two blocks added Dec 23: "Winter Strength" running, "Fall Base
+  Builder" ended. The API stamps finish times itself, so History, streak and "this week"
+  read them all as Dec 22-23); `test123` /
   `password` (Seth's, READ-ONLY for agents); `demo.critic@example.com` /
   `CriticDemo!2026` (writable; no custom exercises, leave it that way).
 - **Desktop (last known Nov 9 - verify before use):** lanes under
@@ -188,7 +202,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 22, 2026 (desktop session, assistant set fixes).
+**Updated:** December 23, 2026 (cloud session, tab changes).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

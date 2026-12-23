@@ -13,15 +13,10 @@
 export const ARENA_STRIP_SVH = 18;
 export const ARENA_RAIL_ROWS = 11;
 
-/* The room's share at the open size: what the prototype's sheet leaves
-   (arena-draft-3.html / ARENA-ROUND-1.md). */
-const OPEN_SVH = {
-  "/": 58,
-  "/analytics": 62,
-  "/sessions": 56,
-  "/templates": 54,
-  "/profile": 58,
-};
+/* The room's share at the open size. One size for every tab, so the page's
+   top edge stays still when you change tab (Seth, Dec 23). */
+const OPEN_SVH = 58;
+const OPEN_PATHS = new Set(["/", "/analytics", "/sessions", "/templates", "/profile"]);
 
 /**
  * @param {{ pathname: string, tour?: boolean, live?: boolean, activeId?: string | number | null, restOn?: boolean }} args
@@ -46,8 +41,7 @@ export function arenaSize({ pathname, tour, live, activeId, restOn = true }) {
     return { mode: "rail", rows: ARENA_RAIL_ROWS };
   }
 
-  const open = OPEN_SVH[path];
-  if (open) return { mode: "open", svh: open };
+  if (OPEN_PATHS.has(path)) return { mode: "open", svh: OPEN_SVH };
   return { mode: "rail", rows: ARENA_RAIL_ROWS };
 }
 

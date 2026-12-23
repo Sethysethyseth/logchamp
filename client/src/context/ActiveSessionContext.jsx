@@ -3,6 +3,9 @@ import * as sessionApi from "../api/sessionApi.js";
 import { useAuth } from "./AuthContext.jsx";
 import { sceneCheer, setSceneLive } from "../lib/sceneSignal.js";
 import { pickLatestActiveSession } from "../lib/activeSession.js";
+import { forgetHistorySessions, putHistorySessions } from "../lib/historySessionCache.js";
+import { clearAnalyticsCache } from "../lib/analyticsSessionCache.js";
+import { dropTabPictures } from "../lib/tabPictures.js";
 
 const ActiveSessionContext = createContext(null);
 
@@ -12,6 +15,17 @@ export function ActiveSessionProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const lastRefreshAtRef = useRef(0);
+
+  /* Pages kept in memory belong to whoever was signed in. */
+  const userId = currentUser?.id;
+  useEffect(
+    () => () => {
+      forgetHistorySessions();
+      clearAnalyticsCache();
+      dropTabPictures();
+    },
+    [userId]
+  );
 
   const refresh = useCallback(async () => {
     if (!currentUser) {
@@ -27,6 +41,7 @@ export function ActiveSessionProvider({ children }) {
       const mine = await sessionApi.getMySessions();
       const list = Array.isArray(mine.sessions) ? mine.sessions : [];
       setSessions(list);
+      putHistorySessions(list); // History opens on these instead of a placeholder
       lastRefreshAtRef.current = Date.now();
     } catch (err) {
       setSessions([]);

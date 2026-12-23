@@ -527,27 +527,57 @@ export function createArena(canvas, strip) {
     });
   }
 
-  /* The halls in view, the walls at the seams, and History's camera flashes. */
+  /* Walking past a wall: the place behind it moves slower than the wall does,
+     so the pillar wipes one place away and uncovers the next. `x` is where the
+     place's own frame starts; returns where its picture is drawn, cut to the
+     frame. 0 once the camera stands still. */
+  const DEPTH = 0.45;
+  function drawPlace(picture, x) {
+    const at = Math.round(x * (1 - DEPTH));
+    const from = Math.max(0, x);
+    const w = Math.min(W, x + W) - from;
+    if (w > 0) G.drawImage(picture, (from - at) * GS, 0, w * GS, H * GS, from * GS, 0, w * GS, H * GS);
+    return at;
+  }
+
+  /* The pillar between two places, lit on its edges, with its shade on both
+     sides. It narrows to nothing at the edges of the view, so it never pops. */
+  const PILLAR = 7;
+  function drawPillar(x) {
+    const half = Math.round(PILLAR * Math.min(1, Math.min(x, W - x) / 14));
+    if (half < 1) return;
+    G.fillStyle = INK[0];
+    for (let i = 1; i <= 8; i += 1) {
+      G.globalAlpha = 0.5 * (1 - i / 9);
+      G.fillRect((x - half - i) * GS, 0, GS, H * GS);
+      G.fillRect((x + half + i - 1) * GS, 0, GS, H * GS);
+    }
+    G.globalAlpha = 1;
+    G.fillRect((x - half) * GS, 0, 2 * half * GS, H * GS);
+    G.fillStyle = INK[1];
+    if (half > 2) G.fillRect((x - half + 2) * GS, 0, (2 * half - 4) * GS, H * GS);
+    G.fillStyle = INK[4];
+    G.fillRect((x - half) * GS, 0, GS, H * GS);
+    G.fillRect((x + half - 1) * GS, 0, GS, H * GS);
+  }
+
+  /* The halls in view, the pillars at the seams, and History's camera flashes. */
   function drawHalls(off, flashing) {
     HALLS.forEach((name, i) => {
       const x = (i + 1) * W - off;
       if (x <= -W || x >= W) return;
       const hall = hallPic(name, walk.dur > 0 || Boolean(s.scrub));
-      G.drawImage(hall.canvas, x * GS, 0);
+      const at = drawPlace(hall.canvas, x);
       if (name !== "history" || !flashing) return;
       G.fillStyle = INK[8];
       for (const [hx, hy] of hall.pic.heads) {
-        if (Math.random() < 0.12) G.fillRect(x * GS + hx, hy, GS, GS);
+        const px = at * GS + hx;
+        if (px >= x * GS && px < (x + W) * GS && Math.random() < 0.12) G.fillRect(px, hy, GS, GS);
       }
     });
     for (let i = 1; i <= HALLS.length; i += 1) {
       const x = i * W - off;
-      if (x <= 0 || x >= W) continue;
-      G.fillStyle = INK[0];
-      G.fillRect((x - 2) * GS, 0, 4 * GS, H * GS);
-      G.fillStyle = INK[4];
-      G.fillRect((x - 2) * GS, 0, GS, H * GS);
-      G.fillRect((x + 1) * GS, 0, GS, H * GS);
+      if (x > 0 && x < W) drawPillar(x);
     }
   }
 
@@ -564,7 +594,7 @@ export function createArena(canvas, strip) {
     const off = Math.round(cam.x); // room pixels the camera has walked from the bowl
     if (bowl) {
       st = drawBowl(now, reduced, flashing);
-      if (inHall) G.drawImage(bowlCanvas, -off * GS, 0);
+      if (inHall) drawPlace(bowlCanvas, -off);
       else if (zoom.z > 1) {
         const v = view();
         G.drawImage(bowlCanvas, v.x * GS, v.y * GS, w / zoom.z, h / zoom.z, 0, 0, w, h);

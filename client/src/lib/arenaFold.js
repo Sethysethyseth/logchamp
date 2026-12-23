@@ -1,27 +1,29 @@
 /**
- * Arena view: a folded room stays folded across a change of tab (Seth,
- * Nov 14: arriving at the open room every time is a hassle when you are
- * after the data under it). ArenaStage records, on leaving an open page,
- * whether its room was folded to the rail, and how far the next open page
- * must scroll to be folded; RouteTransition starts the new page there
- * instead of at the top. Scrolling up brings the room back, and leaving a
- * page with the room open arrives open again. No DOM, no React.
+ * Arena view: changing tab never moves the page's top edge (Seth, Dec 23:
+ * swiping between the tabs while reading must not pull the room back down).
+ * ArenaStage records, on leaving a page, how much of the room was showing;
+ * RouteTransition starts the next page at the scroll that shows the same.
+ * Folded stays folded, half open stays half open, open stays open. Scrolling
+ * up brings the room back. No DOM, no React.
  */
 
-let folded = false;
+let shown = Infinity;
+let open = 0;
 let room = 0;
 
-/** The page being left was an open page: was its room folded to the rail? */
-export function noteArenaFold(value) {
-  folded = Boolean(value);
+/** Px of room left above the page being left. Infinity = all of it. */
+export function noteArenaEdge(px) {
+  shown = px > 0 ? px : 0;
 }
 
-/** Px of scroll that folds the current route's room; 0 when it has no open room. */
-export function setArenaFoldRoom(px) {
-  room = px > 0 ? px : 0;
+/** The current route's open room in px, and the scroll that folds it (0 when it has no open room). */
+export function setArenaFoldRoom(foldPx, openPx = 0) {
+  room = foldPx > 0 ? foldPx : 0;
+  open = openPx > 0 ? openPx : 0;
 }
 
-/** Where a newly opened page starts: folded if the last open page was, else the top. */
+/** Where a newly opened page starts: with the same share of room showing as the last page left. */
 export function arenaArrivalScroll() {
-  return folded ? room : 0;
+  if (!room) return 0;
+  return Math.round(Math.max(0, Math.min(room, open - shown)));
 }
