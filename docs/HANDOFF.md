@@ -12,6 +12,7 @@
 > off the plain peg, on `dev`.
 > [se7] your own exercises are drawn with the gear of the closest known lift, on `dev`.
 > [se8] optional gear pick, on `dev`; staging migrated by its build.
+> [se9] search is forgiving (`searchCatalog.js`), on `dev`, no migration.
 
 **Next action (Seth):** smoke on staging: add a made-up lift
 mid-workout (gear line, Change, Auto, Plain plates), log "Bulgarian split squat" and "assisted
@@ -62,7 +63,13 @@ Staging API = `workout-db-staging` on Render, also `dev`.
      and Plain plates first. Migration `20261223010000_user_exercise_gear` adds a
      nullable `UserExercise.gear`; staging has it (Render log, Dec 22). PROD: this
      migration too, BEFORE `push-to-main` (custom exercises break without the column).
-   - Open question: shorten names like "Barbell Bench Press - Medium Grip"?
+   - Names stay as they are ("Barbell Bench Press - Medium Grip"): Seth, Dec 22.
+   - **[se9] Search, LANDED.** A name with a word too many ("seated hammer curl") drops
+     set-up words (`looseness`) and answers `fuzzy`: never picked without a tap. So do bare
+     muscle names. 148 queries it was not tuned on: right lift first 106 -> 139, no result
+     41 -> 3. `similarLift` uses search: compare it on many names when search changes.
+   - **Missing lifts:** `docs/specs/missing-lifts.md`, ~50 everyday + ~30 rare, against
+     three bigger databases. A LIST ONLY: Seth picks, then it is a data migration like se4.
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
