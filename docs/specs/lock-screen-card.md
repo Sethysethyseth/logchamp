@@ -7,6 +7,42 @@ on the three calls at the end; the demo is for judging them.
 Older static preview: `docs/design/mocks/lock-screen/preview.html`.
 Origin: `docs/ideas/lock-screen-workout-display.md`.
 
+## Tiny HUD (Dec 23, 2026) - start here when this is picked up
+
+PARKED by Seth, Dec 23: "I'll do it later." He wants the HUD TINY, usable from
+the home screen, and worked "like you're logging, but a smaller version".
+Playable mock: `docs/design/mocks/lock-screen/tiny-hud.html` (one file, open it
+in a browser). Same page as an artifact, private to Seth:
+https://claude.ai/artifact/39HAVMefUgVAQXUwinds5Q
+It has its own small made-up workout; it does NOT use `lockScreenCard.js`.
+
+Seth has seen it and has NOT said yes to it. Ask first: does this small row
+replace the bigger card below?
+
+| | iPhone | Android |
+|---|---|---|
+| Closed | Dynamic Island: crown + `185x8`, or the rest clock | floating pill or dot, dragged anywhere, sticks to the nearer side |
+| Open | one row: − / weight / reps / + / check. Tap a number to pick what − and + change | same row, and a number slides up or down |
+| Resting | clock, Undo, Skip, +15s | same |
+| Lock screen | the same row as a Live Activity | pinned card, three buttons: − 1 rep, Log set, + 1 rep |
+
+Differs from the bigger card: weight and reps CAN be changed on it; the double
+arrow moves to the next lift; there is no Back; in rest, +15s (not Skip) sits
+where the check was.
+
+Built around these platform limits; none tried on a device:
+- iPhone: buttons only, no typing or sliding. A quick tap on the island opens
+  the app; holding it opens the HUD.
+- Android: floating needs the "display over other apps" permission and cannot
+  sit over the lock screen. The pinned card takes three buttons, so weight
+  cannot be changed there.
+- Both need the native app shell (next section but one).
+
+Suggested, not decided: pill over dot; Android first; Undo in rest.
+
+Order (Seth, Dec 23): HUD first, audio logging after it
+(`docs/ideas/audio-logging.md`).
+
 ## Demo
 
 Windows PowerShell, from the repo's `client` folder:

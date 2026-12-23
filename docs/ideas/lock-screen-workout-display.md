@@ -15,5 +15,8 @@ When you open or wake your phone during a workout, show the current workout on t
 - Logging from the card should use the same save path as the app so analytics stay correct
 - Inspiration: Seth's lock screen screenshot of the Spotify player on Android, Dec 21, 2026
 
+## Tiny version
+Seth, Dec 23, 2026: he pictures a tiny HUD on the home screen that you log on. Mock and notes: `docs/specs/lock-screen-card.md`, "Tiny HUD".
+
 ## Design
 Worked out Dec 21, 2026: `docs/specs/lock-screen-card.md`, with a tappable preview at `docs/design/mocks/lock-screen/preview.html`.

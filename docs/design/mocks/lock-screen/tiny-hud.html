@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" data-p="champ" data-screen="home" data-float="pill" data-one="iphone">
+<head>
+<meta charset="utf-8">
+<title>LogChamp tiny HUD</title>
+<meta name="claude:search" content="A playable mock-up of a tiny workout HUD for LogChamp, shown on an iPhone and an Android phone side by side. Change the weight and reps, log sets, run the rest timer and undo, on the home screen or the lock screen. Dark arena look with five color palettes. Also called a lock screen widget, Dynamic Island workout card or floating bubble logger.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--a:#8b9bff;--on:#0f172a;--bg:#060913;--s1:#0f1628;--s2:#192744;--line:#34465f;--ink:#f1f5f9;--dim:#a3b1c6;--z:.76;
+--disp:"Chakra Petch","Segoe UI",system-ui,sans-serif;--spring:cubic-bezier(.22,1.25,.36,1)}
+[data-p=iron]{--a:#fbbf24;--on:#1c1917;--bg:#171310;--s1:#211c17;--s2:#352c24;--line:#4f4236;--dim:#c0b3a4}
+[data-p=forest]{--a:#4ade80;--bg:#0a140f;--s1:#102019;--s2:#1b3429;--line:#305747;--dim:#a3bdb0}
+[data-p=crimson]{--a:#f87171;--bg:#190c0e;--s1:#241114;--s2:#3a1c20;--line:#613239;--dim:#cbaeb2}
+[data-p=chill]{--a:#7c9fd4;--bg:#0d0f1a;--s1:#141826;--s2:#21273b;--line:#3b4661;--dim:#a8b1c6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:22px max(16px,3vw) 40px}
+h1{font:700 34px/1.05 var(--disp);margin:0}
+h2{font:700 20px/1.2 var(--disp);margin:0}
+.crown{display:block;fill:currentColor;flex:none}
+
+/* controls */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:14px 0 18px}
+.seg{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+.seg div{display:flex;background:var(--s1);border-radius:10px;padding:3px}
+.seg button{min-height:38px;padding:0 13px;border-radius:8px;color:var(--ink);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--a);color:var(--on);font-weight:600}
+.sw button{width:38px;padding:0;display:grid;place-items:center}
+.sw button::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c)}
+.sw button[aria-pressed=true]{background:var(--s2);box-shadow:inset 0 0 0 2px var(--c)}
+#which{display:none}
+
+/* layout */
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.phones{display:flex;justify-content:center;gap:20px}
+.unit{display:grid;justify-items:center;align-content:start;gap:10px;flex:0 0 auto;width:calc(414px*var(--z))}
+.unit p{margin:0;font-size:14px;line-height:1.45;color:var(--dim);width:100%}
+.unit p b{color:var(--ink);font-weight:600}
+@media(min-width:1080px){.stage{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+@media(max-width:639px){#which{display:flex}[data-one=iphone] .unit.android,[data-one=android] .unit.iphone{display:none}}
+
+/* the phones: drawn in real points, then zoomed */
+.phone{zoom:var(--z);position:relative;width:414px;height:812px;padding:12px;border-radius:62px;background:#1b1d22;box-shadow:inset 0 0 0 2px #4a4e57,inset 0 0 0 5px #0a0b0d,0 30px 60px #0007}
+.android .phone{border-radius:44px}
+.scr{position:relative;height:100%;border-radius:51px;overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none;isolation:isolate}
+.android .scr{border-radius:33px}
+.wall{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.phone.buzz{animation:buzz .32s linear}
+@keyframes buzz{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.stat{position:absolute;top:0;left:0;right:0;height:58px;padding:0 34px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:16px}
+.android .stat{height:44px;padding:0 24px;font-size:14px}
+.batt{width:25px;height:12px;border:1.5px solid #fffb;border-radius:4px;padding:1.5px}
+.batt::before{content:"";display:block;height:100%;width:72%;background:#fff;border-radius:1.5px}
+.cam{position:absolute;z-index:6;border-radius:50%;background:#10131a;box-shadow:inset 0 0 0 3px #05060a,inset 1px 1px 5px 3px #28345a;pointer-events:none}
+.iphone .cam{width:14px;height:14px;top:22px;left:216px}
+.android .cam{width:20px;height:20px;top:13px;left:185px;background:#050608}
+.home{position:absolute;inset:0}
+.apps{position:absolute;top:180px;left:26px;right:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;text-align:center;font-size:12px;font-weight:500}
+.apps i,.dock i{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 5px;border-radius:15px;background:var(--c)}
+.android i{border-radius:50%!important}
+.apps svg.g,.dock svg.g{width:32px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dock{position:absolute;left:12px;right:12px;bottom:14px;height:92px;padding:0 14px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;border-radius:36px;background:#ffffff2e}
+.dock i{margin:0 auto}
+.android .dock{background:none;bottom:30px}
+.android .home::after,.android .lock::after{content:"";position:absolute;bottom:9px;left:135px;width:120px;height:4px;border-radius:2px;background:#fffc}
+.lock{position:absolute;inset:0;text-align:center}
+.lock time{display:block;font-weight:600;font-size:88px;line-height:1;letter-spacing:-2px;margin-top:4px}
+.lock small{display:block;font-size:20px;font-weight:500;margin-top:84px}
+.android .lock{text-align:left;padding-left:26px}
+.android .lock time{font-weight:400;font-size:76px;margin-top:82px}
+.android .lock small{margin-top:6px;font-size:18px}
+.iphone .lock::before{content:"";position:absolute;top:11px;left:134px;width:122px;height:36px;border-radius:18px;background:#000}
+[data-screen=home] .lock,[data-screen=home] .on-lock,[data-screen=lock] .home,[data-screen=lock] .on-home{display:none}
+
+/* the HUD */
+.hud{position:absolute;z-index:5;overflow:hidden;background:#000;color:#fff;transition:width .42s var(--spring),height .42s var(--spring),border-radius .3s,left .42s var(--spring),top .42s var(--spring),opacity .25s,transform .25s}
+.hud .mini,.hud .body{transition:opacity .18s}
+.hud .mini{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:space-between;font:700 16px/1 var(--disp);font-variant-numeric:tabular-nums;color:var(--a)}
+.hud .body{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:12px;opacity:0;pointer-events:none}
+.hud[data-open] .mini{opacity:0;pointer-events:none}
+.hud[data-open] .body{opacity:1;pointer-events:auto;transition-delay:.1s}
+html[data-gone] .hud{opacity:0;transform:scale(.6);pointer-events:none}
+.hud.pop{animation:pop .5s var(--spring)}
+@keyframes pop{40%{transform:scale(1.12)}}
+.ring{position:relative;display:grid;place-items:center;flex:none;width:32px;height:32px}
+.ring svg.r{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke-width:3;stroke-linecap:round}
+.ring .t{stroke:#ffffff2b}.ring .f{stroke:var(--a)}
+
+.island{top:11px;left:80px;width:230px;height:37px;border-radius:30px}
+.island .mini{padding:0 13px 0 5px}
+.island .ring{width:28px;height:28px}
+.island[data-open]{left:9px;width:372px;height:128px;border-radius:42px}
+.island .body{width:372px;padding:8px 16px 14px}
+.island .top{padding-right:0;justify-content:space-between}
+.island .top .nm{flex:0 0 122px}
+.island .top .ct{margin-left:auto}
+
+.card{left:14px;bottom:96px;width:362px;height:118px;border-radius:26px;background:var(--s1)}
+.card .body{width:362px}
+
+.float{background:var(--s1);box-shadow:0 0 0 1px var(--line),0 8px 22px #0008;touch-action:none;border-radius:24px;width:134px;height:44px}
+.float .mini{padding:0 14px 0 6px;touch-action:none;cursor:grab}
+[data-float=dot] .float:not([data-open]){width:48px;height:48px}
+[data-float=dot] .float .mini{padding:0;justify-content:center}
+[data-float=dot] .float .mini span:last-child{display:none}
+[data-float=dot] .float .ring{width:38px;height:38px}
+.float[data-open]{width:350px;height:116px;border-radius:26px}
+.float .body{width:350px}
+.float .top{cursor:grab;touch-action:none}
+.float .num{touch-action:none;cursor:ns-resize}
+.float.drag{transition:none}
+
+.top{display:flex;align-items:center;gap:8px;height:36px;padding:0 0 0 4px;font-size:14px}
+.top .crown{width:18px;color:var(--a)}
+.nm{flex:1;font:700 17px/1.05 var(--disp);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.nm.long{font-size:14px}
+.ct{flex:none;font-weight:500;color:#ffffffc9;font-variant-numeric:tabular-nums}
+.next{flex:none;width:44px;height:36px;margin-right:-6px;display:grid;place-items:center}
+.next svg{width:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.row{display:grid;gap:6px;margin-top:6px;height:50px}
+.row.lift{grid-template-columns:44px 1fr 1fr 44px 58px}
+.row.rest{grid-template-columns:1.35fr 1fr 1fr 1fr}
+.row.done{grid-template-columns:1fr 1.6fr}
+.hud:not([data-v=lift]) .lift,.hud:not([data-v=rest]) .rest,.hud:not([data-v=done]) .done{display:none}
+.row button{border-radius:14px;background:#ffffff1f;font-weight:600;font-size:15px;transition:transform .12s,background .15s}
+.row button:active{transform:scale(.94)}
+.row .pm{font:600 26px/1 var(--disp)}
+.row .num{background:none;display:grid;align-content:center;justify-items:center;line-height:1}
+.num b{font:700 25px/1 var(--disp);font-variant-numeric:tabular-nums}
+.num span{font-size:12px;font-weight:500;color:#ffffffb8;margin-top:3px}
+.num[aria-pressed=true]{background:color-mix(in srgb,var(--a) 24%,transparent);box-shadow:inset 0 0 0 1.5px var(--a)}
+.num[aria-pressed=true] b{color:var(--a)}
+.row .go{background:var(--a);color:var(--on);display:grid;place-items:center}
+.go svg{width:24px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.clock{align-self:center;font:700 32px/1 var(--disp);color:var(--a);padding-left:4px;font-variant-numeric:tabular-nums}
+
+/* Android's pinned lock screen card: the system draws it */
+.note{left:12px;top:272px;width:366px;height:126px;border-radius:26px;background:#1f2425;padding:13px 16px;font-size:14px}
+.note header{display:flex;align-items:center;gap:8px;color:#ffffffc4}
+.note .chip{width:22px;height:22px;border-radius:50%;background:var(--a);color:var(--on);display:grid;place-items:center}
+.note .chip .crown{width:13px}
+.note header span:last-child{margin-left:auto;color:#fff;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+.note .ln{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.note .tr{height:4px;border-radius:2px;background:#ffffff2e;margin-top:6px;overflow:hidden}
+.note .tr i{display:block;height:100%;background:var(--a);transform-origin:left;border-radius:0!important}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);margin:2px -8px 0}
+.acts button{height:44px;font-weight:600;color:var(--a)}
+
+/* saved sets */
+.log{background:var(--s1);border-radius:18px;padding:18px}
+.log header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.log header button{min-height:44px;padding:0 14px;border-radius:10px;background:var(--s2);font-weight:600;font-size:14px}
+.log button:disabled{opacity:.45;cursor:default}
+#say{margin:6px 0 12px;font-size:15px;min-height:3em;color:var(--dim)}
+#list{display:grid;gap:14px 28px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+#list h3{font:600 16px/1.3 var(--disp);margin:0 0 6px}
+#list ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+#list li{display:flex;align-items:center;gap:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+#list li i{flex:none;width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font:600 14px/1 var(--disp)}
+#list li.ok{color:var(--ink);font-weight:600}
+#list li.ok i{background:var(--a);border-color:var(--a);color:var(--on)}
+#list li.here i{border-color:var(--a);color:var(--a)}
+.foot{font-size:14px;color:var(--dim);margin:16px 0 0}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Tiny HUD</h1>
+<div class="bar">
+  <div class="seg" id="which" role="group" aria-label="Phone"><div data-k="one"><button data-o="iphone">iPhone</button><button data-o="android">Android</button></div></div>
+  <div class="seg" role="group" aria-label="Screen"><div data-k="screen"><button data-o="home">Home screen</button><button data-o="lock">Lock screen</button></div></div>
+  <div class="seg" role="group" aria-label="Android size when closed">Android, closed<div data-k="float"><button data-o="pill">Pill</button><button data-o="dot">Dot</button></div></div>
+  <div class="seg" role="group" aria-label="Rest speed">Rest<div data-k="speed"><button data-o="1">1x</button><button data-o="10">10x</button></div></div>
+  <div class="seg sw" role="group" aria-label="Palette"><div data-k="p"><button data-o="champ" aria-label="Champ" style="--c:#8b9bff"></button><button data-o="iron" aria-label="Iron" style="--c:#fbbf24"></button><button data-o="forest" aria-label="Forest" style="--c:#4ade80"></button><button data-o="crimson" aria-label="Crimson" style="--c:#f87171"></button><button data-o="chill" aria-label="Chill" style="--c:#7c9fd4"></button></div></div>
+</div>
+
+<div class="stage">
+  <div class="phones" id="phones">
+    <section class="unit iphone" aria-label="iPhone">
+      <div class="phone"><div class="scr" data-scr="iphone">
+        <svg class="wall" viewBox="0 0 390 788" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="w1" x2="0" y2="1"><stop stop-color="#1d2b64"/><stop offset=".55" stop-color="#b0567a"/><stop offset="1" stop-color="#f3a183"/></linearGradient></defs><path fill="url(#w1)" d="M0 0h390v788H0z"/><circle cx="285" cy="415" r="46" fill="#ffd9b0"/><path fill="#7b3f6d" d="M0 520c70-60 130-50 190-10s130 20 200-40v318H0z"/><path fill="#4c2a5c" d="M0 610c90-50 160-10 230 10s110 0 160-30v198H0z"/><path fill="#2a1a40" d="M0 710c80-40 200-30 390 10v68H0z"/></svg>
+        <div class="stat"><span>6:45</span><span class="batt"></span></div>
+        <div class="home"><div class="apps"></div><div class="dock"></div></div>
+        <div class="lock"><small>Wednesday, December 23</small><time>6:45</time></div>
+        <div class="hud island on-home" id="island"></div>
+        <div class="hud card on-lock" id="card"></div>
+        <div class="cam"></div>
+      </div></div>
+      <p id="cap-iphone"></p>
+    </section>
+    <section class="unit android" aria-label="Android">
+      <div class="phone"><div class="scr" data-scr="android">
+        <svg class="wall" viewBox="0 0 390 788" preserveAspectRatio="none" aria-hidden="true"><path fill="#0f4c5c" d="M0 0h390v788H0z"/><circle cx="330" cy="150" r="190" fill="#17697a"/><circle cx="40" cy="520" r="230" fill="#1f8a8a"/><circle cx="360" cy="720" r="210" fill="#e36f4e"/><circle cx="150" cy="800" r="150" fill="#0b3440"/></svg>
+        <div class="stat"><span>6:45</span><span class="batt"></span></div>
+        <div class="home"><div class="apps"></div><div class="dock"></div></div>
+        <div class="lock"><time>6:45</time><small>Wed, Dec 23</small></div>
+        <div class="hud float on-home" id="float"></div>
+        <div class="hud note on-lock" id="note"></div>
+        <div class="cam"></div>
+      </div></div>
+      <p id="cap-android"></p>
+    </section>
+  </div>
+  <section class="log" aria-label="Saved sets">
+    <header><h2>Saved in the app</h2><button id="undo">Undo last</button></header>
+    <p id="say" role="status"></p>
+    <div id="list"></div>
+    <p class="foot">Made-up workout. Both phones share it, so a set logged on one shows on the other. <button id="again" style="text-decoration:underline;min-height:44px">Start over</button></p>
+  </section>
+</div>
+</main>
+<script>
+{
+const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)], root=document.documentElement;
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+
+/* the crown, from the app's own pixel grid */
+const ROWS=["...........###...........","...........###...........","###......#######......###","###......#######......###","#####...#########...#####","#####...#########...#####",...Array(6).fill("#".repeat(25)),".#######################.",...Array(3).fill("..#####################..")];
+const CROWN='<svg class="crown" viewBox="0 0 25 16" shape-rendering="crispEdges" aria-hidden="true">'+ROWS.map((r,y)=>[...r.matchAll(/#+/g)].map(m=>`<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1"/>`).join('')).join('')+'</svg>';
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5.5 5.5L20 6"/></svg>';
+const RING=`<span class="ring"><svg class="r" viewBox="0 0 32 32" aria-hidden="true"><circle class="t" cx="16" cy="16" r="14"/><circle class="f" cx="16" cy="16" r="14" pathLength="100" stroke-dasharray="100"/></svg>${CROWN.replace('<svg','<svg width="15"')}</span>`;
+
+/* phone wallpaper apps */
+const APPS=[['Calendar','#e4574c','M5 7h22v20H5zM5 13h22M11 4v5M21 4v5'],['Photos','#3f8fd2','M4 7h24v18H4zM4 22l8-8 6 6 4-4 6 6'],['Camera','#55606e','M4 10h6l2-4h8l2 4h6v16H4zM16 13a5 5 0 1 0 0 10 5 5 0 0 0 0-10'],['Weather','#4aa3df','M9 24h14a5 5 0 0 0 0-10 8 8 0 0 0-15 2 4 4 0 0 0 1 8'],['Notes','#d99a2b','M7 4h18v24H7zM11 11h10M11 16h10M11 21h6'],['Clock','#2b2f38','M16 4a12 12 0 1 0 0 24 12 12 0 0 0 0-24M16 9v7l5 3'],['Maps','#3aa76d','M16 4a8 8 0 0 0-8 8c0 6 8 16 8 16s8-10 8-16a8 8 0 0 0-8-8M16 10v4'],['LogChamp','#0f1628',null]];
+const DOCK=[['#38b35a','M8 5l5 1 1 6-3 2a14 14 0 0 0 7 7l2-3 6 1 1 5c-9 6-25-10-19-19'],['#3b7de0','M4 8h24v17H4zM4 9l12 9L28 9'],['#7a5bd6','M4 7h24v15H15l-6 5v-5H4z'],['#d9487d','M12 24V7l14-3v17M12 24a4 4 0 1 1-4-4 4 4 0 0 1 4 4M26 21a4 4 0 1 1-4-4 4 4 0 0 1 4 4']];
+const glyph=d=>d?`<svg class="g" viewBox="0 0 32 32"><path d="${d}"/></svg>`:CROWN.replace('<svg','<svg width="36" style="color:var(--a)"');
+$$('.apps').forEach(e=>e.innerHTML=APPS.map(([n,c,d])=>`<span><i style="--c:${c}">${glyph(d)}</i>${n}</span>`).join(''));
+$$('.dock').forEach(e=>e.innerHTML=DOCK.map(([c,d])=>`<i style="--c:${c}">${glyph(d)}</i>`).join(''));
+
+/* the workout: name, weight, weight step, reps, sets, rest seconds */
+const W=[['Bench Press',185,5,8,3,150],['Incline Dumbbell Press',65,5,10,2,90],['Cable Row',140,5,12,3,90],['Lateral Raise',20,2.5,15,2,60]];
+const fresh=()=>({e:0,w:185,r:8,pick:'r',log:[{e:0,w:185,r:8}],rest:null,gone:false,say:'One set in. Bench Press set 2 is up.',opt:{screen:'home',float:'pill',speed:'1',p:'champ',one:'iphone'},open:{island:true,float:false},pos:{x:248,y:470}});
+let S=fresh(), changed=-1e9, last=0, raf=0;
+const HUD={island:$('#island'),card:$('#card'),float:$('#float'),note:$('#note')};
+const did=e=>S.log.filter(l=>l.e===e), left=e=>W[e][4]-did(e).length;
+const total=W.reduce((n,w)=>n+w[4],0);
+const view=()=>S.log.length>=total?'done':S.rest?'rest':'lift';
+const mmss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const load=e=>{S.e=e;const d=did(e).at(-1);S.w=d?d.w:W[e][1];S.r=W[e][3]};
+const ahead=from=>{for(let k=1;k<=W.length;k++){const e=(from+k)%W.length;if(left(e)>0)return e}return from};
+
+/* one HUD, three places */
+const top_=`<div class="top">${CROWN}<span class="nm"></span><span class="ct"></span><button class="next" data-a="next" aria-label="Next lift"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></button></div>`;
+const body=`<div class="body">${top_}
+<div class="row lift"><button class="pm" data-a="dec">−</button><button class="num" data-a="w"><b></b><span>lbs</span></button><button class="num" data-a="r"><b></b><span>reps</span></button><button class="pm" data-a="inc">+</button><button class="go" data-a="log">${CHECK}</button></div>
+<div class="row rest"><span class="clock"></span><button data-a="undo">Undo</button><button data-a="skip">Skip</button><button data-a="more">+15s</button></div>
+<div class="row done"><button data-a="undo">Undo</button><button class="go" data-a="finish">Finish</button></div></div>`;
+const mini=`<button class="mini" data-a="open" aria-label="Open the HUD">${RING}<span class="mt"></span></button>`;
+HUD.island.innerHTML=mini+body; HUD.float.innerHTML=mini+body; HUD.card.innerHTML=body;
+HUD.note.innerHTML=`<header><span class="chip">${CROWN}</span><span class="wh"></span><span class="tm"></span></header><div class="ln"></div><div class="tr"><i></i></div><div class="acts">${'<button></button>'.repeat(3)}</div>`;
+HUD.card.dataset.open='';
+
+const CAP={iphone:{home:'<b>Tap or hold the island to open it.</b> Tap a number, then − or +. Tap the wallpaper to shrink it. On a real iPhone a quick tap opens the full app, and holding opens this.',lock:'<b>Same controls, no unlocking.</b> iPhone allows buttons here, but no typing or sliding.'},
+android:{home:'<b>Drag it anywhere, tap to open.</b> Slide a number up or down to change it fast. Tap the wallpaper to shrink it. Needs the "display over other apps" permission.',lock:'<b>Android’s pinned card gets three buttons,</b> so you can fix the reps here. Weight needs the phone unlocked.'}};
+
+const put=(el,t)=>{if(el.textContent!==t)el.textContent=t};
+function paint(){
+  const v=view(), [name,,step,,sets]=W[S.e], n=did(S.e).length+1, now=S.rest?mmss(S.rest.left):'';
+  for(const [k,o] of Object.entries(S.opt)) if(k!=='speed') root.dataset[k]=o;
+  root.toggleAttribute('data-gone',S.gone);
+  for(const id of ['island','float','card']){
+    const h=HUD[id], open=id==='card'||S.open[id]; h.dataset.v=v; h.toggleAttribute('data-open',open);
+    $('.body',h).inert=!open; const m=$('.mini',h); if(m){m.inert=open; put($('.mt',m),v==='rest'?now:v==='done'?'Done':`${S.w}×${S.r}`)}
+    const nm=$('.nm',h); put(nm,v==='done'?'All sets logged':name); nm.classList.toggle('long',nm.textContent.length>15);
+    put($('.ct',h),v==='done'?`${total} sets`:`Set ${n} of ${sets}`); $('.next',h).style.display=v==='done'?'none':'';
+    for(const [a,val] of [['w',S.w],['r',S.r]]){const b=$(`.num[data-a=${a}]`,h);put($('b',b),String(val));b.setAttribute('aria-pressed',S.pick===a);b.setAttribute('aria-label',a==='w'?`${val} pounds, change weight`:`${val} reps, change reps`)}
+    const what=S.pick==='w'?`${step} pounds`:'1 rep'; $('[data-a=dec]',h).setAttribute('aria-label','Take off '+what); $('[data-a=inc]',h).setAttribute('aria-label','Add '+what);
+    $('[data-a=log]',h).setAttribute('aria-label',`Log set ${n}, ${S.w} pounds for ${S.r}`); put($('.clock',h),now);
+  }
+  const N=HUD.note; put($('.wh',N),'LogChamp · '+(v==='rest'?'Rest':v==='done'?'Done':'Upper A')); put($('.tm',N),now);
+  put($('.ln',N),v==='done'?'All sets logged':`${name} · ${n} of ${sets} · ${S.w} × ${S.r}`);
+  const acts=v==='rest'?[['undo','Undo'],['skip','Skip'],['more','+15s']]:v==='done'?[['undo','Undo'],['finish','Finish']]:[['r-','− 1 rep'],['log','Log set'],['r+','+ 1 rep']];
+  $$('.acts button',N).forEach((b,i)=>{const a=acts[i];b.style.visibility=a?'':'hidden';if(a){b.dataset.a=a[0];put(b,a[1])}});
+  place(); drain();
+  $$('.seg [data-k]').forEach(g=>$$('button',g).forEach(b=>b.setAttribute('aria-pressed',S.opt[g.dataset.k]===b.dataset.o)));
+  for(const k of ['iphone','android']) $('#cap-'+k).innerHTML=CAP[k][S.opt.screen];
+  put($('#say'),S.say); $('#undo').disabled=!S.log.length||S.gone;
+  $('#list').innerHTML=W.map(([nm,w,,r,c],e)=>{const d=did(e);return `<div><h3>${nm}</h3><ol>${Array.from({length:c},(_,i)=>{const l=d[i],h=!l&&e===S.e&&i===d.length&&v!=='done';return `<li class="${l?'ok':h?'here':''}"><i>${l?'✓':i+1}</i>${l?`${l.w} lbs × ${l.r}`:h?`${S.w} lbs × ${S.r}`:`${d.at(-1)?.w??w} lbs × ${r}`}</li>`}).join('')}</ol></div>`}).join('');
+}
+function place(){
+  const h=HUD.float, o=S.open.float, w=o?350:S.opt.float==='dot'?48:134, t=o?116:S.opt.float==='dot'?48:44;
+  const x=o?20:Math.max(8,Math.min(382-w,S.pos.x)), y=Math.max(50,Math.min(770-t,S.pos.y));
+  h.style.left=x+'px'; h.style.top=y+'px';
+}
+function drain(){
+  const f=S.rest?Math.max(0,S.rest.left/S.rest.dur):1, d=did(S.e).length/W[S.e][4];
+  $$('.ring .f').forEach(c=>c.style.strokeDashoffset=100*(1-f));
+  $('.note .tr i').style.transform=`scaleX(${S.rest?f:view()==='done'?1:d})`;
+}
+function tick(t){
+  raf=0; if(!S.rest){return}
+  const was=mmss(S.rest.left); S.rest.left-=Math.min(1000,t-last)*S.opt.speed; last=t;
+  if(S.rest.left<=0){S.rest=null;changed=performance.now();S.say=`Buzz. Rest is over, ${W[S.e][0]} is up.`;paint();buzz();return}
+  if(mmss(S.rest.left)!==was){for(const h of [HUD.island,HUD.float,HUD.card]){put($('.clock',h),mmss(S.rest.left));const m=$('.mt',h);if(m)put(m,mmss(S.rest.left))}put($('.tm',HUD.note),mmss(S.rest.left));if(calm.matches)drain()}
+  if(!calm.matches)drain();
+  run();
+}
+const run=()=>{if(!raf&&S.rest)raf=requestAnimationFrame(tick)};
+function replay(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
+function buzz(){if(calm.matches)return;$$('.phone').forEach(p=>replay(p,'buzz'));for(const k of ['island','float'])if(!S.open[k])replay(HUD[k],'pop')}
+
+function bump(which,dir){
+  const st=which==='w'?W[S.e][2]:1; S[which]=Math.max(which==='w'?0:1,Math.min(which==='w'?1500:100,S[which]+dir*st));
+}
+const DO={
+  open(id){S.open[id]=true}, w(){S.pick='w'}, r(){S.pick='r'}, dec(){bump(S.pick,-1)}, inc(){bump(S.pick,1)}, 'r-'(){bump('r',-1)}, 'r+'(){bump('r',1)},
+  next(){const e=ahead(S.e);S.say=e===S.e?`${W[e][0]} is the only lift left.`:`Moved to ${W[e][0]}. Come back to the rest any time.`;if(e!==S.e)load(e)},
+  log(id){
+    const [name,,,,sets,rest]=W[S.e]; S.log.push({e:S.e,w:S.w,r:S.r}); S.say=`Saved ${name}, set ${did(S.e).length} of ${sets}: ${S.w} lbs × ${S.r}.`;
+    load(left(S.e)>0?S.e:ahead(S.e)); S.pick='r';
+    if(S.log.length<total){S.rest={left:rest*1000,dur:rest*1000};last=performance.now();run();if(id==='float')setTimeout(()=>{if(S.rest){S.open.float=false;paint()}},900)} else S.rest=null;
+  },
+  undo(){const l=S.log.pop();if(!l)return;S.rest=null;S.e=l.e;S.w=l.w;S.r=l.r;S.say=`Took back ${W[l.e][0]}, ${l.w} lbs × ${l.r}. Fix it and log it again.`},
+  skip(){S.rest=null;S.say=`Rest skipped. ${W[S.e][0]} is up.`},
+  more(){S.rest.left+=15000;S.rest.dur=Math.max(S.rest.dur,S.rest.left);S.say='15 more seconds of rest.'},
+  finish(){S.gone=true;S.say='Workout finished, so the HUD goes away by itself. Start over to play again.'}
+};
+/* a button that just took another one's place ignores a double tap */
+function act(a,id){
+  const quick=performance.now()-changed<500;
+  if(quick&&!['dec','inc','w','r','r-','r+','open'].includes(a))return;
+  if(S.rest===null&&(a==='skip'||a==='more'))return;
+  const before=view()+S.log.length; DO[a](id); if(view()+S.log.length!==before)changed=performance.now(); paint();
+}
+
+let ate=false; /* a drag must not also count as a tap */
+for(const [id,h] of Object.entries(HUD)) h.addEventListener('click',ev=>{ev.stopPropagation();if(ate){ate=false;return}const b=ev.target.closest('[data-a]');if(b)act(b.dataset.a,id)});
+$$('.scr').forEach(s=>s.addEventListener('click',()=>{const k=s.dataset.scr==='iphone'?'island':'float';if(S.open[k]){S.open[k]=false;paint()}}));
+
+/* Android: drag the HUD, or slide a number */
+{
+  const h=HUD.float; let d=null;
+  h.addEventListener('pointerdown',ev=>{
+    ate=false; if(ev.button)return; const num=ev.target.closest('.num'), grab=ev.target.closest('.mini,.top')&&!ev.target.closest('.next');
+    if(!num&&!grab)return; d={num:num&&num.dataset.a,x:ev.clientX,y:ev.clientY,px:parseFloat(h.style.left),py:parseFloat(h.style.top),steps:0,on:false,id:ev.pointerId};
+  });
+  addEventListener('pointermove',ev=>{
+    if(!d||ev.pointerId!==d.id)return; const dx=ev.clientX-d.x, dy=ev.clientY-d.y;
+    if(!d.on){if(Math.hypot(dx,dy)<6)return;d.on=true;h.setPointerCapture(d.id);if(d.num)S.pick=d.num;else h.classList.add('drag')}
+    if(d.num){const s=Math.round(-dy/14);if(s!==d.steps){bump(d.num,s-d.steps);d.steps=s;paint()}}
+    else{const z=+root.style.getPropertyValue('--z')||.76;h.style.left=(S.open.float?20:Math.max(4,Math.min(386-h.offsetWidth,d.px+dx/z)))+'px';h.style.top=Math.max(50,Math.min(770-h.offsetHeight,d.py+dy/z))+'px'}
+  });
+  const end=ev=>{
+    if(!d||ev.pointerId!==d.id)return; const was=d; d=null; h.classList.remove('drag'); if(!was.on)return;
+    ate=ev.type==='pointerup'; setTimeout(()=>ate=false,60);
+    if(!was.num){S.pos.y=parseFloat(h.style.top);if(!S.open.float){const w=h.offsetWidth;S.pos.x=parseFloat(h.style.left)+w/2<195?8:382}}
+    paint();
+  };
+  addEventListener('pointerup',end); addEventListener('pointercancel',end);
+}
+
+$$('.seg [data-k]').forEach(g=>g.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.opt[g.dataset.k]=b.dataset.o;paint()}));
+$('#undo').onclick=()=>{changed=-1e9;act('undo')};
+$('#again').onclick=()=>{const o=S.opt;S=fresh();S.opt=o;changed=-1e9;paint()};
+
+const fit=()=>{const w=$('#phones').clientWidth, one=innerWidth<640;root.style.setProperty('--z',Math.max(.6,Math.min(one?1:.86,(one?w:(w-20)/2)/414)).toFixed(3))};
+const ro=new ResizeObserver(fit); ro.observe($('#phones')); addEventListener('resize',fit); fit();
+
+const hot=window.claude?.hot;
+hot?.snapshot(()=>S);
+const start=d=>{if(d&&d.log&&d.opt)S=d;last=performance.now();paint();run()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
