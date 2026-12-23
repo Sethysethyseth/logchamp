@@ -7,21 +7,20 @@ import { formatWeight } from "../../lib/weightDisplay.js";
 const bare = (weight, unit) => formatWeight(weight, unit).replace(/ (lbs|kg)$/, "");
 
 /** The last seven days as squares, the workouts in them, and the weeks in a row. */
-export function WeekLine({ week, streak, travel }) {
-  const at = (id) => (travel ? { "data-g": id } : { "data-f": id });
+export function WeekLine({ week, streak }) {
   return (
     <>
-      <span className="week-line__days" aria-hidden="true" {...at("days")}>
+      <span className="week-line__days" aria-hidden="true">
         {week.days.map((on, i) => (
           <i key={i} className={on ? "is-on" : ""} />
         ))}
       </span>
-      <span {...at("week")}>
+      <span>
         <b>{week.workouts}</b>
         <span className="week-line__word"> {week.workouts === 1 ? "workout" : "workouts"}</span> in 7 days
       </span>
       {streak >= 1 ? (
-        <span className="week-line__streak" {...at("streak")}>
+        <span className="week-line__streak">
           <b>{streak}</b> week streak
         </span>
       ) : null}
@@ -47,7 +46,7 @@ export function HistoryGlance({ week, streak, row, session, unit, linkRef }) {
   return (
     <>
       <p className="glance__line week-line">
-        <WeekLine week={week} streak={streak} travel />
+        <WeekLine week={week} streak={streak} />
       </p>
       <Link
         ref={linkRef}
@@ -57,27 +56,27 @@ export function HistoryGlance({ week, streak, row, session, unit, linkRef }) {
         state={{ mxRow: row.state }}
         onClick={(e) => captureFlip(String(session.id), { head: e.currentTarget })}
       >
-        <i className="glance__edge" data-x="" aria-hidden="true" />
+        <i className="glance__edge" aria-hidden="true" />
         <span className="glance__row">
-          <span className="history-row__date" data-g="date" aria-hidden="true">
+          <span className="history-row__date" aria-hidden="true">
             <span className="history-row__weekday">{row.weekday}</span>
             <span className="history-row__day">{row.day}</span>
           </span>
           <span className="glance__main">
-            <span className="glance__title" data-g="title">
+            <span className="glance__title">
               {row.title}
             </span>
-            <span className="glance__note" data-x="">
+            <span className="glance__note">
               {row.meta}
             </span>
           </span>
           <span className="glance__facts">
-            <b data-g="load">{row.top ?? "—"}</b>
-            <span data-g="volume">{row.volume ?? "—"}</span>
+            <b>{row.top ?? "—"}</b>
+            <span>{row.volume ?? "—"}</span>
           </span>
         </span>
         {lifts.length ? (
-          <span className="glance__lifts" data-x="">
+          <span className="glance__lifts">
             {lifts.slice(0, 3).map((lift, i) => (
               <span key={lift.name} className={i === 2 ? "glance__opt" : undefined}>
                 <span>{lift.name}</span>

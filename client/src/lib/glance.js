@@ -1,9 +1,11 @@
 /**
  * Arena view on a phone: with the room open a tab shows its glance - one
  * answer and one action - and pulling the page up turns that into the full
- * page (Seth, Dec 23). This holds how far along that is and paints it.
+ * page (Seth, Dec 23). This holds how far along that is and paints it: at first
+ * the glance only stretches with the sheet, then it fades out, and only then
+ * the page fades in. The two are never on screen together.
  *
- * `raw` is the scroll as a share of the pull. What shows (`shown`, 0 glance,
+ * `raw` is how far the pull is past HOLD, 0 to 1. What shows (`shown`, 0 glance,
  * 1 full page) follows it through one pin: when the scroll stops partway the
  * content finishes to one side while the page itself stays where it was left,
  * and the next scroll carries on from there. The page never scrolls by itself.
@@ -14,8 +16,12 @@
 /* Share of the folding scroll that the change takes. With a workout running
    the tabs rest at the strip, about 0.75: that has to read as the full page. */
 const PULL = 0.72;
-/* Stopped short of this, the glance comes back; past it, the page. */
-export const TIP = 0.3;
+/* The first share of the pull changes nothing: the page never comes early. */
+const HOLD = 0.3;
+/* Stopped short of this (half of the whole pull), the glance comes back; past it, the page. */
+const TIP = 0.3;
+/* The glance is gone by here, and the page starts. */
+const OUT_BY = 0.4;
 const STILL_MS = 140;
 const FINISH_MS = 260;
 
@@ -39,84 +45,37 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 function rawNow() {
   if (mode === "tour") return 0;
   if (mode !== "open" || room <= 0) return 1;
-  return clamp01(window.scrollY / (room * PULL));
+  return clamp01((window.scrollY / (room * PULL) - HOLD) / (1 - HOLD));
 }
+
+/* How much taller than its resting room the sheet is, in px: the glance fills it. */
+const pulledNow = () => (mode === "open" ? Math.round(Math.max(0, Math.min(window.scrollY, room * PULL))) : 0);
 
 /** True while the glance, not the page, is what shows. */
 export function glanceShown() {
-  return shown < 0.5;
+  return shown < OUT_BY;
 }
 
 /* ---------- painting ---------- */
 
-/* Per glance: the pairs [glance piece, dx, dy, scale] that travel, and what was last painted. */
-const painted = new WeakMap();
-
-const clearPieces = (glance, page) => {
-  for (const el of glance.querySelectorAll("[data-g]")) {
-    el.style.transform = "";
-    el.style.opacity = "";
-  }
-  for (const el of glance.querySelectorAll("[data-x]")) el.style.opacity = "";
-  for (const el of page.querySelectorAll("[data-f-off]")) el.removeAttribute("data-f-off");
-};
-
-/* Where each shared piece rests on the full page, from where the glance has
-   it. Both scroll together, so the way between them never changes. One that
-   would land behind the bottom nav just fades. */
-function measure(glance, page) {
-  clearPieces(glance, page);
-  const nav = document.querySelector(".bottom-nav")?.offsetHeight ?? 0;
-  const left = mode === "open" ? room * PULL * (1 - rawNow()) : 0; // px of pull still to come
-  const floor = window.innerHeight - nav + left;
-  const pairs = [];
-  for (const el of glance.querySelectorAll("[data-g]")) {
-    const to = page.querySelector(`[data-f="${el.dataset.g}"]`);
-    const a = el.getBoundingClientRect();
-    const b = to?.getBoundingClientRect();
-    if (!b || !b.width || !a.width || b.top > floor - 8) {
-      pairs.push({ el, to: null });
-      continue;
-    }
-    pairs.push({
-      el,
-      to,
-      dx: b.left - a.left,
-      dy: (b.top + b.bottom - a.top - a.bottom) / 2,
-      k: parseFloat(getComputedStyle(to).fontSize) / parseFloat(getComputedStyle(el).fontSize) || 1,
-    });
-  }
-  for (const { to } of pairs) to?.setAttribute("data-f-off", "");
-  return pairs;
-}
+const painted = new WeakMap(); // glance -> what was last painted
 
 function paintOne(glance, force) {
   const page = glance.parentElement?.nextElementSibling;
   if (!(page instanceof HTMLElement)) return;
-  const was = painted.get(glance);
-  if (was && was.at === shown && !force) return;
-  glance.inert = shown >= 0.5;
-  page.inert = shown < 0.5;
-  glance.style.visibility = shown >= 1 ? "hidden" : "";
-  if (shown <= 0 || shown >= 1) {
-    if (!was || was.pairs || force) clearPieces(glance, page);
-    page.style.opacity = shown <= 0 ? "0" : "";
-    painted.set(glance, { at: shown, pairs: null });
-    return;
-  }
-  const pairs = (!force && was?.pairs) || measure(glance, page);
-  const ease = shown * shown * (3 - 2 * shown);
-  const out = String(clamp01(1 - shown / 0.45));
-  for (const { el, to, dx, dy, k } of pairs) {
-    if (to) el.style.transform = `translate(${dx * ease}px, ${dy * ease}px) scale(${1 + (k - 1) * ease})`;
-    else el.style.opacity = out;
-  }
-  for (const el of glance.querySelectorAll("[data-x]")) el.style.opacity = out;
-  page.style.opacity = String(clamp01((shown - 0.4) / 0.6));
-  painted.set(glance, { at: shown, pairs });
+  const pulled = shown < OUT_BY ? pulledNow() : 0; // not on screen: nothing to stretch
+  const key = `${shown}|${pulled}`;
+  if (painted.get(glance) === key && !force) return;
+  painted.set(glance, key);
+  glance.inert = shown >= OUT_BY;
+  page.inert = shown < OUT_BY;
+  glance.style.setProperty("--pulled", `${pulled}px`);
+  glance.style.visibility = shown >= OUT_BY ? "hidden" : "";
+  glance.style.opacity = shown > 0 ? String(clamp01(1 - shown / OUT_BY)) : "";
+  page.style.opacity = shown >= 1 ? "" : String(clamp01((shown - OUT_BY) / (1 - OUT_BY)));
 }
 
-/** Paint every glance under `root` as it stands. `force` measures again. */
+/** Paint every glance under `root` as it stands. `force` paints even what has not changed. */
 export function paintGlance(root = document, force = false) {
   if (!root) return;
   if (root instanceof Element && root.matches("[data-glance]")) paintOne(root, force);
@@ -128,7 +87,6 @@ export function releaseGlancePage(page) {
   if (!page) return;
   page.inert = false;
   page.style.opacity = "";
-  for (const el of page.querySelectorAll("[data-f-off]")) el.removeAttribute("data-f-off");
 }
 
 /* ---------- following the scroll ---------- */
@@ -138,9 +96,8 @@ let timer = 0;
 let touching = false;
 
 function show(next) {
-  if (next === shown) return;
   shown = next;
-  paintGlance();
+  paintGlance(); // also when it is the same: the sheet's height may not be
 }
 
 function stopFinish() {

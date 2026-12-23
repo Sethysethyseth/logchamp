@@ -13,27 +13,27 @@ export function ProfileGlance({ workouts, milestone }) {
     <>
       <p className="glance__line glance__split">
         <span>
-          <b className="glance__num" data-g="workouts">
+          <b className="glance__num">
             {workouts}
           </b>{" "}
-          <span data-x="">{workouts === 1 ? "workout" : "workouts"}</span>
+          <span>{workouts === 1 ? "workout" : "workouts"}</span>
         </span>
-        <span data-x="">{milestone && milestone.at > 1 ? `${milestone.left} to the ${milestone.at} banner` : ""}</span>
+        <span>{milestone && milestone.at > 1 ? `${milestone.left} to the ${milestone.at} banner` : ""}</span>
       </p>
       <div className="glance__tiles">
         {TILES.map((t) => (
           <Link key={t.to} className="glance__box" to={t.to}>
-            <i className="glance__edge" data-x="" aria-hidden="true" />
-            <b data-g={t.to}>{t.title}</b>
-            <span className="glance__note" data-x="">
+            <i className="glance__edge" aria-hidden="true" />
+            <b>{t.title}</b>
+            <span className="glance__note">
               {t.note}
             </span>
           </Link>
         ))}
         <button type="button" className="glance__box" onClick={pullUpPage}>
-          <i className="glance__edge" data-x="" aria-hidden="true" />
-          <b data-x="">All settings</b>
-          <span className="glance__note" data-x="">
+          <i className="glance__edge" aria-hidden="true" />
+          <b>All settings</b>
+          <span className="glance__note">
             Account, AI, help
           </span>
         </button>

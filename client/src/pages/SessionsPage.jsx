@@ -208,7 +208,6 @@ export function SessionsPage() {
             {group.items.map((s) => {
               const title = sessionDisplayTitle(s);
               const live = !s.completedAt;
-              const travels = s === newest; // out of the glance, into this row
               const sets = s._count?.sets ?? null;
               const exercises = s._count?.sessionExercises ?? null;
               const when = dateParts(sessionActivityTimestamp(s));
@@ -239,12 +238,12 @@ export function SessionsPage() {
                     captureFlip(String(s.id), { head: e.currentTarget });
                   }}
                 >
-                  <span className="history-row__date" data-f={travels ? "date" : undefined} aria-hidden="true">
+                  <span className="history-row__date" aria-hidden="true">
                     <span className="history-row__weekday">{when.weekday}</span>
                     <span className="history-row__day">{when.day}</span>
                   </span>
                   <span className="history-row__main">
-                    <span className="history-row__title" data-f={travels ? "title" : undefined}>
+                    <span className="history-row__title">
                       {title}
                     </span>
                     <span className="history-row__meta muted small">
@@ -276,7 +275,7 @@ export function SessionsPage() {
                       {top?.name ? <GearIcon name={top.name} weight={top.weight} /> : null}
                       <span className="history-row__facts" aria-label="Workout totals">
                         <span className="history-row__fact">
-                          <span className="history-row__fact-value" data-f={travels ? "load" : undefined}>
+                          <span className="history-row__fact-value">
                             {top ? (
                               <>
                                 {formatWeight(top.weight, unit)}
@@ -289,7 +288,7 @@ export function SessionsPage() {
                           <span className="history-row__fact-label">top set</span>
                         </span>
                         <span className="history-row__fact">
-                          <span className="history-row__fact-value" data-f={travels ? "volume" : undefined}>
+                          <span className="history-row__fact-value">
                             {tonnage || "—"}
                           </span>
                           <span className="history-row__fact-label">volume</span>

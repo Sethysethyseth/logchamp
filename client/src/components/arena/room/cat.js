@@ -105,7 +105,7 @@ function dizzy(set, [vx, vy], ms) {
 
 /**
  * The cat and what it is up to. `home` is where it sits; `crowd` the heads
- * [x, y] of everyone in the stands. Call `step(now)` each frame, then
+ * [x, y] of the people it may land on. Call `step(now)` each frame, then
  * `draw(set)` while `busy()`; the caller clears its spot on the wall.
  */
 export function makeCat() {

@@ -24,8 +24,7 @@ export function GlanceSkeleton() {
 
 /**
  * A tab's page with its glance (lib/glance.js): what shows under the open
- * arena on a phone, and turns into the page as you pull it up. In a glance,
- * `data-g="x"` travels to the page's `data-f="x"` and `data-x` fades out.
+ * arena on a phone, and gives way to the page as you pull it up.
  * `elsewhere`: on a view the tab does not open on, so no picture is kept of it
  * (lib/tabPictures.js). Classic, desktop, and a page with no `glance` are the plain page.
  */

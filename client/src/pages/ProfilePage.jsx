@@ -53,7 +53,7 @@ function SettingsRow({ to, title, note, extra }) {
   return (
     <Link className="settings-row settings-row--link" to={to}>
       <span className="settings-row__main">
-        <span className="settings-row__value" data-f={to}>
+        <span className="settings-row__value">
           {title}
         </span>
         {note ? <span className="muted small">{note}</span> : null}
@@ -127,7 +127,7 @@ export function ProfilePage() {
       <div className="profile-hub-stats" aria-label="Workout stats">
         <div className="card stat-tile">
           <span className="stat-tile-label muted small">Workouts</span>
-          <span className="stat-tile-value" data-f="workouts">
+          <span className="stat-tile-value">
             {formatStatValue(statsPending, workoutCount)}
           </span>
           <span className="stat-tile-sub muted small">finished, all time</span>

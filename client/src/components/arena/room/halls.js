@@ -487,7 +487,7 @@ function flag(P, x, y, on, label) {
  * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
  * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished; weeks: your longest streak, from keepsakeWeeks (History)
  * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
- * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 2 fine pixels), for camera flashes; `cat` is where the cat sits (keepsakes.js), `bulbs` each strobe's first bulb, `people` everyone's head.
+ * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists the lit fans' (your workouts') heads as [x, y] (2 x 2 fine pixels), for camera flashes and the cat; `cat` is where the cat sits (keepsakes.js), `bulbs` each strobe's first bulb.
  */
 export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, weeks = 0, earned = [] }) {
   let fine;
@@ -495,7 +495,6 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
   let heads = [];
   let cat = null;
   let bulbs = [];
-  let people = [];
   if (name === "history") {
     const room = makePix(w, h);
     const { fans, lamps, rim } = stands(room, s, { power, crowd, spot, house: houseFull(workouts), weeks });
@@ -507,7 +506,6 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
       cat = drawKeepsakes(fine, { weeks, rim: wall, deck: (x) => wall(x) - 30, posts: lamps.map((l) => ({ x: l.x * GS, y: (l.y - 4) * GS })) });
     }
     if (weeks >= LIGHTS) bulbs = lamps.map((l) => [(l.x - 2) * GS, (l.y - 3) * GS]);
-    people = fans.map((f) => [f.x, f.y - Math.round(6.5 * f.k)]);
     const full = houseFull(workouts) >= 1;
     heads = fans.map((f) => fan(P, f, full)).filter(Boolean);
     if (full) drawConfetti(fine);
@@ -543,6 +541,5 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
   fine.heads = heads;
   fine.cat = cat;
   fine.bulbs = bulbs;
-  fine.people = people;
   return fine;
 }

@@ -11,7 +11,7 @@ const sameName = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toL
 
 function Range({ lead, rest }) {
   return (
-    <button type="button" className="glance__view" onClick={pullUpPage} data-x="">
+    <button type="button" className="glance__view" onClick={pullUpPage}>
       <b>{lead}</b> {rest}
       <i className="glance__chev" aria-hidden="true" />
     </button>
@@ -24,26 +24,26 @@ function Lift({ ex }) {
   const series = Array.isArray(ex.topSetSeries) ? ex.topSetSeries : [];
   return (
     <button type="button" className="glance__box" onClick={pullUpPage}>
-      <i className="glance__edge" data-x="" aria-hidden="true" />
+      <i className="glance__edge" aria-hidden="true" />
       <span className="glance__name">
-        <span data-g="lift">{ex.name}</span>
+        <span>{ex.name}</span>
       </span>
       <span className="glance__split">
-        <span className="glance__big" data-g="top">
+        <span className="glance__big">
           {topSetText({ ...ex, series })}
         </span>
         {gain ? (
-          <span className="glance__gain" data-g="gain">
+          <span className="glance__gain">
             <GainNumber gain={gain} />
           </span>
         ) : null}
       </span>
       <span className="glance__split glance__note">
-        <span data-x="">top set</span>
-        {gain ? <span data-g="basis">{gainBasis(gain, ex)}</span> : null}
+        <span>top set</span>
+        {gain ? <span>{gainBasis(gain, ex)}</span> : null}
       </span>
       {series.length > 1 ? (
-        <span className="glance__spark" data-x="">
+        <span className="glance__spark">
           <SparklinePlot series={series} compact inButton />
         </span>
       ) : null}
@@ -59,12 +59,12 @@ function Muscles({ rows, picked }) {
   const shown = own ? [own, ...top.filter((m) => m !== own)] : top;
   return (
     <button type="button" className="glance__box" onClick={pullUpPage}>
-      <i className="glance__edge" data-x="" aria-hidden="true" />
-      <span className="glance__note" data-x="">
+      <i className="glance__edge" aria-hidden="true" />
+      <span className="glance__note">
         Sets a week, most first
       </span>
       {shown.slice(0, 4).map((m, i) => (
-        <span key={m.muscle} className="glance__muscle" data-x="" style={{ "--row": i }}>
+        <span key={m.muscle} className="glance__muscle" style={{ "--row": i }}>
           <span>{m.muscle}</span>
           <span className="glance__bar">
             <i style={{ width: `${(setsOf(m) / most) * 100}%` }} />
@@ -79,14 +79,14 @@ function Muscles({ rows, picked }) {
 function OnPlan({ pct }) {
   return (
     <button type="button" className="glance__box" onClick={pullUpPage}>
-      <i className="glance__edge" data-x="" aria-hidden="true" />
-      <span className="glance__name" data-x="">
+      <i className="glance__edge" aria-hidden="true" />
+      <span className="glance__name">
         On plan
       </span>
-      <span className="glance__big" data-x="">
+      <span className="glance__big">
         {pct}
       </span>
-      <span className="glance__note" data-x="">
+      <span className="glance__note">
         of your planned lifts done as written
       </span>
     </button>
@@ -110,7 +110,7 @@ export function AnalyticsGlance({ summary, view, scope, weeks }) {
       <Range lead={scope === "all" ? "Everything" : "Regular"} rest={`last ${weeks} weeks`} />
       {box}
       {sets > 0 ? (
-        <p className="glance__line glance__opt" data-x="">
+        <p className="glance__line glance__opt">
           <b className="glance__num">{sets.toFixed(1)}</b> sets a week, across {muscles.length}{" "}
           {muscles.length === 1 ? "muscle" : "muscles"}
         </p>
@@ -129,27 +129,27 @@ export function BlockGlance({ summary }) {
     <>
       <Range lead="Blocks" rest={run.endedAt ? "ended" : "running now"} />
       <button type="button" className="glance__box" onClick={pullUpPage}>
-        <i className="glance__edge" data-x="" aria-hidden="true" />
+        <i className="glance__edge" aria-hidden="true" />
         <span className="glance__name">
-          <span data-g="block">{run.name || `Block ${run.id}`}</span>
+          <span>{run.name || `Block ${run.id}`}</span>
         </span>
         <span className="glance__split">
-          <span className="glance__big" data-x="">
+          <span className="glance__big">
             Week {run.currentWeek} of {run.weeksTotal}
           </span>
           {pace ? (
-            <span className={`glance__gain${tone}`} data-x="">
+            <span className={`glance__gain${tone}`}>
               {signedPct(pace.pct)}
             </span>
           ) : null}
         </span>
-        <span className="glance__split glance__note" data-x="">
+        <span className="glance__split glance__note">
           <span>
             {progress.daysDone} of {progress.daysTotal} days done
           </span>
           {pace ? <span>against plan</span> : null}
         </span>
-        <span className="glance__weeks" data-x="" aria-hidden="true">
+        <span className="glance__weeks" aria-hidden="true">
           {weeks.map((w) => (
             <i key={w} className={run.endedAt || w < run.currentWeek ? "is-done" : w === run.currentWeek ? "is-now" : ""} />
           ))}

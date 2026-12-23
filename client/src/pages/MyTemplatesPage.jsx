@@ -490,10 +490,10 @@ export function MyTemplatesPage() {
 
       <div className="bk-lib__actions">
         <Link className="bk-lib-btn bk-lib-btn--primary" to="/create-template?type=block">
-          <span data-f="new">New block</span>
+          New block
         </Link>
         <Link className="bk-lib-btn bk-lib-btn--secondary" to="/blocks/import">
-          <span data-f="import">Import</span>
+          Import
         </Link>
       </div>
     </>
@@ -535,7 +535,6 @@ export function MyTemplatesPage() {
       onGo: () => void onStartBlock(one.block),
     };
   }
-  const travelsId = one.block?.id ?? null;
 
   return (
     <GlancePage
@@ -816,7 +815,6 @@ export function MyTemplatesPage() {
                         key={k}
                         block={t}
                         isActive={activeRun != null && activeRun.blockTemplateId === t.id}
-                        travels={t.id === travelsId}
                         leftOff={leftOffByBlockId[t.id] || null}
                         busy={busy}
                         isActing={actingKey === k}
