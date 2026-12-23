@@ -16,7 +16,7 @@ const NEAR = 0.75; // how close to the best match a lift must be to vote
 
 /* How a lift is loaded or set up says little about what it works. */
 const SETUP = new Set(
-  "barbell dumbbell kettlebell cable machine smith band ez bar rope chain with plate loaded hammer strength one two arm leg seated standing lying kneeling bodyweight weighted wide close narrow grip medium the a on to of from in and".split(" ")
+  "barbell dumbbell kettlebell cable machine smith band ez bar rope chain with plate loaded hammer strength iso one two arm leg seated standing lying kneeling bodyweight weighted wide close narrow grip medium the a on to of from in and".split(" ")
 );
 /* What kind of lift it is. A name that says one is only like lifts that say it too. */
 const MOVES = new Set(
@@ -34,13 +34,17 @@ function rarity(docs) {
 }
 
 function similarLift(catalog, name, { skipId = null } = {}) {
-  const typed = [...new Set(searchWords(name))];
+  let typed = [...new Set(searchWords(name))];
   const telling = new Set(tellingWords(typed));
   if (!telling.size) return null;
   if (!skipId) {
     const found = searchCatalog(catalog, new Map(), name, { limit: 1 });
-    if (found.results.length && !found.fuzzy) return found.results[0];
+    const [first] = found.results;
+    // "Iso press" is a kind of machine, for any muscle: let the lifts vote.
+    const vague = typed.length === 2 && typed.includes("iso");
+    if (first && !found.fuzzy && !vague) return first;
   }
+  typed = typed.filter((w) => w !== "iso");
   const moves = typed.filter((w) => MOVES.has(w));
   const docs = docsFor(catalog)
     .filter((doc) => doc.row.exerciseId !== skipId)

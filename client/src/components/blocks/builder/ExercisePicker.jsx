@@ -42,6 +42,7 @@ export function ExercisePicker({
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [searching, setSearching] = useState(false);
+  const [isGuess, setIsGuess] = useState(false);
   const [recents, setRecents] = useState([]);
   const [yourExercises, setYourExercises] = useState([]);
   const [rosterReady, setRosterReady] = useState(false);
@@ -164,6 +165,7 @@ export function ExercisePicker({
                 ? data
                 : [];
           setResults(list);
+          setIsGuess(Boolean(data?.fuzzy) && list.length > 0);
           const more = Boolean(data?.hasMore);
           setHasMore(more);
           const tCount = Number(data?.total);
@@ -172,6 +174,7 @@ export function ExercisePicker({
         .catch(() => {
           if (!cancelled) {
             setResults([]);
+            setIsGuess(false);
             setHasMore(false);
             setTotal(0);
           }
@@ -263,21 +266,24 @@ export function ExercisePicker({
               {searching ? (
                 <li className="bk-picker__status">Searching…</li>
               ) : (
-                results.map((row) => {
-                  const name = row.name || row.exerciseName || "";
-                  const key = row.exerciseId || row.userExerciseId || row.id || name;
-                  return (
-                    <li key={key}>
-                      <button
-                        type="button"
-                        className="bk-picker__row"
-                        onClick={() => pickLibrary(name)}
-                      >
-                        <span>{name}</span>
-                      </button>
-                    </li>
-                  );
-                })
+                <>
+                  {isGuess ? <li className="bk-picker__section">Closest matches</li> : null}
+                  {results.map((row) => {
+                    const name = row.name || row.exerciseName || "";
+                    const key = row.exerciseId || row.userExerciseId || row.id || name;
+                    return (
+                      <li key={key}>
+                        <button
+                          type="button"
+                          className="bk-picker__row"
+                          onClick={() => pickLibrary(name)}
+                        >
+                          <span>{name}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </>
               )}
               {!searching && moreCount > 0 ? (
                 <li className="bk-picker__more" role="status">
