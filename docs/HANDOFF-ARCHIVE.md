@@ -1,3 +1,27 @@
+## ARCHIVED December 22, 2026 (desktop session, assistant set fixes) -
+## the two top notes, moved verbatim.
+
+> **Dec 22, 2026 (desktop): assistants can see and fix sets. NOT on `dev`: branch
+> `ai-set-fixes`, waiting for "migrate staging"** (landing on `dev` migrates staging).
+> Migration `20261223030000_ai_set_changes`: one nullable column + one new table.
+> Rules and limits: `docs/specs/ai-layer.md` 4.2, Dec 22 amendment. Checked: 1108 unit
+> tests, misuse script against the local rig database, AI access page on a phone size.
+> NOT run: integration suite, a real Claude chat.
+
+> **Dec 22, 2026 (desktop): Block analytics wave, ba1-ba4.** On `dev`, no migration.
+> Analytics has Regular / Blocks / Everything (shown only once you have a block run).
+> Regular = `blockWeekOrder: null` (NOT `blockRunId`: deleting a block clears that).
+> Opens on: a `?block=` link, else the last tap on this device
+> (`workoutdb-analytics-scope`), else Regular, or Blocks if every workout in range
+> was from one (`lib/blockView.js`). PRs are always judged on all training.
+> Blocks view, two pages (Lifts, `?show=days`): `components/analytics/block/`, `styles/analytics-blocks.css`; the engine
+> is `blockForecast.js` + `blockSummary.js`. A left + a right row = ONE set against a
+> plan (`sides.js`); muscle volume still counts them as before. Connector: `scope`,
+> `list_blocks`, `get_block_progress`.
+> Checked: 1035 unit tests, build, the local rig at 360 / 375 / 390 / 1280, six
+> palettes. NOT run: integration suite, a live connector sign-in.
+> Exercises wave (se1-se10), same day, also on `dev`: PICK UP HERE 1.
+
 ## ARCHIVED December 22, 2026 (desktop session, everyday lifts) -
 ## PICK UP HERE 1 with the se9 and se10 details, moved verbatim.
 

@@ -14,6 +14,11 @@ ORDER: ba1 + ba2 in parallel (disjoint), ba3 in-seat meanwhile.
 LANDED b88a776 | ba1-training-scope.md | `scope=regular`, connector knows blocks | builder, sonnet. Parallel with ba2
 LANDED 1f4b55a | ba2-block-forecast.md | plan vs actual, forecast, day grid, finish date | builder, sonnet. Parallel with ba1
 LANDED ff6f8b7 | ba3 block views | Regular / Blocks / Everything switch, block look, forecast charts | opus, in-seat
+LANDED 980d63e | ba4 two pages | Lifts against the plan first, Days second | opus, in-seat
+
+**Assistant set fixes, December 22, 2026.** One unit, no block file.
+
+LANDED ff23210 | see and fix sets | five connector tools, own switch, undo, one migration | opus, in-seat
 
 **Exercises (SE), opened December 22, 2026 (Opus seat, cloud session).** Search,
 missing lifts, gear models, custom exercises.

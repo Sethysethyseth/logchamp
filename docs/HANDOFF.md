@@ -1,27 +1,20 @@
 # HANDOFF - current state
 
-> **Dec 22, 2026 (desktop): assistants can see and fix sets. NOT on `dev`: branch
-> `ai-set-fixes`, waiting for "migrate staging"** (landing on `dev` migrates staging).
-> Migration `20261223030000_ai_set_changes`: one nullable column + one new table.
-> Rules and limits: `docs/specs/ai-layer.md` 4.2, Dec 22 amendment. Checked: 1108 unit
-> tests, misuse script against the local rig database, AI access page on a phone size.
-> NOT run: integration suite, a real Claude chat.
-
-> **Dec 22, 2026 (desktop): Block analytics wave, ba1-ba4.** On `dev`, no migration.
-> Analytics has Regular / Blocks / Everything (shown only once you have a block run).
-> Regular = `blockWeekOrder: null` (NOT `blockRunId`: deleting a block clears that).
-> Opens on: a `?block=` link, else the last tap on this device
-> (`workoutdb-analytics-scope`), else Regular, or Blocks if every workout in range
-> was from one (`lib/blockView.js`). PRs are always judged on all training.
-> Blocks view, two pages (Lifts, `?show=days`): `components/analytics/block/`, `styles/analytics-blocks.css`; the engine
-> is `blockForecast.js` + `blockSummary.js`. A left + a right row = ONE set against a
-> plan (`sides.js`); muscle volume still counts them as before. Connector: `scope`,
-> `list_blocks`, `get_block_progress`.
-> Checked: 1035 unit tests, build, the local rig at 360 / 375 / 390 / 1280, six
-> palettes. NOT run: integration suite, a live connector sign-in.
-> Exercises wave (se1-se10), same day, also on `dev`: PICK UP HERE 1.
+> **Dec 22, 2026 (desktop, late): assistants can see and fix sets. LANDED on `dev`
+> (`ff23210`), staging migrated** (`20261223030000_ai_set_changes`: one nullable column,
+> one new table). Off by default: Profile > AI access. Rules, limits and what the server
+> can NOT check: `docs/specs/ai-layer.md` 4.2, Dec 22 amendment.
+> Checked: 1108 unit tests, integration suite on a throwaway LOCAL database (60 of 60
+> after fixing one search test that se10's new lift had outdated), a misuse script, the
+> page at phone size. Staging serves the new route and is healthy; Render's build migrates before
+> it starts the new version (no DB access here to read the table itself). NOT run: a real Claude chat.
+> Same day, also on `dev`: Block analytics (ba1-ba4) and Exercises (se1-se10); how both
+> work: archive, top entries.
 
 **Next action (Seth):** smoke on staging, on your phone:
+- Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
+  (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
+  If Claude does not see the new tools, reconnect the connector.
 - Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
 - Blocks: Lifts (open one, slide along its graph, Table), Days (tap the board), Switch block.
 - Block page > Analytics opens that block; one tap returns to Regular. Days is its own page.
@@ -48,10 +41,6 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 ## PICK UP HERE (next session)
 
 1. **Start here: what Seth says decides it** (checked Dec 22, late).
-   - **`ai-set-fixes`** (assistants can see and fix sets; another session's, rules in its
-     HANDOFF top note). Not on `dev` yet per `open-work`? It waits for "migrate staging":
-     merge `dev` into it, push to `dev` (Render migrates), try it from a real Claude chat.
-     Already on `dev`? Then its migration joins "Waiting for prod".
    - **Smoke notes** = fix them in-seat on `dev`.
    - **"push to main"** = item 2. The waiting migrations go to prod first ("Waiting for prod").
    - Nothing yet = item 4, or the ~30 rarer lifts (`docs/specs/missing-lifts.md`
@@ -115,11 +104,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics. Three migrations (se4 rows, se8 column, se10 rows), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
-| `ai-set-fixes` | Built and tested, one migration. Cut from `dev` at `980d63e`. | Seth says "migrate staging", then land on `dev` and try it from a real Claude chat. |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z` | Merged. | Prune once idle. |
-| `bl6-block-views` | Merged (ba1-ba3). | Prune once idle, with its worktree and the two `worktree-agent-*` ones. |
+| `bl6-block-views`, `ai-set-fixes` | Merged. | Prune once idle, with its worktree and the two `worktree-agent-*` ones. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
@@ -136,7 +124,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 - **Waiting for prod, in this order, BEFORE `push-to-main`** ("migrate prod", RUNBOOK
   section 3): `20261222210000_add_missing_exercises` (18 rows),
   `20261223010000_user_exercise_gear` (one nullable column; custom exercises break
-  without it), `20261223020000_add_everyday_lifts` (48 rows).
+  without it), `20261223020000_add_everyday_lifts` (48 rows),
+  `20261223030000_ai_set_changes` (AI access breaks without it).
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".
 
