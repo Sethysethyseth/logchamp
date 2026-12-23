@@ -10,9 +10,9 @@
 > is `blockForecast.js` + `blockSummary.js`. A left + a right row = ONE set against a
 > plan (`sides.js`); muscle volume still counts them as before. Connector: `scope`,
 > `list_blocks`, `get_block_progress`.
-> Checked: 1012 unit tests, build, the local rig at 360 / 375 / 390 / 1280, six
+> Checked: 1035 unit tests, build, the local rig at 360 / 375 / 390 / 1280, six
 > palettes. NOT run: integration suite, a live connector sign-in.
-> Exercises wave (se1-se8), same day, also on `dev`: PICK UP HERE 1.
+> Exercises wave (se1-se9), same day, also on `dev`: PICK UP HERE 1.
 
 **Next action (Seth):** smoke on staging, on your phone:
 - Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
@@ -49,7 +49,13 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    - How se4, se6, se7 and se8 work: archive, top entry. PROD also needs se8's
      `20261223010000_user_exercise_gear` BEFORE `push-to-main` (custom exercises
      break without the column).
-   - Open question: shorten names like "Barbell Bench Press - Medium Grip"?
+   - Names stay as they are ("Barbell Bench Press - Medium Grip"): Seth, Dec 22.
+   - **[se9] Search, LANDED.** A name with a word too many ("seated hammer curl") drops
+     set-up words (`looseness`) and answers `fuzzy`: never picked without a tap. So do bare
+     muscle names. 148 queries it was not tuned on: right lift first 106 -> 139, no result
+     41 -> 3. `similarLift` uses search: compare it on many names when search changes.
+   - **Missing lifts:** `docs/specs/missing-lifts.md`, ~50 everyday + ~30 rare, against
+     three bigger databases. A LIST ONLY: Seth picks, then it is a data migration like se4.
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;

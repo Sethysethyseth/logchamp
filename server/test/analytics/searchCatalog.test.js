@@ -338,8 +338,29 @@ describe("searchCatalog", () => {
       expect(payload.fuzzy).toBe(true);
     });
 
+    test.each([
+      ["bech press", "Barbell Bench Press - Medium Grip"],
+      ["bicep crul", "Barbell Curl"],
+      ["abducter", "Thigh Abductor"],
+    ])("a short typo is read as an everyday word: %s", (typed, name) => {
+      expect(search(typed)).toMatchObject({ fuzzy: true, results: expect.arrayContaining([expect.objectContaining({ name })]) });
+    });
+
+    test.each([
+      ["the bench press", "Barbell Bench Press - Medium Grip"],
+      ["curls with dumbbells", "Dumbbell Bicep Curl"],
+      ["squats on smith machine", "Smith Machine Squat"],
+      ["alternating bicep curls", "Dumbbell Alternate Bicep Curl"],
+      ["press ups", "Pushups"],
+      ["tbar row", "T-Bar Row with Handle"],
+      ["resistance band squat", "Squat with Bands"],
+    ])("glue words and spellings do not matter: %s", (typed, name) => {
+      expect(search(typed).results[0].name).toBe(name);
+      expect(search(typed).fuzzy).toBe(false);
+    });
+
     test("a lift the catalog lacks is not guessed into another one", () => {
-      for (const q of ["meadows row", "jefferson curl", "tibialis raise", "copenhagen plank"]) {
+      for (const q of ["meadows row", "jefferson curl", "tibialis raise", "copenhagen plank", "kroc row", "dragon flag"]) {
         expect(search(q).results).toEqual([]);
       }
     });
@@ -388,6 +409,52 @@ describe("searchCatalog", () => {
       const terms = entries.flatMap(([, list]) => list);
       expect(new Set(terms).size).toBe(terms.length);
       expect(terms.filter((t) => catalog.byAlias.has(t) || catalog.byNormalizedName.has(t))).toEqual([]);
+    });
+  });
+
+  describe("a word too many", () => {
+    const catalog = loadCatalog();
+    const search = (q) => searchCatalog(catalog, new Map(), q, { limit: 5 });
+
+    test.each([
+      ["seated hammer curl", "Hammer Curls"],
+      ["seated leg press", "Leg Press"],
+      ["45 degree leg press", "Leg Press"],
+      ["wide grip cable row", "Seated Cable Rows"],
+      ["rope face pull", "Face Pull"],
+      ["paused squat", "Barbell Squat"],
+    ])("%s offers %s, as a guess", (query, name) => {
+      expect(search(query).results[0].name).toBe(name);
+      expect(search(query).fuzzy).toBe(true);
+    });
+
+    test("one odd lift by that name does not hide the plain one", () => {
+      const { results, fuzzy } = search("weighted dips");
+      expect(results[0].name).toBe("Weighted Bench Dip");
+      expect(namesOf({ results })).toContain("Dips - Triceps Version");
+      expect(fuzzy).toBe(false);
+    });
+  });
+
+  describe("muscles", () => {
+    const catalog = loadCatalog();
+
+    test.each([
+      ["abs", "abdominals"],
+      ["traps", "traps"],
+      ["quads", "quadriceps"],
+      ["glutes", "glutes"],
+      ["chest", "chest"],
+    ])("%s lists lifts for it", (query, muscle) => {
+      const { results, fuzzy } = searchCatalog(catalog, new Map(), query, { limit: 3 });
+      expect(results.map((r) => r.primaryMuscles[0])).toEqual([muscle, muscle, muscle]);
+      expect(fuzzy).toBe(true); // needs a tap: Enter must not turn "abs" into a plank
+    });
+
+    test("back is pulling, not the back squat", () => {
+      const names = namesOf(searchCatalog(catalog, new Map(), "back", { limit: 5 }));
+      expect(names).toContain("Pullups");
+      expect(names).not.toContain("Barbell Squat");
     });
   });
 

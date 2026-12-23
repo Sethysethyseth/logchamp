@@ -28,7 +28,67 @@ const SAME_WORD = {
   peck: "pec",
   calve: "calf",
   quadricep: "quad",
+  alternating: "alternate",
+  alternative: "alternate",
+  revers: "reverse",
+  banded: "band",
 };
+
+/* Glue between the words that count. "Curls with dumbbells" is dumbbell curls. */
+const FILLER = new Set("a an the and or of on in to with using for from by at".split(" "));
+
+/* One word that is really two, too short for splitWord to dare, or another lift's name. */
+const JOINED = { ezbar: ["ez", "bar"], tbar: ["t", "bar"], vbar: ["v", "bar"], pressup: ["pushup"], pressdown: ["pushdown"] };
+
+/**
+ * How a lift is set up, not which lift it is: the first words to give up when
+ * nothing has them all. What it is loaded with matters more than the rest, since
+ * dropping it can change the lift.
+ */
+const LOADS = new Set(
+  "barbell dumbbell kettlebell cable machine smith band ez rope bodyweight weighted assisted".split(" ")
+);
+const SETUPS = new Set(
+  ("flat seated standing lying kneeling wide close narrow medium neutral grip overhand underhand one two arm hand handed " +
+    "alternate bar plate loaded strength lever leverage 45 degree angled exercise isometric paused pause tempo slow custom left right both").split(" ")
+);
+
+/** 0 = the word is the lift, 1 = how it is set up, 2 = what it is loaded with. */
+function looseness(words, i, isLast) {
+  const w = words[i];
+  if (LOADS.has(w)) return 2;
+  // "Leg" is setup in "one leg", the lift itself in "leg press"; "arm" is not in "straight arm".
+  if (w === "leg") return words[i - 1] === "one" ? 1 : 0;
+  if (w === "arm") return ["one", "two"].includes(words[i - 1]) ? 1 : 0;
+  if (SETUPS.has(w) || (w === "hammer" && words[i + 1] === "strength")) return 1;
+  if (w === "straight" && words[i + 1] === "bar") return 1;
+  if (w === "low" && words[i + 1] === "incline") return 1;
+  // Still being typed: "bench press wit".
+  return isLast && [...FILLER, ...SETUPS].some((s) => s.startsWith(w)) ? 1 : 0;
+}
+
+/* What people call a muscle. The first name is the one a half-typed word may lead to. */
+const MUSCLE_WORDS = {
+  abdominals: ["abs", "ab", "abdominal", "core"],
+  hamstrings: ["hamstring", "ham", "hammie"],
+  quadriceps: ["quad", "thigh"],
+  biceps: ["bicep", "bi"],
+  triceps: ["tricep", "tri"],
+  shoulders: ["shoulder", "delt", "deltoid"],
+  chest: ["chest", "pec", "pectoral"],
+  "middle back": ["back", "rhomboid"],
+  lats: ["lat", "back"],
+  "lower back": ["back", "erector"],
+  traps: ["trap", "trapeziu"],
+  calves: ["calf"],
+  glutes: ["glute", "butt", "booty"],
+  forearms: ["forearm", "wrist"],
+  adductors: ["adductor"],
+  abductors: ["abductor"],
+  neck: ["neck"],
+};
+const ALL_MUSCLE_WORDS = new Set(Object.values(MUSCLE_WORDS).flat());
+const muscleWords = (muscles) => (muscles || []).flatMap((m) => MUSCLE_WORDS[m] || []);
 
 /* Written as one word, two words or with a hyphen: all three are the same lift. */
 const COMPOUNDS = new Map(
@@ -38,6 +98,9 @@ const COMPOUNDS = new Map(
     ["dead", "lift"], ["skull", "crusher"], ["body", "weight"], ["roll", "out"],
   ].map((parts) => [parts.join(""), parts])
 );
+
+/* Two words for one: press-ups are push-ups. */
+const SAME_PAIR = { pressup: "pushup", pressdown: "pushdown", resistanceband: "band" };
 
 /* Opposite movements one letter apart: never offered as a typo of each other. */
 const OPPOSITES = [/^abduct/, /^adduct/];
@@ -57,13 +120,13 @@ function searchWords(text) {
     .toLowerCase()
     .replace(/['’]/g, "")
     .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map(foldWord);
+    .filter((w) => w && !FILLER.has(w))
+    .flatMap((w) => JOINED[w] || [foldWord(w)]);
   const out = [];
   for (let i = 0; i < raw.length; i += 1) {
     const joined = i + 1 < raw.length ? raw[i] + raw[i + 1] : "";
-    if (COMPOUNDS.has(joined)) {
-      out.push(joined);
+    if (COMPOUNDS.has(joined) || SAME_PAIR[joined]) {
+      out.push(SAME_PAIR[joined] || joined);
       i += 1;
     } else {
       out.push(raw[i]);
@@ -118,15 +181,20 @@ function splitWord(word, vocabulary) {
 
 /**
  * Known words closest to a misspelt one. Same first letter, one edit (two from
- * six letters up). Short words are left alone: "belt" is not a typo of "bent".
+ * six letters up). A four-letter word is only read as an everyday one ("bech"
+ * is bench), and anything shorter is left alone.
  */
-function closestWords(word, vocabulary) {
-  if (word.length < 5) return [];
+function closestWords(word, vocabulary, everyday = new Set()) {
+  if (word.length < 4) return [];
   let limit = word.length >= 6 ? 2 : 1;
   let best = [];
   for (const known of vocabulary) {
     if (known[0] !== word[0] || known.length < 4) continue;
-    if (OPPOSITES.some((re) => re.test(word)) && OPPOSITES.some((re) => re.test(known))) continue;
+    if (word.length === 4 && !everyday.has(known)) continue;
+    // Typos drop letters, they rarely add two: "dragon" is not "drag".
+    if (known.length < word.length - 1) continue;
+    const side = OPPOSITES.findIndex((re) => re.test(word));
+    if (side >= 0 && OPPOSITES[1 - side].test(known)) continue;
     const d = editDistance(word, known, limit);
     if (d > limit) continue;
     if (d < limit) best = [];
@@ -136,4 +204,4 @@ function closestWords(word, vocabulary) {
   return best;
 }
 
-module.exports = { searchWords, wordParts, splitWord, closestWords, editDistance };
+module.exports = { searchWords, wordParts, splitWord, closestWords, editDistance, looseness, muscleWords, ALL_MUSCLE_WORDS };

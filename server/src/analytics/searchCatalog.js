@@ -1,5 +1,5 @@
 const { normalizeExerciseName } = require("./normalize");
-const { searchWords, wordParts, splitWord, closestWords } = require("./searchWords");
+const { searchWords, wordParts, splitWord, closestWords, looseness, muscleWords, ALL_MUSCLE_WORDS } = require("./searchWords");
 
 const LIFTING_CATEGORIES = new Set([
   "strength",
@@ -34,11 +34,19 @@ const POINTS = {
   custom: 30,
   viaAlias: -4,
   viaEquipment: -4,
+  viaMuscle: -8,
+  otherMuscle: -20, // "back" is rows and pull-ups before it is the back squat
+  dropped: [0, -6, -24], // a word nothing matched, by looseness()
   extraWord: -2,
   extraWordsMax: 6,
   startsWithQuery: 3,
   endsWithQuery: 3,
 };
+
+/* Fewer matches than this and the closest lifts are listed under them. */
+const FEW = 5;
+/* A word this many lifts share is one people type every day. */
+const EVERYDAY = 5;
 
 /* How well one typed word matches; the worst word decides for the row. */
 const MATCH = { NONE: 0, INSIDE: 1, STARTS: 2, WHOLE: 3 };
@@ -64,6 +72,7 @@ const PLAIN_SUFFIX = /\s+-\s+medium grip$/i;
 function makeText(text) {
   const words = searchWords(text);
   const core = searchWords(String(text ?? "").replace(PLAIN_SUFFIX, ""));
+  if (!core.length) core.push(...(words.length ? words : [""]));
   return { words, core, parts: wordParts(words), key: core.join(" ") };
 }
 
@@ -83,6 +92,7 @@ function docsFor(catalog) {
       name: makeText(entry.name),
       aliases: [],
       equipment,
+      muscles: muscleWords(entry.primaryMuscles),
       base: POINTS.popularity[catalog.popularity?.get(entry.id)] || 0,
       row: makeCatalogRow(entry),
     });
@@ -124,6 +134,7 @@ function makeUserDoc(entry) {
     name: makeText(entry.name),
     aliases: [],
     equipment: [],
+    muscles: muscleWords(musclesFromUserEntry(entry, "primary")),
     base: POINTS.custom,
     row: {
       source: "userExercise",
@@ -138,11 +149,20 @@ function makeUserDoc(entry) {
   };
 }
 
-/** One lift against the typed words, or null when a word is missing from it. */
-function scoreText(doc, text, typed) {
+/* A muscle and nothing else. "Ham" may still be on its way to hammer curls. */
+const isMuscle = (typed) => typed.length === 1 && typed[0].length >= 4 && ALL_MUSCLE_WORDS.has(typed[0]);
+
+/**
+ * One lift against the typed words, or null when a word is missing from it.
+ * `loose` lets it miss the words that only say how the lift is set up.
+ */
+function scoreText(doc, text, typed, loose) {
   let worst = MATCH.WHOLE;
   let own = 0;
   let borrowed = 0;
+  let viaMuscle = 0;
+  let dropped = 0;
+  let telling = 0;
   for (const [i, word] of typed.entries()) {
     const typing = i === typed.length - 1;
     let m = matchWord(word, text.words, text.parts, typing);
@@ -154,11 +174,27 @@ function scoreText(doc, text, typed) {
         m = elsewhere;
         borrowed += 1;
       } else if (m > MATCH.NONE) own += 1;
+      // "Abs", "trap shrug": the muscle it works, when no name says it as well.
+      if (m < MATCH.STARTS && (typed.length === 1 ? word.length >= 3 || word === "ab" : true)) {
+        const muscle = matchWord(word, doc.muscles, [], typing && word.length >= 3);
+        if (muscle >= MATCH.STARTS) {
+          if (m === MATCH.INSIDE) own -= 1;
+          m = muscle;
+          viaMuscle += 1;
+        }
+      }
     }
-    if (m === MATCH.NONE) return null;
+    if (m === MATCH.NONE) {
+      const give = loose ? looseness(typed, i, typing) : 0;
+      if (!give) return null;
+      dropped += POINTS.dropped[give];
+      continue;
+    }
+    if (loose && !looseness(typed, i, typing)) telling += 1;
     worst = Math.min(worst, m);
   }
-  if (!own) return null;
+  if (!own && viaMuscle < typed.length) return null;
+  if (loose && !telling) return null;
 
   const { core } = text;
   const last = typed[typed.length - 1];
@@ -166,6 +202,9 @@ function scoreText(doc, text, typed) {
   const points =
     (worst === MATCH.WHOLE ? POINTS.wholeWords : POINTS.wordStarts) +
     borrowed * POINTS.viaEquipment +
+    viaMuscle * POINTS.viaMuscle +
+    (isMuscle(typed) && !doc.muscles.includes(typed[0]) ? POINTS.otherMuscle : 0) +
+    dropped +
     extra * POINTS.extraWord +
     (core[0].startsWith(typed[0]) ? POINTS.startsWithQuery : 0) +
     (core[core.length - 1] === last ? POINTS.endsWithQuery : 0);
@@ -178,13 +217,13 @@ function usagePoints(uses) {
   return Math.min(POINTS.usageMax, POINTS.usageStep * Math.log2(1 + n));
 }
 
-function matchDoc(doc, typed, typedKey, usageByKey) {
-  let best = scoreText(doc, doc.name, typed);
+function matchDoc(doc, typed, typedKey, usageByKey, loose) {
+  let best = scoreText(doc, doc.name, typed, loose);
   if (best && doc.name.key === typedKey) best.points += POINTS.fullName;
 
   let alias = null;
   for (const text of doc.aliases) {
-    const hit = scoreText(doc, text, typed);
+    const hit = scoreText(doc, text, typed, loose);
     if (!hit) continue;
     hit.points += text.key === typedKey ? POINTS.fullAlias : POINTS.viaAlias;
     if (!alias || hit.points > alias.points) alias = { ...hit, text: text.text };
@@ -200,11 +239,11 @@ function matchDoc(doc, typed, typedKey, usageByKey) {
   };
 }
 
-function run(docs, typed, usageByKey) {
+function run(docs, typed, usageByKey, loose = false) {
   const key = typed.join(" ");
   const hits = [];
   for (const doc of docs) {
-    const hit = matchDoc(doc, typed, key, usageByKey);
+    const hit = matchDoc(doc, typed, key, usageByKey, loose);
     if (hit) hits.push(hit);
   }
   return hits;
@@ -214,7 +253,7 @@ function run(docs, typed, usageByKey) {
  * The typed words with run-together ones split ("latpulldown") and, only when
  * `guess` is set, misspelt ones swapped for the nearest known word.
  */
-function readings(typed, vocabulary, guess) {
+function readings(typed, vocabulary, guess, everyday) {
   let out = [[]];
   for (const word of typed) {
     let options = [[word]];
@@ -229,7 +268,7 @@ function readings(typed, vocabulary, guess) {
       const split = splitWord(word, vocabulary);
       if (split) options = [split];
       else if (guess) {
-        const close = closestWords(word, vocabulary).slice(0, 4);
+        const close = closestWords(word, vocabulary, everyday).slice(0, 4);
         if (close.length) options = close.map((w) => [w]);
       }
     }
@@ -241,8 +280,8 @@ function readings(typed, vocabulary, guess) {
 /**
  * Search the catalog and the user's own exercises.
  * `usageByKey` maps "catalog:<id>" / "user:<id>" to how much this user logs it.
- * `fuzzy` is true when nothing matched as typed and the rows are spelling
- * guesses: callers must not pick one without a tap.
+ * `fuzzy` is true when nothing matched as typed and the rows are guesses (a
+ * spelling, the closest lift, or lifts for a muscle): callers must not pick one without a tap.
  * @returns {{ results: object[], total: number, hasMore: boolean, fuzzy: boolean }}
  */
 function searchCatalog(catalog, userIndex, query, { limit = 10, usageByKey } = {}) {
@@ -255,21 +294,32 @@ function searchCatalog(catalog, userIndex, query, { limit = 10, usageByKey } = {
     for (const entry of userIndex.values()) docs.push(makeUserDoc(entry));
   }
 
-  let fuzzy = false;
+  // A muscle is not a lift: "abs" and Enter must not log a plank.
+  let fuzzy = typed.length === 1 && ALL_MUSCLE_WORDS.has(typed[0]);
   let hits = run(docs, typed, usageByKey);
+  if (!hits.length) fuzzy = false;
+  if (hits.length && hits.length < FEW) {
+    // "Weighted dips" is one odd lift by name: offer the plain ones under it.
+    const near = run(docs, typed, usageByKey, true).filter((hit) => !hit.inside);
+    for (const hit of near) hit.near = true;
+    hits.push(...near);
+  }
   if (!hits.length) {
-    const vocabulary = new Set();
+    const seenIn = new Map();
     for (const doc of docs) {
-      for (const text of [doc.name, ...doc.aliases]) {
-        for (const w of [...text.words, ...text.parts]) vocabulary.add(w);
-      }
-      for (const w of doc.equipment) vocabulary.add(w);
+      const words = new Set([...doc.equipment, ...doc.muscles]);
+      for (const text of [doc.name, ...doc.aliases]) for (const w of [...text.words, ...text.parts]) words.add(w);
+      for (const w of words) seenIn.set(w, (seenIn.get(w) || 0) + 1);
     }
+    const vocabulary = new Set(seenIn.keys());
+    const everyday = new Set([...vocabulary].filter((w) => seenIn.get(w) >= EVERYDAY));
     hits = readings(typed, vocabulary, false).flatMap((words) => run(docs, words, usageByKey));
     if (!hits.length) {
-      hits = readings(typed, vocabulary, true)
-        .flatMap((words) => run(docs, words, usageByKey))
-        .filter((hit) => !hit.inside);
+      const guesses = readings(typed, vocabulary, true, everyday);
+      for (const loose of [false, true]) {
+        if (hits.length) break;
+        hits = guesses.flatMap((words) => run(docs, words, usageByKey, loose)).filter((hit) => !hit.inside);
+      }
       fuzzy = hits.length > 0;
     }
   }
@@ -279,6 +329,7 @@ function searchCatalog(catalog, userIndex, query, { limit = 10, usageByKey } = {
     .sort(
       (a, b) =>
         a.inside - b.inside ||
+        Boolean(a.near) - Boolean(b.near) ||
         b.points - a.points ||
         a.row.name.localeCompare(b.row.name, undefined, { sensitivity: "base" })
     )
