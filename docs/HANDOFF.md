@@ -12,8 +12,8 @@
 > cat to tap or drop on someone lit up. How it works: REFERENCE "Arena map".
 > A review agent tried to break the first two parts: what it found is fixed. The
 > stands, cat and date change came after it (own tests only). NOT checked: a real phone.
-> **Waiting for Seth:** camera moves between all tabs, like Home to Analytics. A playable
-> preview exists, nothing is in the app: `docs/design/mocks/camera-moves/`.
+> **Waiting for Seth:** a small camera push in on every tab, like Home to Analytics (his
+> pick: lights, slide or as today). A playable preview, nothing is in the app: `docs/design/mocks/camera-moves/`.
 > Newest before this: archive, top entry.
 
 **Next action (Seth):** smoke on staging, on your phone:
