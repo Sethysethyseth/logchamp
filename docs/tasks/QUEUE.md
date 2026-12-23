@@ -12,8 +12,8 @@ missing lifts, gear models, custom exercises.
 LANDED (see git log "se1") | se1 exercise search | common lifts first, learns yours, typos and spacing | opus, in-seat
 LANDED (see git log "se2") | se2 left/right sets | pairs by side, X removes one side, no "Set null" rows | opus, in-seat
 LANDED (see git log "se3") | se3 search names | other names for a lift find it, search only | opus, in-seat
-AWAITING-REVIEW | se4 missing lifts | catalog + migration | opus, in-seat. PR 17, built; desktop runs "migrate staging", then merge (HANDOFF)
-AWAITING-REVIEW | se6 gear models | ten machines, 95 lifts off the plain peg | opus, in-seat. Branch `se6-gear-models`, lands after PR 17
+LANDED 4d32186 | se4 missing lifts | catalog + migration | opus, in-seat. PR 17; staging migrated Dec 22, prod waits for "migrate prod"
+LANDED 344f71b | se6 gear models | ten machines, 95 lifts off the plain peg | opus, in-seat
 LANDED (see git log "se5") | se5 custom exercise sheet | one screen, muscles filled in from the name | opus, in-seat
 
 **UI refresh 2 (UI2), opened December 22, 2026 (Opus seat, cloud session).**

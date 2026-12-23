@@ -6,13 +6,14 @@
 > resolver), [se5] the custom exercise sheet is one screen that opens filled in:
 > `similarLift.js` guesses the muscles from the name and stays quiet when unsure
 > (`GET /exercises/similar`). Details of se1 + se2: HANDOFF-ARCHIVE.
-> [se4] 18 missing lifts = **PR 17, draft, built and tested, needs a migration**.
-> Seth moves to the desktop here (Dec 22): steps in PICK UP HERE 1.
-> [se6] gear models = branch `se6-gear-models` (desktop, Dec 22), on top of PR 17:
-> ten machines, 95 lifts off the plain peg. Lands on `dev` right after PR 17.
+> [se4] 18 missing lifts: PR 17 merged `4d32186`; staging migrated by its Render
+> build (log read Dec 22: `20261222210000_add_missing_exercises` applied, then the
+> server started). Prod still needs it. [se6] gear models: ten machines, 95 lifts
+> off the plain peg, on `dev`.
 
-**Next action (Seth, desktop):** say "migrate staging" for PR 17. Any time: smoke
-search, left/right sets and the custom exercise sheet on staging.
+**Next action (Seth):** smoke on staging: log "Bulgarian split squat" and "assisted
+dips" (both say Tracked), a leg press or cable lift in Analytics, search, left/right
+sets, the custom exercise sheet.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -32,32 +33,17 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 ## PICK UP HERE (next session)
 
 1. **Exercises wave, what is left** (Seth, Dec 22).
-   - **[se4] missing lifts, FIRST. Desktop, on "migrate staging", one approved
-     command at a time.** Migration `20261222210000_add_missing_exercises`: 18
-     inserts into `Exercise`, no table change, existing rows left alone. If
-     `git log origin/dev` already shows se4, skip to the prod line.
-     1. Worktree on `origin/claude/fervent-edison-4ikq8z`, with `server/.env`
-        (staging) and `npm install` in `server/`.
-     2. From `server/`: `npx prisma migrate status`. Expect only this one pending;
-        stop if anything else is.
-     3. `npx prisma migrate deploy`, then `migrate status` again.
-     4. PR 17: "Ready for review", merge into `dev`. (Staging's Render build also
-        runs `migrate deploy`; it then finds nothing to do.)
-     5. Smoke: log "Bulgarian split squat" and "assisted dips", both say Tracked.
-     **Prod:** same migration under "migrate prod", RUNBOOK section 3, BEFORE
-     `push-to-main`. Prod's build does not migrate by itself. See item 3 (drift).
+   - **[se4] on prod:** same migration under "migrate prod", RUNBOOK section 3,
+     BEFORE `push-to-main`. Prod's build does not migrate by itself. See item 3.
+   - **This desktop (Dec 22):** the checkout is now `C:\Users\Sethj\logchamp`; no
+     `server/.env` (staging DB) in it and no `C:\dev\secrets`. Staging migrates
+     through Render's build on a merge to `dev` (still behind "migrate staging").
+     "migrate prod" needs Seth's secrets file back.
    - How se4 works: lifts live in `server/data/exercises-added.json` (rules in
      `server/data/README.md`). A custom exercise of the same name wins over an
      added lift (`resolve.js`), so nobody's history moves. Checked: 904 unit
      tests, migration on a throwaway local DB. Integration suite NOT run.
-   - **se4 on this desktop (found Dec 22):** the checkout is now
-     `C:\Users\Sethj\logchamp`; there is NO `server/.env` (staging DB) in it and no
-     `C:\dev\secrets`. Either Seth puts the file back, or merging PR 17 is the
-     staging migration: Render's build runs `migrate deploy` before the new code
-     is live. Both wait for "migrate staging". Rehearsed on the local rig: one
-     pending, applied, 18 of 18 rows. "migrate prod" needs its secrets file back.
-   - **[se6] Gear models, BUILT** on `se6-gear-models` (stacked on PR 17, so it
-     lands after it). New kinds in `room/gear.js`: smith, legpress, hack, legext,
+   - **[se6] Gear models, LANDED** on `dev` Dec 22. New kinds in `room/gear.js`: smith, legpress, hack, legext,
      legcurl, chest, shoulder, calf, cable (two towers), lowcable. Name rules:
      `MACHINES` + `LOW_CABLE` in `liftGear.js`. Old gear is pixel-identical; 939
      unit tests; seen in the app on the rig (login `gear`, `seed-gear.mjs`).
@@ -122,10 +108,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2. No migration. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave. One data migration (se4), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `claude/fervent-edison-4ikq8z` | [se4] missing lifts: catalog + migration. Open PR into `dev`. | PR 17 (draft): migrate staging from the desktop, then merge. Steps: PICK UP HERE 1. |
-| `se6-gear-models` | [se6] ten gear models. No migration of its own; contains PR 17's commits. | After PR 17 is in `dev`: fast-forward or merge into `dev`. |
+| `claude/fervent-edison-4ikq8z` | Merged (PR 17). | Prune once idle. |
+| `se6-gear-models` | Merged. | Prune once idle. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
@@ -139,7 +125,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
   is a staging migration). If staging looks stale, check Settings -> Branch.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
-- **No schema change** since `coach_key_and_history` (Oct 9).
+- **No schema change** since `coach_key_and_history` (Oct 9); se4 adds 18 rows.
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".
 
