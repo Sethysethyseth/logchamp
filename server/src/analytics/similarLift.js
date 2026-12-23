@@ -80,4 +80,17 @@ function similarLift(catalog, name, { skipId = null } = {}) {
   return pick.row;
 }
 
-module.exports = { similarLift };
+/* Names repeat on every load and the catalog never changes while running. */
+const MAX_KEPT = 2000;
+const kept = new Map();
+
+/** Just the name of the similar lift, or null. */
+function similarName(catalog, name) {
+  if (!kept.has(name)) {
+    if (kept.size >= MAX_KEPT) kept.clear();
+    kept.set(name, similarLift(catalog, name)?.name ?? null);
+  }
+  return kept.get(name);
+}
+
+module.exports = { similarLift, similarName };

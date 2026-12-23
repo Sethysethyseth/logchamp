@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { gearFor } from "../../lib/liftGear.js";
+import { useGear } from "../../lib/customGear.js";
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { readAccent } from "../arena/accent.js";
 import { gearIcon, ICON_H, ICON_W } from "../arena/room/gear.js";
@@ -131,7 +131,7 @@ function mount(canvas, icon) {
 /** The lift's equipment as a small pixel picture. Decorative. */
 export function GearIcon({ name, weight }) {
   const ref = useRef(null);
-  const kind = gearFor(name);
+  const kind = useGear(name);
   const load = Number(weight) || 0;
   const unit = loadWeightUnit();
 

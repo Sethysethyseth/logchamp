@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import * as exerciseApi from "../../api/exerciseApi.js";
+import { loadCustomGear } from "../../lib/customGear.js";
 import { ErrorMessage } from "../ErrorMessage.jsx";
 
 /** Display-only grouping for the 17-muscle vocabulary from GET /exercises/muscles. */
@@ -312,9 +313,11 @@ function Sheet({
         if (rolesDiffer) patch.muscles = roles;
         const data = await exerciseApi.updateCustomExercise(exerciseId, patch);
         if (data?.userExercise) onSaved?.(data.userExercise);
+        void loadCustomGear();
         return;
       }
       const data = await exerciseApi.createCustomExercise({ name: trimmedName, muscles: roles });
+      void loadCustomGear();
       try {
         await onCreateCommitted?.({
           name: trimmedName,

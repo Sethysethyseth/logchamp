@@ -71,7 +71,7 @@ const MACHINES = [
   ["hack", /hack squat|machine squat|squat machine|pendulum squat/],
   ["legext", /(leg|knee|quad) extensions?/],
   ["legcurl", /(leg|hamstring) curls?/],
-  ["calf", /^standing calf raises?|calf[- ]machine|(machine|machine standing) calf raise|calf raise machine/],
+  ["calf", /^standing calf raises?|calf[- ]machine|(machine|machine standing) calf raise|^(?!.*seated).*calf raise machine/],
   ["shoulder", /(machine|leverage).*shoulder.*press|(shoulder|overhead) press machine/],
   ["chest", /(machine|leverage|iso-?lateral).*(chest|bench) (press|fl(y|ye|ies|yes)\b)|chest (press|fly) machine|^((seated|incline|decline) )?chest press$|butterfly|pec[- ]?dec|machine fl(y|ye|ies|yes)\b/],
 ];
@@ -108,4 +108,22 @@ export function gearFor(name) {
     return "floor";
   }
   return "peg";
+}
+
+/* The name itself says what you load. */
+const NAMES_ITS_BAR = /barbell|\bbar\b|t-bar|\bez\b|deadlift|\brdl\b|landmine|rack pull|trap bar/;
+const SAYS_MACHINE = /machine|hammer strength|leverage|iso[- ]?lateral|plate[- ]loaded|selectori[sz]ed/;
+const FREE_WEIGHT = new Set(["floor", "rack", "bench", "incline", "decline", "stand", "db", "belt"]);
+
+/**
+ * The gear for one of your own exercises. `like` is the known lift its name is
+ * most like, or null when nothing is close. A name that says its gear wins; a
+ * bare "row" or "curl" is only a guess, so there the known lift decides.
+ */
+export function customGearFor({ name, like }) {
+  const n = String(name ?? "").toLowerCase();
+  const said = gearFor(n);
+  if (said !== "peg" && (said !== "floor" || NAMES_ITS_BAR.test(n))) return said;
+  const guess = like ? gearFor(like) : said;
+  return SAYS_MACHINE.test(n) && FREE_WEIGHT.has(guess) ? "peg" : guess;
 }

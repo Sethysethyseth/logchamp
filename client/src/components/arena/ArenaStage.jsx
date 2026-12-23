@@ -14,6 +14,7 @@ import {
 import { resetArenaFacts, useArenaFacts } from "../../lib/arenaFacts.js";
 import { readArenaPick, setArenaPick, subscribeArenaPick } from "../../lib/arenaPick.js";
 import { muscleNamed, platformFor } from "../../lib/arenaPlatform.js";
+import { useGear } from "../../lib/customGear.js";
 import {
   ARENA_RAIL_ROWS,
   ARENA_STRIP_SVH,
@@ -734,7 +735,9 @@ export function ArenaStage() {
   const summary = analytics && analytics.weeks === weeks ? analytics.summary : null;
   const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick, readArenaPick);
   const view = viewOf(search);
-  const stand = useMemo(() => platformFor(view, summary, pick), [view, summary, pick]);
+  const named = useMemo(() => platformFor(view, summary, pick), [view, summary, pick]);
+  const gear = useGear(named.gear ? named.name : ""); // one of your own exercises may stand on other gear than its name says
+  const stand = useMemo(() => (named.gear ? { ...named, gear, key: `${named.key} ${gear}` } : named), [named, gear]);
   useEffect(() => {
     arenaRef.current?.set({ stand, unit });
   }, [stand, unit]);

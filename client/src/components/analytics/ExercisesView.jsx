@@ -13,7 +13,7 @@ import { formatEstimate, formatWeight, roundToPlate } from "../../lib/weightDisp
 import { useReducedMotion } from "../../lib/useReducedMotion.js";
 import { setArenaPick } from "../../lib/arenaPick.js";
 import { targetLines } from "../../lib/arenaPlatform.js";
-import { gearFor } from "../../lib/liftGear.js";
+import { useGear } from "../../lib/customGear.js";
 import { createShow, showRows } from "../arena/gearShow.js";
 import { liftGain } from "../../lib/liftGain.js";
 import { ExercisesEmptyGhost } from "./EmptyStateGhosts.jsx";
@@ -259,7 +259,7 @@ function PersonalRecordsCard({ personalRecords }) {
 function TargetStage({ name, reps, weight, unit }) {
   const canvasRef = useRef(null);
   const showRef = useRef(null);
-  const kind = gearFor(name);
+  const kind = useGear(name);
   const load = { weight, lines: targetLines({ name, reps, weight }) };
   const loadRef = useRef(load);
   const shown = useRef("");

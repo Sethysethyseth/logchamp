@@ -1,8 +1,9 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useArenaView } from "../lib/arenaPref.js";
 import { useArenaTour } from "../lib/arenaTour.js";
+import { clearCustomGear, loadCustomGear } from "../lib/customGear.js";
 import { ArenaStage } from "./arena/ArenaStage.jsx";
 import { BottomNav } from "./layout/BottomNav.jsx";
 import { Navbar } from "./layout/Navbar.jsx";
@@ -19,7 +20,13 @@ export function Layout() {
      boards yet: the full-page loader gets the whole screen, and the room
      opens once there is someone to show it to (Seth, Nov 15: an arena
      reading "0 WORKOUTS" over the loading crown looked odd). */
-  const { authLoading } = useAuth();
+  const { authLoading, currentUser } = useAuth();
+  const userId = currentUser?.id;
+  useEffect(() => {
+    if (!userId) return undefined;
+    void loadCustomGear();
+    return clearCustomGear;
+  }, [userId]);
   /* A crown still in the air holds the loader (ProtectedRoute) - and the
      room with it, or opening the stage would remount the loader mid-throw. */
   const crownInPlay = useCrownInPlay();

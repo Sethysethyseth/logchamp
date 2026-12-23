@@ -4,7 +4,7 @@ const path = require("path");
 /* The client file is an ES module that imports nothing: dropping `export` is
    enough to run it here (same approach as arenaPick.test.js). */
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/liftGear.js"), "utf8");
-const { gearFor, boardName } = new Function(`${src.replace(/^export /gm, "")}\nreturn { gearFor, boardName };`)();
+const { gearFor, boardName, customGearFor } = new Function(`${src.replace(/^export /gm, "")}\nreturn { gearFor, boardName, customGearFor };`)();
 
 const catalog = [
   ...require("../../data/exercises.json"),
@@ -105,6 +105,24 @@ describe("gearFor", () => {
     const kinds = Object.keys(KINDS);
     expect(catalog.filter((e) => !kinds.includes(gearFor(e.name)))).toEqual([]);
   });
+});
+
+describe("customGearFor", () => {
+  const { loadCatalog } = require("../../src/analytics");
+  const { similarName } = require("../../src/analytics/similarLift");
+  const gear = (name) => customGearFor({ name, like: similarName(loadCatalog(), name) });
+
+  it.each([
+    // the closest known lift decides
+    ["eagle row", "row"], ["pec fly", "chest"], ["incline curl", "db"], ["single leg ham curl", "legcurl"],
+    ["rear delt machine", "chest"], ["overhead tricep extension", "lowcable"], ["flat press", "bench"], ["strict curl", "floor"],
+    // the name says it, whatever it is close to
+    ["dumbbell bayesian curls", "db"], ["megamass t bar row", "floor"], ["landmine row", "floor"], ["cable fly", "cable"],
+    ["supinated incline smith machine press", "smith"],
+    // a machine never turns into a barbell, and no idea is the plain peg
+    ["hip thrust machine", "peg"], ["good girl machine", "peg"], ["hammer strength row", "peg"],
+    ["seated calf raise machine", "peg"], ["iso press", "peg"], ["fart press", "peg"],
+  ])("%s -> %s", (name, kind) => expect(gear(name)).toBe(kind));
 });
 
 describe("boardName", () => {

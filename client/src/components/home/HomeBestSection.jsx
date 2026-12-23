@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { gearFor } from "../../lib/liftGear.js";
+import { useGear } from "../../lib/customGear.js";
 import { newBest } from "../../lib/newBest.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { formatEstimate, formatWeight } from "../../lib/weightDisplay.js";
@@ -17,10 +17,11 @@ export function HomeBestSection({ report }) {
   const unit = loadWeightUnit();
   const name = best?.name;
   const weight = best?.weight;
+  const kind = useGear(name);
   useEffect(() => {
     if (!name) return undefined;
-    return createShow(canvasRef.current, { kind: gearFor(name), weight, unit: unit === "kg" ? "kg" : "lb" }).destroy;
-  }, [name, weight, unit]);
+    return createShow(canvasRef.current, { kind, weight, unit: unit === "kg" ? "kg" : "lb" }).destroy;
+  }, [name, kind, weight, unit]);
   if (!best) return null;
 
   return (

@@ -3,7 +3,7 @@ const { loadCatalog, resolveExercise, normalizeExerciseName, searchCatalog } = r
 const { buildUserExerciseIndex } = require("../analytics/userExercises");
 const { selectRowsToAdopt } = require("../lib/customExerciseRename");
 
-const { similarLift } = require("../analytics/similarLift");
+const { similarLift, similarName } = require("../analytics/similarLift");
 const MAX_NAMES = 100;
 const MAX_EXERCISE_NAME_LENGTH = 120;
 
@@ -252,7 +252,11 @@ async function listCustomExercises(req, res, next) {
       orderBy: { name: "asc" },
     });
 
-    return res.json({ userExercises });
+    // `like`: the known lift each is closest to, for the gear it is drawn with.
+    const catalog = loadCatalog();
+    return res.json({
+      userExercises: userExercises.map((x) => ({ ...x, like: similarName(catalog, x.name) })),
+    });
   } catch (err) {
     return next(err);
   }
