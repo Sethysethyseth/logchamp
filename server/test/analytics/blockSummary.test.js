@@ -222,6 +222,10 @@ describe("buildBlockSummary", () => {
       left: { weight: 50, reps: 8 },
       right: { weight: 55, reps: 8 },
       planned: null,
+      plannedTop: null,
+      actualValue: 69.67,
+      plannedValue: null,
+      predicted: null,
     });
     expect(bss.weeks[1]).toEqual({
       week: 2,
@@ -229,6 +233,10 @@ describe("buildBlockSummary", () => {
       left: { weight: 55, reps: 8 },
       right: { weight: 60, reps: 8 },
       planned: null,
+      plannedTop: null,
+      actualValue: 76,
+      plannedValue: null,
+      predicted: null,
     });
     expect(bss.weeks[2]).toEqual({
       week: 3,
@@ -236,6 +244,10 @@ describe("buildBlockSummary", () => {
       left: null,
       right: null,
       planned: null,
+      plannedTop: null,
+      actualValue: null,
+      plannedValue: null,
+      predicted: null,
     });
   });
 
@@ -248,6 +260,10 @@ describe("buildBlockSummary", () => {
       left: null,
       right: null,
       planned: 100,
+      plannedTop: { weight: 100, reps: 5 },
+      actualValue: 116.67,
+      plannedValue: 116.67,
+      predicted: null,
     });
     expect(squat.weeks[1].planned).toBeNull();
     expect(squat.weeks[1].top).toEqual({ weight: 110, reps: 5 });
@@ -311,5 +327,191 @@ describe("buildBlockSummary", () => {
 
   test("offBlockWorkouts passes the loader's count through", () => {
     expect(build().offBlockWorkouts).toBe(2);
+  });
+});
+
+describe("buildBlockSummary - days, metric, forecast and outlook", () => {
+  const at = (iso) => new Date(iso);
+
+  function template(weeksSpec) {
+    // weeksSpec: array of weeks, each an array of days, each an array of
+    // planned rows { weight, reps, durationSec }.
+    return {
+      name: "T",
+      weeks: weeksSpec.map((days, w) => ({
+        order: w + 1,
+        workouts: days.map((rows, d) => ({
+          order: d + 1,
+          name: `D${d + 1}`,
+          exercises: [
+            {
+              order: 1,
+              exerciseName: "Barbell Squat",
+              exerciseId: SQUAT_ID,
+              blockWorkoutSets: rows.map((r, i) => ({ order: i + 1, ...r })),
+            },
+          ],
+        })),
+      })),
+    };
+  }
+
+  function squatSession(id, week, workout, iso, weight, reps, completed = true) {
+    const se = sessionExercise("Barbell Squat", SQUAT_ID, null, null);
+    return {
+      id,
+      blockRunId: RUN.id,
+      blockWeekOrder: week,
+      blockWorkoutOrder: workout,
+      performedAt: at(iso),
+      completedAt: completed ? at(iso) : null,
+      sets: weight == null ? [] : [set(1, se, weight, reps)],
+    };
+  }
+
+  const row = (weight, reps = 5) => ({ weight, reps, durationSec: null });
+  const fourWeeks = (n = 2) =>
+    template(
+      [100, 102, 104, 106].map((w) => Array.from({ length: n }, () => [row(w)]))
+    );
+
+  function assertFinite(value) {
+    if (typeof value === "number") expect(Number.isFinite(value)).toBe(true);
+    else if (value && typeof value === "object") {
+      Object.values(value).forEach(assertFinite);
+    }
+  }
+
+  test("days: done, open, skipped, next and upcoming; completed session preferred", () => {
+    const out = build({
+      template: fourWeeks(2),
+      sessions: [
+        squatSession(1, 1, 1, "2026-11-02T10:00:00.000Z", 100, 5),
+        squatSession(2, 1, 1, "2026-11-03T10:00:00.000Z", 100, 5, false),
+        squatSession(3, 2, 1, "2026-11-09T10:00:00.000Z", 100, 5),
+        squatSession(4, 2, 2, "2026-11-10T10:00:00.000Z", null, null, false),
+      ],
+    });
+    expect(out.days.map((d) => d.status)).toEqual([
+      "done",
+      "skipped",
+      "done",
+      "open",
+      "next",
+      "upcoming",
+      "upcoming",
+      "upcoming",
+    ]);
+    expect(out.days[0]).toEqual({
+      week: 1,
+      day: 1,
+      name: "D1",
+      status: "done",
+      performedAt: "2026-11-02T10:00:00.000Z",
+      plannedSets: 1,
+      loggedSets: 2,
+    });
+    expect(out.days[4].performedAt).toBeNull();
+  });
+
+  test("ended run: no forecast, reason ended, undone days skipped", () => {
+    const out = build({
+      run: { ...RUN, endedAt: at("2026-11-12T00:00:00.000Z") },
+      template: fourWeeks(1),
+      sessions: [
+        squatSession(1, 1, 1, "2026-11-02T10:00:00.000Z", 101, 5),
+        squatSession(2, 2, 1, "2026-11-09T10:00:00.000Z", 103, 5),
+      ],
+    });
+    const [lift] = out.lifts;
+    expect(lift.forecast).toBeNull();
+    expect(lift.forecastReason).toBe("ended");
+    expect(lift.status).toBe("on");
+    expect(out.days.map((d) => d.status)).toEqual(["done", "done", "skipped", "skipped"]);
+    expect(out.outlook.finish).toBeNull();
+  });
+
+  test("lift forecast, predicted cells and outlook roll up", () => {
+    const out = build({
+      template: template([100, 100, 100, 100].map((w) => [[row(w)]])),
+      sessions: [100, 100, 103, 100].map((w, i) =>
+        squatSession(i + 1, i + 1, 1, `2026-11-0${i + 2}T10:00:00.000Z`, w, 5)
+      ),
+    });
+    const [lift] = out.lifts;
+    expect(lift.metric).toBe("e1rm");
+    expect(lift.weeks.map((w) => w.predicted != null)).toEqual([false, false, true, true]);
+    expect(lift.weeks[2].predicted).toEqual({ value: 116.67, low: 114.33, high: 119 });
+    expect(lift.accuracy).toEqual({ calls: 2, inRange: 1, meanErrorPct: 1.5 });
+    expect(lift.forecast).toBeNull();
+    expect(lift.forecastReason).toBe("complete");
+    expect(out.outlook).toEqual({
+      ahead: 0,
+      on: 1,
+      behind: 0,
+      accuracy: { calls: 2, inRange: 1, meanErrorPct: 1.5 },
+      finish: null,
+    });
+  });
+
+  test("metric: 15 reps falls to weight, 5s stay e1rm, no tops is weight", () => {
+    const metricFor = (reps, sessions = []) =>
+      build({ template: template([[[row(100, reps)]]]), sessions }).lifts[0];
+    const high = metricFor(15, [
+      squatSession(1, 1, 1, "2026-11-02T10:00:00.000Z", 100, 15),
+    ]);
+    expect(high.metric).toBe("weight");
+    expect(high.weeks[0].actualValue).toBe(100);
+    expect(high.weeks[0].plannedValue).toBe(100);
+    expect(metricFor(5).metric).toBe("e1rm");
+    expect(metricFor(null).metric).toBe("weight");
+    expect(build({ template: template([[[]]]), sessions: [] }).lifts[0].metric).toBe(
+      "weight"
+    );
+  });
+
+  test("plannedTop: heaviest weight, tie to higher reps, timed and zero ignored", () => {
+    const [lift] = build({
+      template: template([
+        [
+          [
+            row(100, 3),
+            row(100, 6),
+            row(0, 20),
+            { weight: 200, reps: null, durationSec: 30 },
+          ],
+        ],
+      ]),
+      sessions: [],
+    }).lifts;
+    expect(lift.weeks[0].plannedTop).toEqual({ weight: 100, reps: 6 });
+    expect(lift.weeks[0].planned).toBe(200);
+  });
+
+  test("finish: pace of the done days projects the remaining ones", () => {
+    const sessions = [
+      squatSession(1, 1, 1, "2026-11-02T10:00:00.000Z", 100, 5),
+      squatSession(2, 1, 2, "2026-11-05T10:00:00.000Z", 100, 5),
+    ];
+    const finishAt = (now) =>
+      build({ template: fourWeeks(2), sessions, now: at(now) }).outlook.finish;
+    expect(finishAt("2026-11-06T10:00:00.000Z")).toEqual({
+      date: "2026-11-23T10:00:00.000Z",
+      plannedEnd: "2026-11-30T00:00:00.000Z",
+    });
+    expect(finishAt("2026-11-28T10:00:00.000Z")).toBeNull();
+  });
+
+  test("no NaN or Infinity: empty template, zero weight, no sessions", () => {
+    assertFinite(build({ template: { name: "Empty", weeks: [] }, sessions: [] }));
+    assertFinite(
+      build({
+        template: template([[[row(0)]], [[row(0)]], [[row(0)]], [[row(0)]]]),
+        sessions: [1, 2, 3].map((w) =>
+          squatSession(w, w, 1, `2026-11-0${w}T10:00:00.000Z`, 0, 5)
+        ),
+      })
+    );
+    assertFinite(build({ sessions: [] }));
   });
 });
