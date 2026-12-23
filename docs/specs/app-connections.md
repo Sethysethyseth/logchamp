@@ -49,7 +49,8 @@ Terra) [outside], and Garmin still has to approve you. Not worth it at this size
    in, then planned workouts to the watch (block days are a natural fit).
 4. **A phone app** (the same site in an app shell), which opens Apple Health and Health
    Connect. The biggest step: store accounts, reviews, upkeep.
-5. **Hevy,** only if they say yes. Ask before building.
+Hevy is out as a connection (Seth, Dec 23: same kind of app). Its export file still matters in
+step 1, for people switching over. Seth called the rest good; when is still open.
 
 Ask Garmin before step 3: does Starter include strength workouts with exercise, reps and
 weight, both to the watch and back? May a finished workout be sent in?

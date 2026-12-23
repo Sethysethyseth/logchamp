@@ -158,13 +158,12 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## Open questions for Seth (decisions, not work)
 
-- **AI key: BROKEN, Seth's call.** His Cursor Pro ended. Tested on staging Dec 23: the AI
-  file fix fails with Cursor's "not available for free users". `/coach/status` still says
-  available, so the button shows, and the user reads "provider_error". The palette maker
-  uses the same key. Prod has the same setup and still has the coach chat (not tested there).
-  Either remove `COACH_API_KEY` (the buttons hide; own keys still work), or
-  `COACH_PROVIDER=anthropic` + `COACH_API_KEY`, which Seth creates and enters.
-  Imports without AI, block export and the connector don't use it.
+- **AI key:** his Cursor Pro ended, and Cursor refuses free accounts (tested on staging
+  Dec 23). On the connector branch, "Have AI fix this file" now points to connecting an
+  assistant; a saved Anthropic key still gets the button. To bring it back (Seth: "hopefully
+  soon"): a working `COACH_API_KEY` + `COACH_PROVIDER` on Render, one real test, then
+  `HOSTED_AI = true` in `client/src/lib/featureFlags.js`. Prod keeps the broken button and
+  the old coach chat until the big push.
 - OK for one real test draft through the connector to his live account?
 - "N sets have no RIR" sheet default button ("Finish anyway" vs "Add RIR").
 - R6 tagline pick; FP8 icon PNGs; the `docs/parked/*` ruling; BK0's facts
@@ -173,7 +172,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 ## Stowed (none authored)
 
 - **Workouts in and out of other apps** (Seth, Dec 23, "probably more lucrative"):
-  researched, nothing approved. `docs/specs/app-connections.md`; waits for his answers there.
+  researched, direction OK'd (no Hevy), nothing started: `docs/specs/app-connections.md`.
 - **Swap an exercise for today on a block day** - PARKED by Seth.
 - **Public programs** - hidden Dec 22 (Seth): `client/src/lib/featureFlags.js`
   `PUBLIC_PROGRAMS = false`; flip it to work on sharing. The server lists work,

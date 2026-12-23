@@ -1,8 +1,11 @@
+import { HOSTED_AI } from "../../lib/featureFlags.js";
+
 export function AiConsentFacts() {
   return (
     <ul className="ai-facts">
       <li>
-        <strong>What it unlocks.</strong> AI file fixes on block import, and answers inside an AI assistant you already use.
+        <strong>What it unlocks.</strong> Answers inside an AI assistant you already use, and AI file
+        fixes on block import{HOSTED_AI ? "" : " with your own Anthropic key"}.
       </li>
       <li>
         <strong>What leaves LogChamp.</strong> Your AI assistant gets your computed summary: totals,

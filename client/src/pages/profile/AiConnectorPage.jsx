@@ -188,7 +188,7 @@ function coachStatusLine(status) {
     return "The saved key doesn't look like an Anthropic key.";
   }
   if (status.reason === "not_entitled") return "Not included for your account yet. Your own key still works.";
-  return "Not set up on this server yet. Your own key still works.";
+  return "Off for now. It works with your own Anthropic key.";
 }
 
 function coachKeyErrorText(err) {

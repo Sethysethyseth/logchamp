@@ -176,6 +176,12 @@
   align-self: flex-start;
 }
 
+.bk-import-ai-layout__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .bk-import-ai-layout__cost {
   margin: 0;
   min-height: 1.4em;
