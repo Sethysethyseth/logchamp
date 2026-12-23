@@ -4,7 +4,7 @@ const { registerAndLogin } = require("./helpers/authTestHelpers");
 
 const BENCH = "Barbell Bench Press - Medium Grip";
 const BENCH_CATALOG_ID = "Barbell_Bench_Press_-_Medium_Grip";
-const CUSTOM_NAME = "Bulgarian Split Squat Custom";
+const CUSTOM_NAME = "Zercher Wobble Custom";
 
 describe("GET /exercises/search", () => {
   jest.setTimeout(30000);
@@ -55,7 +55,7 @@ describe("GET /exercises/search", () => {
       name: BENCH,
     });
 
-    const customRes = await agent.get("/exercises/search").query({ q: "bulgarian" });
+    const customRes = await agent.get("/exercises/search").query({ q: "wobble" });
     expect(customRes.status).toBe(200);
     expect(customRes.body.results[0]).toMatchObject({
       source: "userExercise",
