@@ -27,6 +27,14 @@ function tellingWords(words) {
   return words.filter((w, i) => !SETUP.has(w) || (w === "leg" && words[i - 1] !== "one"));
 }
 
+/* Is it named for something the typed name does not say? "Copenhagen Plank" for "front plank". */
+function isOther(doc, typed) {
+  const words = [...typed, ...wordParts(typed)];
+  return [doc.name, ...doc.aliases].every((text) =>
+    tellingWords(text.core).some((w) => !MOVES.has(w) && !words.includes(w))
+  );
+}
+
 function rarity(docs) {
   const seen = new Map();
   for (const doc of docs) for (const w of new Set(doc.allWords)) seen.set(w, (seen.get(w) || 0) + 1);
@@ -62,10 +70,16 @@ function similarLift(catalog, name, { skipId = null } = {}) {
       own.reduce((sum, w) => sum + worth(w), 0) +
       shared.filter((w) => !telling.has(w)).reduce((sum, w) => sum + 0.35 * worth(w), 0) -
       0.1 * Math.max(0, doc.name.core.length - shared.length);
-    scored.push({ row: doc.row, score, say: WEIGHT[catalog.popularity?.get(doc.row.exerciseId)] || 1 });
+    const say = WEIGHT[catalog.popularity?.get(doc.row.exerciseId)] || 1;
+    scored.push({ row: doc.row, score, say, other: isOther(doc, typed) });
   }
-  if (!scored.length) return null;
+  // A split vote is asked again of the plain lifts only.
+  return elect(scored) || elect(scored.filter((s) => !s.other));
+}
 
+/** The lift that speaks for the muscle most of the votes agree on, or null. */
+function elect(scored) {
+  if (!scored.length) return null;
   const best = Math.max(...scored.map((s) => s.score));
   const near = scored.filter((s) => s.score >= best * NEAR);
   const votes = new Map();

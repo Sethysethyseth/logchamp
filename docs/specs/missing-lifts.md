@@ -7,10 +7,12 @@ and we lack is a variant we cover ("cable one arm fly on exercise ball").
 Hevy's and ExRx's own lists refuse automated reads, so they were not compared.
 Lifts marked + were in none of the three; they are on the list from gym use.
 
-Status: a list for Seth to pick from. NOT approved, nothing added. Adding any is
-a data migration (like se4), so it needs "migrate staging" and "migrate prod".
+Status: section 1 BUILT (se10, Seth's pick, Dec 22): 48 new lifts, and 5 that turned
+out to be catalog lifts under odd names, now found by search (cable lateral raise,
+landmine row, V-up, reverse grip bench press, wrist extension). Section 2 is NOT
+approved. Adding any is a data migration, so it needs "migrate staging" and "migrate prod".
 
-## 1. Everyday gym lifts
+## 1. Everyday gym lifts (built, se10)
 
 - Pull / back: assisted pull-up machine, neutral grip pull-up, Meadows row,
   landmine row, kneeling lat pulldown, dead hang

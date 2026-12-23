@@ -76,4 +76,19 @@ Same shares as the closest curated lift unless the setup changes the work.
 - **Bulgarian Split Squat:** `quadriceps 0.55 / glutes 0.35 / hamstrings 0.1`. Back squat with more glute (deep hip bend on one leg) and no real lower back load.
 - **Belt Squat:** `quadriceps 0.65 / glutes 0.25 / hamstrings 0.1`. Back squat with the spine unloaded: the lower back share goes to the quads.
 - **Pendulum Squat:** `quadriceps 0.75 / glutes 0.2 / hamstrings 0.05`. Back on a pad, knees far forward: the most quad of the squats.
+- **Assisted Pull-Up / Neutral Grip Pull-Up:** as pull-ups; the neutral grip gives the biceps 0.05 of the lats' share.
+- **Kneeling Lat Pulldown:** as the wide-grip lat pulldown. **Meadows Row:** as the one-arm dumbbell row.
+- **Weighted Dip:** as Dips - Triceps Version. **Paused Bench Press:** as the bench press.
+- **Safety Bar Squat:** `quadriceps 0.6 / glutes 0.25 / lower back 0.1 / hamstrings 0.05`. Between the back squat and the front squat, as the torso is.
+- **Front Foot Elevated Split Squat:** as the Bulgarian split squat.
+- **Single-Leg / B-Stance Romanian Deadlift:** as the Romanian deadlift.
 - The other added lifts stay on the default multiplier model.
+
+Main muscles that were a call:
+
+- **Tibialis Raise -> calves.** The catalog has no shin muscle; upstream files its
+  shin entries under calves too. It does add to calf volume.
+- **Thrusters and Dumbbell Snatch -> shoulders,** as upstream's kettlebell versions.
+- **Suitcase Carry -> abdominals:** the point is not leaning. Farmer's Walk stays forearms.
+- **Curtsy Lunge -> glutes; Lateral Lunge and Cossack Squat -> quadriceps** with adductors assisting.
+- **Dead Hang -> forearms only:** hanging is no lat volume.

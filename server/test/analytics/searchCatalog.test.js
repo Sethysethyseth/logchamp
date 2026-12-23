@@ -360,7 +360,7 @@ describe("searchCatalog", () => {
     });
 
     test("a lift the catalog lacks is not guessed into another one", () => {
-      for (const q of ["meadows row", "jefferson curl", "tibialis raise", "copenhagen plank", "kroc row", "dragon flag"]) {
+      for (const q of ["jefferson curl", "kroc row", "larsen press", "helms row", "gorilla row"]) {
         expect(search(q).results).toEqual([]);
       }
     });
@@ -429,9 +429,9 @@ describe("searchCatalog", () => {
     });
 
     test("one odd lift by that name does not hide the plain one", () => {
-      const { results, fuzzy } = search("weighted dips");
-      expect(results[0].name).toBe("Weighted Bench Dip");
-      expect(namesOf({ results })).toContain("Dips - Triceps Version");
+      const { results, fuzzy } = search("kettlebell deadlift");
+      expect(results[0].name).toBe("Kettlebell One-Legged Deadlift");
+      expect(namesOf({ results })).toContain("Barbell Deadlift");
       expect(fuzzy).toBe(false);
     });
   });

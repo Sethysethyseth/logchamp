@@ -47,6 +47,18 @@ describe("lifts we added to the catalog", () => {
     ["dumbbell rdl", "Dumbbell Romanian Deadlift"],
     ["lateral raise machine", "Machine Lateral Raise"],
     ["split squat", "Bulgarian Split Squat"],
+    ["assisted pull up machine", "Assisted Pull-Up"],
+    ["weighted dips", "Weighted Dip"],
+    ["single leg rdl", "Single-Leg Romanian Deadlift"],
+    ["kettlebell swings", "Kettlebell Swing"],
+    ["hip thrust machine", "Machine Hip Thrust"],
+    ["ssb squat", "Safety Bar Squat"],
+    ["tib raise", "Tibialis Raise"],
+    ["neutral grip pull ups", "Neutral Grip Pull-Up"],
+    ["cable lateral raise", "Standing Low-Pulley Deltoid Raise"],
+    ["landmine row", "Bent Over Two-Arm Long Bar Row"],
+    ["v ups", "Jackknife Sit-Up"],
+    ["reverse grip bench", "Reverse Triceps Bench Press"],
   ])("search: %s -> %s", (query, name) => {
     const found = searchCatalog(catalog, new Map(), query, { limit: 1 });
     expect(found.fuzzy ? null : (found.results[0]?.name ?? null)).toBe(name);

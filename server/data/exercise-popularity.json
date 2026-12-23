@@ -32,7 +32,11 @@
     "Machine_Triceps_Extension", "Bench_Dips", "Crunches", "Ab_Roller", "Ab_Crunch_Machine", "Russian_Twist",
     "Sit-Up", "Power_Clean", "Farmers_Walk", "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench",
     "Dumbbell_Romanian_Deadlift", "Chest_Supported_Row", "Machine_Lateral_Raise", "Single-Arm_Triceps_Pushdown",
-    "Single-Leg_Press", "Assisted_Dip"
+    "Single-Leg_Press", "Assisted_Dip",
+    "Assisted_Pull-Up", "Neutral_Grip_Pull-Up", "Weighted_Dip", "Seated_Cable_Fly", "Paused_Bench_Press",
+    "Weighted_Push-Up", "Barbell_Reverse_Lunge", "Lateral_Lunge", "Safety_Bar_Squat",
+    "Single-Leg_Romanian_Deadlift", "Kettlebell_Swing", "Machine_Hip_Thrust", "Dumbbell_Hip_Thrust",
+    "Machine_Glute_Kickback", "Decline_Sit-Up", "Standing_Low-Pulley_Deltoid_Raise"
   ],
   "known": [
     "Wide-Grip_Barbell_Bench_Press", "Decline_Dumbbell_Bench_Press", "Smith_Machine_Close-Grip_Bench_Press",
@@ -59,6 +63,13 @@
     "Clean_and_Jerk", "Snatch", "Power_Snatch", "Cable_Wrist_Curl", "Sled_Push", "Tire_Flip",
     "Belt_Squat", "Single-Leg_Curl", "Single-Leg_Calf_Raise", "Single-Leg_Back_Extension",
     "Plate-Loaded_Lat_Pulldown", "Lat_Pullover", "Bayesian_Curl", "Nordic_Curl",
-    "Pendulum_Squat", "Landmine_Press", "Pendlay_Row"
+    "Pendulum_Squat", "Landmine_Press", "Pendlay_Row",
+    "Meadows_Row", "Kneeling_Lat_Pulldown", "Dead_Hang", "Hex_Press", "Pike_Push-Up", "Knee_Push-Up", "Y_Raise",
+    "Z_Press", "Cable_Triceps_Kickback", "Cross-Body_Cable_Triceps_Extension", "Curtsy_Lunge", "Cossack_Squat",
+    "Front_Foot_Elevated_Split_Squat", "V-Squat", "Pistol_Squat", "Sissy_Squat", "Reverse_Nordic_Curl",
+    "Wall_Sit", "Tibialis_Raise", "Hack_Squat_Calf_Raise", "B-Stance_Romanian_Deadlift",
+    "Single-Leg_Hip_Thrust", "Cable_Hip_Abduction", "Toes_to_Bar", "Dragon_Flag", "Hollow_Hold", "L-Sit",
+    "Copenhagen_Plank", "Rotary_Torso", "Dumbbell_Thruster", "Barbell_Thruster", "Dumbbell_Snatch",
+    "Suitcase_Carry"
   ]
 }

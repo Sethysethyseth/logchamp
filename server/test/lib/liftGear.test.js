@@ -16,25 +16,28 @@ const names = new Set(catalog.map((e) => e.name));
 const KINDS = {
   db: [
     "Dumbbell Bench Press", "Incline Dumbbell Press", "Dumbbell Squat", "Hammer Curls", "Goblet Squat",
-    "Side Lateral Raise", "Concentration Curls",
+    "Side Lateral Raise", "Concentration Curls", "Hex Press", "Y Raise", "Lateral Lunge", "Curtsy Lunge",
+    "Front Foot Elevated Split Squat", "Single-Leg Romanian Deadlift", "B-Stance Romanian Deadlift", "Kettlebell Swing",
+    "Suitcase Carry",
   ],
   bench: [
     "Barbell Bench Press - Medium Grip", "Close-Grip Barbell Bench Press", "Bench Press - Powerlifting", "Board Press",
+    "Paused Bench Press",
   ],
   incline: ["Barbell Incline Bench Press - Medium Grip"],
   decline: ["Decline Barbell Bench Press", "Wide-Grip Decline Barbell Bench Press"],
   rack: [
     "Barbell Squat", "Barbell Full Squat", "Front Barbell Squat", "Barbell Lunge", "Barbell Step Ups", "Good Morning",
-    "Standing Barbell Calf Raise", "Zercher Squats",
+    "Standing Barbell Calf Raise", "Zercher Squats", "Safety Bar Squat", "Barbell Reverse Lunge",
   ],
   stand: [
     "Standing Military Press", "Barbell Shoulder Press", "Seated Barbell Military Press", "Push Press",
-    "Standing Barbell Press Behind Neck",
+    "Standing Barbell Press Behind Neck", "Z Press",
   ],
-  belt: ["Pullups", "Chin-Up", "Weighted Pull Ups", "Dips - Triceps Version", "Parallel Bar Dip"],
+  belt: ["Pullups", "Chin-Up", "Weighted Pull Ups", "Dips - Triceps Version", "Parallel Bar Dip", "Weighted Dip", "Neutral Grip Pull-Up", "Dead Hang", "Toes to Bar"],
   pulldown: [
     "Wide-Grip Lat Pulldown", "V-Bar Pulldown", "Triceps Pushdown", "Face Pull", "Kneeling High Pulley Row",
-    "Cable Crossover",
+    "Cable Crossover", "Kneeling Lat Pulldown",
   ],
   row: ["Seated Cable Rows", "Elevated Cable Rows"],
   floor: [
@@ -43,17 +46,18 @@ const KINDS = {
   ],
   smith: ["Smith Machine Squat", "Decline Smith Press", "Smith Machine Leg Press", "Smith Machine Calf Raise"],
   legpress: ["Leg Press", "Narrow Stance Leg Press", "Calf Press On The Leg Press Machine", "Single-Leg Press"],
-  hack: ["Hack Squat", "Lying Machine Squat", "Pendulum Squat"],
+  hack: ["Hack Squat", "Lying Machine Squat", "Pendulum Squat", "V-Squat", "Hack Squat Calf Raise"],
   legext: ["Leg Extensions", "Single-Leg Leg Extension"],
   legcurl: ["Lying Leg Curls", "Seated Leg Curl", "Single-Leg Curl"],
   chest: ["Machine Bench Press", "Leverage Incline Chest Press", "Butterfly", "Reverse Machine Flyes"],
   shoulder: ["Leverage Shoulder Press", "Machine Shoulder (Military) Press"],
   calf: ["Standing Calf Raises", "Calf-Machine Shoulder Shrug"],
-  cable: ["Cable Chest Press", "Pallof Press", "Standing Cable Wood Chop", "Cable Rear Delt Fly"],
-  lowcable: ["Standing Biceps Cable Curl", "Upright Cable Row", "Pull Through", "Bayesian Curl", "Low Cable Crossover"],
+  cable: ["Cable Chest Press", "Pallof Press", "Standing Cable Wood Chop", "Cable Rear Delt Fly", "Seated Cable Fly", "Cross-Body Cable Triceps Extension"],
+  lowcable: ["Standing Biceps Cable Curl", "Upright Cable Row", "Pull Through", "Bayesian Curl", "Low Cable Crossover", "Cable Hip Abduction", "Cable Triceps Kickback"],
   peg: [
     "Bodyweight Squat", "Bench Press - With Bands", "Dip Machine", "Plank", "Ball Leg Curl",
     "Seated Band Hamstring Curl", "Single-Leg Calf Raise", "Belt Squat", "Chest Supported Row",
+    "Assisted Pull-Up", "Cossack Squat", "Pistol Squat", "Sissy Squat", "Single-Leg Hip Thrust", "Machine Hip Thrust", "Reverse Nordic Curl",
   ],
 };
 

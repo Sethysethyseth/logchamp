@@ -30,4 +30,6 @@ Your own logged lifts outrank any tier after a few sessions.
 - "Butterfly" is a staple because it is this catalog's name for the pec deck.
 - The lifts we added (Dec 22, 2026) are tiered like the rest: Bulgarian split
   squat is a staple, the machine and single-arm / single-leg versions people
-  logged as custom exercises are common, the others known.
+  logged as custom exercises are common, the others known. The 48 everyday lifts
+  after them are common or known by the same reading; none is a staple.
+- "Standing Low-Pulley Deltoid Raise" is common: it is the cable lateral raise.

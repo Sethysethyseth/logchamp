@@ -13,6 +13,30 @@ const NAMED = {
   Pullups: "PULLUPS",
   "Seated Cable Rows": "CABLE ROW",
   "Wide-Grip Lat Pulldown": "PULLDOWN",
+  "Assisted Pull-Up": "PULL-UP",
+  "Neutral Grip Pull-Up": "PULL-UP",
+  "Kneeling Lat Pulldown": "PULLDOWN",
+  "Weighted Dip": "DIP",
+  "Weighted Push-Up": "PUSH-UP",
+  "Knee Push-Up": "PUSH-UP",
+  "Pike Push-Up": "PUSH-UP",
+  "Seated Cable Fly": "CABLE FLY",
+  "Paused Bench Press": "BENCH",
+  "Cable Triceps Kickback": "KICKBACK",
+  "Machine Glute Kickback": "KICKBACK",
+  "Cross-Body Cable Triceps Extension": "TRI EXT",
+  "Barbell Reverse Lunge": "REV LUNGE",
+  "Lateral Lunge": "LAT LUNGE",
+  "Safety Bar Squat": "SSB SQUAT",
+  "Front Foot Elevated Split Squat": "SPLIT SQ",
+  "Hack Squat Calf Raise": "CALF",
+  "Single-Leg Romanian Deadlift": "1-LEG RDL",
+  "B-Stance Romanian Deadlift": "B-ST RDL",
+  "Machine Hip Thrust": "THRUST",
+  "Dumbbell Hip Thrust": "THRUST",
+  "Reverse Nordic Curl": "NORDIC",
+  "Decline Sit-Up": "SIT-UP",
+  "Toes to Bar": "TOES2BAR",
 };
 const LED = new Map(Object.entries(NAMED).map(([name, led]) => [name.toLowerCase(), led]));
 const LED_MAX = 9;
@@ -47,20 +71,20 @@ export function boardName(name) {
   return out || (words[0] ?? "").slice(0, LED_MAX);
 }
 
-const PULLUP = /pull[- ]?ups?\b|chin[- ]?ups?\b|\bchins?\b/;
+const PULLUP = /pull[- ]?ups?\b|chin[- ]?ups?\b|\bchins?\b|dead ?hang|toes to bar/;
 const PULLDOWN = /pull[- ]?downs?\b|push[- ]?downs?\b|high[- ](pulley|cable)|face pull|overhead cable|cable crunch|rope crunch/;
 const CROSSOVER = /cable cross[- ]?over/;
 const SEATED_ROW = /(seated|elevated).*\brows?\b|cable rows?$/;
 /* Lifts done with dumbbells that do not say so. */
 const UNNAMED_DUMBBELL =
-  /hammer curl|concentration curl|inner[- ]biceps|zottman|goblet|\barnold\b|lateral raise|side lateral|rear delt raise|deltoid raise|reverse fly|cuban press|see-saw press|tate press|seated triceps press|middle back shrug/;
-const NOT_RACKED = /bodyweight|body weight|freehand|^(?!.*weighted).*sissy|^(narrow stance )?hack squats?|sit squat|^split squats?$|pistol|suspended|single-leg|\bair squat/;
-const PRESS_OVERHEAD = /\b(military|overhead|shoulder|push|strict|bradford)\b.*\bpress|press behind|bradford|\bohp\b/;
+  /hammer curl|concentration curl|inner[- ]biceps|zottman|goblet|\barnold\b|lateral raise|side lateral|rear delt raise|deltoid raise|reverse fly|cuban press|see-saw press|tate press|hex press|squeeze press|^y[- ]raise|lateral lunge|curtsy|front foot elevated|(b-stance|kickstand|single-leg|one-leg) (romanian|rdl)|suitcase|seated triceps press|middle back shrug/;
+const NOT_RACKED = /bodyweight|body weight|freehand|^(?!.*weighted).*sissy|^(narrow stance )?hack squats?|sit squat|^split squats?$|pistol|suspended|single-leg|\bair squat|cossack/;
+const PRESS_OVERHEAD = /\b(military|overhead|shoulder|push|strict|bradford|z)\b.*\bpress|press behind|bradford|\bohp\b/;
 const BENCH = /bench press|floor press|board press|pin press|\bjm press|\bneck press|^((flat|incline|decline|close[- ]grip|paused) )*bench$/;
 const FROM_FLOOR = /deadlift|\brdl\b|\brows?\b|curl|shrug|hip thrust|glute bridge|rack pull|barbell|ez[- ]?bar|long bar|t-bar|landmine|pullover|stiff[- ]leg|bench pull|straight bar|jammer|rack delivery|car drivers/;
 
 /* Names that point at gear the lift does not use: no rack, bar or dip belt here. */
-const OWN_MACHINE = /belt squat|chest[- ]supported|nordic|assisted dips?\b|plate[- ]loaded (?!lat pull)|^lat pullover/;
+const OWN_MACHINE = /belt squat|chest[- ]supported|nordic|assisted dips?\b|^assisted (pull|chin)|^single-leg hip thrust|plate[- ]loaded (?!lat pull)|^lat pullover/;
 
 /* Machines with a model of their own, first match wins. A free weight, a band
    or a ball in the name means it is not the machine. */
@@ -68,7 +92,7 @@ const NOT_A_MACHINE = /barbell|\bbands?\b|\bball\b|sled|suspended|bodyweight/;
 const MACHINES = [
   ["smith", /\bsmith\b/],
   ["legpress", /leg press|calf press/],
-  ["hack", /hack squat|machine squat|squat machine|pendulum squat/],
+  ["hack", /hack squat|machine squat|squat machine|pendulum squat|\bv-squat/],
   ["legext", /(leg|knee|quad) extensions?/],
   ["legcurl", /(leg|hamstring) curls?/],
   ["calf", /^standing calf raises?|calf[- ]machine|(machine|machine standing) calf raise|^(?!.*seated).*calf raise machine/],
@@ -92,7 +116,7 @@ export function gearFor(name) {
   if (PULLUP.test(n) && !/\bto chin\b|chin to\b/.test(n)) return "belt";
   if (PULLDOWN.test(n) || (CROSSOVER.test(n) && !/\blow\b/.test(n))) return "pulldown";
   if (SEATED_ROW.test(n) && !/inverted|sled|upright/.test(n)) return "row";
-  if (/cable|pulley|pallof|bayesian|^pull[- ]through|triceps overhead extension with rope/.test(n)) return LOW_CABLE.test(n) || /bayesian/.test(n) ? "lowcable" : "cable";
+  if (/cable|pulley|pallof|bayesian|^pull[- ]through|triceps overhead extension with rope/.test(n)) return (LOW_CABLE.test(n) && !/cross-body/.test(n)) || /bayesian/.test(n) ? "lowcable" : "cable";
   if (UNNAMED_DUMBBELL.test(n) && !/barbell/.test(n)) return "db";
 
   if (!NOT_RACKED.test(n)) {

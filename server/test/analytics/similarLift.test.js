@@ -16,6 +16,8 @@ describe("similarLift", () => {
     ["supinated incline smith machine press", "chest"],
     ["megamass t bar row", "middle back"],
     ["hip abductor", "abductors"],
+    ["front plank", "abdominals"],
+    ["reverse plank", "abdominals"],
   ])("%s works %s", (name, muscle) => {
     expect(main(name)).toBe(muscle);
   });

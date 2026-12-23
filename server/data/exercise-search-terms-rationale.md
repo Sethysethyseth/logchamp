@@ -26,3 +26,10 @@ had not seen. The terms it added are abbreviations (cgbp, bss, ghr, tgu), app na
 - "Hammer Strength" and "plate loaded" mean the catalog's "Leverage" machines.
 - A name shared by two lifts goes to the common one ("reverse lunge" is the
   dumbbell one).
+
+## Lifts we already had (Dec 22, 2026)
+
+Five names on the missing-lifts list turned out to be catalog lifts, by their
+instructions, so they are terms and not new lifts: cable lateral raise, landmine
+row, V-up, reverse grip bench press, wrist extension. Not aliases: an alias to an
+upstream lift would beat a custom exercise of that name and move its history.
