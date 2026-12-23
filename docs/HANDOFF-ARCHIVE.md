@@ -1,3 +1,29 @@
+## ARCHIVED December 22, 2026 (desktop session, everyday lifts) -
+## PICK UP HERE 1 with the se9 and se10 details, moved verbatim.
+
+1. **Exercises wave, what is left** (Seth, Dec 22).
+   - **[se4] on prod:** same migration under "migrate prod", RUNBOOK section 3,
+     BEFORE `push-to-main`. Prod's build does not migrate by itself. See item 3.
+   - **This desktop (Dec 22):** the checkout is now `C:\Users\Sethj\logchamp`; no
+     `server/.env` (staging DB) in it and no `C:\dev\secrets`. Staging migrates
+     through Render's build on a merge to `dev` (still behind "migrate staging").
+     "migrate prod" needs Seth's secrets file back.
+   - How se4, se6, se7 and se8 work: archive, top entry. PROD also needs se8's
+     `20261223010000_user_exercise_gear` BEFORE `push-to-main` (custom exercises
+     break without the column).
+   - Names stay as they are ("Barbell Bench Press - Medium Grip"): Seth, Dec 22.
+   - **[se9] Search, LANDED.** A name with a word too many ("seated hammer curl") drops
+     set-up words (`looseness`) and answers `fuzzy`: never picked without a tap. So do bare
+     muscle names. 148 queries it had not seen: right lift first 106 -> 130, missed 41 -> 10
+     (139 and 3 after fixing what they showed). `similarLift` uses search: compare it on many names when search changes.
+   - **[se10] Everyday lifts, LANDED 36eafdf.** 48 lifts from `docs/specs/missing-lifts.md` section 1; 5 more
+     were already in the catalog under odd names, so search finds them (no second lift,
+     history stays whole). Migration `20261223020000_add_everyday_lifts`: rows only,
+     on staging since Dec 22 (8:35 PM). PROD needs it too, before `push-to-main`. Tibialis Raise counts as calves (no shin muscle).
+     `similarLift` asks a split vote again of the plain lifts: 2,309 -> 2,418 of 2,686
+     outside names get a suggestion; hiding each known lift, right 206 -> 219, wrong 27 -> 32.
+     The ~30 rarer lifts (section 2) are not approved.
+
 ## ARCHIVED December 22, 2026 (desktop session, Block analytics wave) -
 ## the Exercises top note and the se4-se8 details of PICK UP HERE 1, moved verbatim.
 

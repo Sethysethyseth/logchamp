@@ -17,10 +17,11 @@
 **Next action (Seth):** smoke on staging, on your phone:
 - Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
 - Blocks: Lifts (open one, slide along its graph, Table), Days (tap the board), Switch block.
-- Block page > Analytics opens that block; one tap returns to Regular.
+- Block page > Analytics opens that block; one tap returns to Regular. Days is its own page.
 - Still open from the Exercises wave: a made-up lift mid-workout (gear line, Change,
   Auto, Plain plates), "Bulgarian split squat" and "assisted dips", a leg press in
-  Analytics, search, "assisted pull up" and "single leg rdl", left/right sets, the custom exercise sheet.
+  Analytics, search ("assisted pull up", "single leg rdl", "landmine row"), left/right
+  sets, the custom exercise sheet.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -39,28 +40,21 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Exercises wave, what is left** (Seth, Dec 22).
-   - **[se4] on prod:** same migration under "migrate prod", RUNBOOK section 3,
-     BEFORE `push-to-main`. Prod's build does not migrate by itself. See item 3.
-   - **This desktop (Dec 22):** the checkout is now `C:\Users\Sethj\logchamp`; no
-     `server/.env` (staging DB) in it and no `C:\dev\secrets`. Staging migrates
-     through Render's build on a merge to `dev` (still behind "migrate staging").
-     "migrate prod" needs Seth's secrets file back.
-   - How se4, se6, se7 and se8 work: archive, top entry. PROD also needs se8's
-     `20261223010000_user_exercise_gear` BEFORE `push-to-main` (custom exercises
-     break without the column).
-   - Names stay as they are ("Barbell Bench Press - Medium Grip"): Seth, Dec 22.
-   - **[se9] Search, LANDED.** A name with a word too many ("seated hammer curl") drops
-     set-up words (`looseness`) and answers `fuzzy`: never picked without a tap. So do bare
-     muscle names. 148 queries it had not seen: right lift first 106 -> 130, missed 41 -> 10
-     (139 and 3 after fixing what they showed). `similarLift` uses search: compare it on many names when search changes.
-   - **[se10] Everyday lifts, LANDED 36eafdf.** 48 lifts from `docs/specs/missing-lifts.md` section 1; 5 more
-     were already in the catalog under odd names, so search finds them (no second lift,
-     history stays whole). Migration `20261223020000_add_everyday_lifts`: rows only,
-     on staging since Dec 22 (8:35 PM). PROD needs it too, before `push-to-main`. Tibialis Raise counts as calves (no shin muscle).
-     `similarLift` asks a split vote again of the plain lifts: 2,309 -> 2,418 of 2,686
-     outside names get a suggestion; hiding each known lift, right 206 -> 219, wrong 27 -> 32.
-     The ~30 rarer lifts (section 2) are not approved.
+1. **Start here: what Seth says decides it** (checked Dec 22, late).
+   - **`ai-set-fixes`** (assistants can see and fix sets; another session's, rules in its
+     HANDOFF top note). Not on `dev` yet per `open-work`? It waits for "migrate staging":
+     merge `dev` into it, push to `dev` (Render migrates), try it from a real Claude chat.
+     Already on `dev`? Then its migration joins "Waiting for prod".
+   - **Smoke notes** = fix them in-seat on `dev`.
+   - **"push to main"** = item 2. The waiting migrations go to prod first ("Waiting for prod").
+   - Nothing yet = item 4, or the ~30 rarer lifts (`docs/specs/missing-lifts.md`
+     section 2, NOT approved: he picks).
+   The Exercises wave (se1-se10) is all on `dev` and staging; how each part works: archive,
+   top two entries. Lift names stay as they are (Seth). When search changes, compare
+   `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
+   though the number is help; told Seth Dec 22, not asked for.
+   **This desktop:** checkout `C:\Users\Sethj\logchamp`, no `server/.env`, no
+   `C:\dev\secrets`: "migrate prod" needs Seth's secrets file back first.
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
@@ -116,9 +110,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics. Three migrations (se4 rows, se8 column, se10 rows), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `claude/fervent-edison-4ikq8z` | Merged (PR 17). | Prune once idle. |
-| `se8-gear-pick`, `se9-search`, `se10-everyday-lifts` | Merged. | Prune once idle. |
-| `se6-gear-models` | Merged. | Prune once idle. |
+| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z` | Merged. | Prune once idle. |
 | `bl6-block-views` | Merged (ba1-ba3). | Prune once idle, with its worktree and the two `worktree-agent-*` ones. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
@@ -133,8 +125,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
   is a staging migration). If staging looks stale, check Settings -> Branch.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
-- **Waiting for prod:** `20261222210000_add_missing_exercises` (18 rows) and
-  `20261223010000_user_exercise_gear` (one nullable column).
+- **Waiting for prod, in this order, BEFORE `push-to-main`** ("migrate prod", RUNBOOK
+  section 3): `20261222210000_add_missing_exercises` (18 rows),
+  `20261223010000_user_exercise_gear` (one nullable column; custom exercises break
+  without it), `20261223020000_add_everyday_lifts` (48 rows).
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".
 
