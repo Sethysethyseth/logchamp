@@ -9,14 +9,14 @@ const lib = (name) =>
     .replace(/^import [^;]*;/gm, "")
     .replace(/^export /gm, "");
 const scope = (name, out) => `const { ${out} } = (() => {\n${lib(name)}\nreturn { ${out} };\n})();`;
-const { platformFor, muscleNamed } = new Function(
+const { platformFor, muscleNamed, blockStand } = new Function(
   [
     scope("arenaPick.js", "pickedLift"),
     scope("arenaSheet.js", "ledFit"),
     scope("executionVerdict.js", "buildExecutionVerdict"),
     scope("liftGear.js", "boardName, gearFor"),
     lib("arenaPlatform.js"),
-    "return { platformFor, muscleNamed };",
+    "return { platformFor, muscleNamed, blockStand };",
   ].join("\n")
 )();
 
@@ -104,4 +104,26 @@ test("nothing logged: an empty platform and the view's name", () => {
     expect(platformFor(view, { perExercise: [], perMuscle: [], execution: [] })).toEqual({ key: "", lines: [view.toUpperCase(), "--"] });
     expect(platformFor(view, null)).toEqual({ key: "", lines: [view.toUpperCase(), ""] });
   }
+});
+
+describe("one block on the platform", () => {
+  const block = {
+    run: { id: 4, currentWeek: 3, weeksTotal: 8 },
+    weeks: [1, 2, 3, 4].map((week) => ({ week, plannedSets: 10, loggedSets: [10, 5, 12, 0][week - 1] })),
+    lifts: [{ key: "b", name: "Barbell Bench Press", weeks: [{ top: { weight: 185, reps: 5 } }, { top: { weight: 190, reps: 5 } }, { top: null }] }],
+  };
+  test("a stack per week so far, never taller than its plan", () => {
+    expect(blockStand(block)).toMatchObject({
+      lines: ["WEEK 3", "OF 8"],
+      plan: [{ done: 1, ok: true }, { done: 0.5, ok: false }, { done: 1, ok: true }],
+    });
+  });
+  test("an open lift stands there with its latest top set", () => {
+    expect(blockStand(block, "b")).toMatchObject({ gear: "bench", weight: 190, lines: ["BENCH", "190 X 5"] });
+  });
+  test("nothing logged, or still loading: an empty platform", () => {
+    const fresh = { ...block, weeks: block.weeks.map((w) => ({ ...w, loggedSets: 0 })) };
+    expect(blockStand(fresh).plan).toBeUndefined();
+    expect(blockStand(null).lines).toEqual(["BLOCKS", ""]);
+  });
 });

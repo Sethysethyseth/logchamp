@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /* Arena view: what pages already fetched, for the boards to read. In memory
- * only. Keys: analytics { weeks, summary }, week { summary },
+ * only. Keys: analytics { weeks, summary } or, on one block,
+ * { block, lift }, week { summary },
  * block { name, progress } | null. A key never published reads undefined. */
 
 let facts = {};

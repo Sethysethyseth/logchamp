@@ -19,7 +19,11 @@ import {
   hasPlayedEntrance,
   markEntrancePlayed,
   peekAnalytics,
+  peekAutoScope,
+  peekRuns,
   putAnalytics,
+  putAutoScope,
+  putRuns,
   setAnalyticsQuiet,
 } from "../lib/analyticsSessionCache.js";
 import { Meter } from "../components/analytics/Meter.jsx";
@@ -29,13 +33,15 @@ import {
   MusclesEmptyGhost,
   StrengthEmptyGhost,
 } from "../components/analytics/EmptyStateGhosts.jsx";
-import { BlockScopeChips } from "../components/analytics/block/BlockScopeChips.jsx";
+import { ScopeNote, ScopeSwitch } from "../components/analytics/block/ScopeSwitch.jsx";
 import { BlockScopeView } from "../components/analytics/block/BlockScopeView.jsx";
 import { localDayRange } from "../lib/dateRange.js";
 import { formatEffort } from "../lib/effortDisplay.js";
 import { formatRepsValue } from "../lib/repsDisplay.js";
 import { loadWeightUnit } from "../lib/weightUnitPref.js";
 import { loadAnalyticsWeeks, saveAnalyticsWeeks } from "../lib/analyticsRangePref.js";
+import { loadAnalyticsScope, saveAnalyticsScope } from "../lib/analyticsScopePref.js";
+import { autoScope, scopeInView, sortRuns } from "../lib/blockView.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
 import { pickedLift, readArenaPick, setArenaPick, subscribeArenaPick } from "../lib/arenaPick.js";
 import { formatHonestyNote } from "../lib/honestyNoteCopy.js";
@@ -755,11 +761,27 @@ export function DataQualitySection({ meta }) {
 export function AnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const blockParam = searchParams.get("block");
-  const blockId =
+  const linkedBlock =
     blockParam != null && blockParam !== "" && Number.isFinite(Number(blockParam))
       ? Number(blockParam)
       : null;
-  const inBlockScope = blockId != null;
+  /* Regular / Blocks / Everything. Only a tap is remembered: a block link or
+     the opening guess for a first visit never becomes the saved choice. */
+  const [blockRuns, setBlockRuns] = useState(() => peekRuns() ?? []);
+  const [runsReady, setRunsReady] = useState(() => peekRuns() != null);
+  const [savedScope, setSavedScope] = useState(() => loadAnalyticsScope());
+  const [firstScope, setFirstScope] = useState(() => peekAutoScope());
+  const scopeView = scopeInView({
+    linkedBlock,
+    saved: savedScope,
+    auto: firstScope,
+    runsReady,
+    runCount: blockRuns.length,
+  });
+  const inBlockScope = scopeView === "blocks";
+  const blockId = inBlockScope ? (linkedBlock ?? blockRuns[0]?.id ?? null) : null;
+  /* What the regular cards are loaded with; "regular" while still deciding. */
+  const scope = scopeView === "all" ? "all" : "regular";
   const storedLayout = useLayout();
   /* Block scope ignores Customize layout (bl4 / bl5 contract). */
   const analyticsLayout = storedLayout.analytics;
@@ -767,18 +789,34 @@ export function AnalyticsPage() {
   const editing = edit.editing && !inBlockScope;
 
   const [weeks, setWeeks] = useState(() => loadAnalyticsWeeks());
-  const [summary, setSummary] = useState(() => peekAnalytics(loadAnalyticsWeeks()));
-  /* The range the DISPLAYED summary belongs to. The content re-keys on it, so
-     a range change keeps the old numbers on screen, dimmed (critic KEEP),
-     until the new ones land - then the full entrance plays on the new data. */
+  const [summary, setSummary] = useState(() => peekAnalytics(loadAnalyticsWeeks(), scope));
+  /* The range and view the DISPLAYED summary belongs to. The content re-keys
+     on them, so a change keeps the old numbers on screen, dimmed (critic
+     KEEP), until the new ones land - then the full entrance plays on the new
+     data. */
   const [summaryWeeks, setSummaryWeeks] = useState(() => loadAnalyticsWeeks());
+  const [summaryScope, setSummaryScope] = useState(scope);
+  const summaryKey = `${summaryScope}:${summaryWeeks}`;
   const [exerciseIndex, setExerciseIndex] = useState(null);
   const [indexReady, setIndexReady] = useState(false);
-  const [loading, setLoading] = useState(() => peekAnalytics(loadAnalyticsWeeks()) == null);
+  const [loading, setLoading] = useState(() => peekAnalytics(loadAnalyticsWeeks(), scope) == null);
   const [error, setError] = useState(null);
-  const [blockRuns, setBlockRuns] = useState([]);
   const [blockSummary, setBlockSummary] = useState(null);
   const [blockLoading, setBlockLoading] = useState(false);
+  const [openLift, setOpenLift] = useState(null);
+  const undecided = scopeView == null;
+  if (undecided && runsReady && summary && summaryScope === "regular") {
+    setFirstScope(
+      autoScope({
+        runCount: blockRuns.length,
+        regularWorkouts: summary.workoutCount ?? 0,
+        blockWorkouts: summary.meta?.blockWorkouts ?? 0,
+      })
+    );
+  }
+  useEffect(() => {
+    if (firstScope) putAutoScope(firstScope);
+  }, [firstScope]);
   const [seenWeeks, setSeenWeeks] = useState(weeks);
   const [epoch, setEpoch] = useState(0);
   if (weeks !== seenWeeks) {
@@ -808,8 +846,7 @@ export function AnalyticsPage() {
     saveAnalyticsWeeks(nextWeeks);
   }
 
-  function selectBlock(nextId) {
-    edit.leave();
+  function setBlockParam(nextId) {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -821,15 +858,18 @@ export function AnalyticsPage() {
     );
   }
 
-  function clearBlockParam() {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete("block");
-        return next;
-      },
-      { replace: true }
-    );
+  function selectScope(next) {
+    if (next === scopeView) return;
+    edit.leave();
+    setOpenLift(null);
+    setSavedScope(next);
+    saveAnalyticsScope(next);
+    if (linkedBlock != null) setBlockParam(null);
+  }
+
+  function selectRun(id) {
+    setOpenLift(null);
+    setBlockParam(id);
   }
 
   function setView(nextView) {
@@ -883,9 +923,14 @@ export function AnalyticsPage() {
     async function loadRuns() {
       try {
         const data = await analyticsApi.getBlockRuns();
-        if (!cancelled) setBlockRuns(Array.isArray(data?.runs) ? data.runs : []);
+        if (cancelled) return;
+        const runs = sortRuns(data?.runs);
+        putRuns(runs);
+        setBlockRuns(runs);
       } catch {
-        if (!cancelled) setBlockRuns([]);
+        /* Keep what is on screen; the switch simply stays as it was. */
+      } finally {
+        if (!cancelled) setRunsReady(true);
       }
     }
 
@@ -900,10 +945,11 @@ export function AnalyticsPage() {
 
     async function load() {
       if (inBlockScope) return;
-      const hit = peekAnalytics(weeks);
+      const hit = peekAnalytics(weeks, scope);
       if (hit) {
         setSummary(hit);
         setSummaryWeeks(weeks);
+        setSummaryScope(scope);
         setLoading(false);
       } else {
         setLoading(true);
@@ -911,11 +957,12 @@ export function AnalyticsPage() {
       setError(null);
       try {
         const { from, to } = rangeForWeeks(weeks);
-        const data = await analyticsApi.getSummary({ from, to });
+        const data = await analyticsApi.getSummary({ from, to, scope });
         if (!cancelled) {
-          putAnalytics(weeks, data);
+          putAnalytics(weeks, scope, data);
           setSummary(data);
           setSummaryWeeks(weeks);
+          setSummaryScope(scope);
         }
       } catch (err) {
         if (!cancelled) setError(err);
@@ -928,7 +975,7 @@ export function AnalyticsPage() {
     return () => {
       cancelled = true;
     };
-  }, [weeks, inBlockScope]);
+  }, [weeks, scope, inBlockScope]);
 
   useEffect(() => {
     let cancelled = false;
@@ -939,6 +986,7 @@ export function AnalyticsPage() {
         setBlockLoading(false);
         return;
       }
+      if (blockId == null) return; // the runs are still loading
       setBlockLoading(true);
       setError(null);
       try {
@@ -949,11 +997,13 @@ export function AnalyticsPage() {
         }
       } catch (err) {
         if (cancelled) return;
-        /* Missing / other-user / bad id: fall back to All training, no toast. */
+        /* Missing / other-user / bad id: back to the view without the link,
+           no toast. A block gone from the list as well reads as Regular. */
         if (err && (err.status === 404 || err.status === 400)) {
           setBlockSummary(null);
           setBlockLoading(false);
-          clearBlockParam();
+          setBlockRuns((prev) => prev.filter((r) => String(r.id) !== String(blockId)));
+          setBlockParam(null);
           return;
         }
         setError(err);
@@ -982,7 +1032,7 @@ export function AnalyticsPage() {
   const hasSummary = Boolean(inBlockScope ? blockSummary : summary);
   const holdKey = inBlockScope
     ? `block:${blockId}:${blockSummary?.asOf ?? ""}`
-    : `all:${view}:${summaryWeeks}`;
+    : `${view}:${summaryKey}`;
   useEffect(() => {
     const page = pageRef.current;
     if (!page || !hasSummary || typeof IntersectionObserver === "undefined") return undefined;
@@ -1006,11 +1056,11 @@ export function AnalyticsPage() {
 
   useEffect(() => {
     if (inBlockScope) {
-      publishArenaFacts({ analytics: { weeks: null, summary: null } });
+      publishArenaFacts({ analytics: { weeks: null, summary: null, block: blockSummary, lift: openLift } });
       return;
     }
     publishArenaFacts({ analytics: { weeks: summaryWeeks, summary } });
-  }, [summary, summaryWeeks, inBlockScope]);
+  }, [summary, summaryWeeks, inBlockScope, blockSummary, openLift]);
 
   const isEmpty =
     summary &&
@@ -1055,6 +1105,7 @@ export function AnalyticsPage() {
         return (
           <ExercisesView
             weeks={weeks}
+            scope={summaryScope}
             range={rangeForWeeks(weeks)}
             perExercise={summary?.perExercise ?? []}
             exerciseParam={searchParams.get("exercise")}
@@ -1070,10 +1121,12 @@ export function AnalyticsPage() {
     }
   }
 
-  const showScopeChips = blockRuns.length > 0;
+  const blockWorkouts = summary?.meta?.blockWorkouts ?? 0;
+  const showSwitch = !undecided && (blockRuns.length > 0 || blockWorkouts > 0);
+  /* Regular with nothing in it, next to a block that has something. */
+  const onlyBlocks = isEmpty && summaryScope === "regular" && blockWorkouts > 0;
   const showSkeleton =
-    (inBlockScope && blockLoading && !blockSummary) ||
-    (!inBlockScope && loading && !summary);
+    !error && (undecided || (inBlockScope ? !blockSummary : loading && !summary));
 
   return (
     <div ref={pageRef} className={`stack analytics-page${quiet ? " mx-quiet" : ""}`}>
@@ -1081,19 +1134,18 @@ export function AnalyticsPage() {
         <h1 className="page-title">Analytics</h1>
         <p className="muted analytics-intro">
           {inBlockScope
-            ? "Only the workouts from your block, measured in block weeks."
+            ? "One block against its plan, week by week, and where it is heading."
             : "Volume, strength trends, and balance from your logged sets."}
         </p>
       </div>
 
-      {showScopeChips ? (
-        <BlockScopeChips
-          runs={blockRuns}
-          selectedId={blockId}
-          onSelect={selectBlock}
-        />
+      {showSwitch ? (
+        <ScopeSwitch value={scopeView} hasBlocks={blockRuns.length > 0} onChange={selectScope} />
       ) : null}
       {!inBlockScope ? <RangeChips weeks={weeks} onSelect={selectWeeks} /> : null}
+      {!inBlockScope && !undecided && summary && !onlyBlocks ? (
+        <ScopeNote scope={summaryScope} blockWorkouts={blockWorkouts} onChange={selectScope} />
+      ) : null}
 
       <ErrorMessage error={error} />
       {/* Skeleton only on first load, shown AT ONCE (no reveal delay) so the
@@ -1112,18 +1164,38 @@ export function AnalyticsPage() {
         <BlockScopeView
           key={blockSummary.run?.id ?? blockId}
           summary={blockSummary}
+          runs={blockRuns}
           loading={blockLoading}
+          onSelectRun={selectRun}
+          onOpenLift={setOpenLift}
+          onRegular={() => selectScope("regular")}
         >
           <ExecutionSection execution={blockSummary.onPlan?.fidelity ?? []} />
         </BlockScopeView>
       ) : null}
 
-      {!inBlockScope && !error && summary ? (
+      {!inBlockScope && !undecided && !error && summary ? (
         isEmpty && view !== "exercises" ? (
-          <Cascade key={summaryWeeks} className={`stack analytics-content mx-fade-in${loading ? " is-refreshing" : ""}`}>
+          <Cascade key={summaryKey} className={`stack analytics-content mx-fade-in${loading ? " is-refreshing" : ""}`}>
             <LayoutViewTabs value={view} onChange={setView} />
             <Cascade key={view} axis={axis} className="card stack analytics-page-empty analytics-empty-surface">
-              {!indexReady ? (
+              {onlyBlocks ? (
+                <>
+                  <p className="analytics-unlock" style={{ margin: 0 }}>
+                    Every workout in the last {weeks} weeks was from a block.
+                  </p>
+                  <div className="ba-empty-actions">
+                    {blockRuns.length > 0 ? (
+                      <button type="button" className="btn" onClick={() => selectScope("blocks")}>
+                        Open your block
+                      </button>
+                    ) : null}
+                    <button type="button" className="btn btn-secondary" onClick={() => selectScope("all")}>
+                      Count everything
+                    </button>
+                  </div>
+                </>
+              ) : !indexReady ? (
                 <p className="muted small" style={{ margin: 0 }}>
                   Checking your history…
                 </p>
@@ -1181,7 +1253,7 @@ export function AnalyticsPage() {
             </Cascade>
           </Cascade>
         ) : (
-          <Cascade key={summaryWeeks} className={`stack analytics-content mx-fade-in${loading ? " is-refreshing" : ""}`}>
+          <Cascade key={summaryKey} className={`stack analytics-content mx-fade-in${loading ? " is-refreshing" : ""}`}>
             <EditBoard
               edit={edit}
               rows={analyticsLayout.top}

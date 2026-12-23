@@ -212,6 +212,7 @@ async function loadSummary(userId, { from, to, scope = "all" }) {
             rpe: set.rpe,
             durationSec: set.durationSec,
             order: set.order,
+            side: set.side,
             templateExerciseId: planKey,
           },
           userIndex

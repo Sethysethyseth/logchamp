@@ -201,8 +201,8 @@ describe("buildBlockSummary", () => {
   test("week 2 half logged: exact logged sets per week and days done", () => {
     const out = build();
     expect(out.weeks).toEqual([
-      { week: 1, plannedSets: 8, loggedSets: 8 },
-      { week: 2, plannedSets: 8, loggedSets: 6 },
+      { week: 1, plannedSets: 8, loggedSets: 7 },
+      { week: 2, plannedSets: 8, loggedSets: 5 },
       { week: 3, plannedSets: 8, loggedSets: 0 },
     ]);
     expect(out.progress).toEqual({
@@ -287,7 +287,7 @@ describe("buildBlockSummary", () => {
     const out = build();
     const bench = out.lifts.find((l) => l.key === BENCH_ID);
     expect(bench.weeks[1].top).toEqual({ weight: 85, reps: 8 });
-    expect(out.weeks[1].loggedSets).toBe(6);
+    expect(out.weeks[1].loggedSets).toBe(5);
     const fidelityBench = out.onPlan.fidelity.find((r) => r.exerciseId === BENCH_ID);
     expect(fidelityBench).toBeUndefined();
 
@@ -299,8 +299,8 @@ describe("buildBlockSummary", () => {
 
   test("onPlan: fidelity over the run's sessions plus onPlanPct over past/current weeks", () => {
     const out = build();
-    // Weeks 1-2 reached: (8 + 6) / (8 + 8) = 87.5% -> 88.
-    expect(out.onPlan.onPlanPct).toBe(88);
+    // Weeks 1-2 reached: (7 + 5) / (8 + 8) = 75%. A left and a right are one set.
+    expect(out.onPlan.onPlanPct).toBe(75);
     const squat = out.onPlan.fidelity.find((r) => r.exerciseId === SQUAT_ID);
     expect(squat.sessions).toBe(2);
     expect(squat.loadAdherence).toBe(1);

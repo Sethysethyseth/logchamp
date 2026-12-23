@@ -127,6 +127,37 @@ export function platformFor(view, summary, pick = {}) {
   return stand || emptyStand(view);
 }
 
+/**
+ * The platform for one block: a stack of plates per week so far, as high as
+ * the share of its planned sets you logged. Open a lift and its own gear
+ * stands there instead, loaded to the latest top set.
+ */
+export function blockStand(block, liftKey = null) {
+  if (!block?.run) return emptyStand("blocks", true);
+  const lift = liftKey == null ? null : list(block.lifts).find((l) => l.key === liftKey);
+  const top = list(lift?.weeks).reduce((last, w) => w.top ?? last, null);
+  if (top) {
+    const reps = top.reps != null ? Math.round(Number(top.reps)) : null;
+    return {
+      key: `block ${block.run.id} ${lift.key} ${top.weight} ${reps}`,
+      lines: [boardName(lift.name), reps == null ? short(top.weight) : `${short(top.weight)} X ${reps}`],
+      gear: gearFor(lift.name),
+      weight: Number(top.weight),
+      name: lift.name,
+    };
+  }
+  const { currentWeek, weeksTotal } = block.run;
+  const plan = list(block.weeks)
+    .filter((w) => w.week <= currentWeek && w.plannedSets > 0)
+    .slice(-MAX_STACKS)
+    .map((w) => ({ done: Math.min(1, w.loggedSets / w.plannedSets), ok: w.loggedSets >= w.plannedSets }));
+  return {
+    key: `block ${block.run.id} ${JSON.stringify(plan)}`,
+    lines: [`WEEK ${currentWeek}`, `OF ${weeksTotal}`],
+    ...(plan.some((w) => w.done > 0) ? { plan } : {}),
+  };
+}
+
 /** The summary's own name for a muscle tapped on the figure, or the figure's when the range has none of it. */
 export function muscleNamed(summary, figure) {
   const row = list(summary?.perMuscle).find((m) => figureName(m.muscle) === figure);

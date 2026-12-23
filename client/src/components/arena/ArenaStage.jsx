@@ -13,7 +13,7 @@ import {
 } from "../../lib/arenaBoards.js";
 import { resetArenaFacts, useArenaFacts } from "../../lib/arenaFacts.js";
 import { readArenaPick, setArenaPick, subscribeArenaPick } from "../../lib/arenaPick.js";
-import { muscleNamed, platformFor } from "../../lib/arenaPlatform.js";
+import { muscleNamed, blockStand, platformFor } from "../../lib/arenaPlatform.js";
 import { useGear } from "../../lib/customGear.js";
 import {
   ARENA_RAIL_ROWS,
@@ -735,7 +735,13 @@ export function ArenaStage() {
   const summary = analytics && analytics.weeks === weeks ? analytics.summary : null;
   const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick, readArenaPick);
   const view = viewOf(search);
-  const named = useMemo(() => platformFor(view, summary, pick), [view, summary, pick]);
+  const onBlock = Boolean(analytics && "block" in analytics);
+  const blockOpen = analytics?.block ?? null;
+  const blockLift = analytics?.lift ?? null;
+  const named = useMemo(
+    () => (onBlock ? blockStand(blockOpen, blockLift) : platformFor(view, summary, pick)),
+    [onBlock, blockOpen, blockLift, view, summary, pick]
+  );
   const gear = useGear(named.gear ? named.name : ""); // one of your own exercises may stand on other gear than its name says
   const stand = useMemo(() => (named.gear ? { ...named, gear, key: `${named.key} ${gear}` } : named), [named, gear]);
   useEffect(() => {
@@ -900,7 +906,9 @@ export function ArenaStage() {
   const livePeek = activeId != null ? { sets: liveSets } : null;
   let peek = peekLine(place, facts, livePeek, weeks, here);
   if (cheer) peek = "LOG CHAMP";
-  else if (place === "analytics") peek = `${stand.name || ANALYTICS_VIEW_LABELS[view]} · last ${weeks} weeks`;
+  else if (place === "analytics" && onBlock) {
+    peek = blockOpen ? `${stand.name || blockOpen.run.name} · week ${blockOpen.run.currentWeek} of ${blockOpen.run.weeksTotal}` : "Your block";
+  } else if (place === "analytics") peek = `${stand.name || ANALYTICS_VIEW_LABELS[view]} · last ${weeks} weeks`;
 
   return (
     <>
@@ -926,7 +934,7 @@ export function ArenaStage() {
             if (place === "analytics") {
               const r = canvasRef.current.getBoundingClientRect();
               const at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
-              const hit = view === "muscles" ? st?.arena.muscleAt(...at) : null;
+              const hit = view === "muscles" && !onBlock ? st?.arena.muscleAt(...at) : null;
               if (hit) {
                 const muscle = muscleNamed(summary, hit);
                 setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });

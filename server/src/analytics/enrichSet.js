@@ -70,6 +70,7 @@ function enrichSet(rawSet, userIndex = new Map()) {
       durationSec: rawSet.durationSec ?? null,
       effortRir,
       order: rawSet.order ?? null,
+      ...(rawSet.side != null && { side: rawSet.side }),
       templateExerciseId: rawSet.templateExerciseId ?? null,
     },
     resolution,

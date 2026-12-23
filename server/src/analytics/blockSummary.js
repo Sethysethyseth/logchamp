@@ -20,6 +20,7 @@ const { computeExecutionFidelity } = require("./planVsActual");
 const { estimateOneRepMax } = require("./setMetrics");
 const { normalizeExerciseName } = require("./normalize");
 const { analyzeLiftForecast } = require("./blockForecast");
+const { countSets } = require("./sides");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // No finish date once the last completed day is older than this.
@@ -75,6 +76,20 @@ function liftIdentity(fields, userIndex) {
   return { key: `name:${normalized}`, name: fields.exerciseName };
 }
 
+// Logged sets of one session, a left and a right row counted as one set.
+function loggedSetCount(session) {
+  const byExercise = new Map();
+  for (const set of session.sets || []) {
+    if (!isCoreLogged(set)) continue;
+    const key = set.sessionExercise ? set.sessionExercise.id : null;
+    if (!byExercise.has(key)) byExercise.set(key, []);
+    byExercise.get(key).push(set);
+  }
+  let total = 0;
+  for (const sets of byExercise.values()) total += countSets(sets);
+  return total;
+}
+
 function plannedSetCount(exercise) {
   const rows = exercise.blockWorkoutSets || [];
   if (rows.length > 0) return rows.length;
@@ -114,9 +129,7 @@ function buildDays(weeksIn, runSessions, ended) {
       let plannedSets = 0;
       for (const ex of workout.exercises || []) plannedSets += plannedSetCount(ex);
       let loggedSets = 0;
-      for (const s of matching) {
-        loggedSets += (s.sets || []).filter(isCoreLogged).length;
-      }
+      for (const s of matching) loggedSets += loggedSetCount(s);
       days.push({
         week: week.order,
         day: workout.order,
@@ -281,15 +294,14 @@ function buildBlockSummary({
   const enriched = [];
   const planLookup = {};
   for (const s of runSessions) {
+    if (s.blockWeekOrder != null) {
+      loggedByWeek.set(
+        s.blockWeekOrder,
+        (loggedByWeek.get(s.blockWeekOrder) || 0) + loggedSetCount(s)
+      );
+    }
     for (const set of s.sets || []) {
       const se = set.sessionExercise || null;
-      if (s.blockWeekOrder != null && isCoreLogged(set)) {
-        loggedByWeek.set(
-          s.blockWeekOrder,
-          (loggedByWeek.get(s.blockWeekOrder) || 0) + 1
-        );
-      }
-
       let planKey = null;
       if (se && se.plan && Array.isArray(se.plan.sets) && se.plan.sets.length > 0) {
         planKey = `block:${se.id}`;
@@ -308,6 +320,7 @@ function buildBlockSummary({
             rpe: set.rpe,
             durationSec: set.durationSec,
             order: set.order,
+            side: set.side,
             templateExerciseId: planKey,
           },
           userIndex

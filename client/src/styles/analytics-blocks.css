@@ -1,0 +1,656 @@
+/* Analytics for one block, and the switch that gets you there. Tokens only.
+   The block view is drawn as the block's plan sheet: graph paper, square
+   corners, the block pages' condensed type (--font-block). One code
+   throughout: dashed = planned, solid = done, shaded = forecast. */
+
+/* -- Regular | Blocks | Everything -- */
+
+.analytics-view-tabs.ba-scope {
+  grid-template-columns: repeat(var(--ba-scopes, 3), minmax(0, 1fr));
+}
+
+.ba-scope .ba-scope__tab {
+  font-size: 13px;
+}
+
+/* The Blocks tab wears the plan's dashes, open or not. */
+.ba-scope__tab--blocks::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 1.5px dashed currentColor;
+  border-radius: 1px;
+}
+
+.ba-scope__tab--blocks.is-active::before {
+  border-style: solid;
+  background: var(--chart-accent);
+  border-color: var(--chart-accent);
+}
+
+.ba-scope-note {
+  margin: 0;
+}
+
+.ba-link {
+  min-height: 28px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--color-interactive-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ba-link:focus-visible,
+.ba-day:focus-visible,
+.ba-run:focus-visible,
+.ba-lift__row:focus-visible,
+.ba-plot__svg:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+}
+
+.ba-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* -- The sheet -- */
+
+.ba-view {
+  --ba-line: color-mix(in srgb, var(--chart-accent) 11%, transparent);
+}
+
+.ba-view > .card {
+  border-radius: 3px;
+}
+
+.ba-view .ba-sheet {
+  padding: 16px;
+  min-width: 0;
+}
+
+.ba-view .ba-head {
+  background:
+    linear-gradient(var(--ba-line) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, var(--ba-line) 1px, transparent 1px) 0 0 / 18px 18px,
+    var(--color-surface-1);
+}
+
+.ba-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.analytics-page .ba-title {
+  margin: 0;
+  font: 700 22px/1.1 var(--font-block);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ba-empty {
+  margin: 8px 0 0;
+}
+
+.ba-empty__go {
+  display: inline-flex;
+  margin-top: 14px;
+}
+
+.ba-head__top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.analytics-page .ba-head__name {
+  margin: 4px 0 0;
+  font: 700 32px/1 var(--font-block);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.ba-head__switch {
+  flex: none;
+}
+
+.ba-runs {
+  display: grid;
+  gap: 6px;
+  max-height: 320px;
+  margin: 14px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  animation: mx-fade var(--mx-reveal) var(--ease-standard) both;
+}
+
+.ba-run {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: 3px;
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ba-run:hover {
+  border-color: var(--color-interactive);
+}
+
+.ba-run.is-here {
+  border: 1px solid var(--color-interactive);
+  background: var(--color-nav-active-bg);
+}
+
+.ba-run__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ba-run__line {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.ba-head__where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  align-items: baseline;
+  margin: 16px 0 12px;
+}
+
+.ba-head__week {
+  font: 700 26px/1 var(--font-block);
+}
+
+.ba-head__of {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.ba-head__days,
+.ba-head__finish {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.ba-head__finish {
+  margin: 12px 0 0;
+  color: var(--color-text);
+}
+
+/* -- The board: a row per week, a cell per day -- */
+
+.ba-board__row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 50px;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.ba-board__week {
+  font: 700 17px/1 var(--font-block);
+  color: var(--color-text-secondary);
+}
+
+.ba-board__row.is-now .ba-board__week {
+  color: var(--color-text);
+}
+
+.ba-board__days {
+  display: grid;
+  grid-template-columns: repeat(var(--ba-days, 4), minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ba-board__sets {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-text-secondary);
+}
+
+.ba-day {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px dashed color-mix(in srgb, var(--color-text-secondary) 60%, transparent);
+  border-radius: 3px;
+  background: var(--color-surface-1);
+}
+
+button.ba-day {
+  width: 100%;
+  cursor: pointer;
+}
+
+.ba-day--done,
+.ba-day--open {
+  border-style: solid;
+  border-color: var(--chart-accent);
+}
+
+.ba-day--next {
+  border-style: solid;
+  border-color: var(--color-text);
+}
+
+.ba-day--skipped {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 40%, transparent);
+  background: linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      color-mix(in srgb, var(--color-text-secondary) 55%, transparent) calc(50% - 1px) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    )
+    var(--color-surface-1);
+}
+
+.ba-day__fill {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  background: var(--chart-accent);
+  transform-origin: center bottom;
+}
+
+.ba-day--open .ba-day__fill {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--chart-accent) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+.ba-day.is-shown {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+.ba-board__foot {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.ba-board__foot strong {
+  color: var(--color-text);
+}
+
+.ba-board__key,
+.ba-plot__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ba-board__key > span,
+.ba-plot__key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ba-board__key .ba-day {
+  width: 14px;
+  height: 12px;
+  border-width: 1px;
+  border-radius: 2px;
+}
+
+/* -- Three numbers -- */
+
+.ba-view .ba-pulse {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 0;
+}
+
+.ba-pulse__cell {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.ba-pulse__cell + .ba-pulse__cell {
+  border-left: 1px dashed var(--color-border);
+}
+
+.ba-pulse .ba-eyebrow {
+  letter-spacing: 0.03em;
+}
+
+.ba-pulse__num {
+  font: 700 30px/1 var(--font-block);
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-pulse__sub {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.ba-tone--ahead {
+  color: var(--color-success-text);
+}
+
+.ba-tone--behind {
+  color: var(--color-warn-text);
+}
+
+/* -- Lifts -- */
+
+.ba-view .ba-lifts {
+  padding: 16px 0 0;
+}
+
+.ba-lifts > .ba-title {
+  padding: 0 16px 10px;
+}
+
+.ba-lifts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-lift {
+  border-top: 1px dashed var(--color-border);
+}
+
+.ba-lift__row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ba-lift__row:hover {
+  background: color-mix(in srgb, var(--color-surface-3) 45%, transparent);
+}
+
+.ba-lift__copy,
+.ba-lift__pace {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ba-lift__name {
+  font-weight: 600;
+}
+
+.ba-lift__line {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.ba-lift__pace {
+  flex: none;
+  text-align: right;
+}
+
+.ba-lift__pct {
+  font: 700 19px/1 var(--font-block);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ba-lift__pct > span {
+  font-size: 0.62em;
+  vertical-align: 0.14em;
+}
+
+.ba-lift__status {
+  font-size: 12px;
+}
+
+.ba-lift__panel {
+  padding: 2px 16px 16px;
+}
+
+.ba-lift__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.ba-lift__say {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+/* -- The graph -- */
+
+.ba-plot__read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-content: flex-start;
+  min-height: 2.9em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-plot__read em {
+  font-style: normal;
+  color: var(--color-text-secondary);
+}
+
+.ba-plot__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.ba-plot__grid {
+  stroke: var(--chart-hairline);
+}
+
+.ba-plot__ax {
+  fill: var(--color-text-secondary);
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+
+.ba-plot__ax.is-at {
+  fill: var(--color-text);
+  font-weight: 700;
+}
+
+.ba-plot__at {
+  stroke: color-mix(in srgb, var(--color-text) 38%, transparent);
+}
+
+.ba-plot__called {
+  fill: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}
+
+.ba-plot__plan {
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+}
+
+.ba-plot__plan-dot {
+  fill: var(--color-text-secondary);
+}
+
+.ba-plot__line {
+  fill: none;
+  stroke: var(--chart-accent);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ba-plot__dot {
+  fill: var(--chart-accent);
+  stroke: var(--color-surface-1);
+  stroke-width: 2;
+}
+
+.ba-plot__line--right {
+  stroke: var(--color-text);
+}
+
+.ba-plot__dot--right {
+  fill: var(--color-text);
+}
+
+.ba-plot__band {
+  fill: color-mix(in srgb, var(--chart-accent) 18%, transparent);
+}
+
+.ba-plot__mid {
+  fill: none;
+  stroke: var(--chart-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 5;
+}
+
+.ba-plot__guess {
+  fill: var(--color-surface-1);
+  stroke: var(--chart-accent);
+  stroke-width: 2;
+}
+
+.ba-plot__peak {
+  fill: var(--color-text);
+  font: 700 14px/1 var(--font-block);
+}
+
+.ba-key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--chart-accent);
+}
+
+.ba-key--right {
+  border-top-color: var(--color-text);
+}
+
+.ba-key--plan {
+  border-top: 2px dashed var(--color-text-secondary);
+}
+
+.ba-key--ahead {
+  height: 9px;
+  border-top: 2px dotted var(--chart-accent);
+  background: color-mix(in srgb, var(--chart-accent) 18%, transparent);
+}
+
+.ba-key--called {
+  width: 8px;
+  height: 11px;
+  border: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-text-secondary) 32%, transparent);
+}
+
+/* -- Motion: the days fill up week by week; then the lifted line draws and
+      the forecast opens out of its end. Waits for [data-hold] like every
+      other chart on the page (analytics-motion.css). -- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .ba-day__fill {
+    animation: ax-charge-up 520ms var(--mx-ease-out-expo) both;
+    animation-delay: var(--ax-row-delay);
+  }
+
+  .ba-plot__did {
+    animation: ax-wipe var(--mx-draw) var(--mx-ease-draw) both;
+    animation-delay: 120ms;
+  }
+
+  .ba-plot__ahead {
+    animation: ax-wipe calc(var(--mx-draw) * 0.8) var(--mx-ease-out-expo) both;
+    animation-delay: calc(120ms + var(--mx-draw) * 0.8);
+  }
+
+  .ba-plot__peak {
+    animation: mx-fade 300ms ease-out both;
+    animation-delay: calc(120ms + var(--mx-draw) * 1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-runs {
+    animation: none;
+  }
+}
+
+/* Five short columns fit a phone when a set stays on one line. */
+.ba-table th,
+.ba-table td {
+  padding: 9px 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ba-table th {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.ba-table caption {
+  padding: 0 5px 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: left;
+}

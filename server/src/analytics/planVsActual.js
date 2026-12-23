@@ -16,6 +16,7 @@
 // lower volume adherence.
 
 const { deriveEffortRir } = require("./effort");
+const { foldSides } = require("./sides");
 
 function round2(n) {
   return Math.round(n * 100) / 100;
@@ -163,9 +164,10 @@ function computeExecutionFidelity(enrichedSets, planLookup) {
       acc.set(g.exerciseId, a);
     }
 
-    const actualSorted = g.sets
-      .slice()
-      .sort((x, y) => x.input.order - y.input.order);
+    // A left and a right row are one planned set (sides.js).
+    const actualSorted = foldSides(
+      g.sets.map((set) => set.input).sort((x, y) => x.order - y.order)
+    );
     const planSorted = g.plan.slice().sort((x, y) => x.order - y.order);
 
     a.actualSetCount += actualSorted.length;
@@ -181,8 +183,7 @@ function computeExecutionFidelity(enrichedSets, planLookup) {
       });
       if (plannedEffort != null) a.plannedEfforts.push(plannedEffort);
     }
-    for (const set of actualSorted) {
-      const actual = set.input;
+    for (const actual of actualSorted) {
       if (actual.reps != null) a.actualReps.push(actual.reps);
       if (actual.weight != null) a.actualWeights.push(actual.weight);
       if (actual.effortRir != null) a.actualEfforts.push(actual.effortRir);
@@ -190,7 +191,7 @@ function computeExecutionFidelity(enrichedSets, planLookup) {
 
     const pairCount = Math.min(actualSorted.length, planSorted.length);
     for (let i = 0; i < pairCount; i++) {
-      const actual = actualSorted[i].input;
+      const actual = actualSorted[i];
       const planned = planSorted[i];
       if (actual.weight != null && planned.weight != null && planned.weight > 0) {
         a.loadRatios.push(actual.weight / planned.weight);

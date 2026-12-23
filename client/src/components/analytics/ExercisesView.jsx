@@ -570,7 +570,7 @@ function RosterRow({ row, stats, selected, weeks, panelId, onSelect }) {
   );
 }
 
-export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, onExerciseParamChange }) {
+export function ExercisesView({ weeks, scope, range, perExercise = [], exerciseParam, onExerciseParamChange }) {
   const [index, setIndex] = useState(null);
   const [indexLoading, setIndexLoading] = useState(true);
   const [indexError, setIndexError] = useState(null);
@@ -596,7 +596,7 @@ export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, o
       setIndexLoading(true);
       setIndexError(null);
       try {
-        const data = await analyticsApi.getExerciseIndex();
+        const data = await analyticsApi.getExerciseIndex({ scope });
         if (!cancelled) setIndex(data);
       } catch (err) {
         if (!cancelled) setIndexError(err);
@@ -609,7 +609,7 @@ export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, o
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     if (!parsedExercise) {
@@ -630,6 +630,7 @@ export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, o
           userExerciseId: parsedExercise.userExerciseId,
           from: range.from,
           to: range.to,
+          scope,
         });
         if (!cancelled) {
           setDetail(data);
@@ -649,7 +650,7 @@ export function ExercisesView({ weeks, range, perExercise = [], exerciseParam, o
     return () => {
       cancelled = true;
     };
-  }, [parsedExercise, range.from, range.to]);
+  }, [parsedExercise, range.from, range.to, scope]);
 
   const exercises = index?.exercises ?? [];
 

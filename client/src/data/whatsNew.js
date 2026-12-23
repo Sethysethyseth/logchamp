@@ -50,6 +50,7 @@ export const RELEASES = [
         heading: "Analytics",
         items: [
           "Strength comes first. Tap a lift for its graph, with one green number: what you gained at the same effort.",
+          "Blocks have their own page. Switch between Regular, Blocks and Everything at the top, and see each lift against its plan with a forecast for the weeks ahead.",
         ],
       },
       {
@@ -95,6 +96,15 @@ export const RELEASES = [
         where: "History; Library",
       },
       {
+        heading: "Regular, Blocks, Everything",
+        body: [
+          "Regular leaves block workouts out, so a deload or a peak week doesn't bend your usual trends. It tells you how many it left out. Everything counts them all, and Blocks shows one block at a time. LogChamp opens on the one you tapped last. Home, records and last time's numbers still count every workout. If you have never started a block, nothing changes.",
+          "A block opens on its board: every planned day, filled in as you train. Tap a day to see what you logged.",
+          "Each lift shows whether it is ahead or behind the plan. On the graph, dashes are the plan, the solid line is what you lifted, and the shaded part is where the lift is heading. After two weeks of logging the forecast starts, and it keeps score of its own past calls.",
+        ],
+        where: "Analytics, then Blocks",
+      },
+      {
         heading: "One green number per lift",
         body: [
           "The number beside a lift is what you gained at the same effort across the weeks you picked. Without enough RIR or RPE logged, it compares your first and last top set instead, and says so.",
@@ -119,7 +129,7 @@ export const RELEASES = [
       {
         heading: "Use your own AI",
         body: [
-          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training and draft a block you review here. Three messages are ready to copy.",
+          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training, check how a block is going against its plan, and draft a block you review here. Three messages are ready to copy.",
           "The coach chat has left the app. Have AI fix this file is still here when you import a block.",
         ],
         where: "Profile, then AI access",
@@ -150,7 +160,7 @@ export const RELEASES = [
       {
         heading: "Blocks on Analytics",
         items: [
-          "Pick a block chip on Analytics to see Week N of M, On plan, and each lift's top set against the plan.",
+          "Tap Blocks on Analytics to see how far in you are and each lift against its plan.",
         ],
       },
       {
@@ -172,9 +182,9 @@ export const RELEASES = [
       {
         heading: "One block on Analytics",
         body: [
-          "At the top of Analytics, All training is the full window. Tap a block chip to open that run: Week N of M, Since week 1 gains, On plan, Off-block workouts, Sets logged of planned, and Top set by block week for each lift. One-sided lifts show Left and Right. Chart and Table switch the view. From a running block, Analytics opens the same scope.",
+          "Tap Blocks at the top of Analytics to open a block: the week you are in, the sets you have done, and each lift against its plan. One-sided lifts show left and right. The block page has a link to the same view.",
         ],
-        where: "Analytics, a block chip - or the block page, Analytics",
+        where: "Analytics, then Blocks - or the block page, Analytics",
       },
       {
         heading: "This week and Beat last time",
