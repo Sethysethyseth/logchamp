@@ -25,7 +25,6 @@ function resumeChoiceLabel(leftOff) {
 export function LibraryBlockCard({
   block: t,
   isActive,
-  travels = false,
   leftOff = null,
   busy,
   isActing,
@@ -103,7 +102,7 @@ export function LibraryBlockCard({
     <Card className="bk-lib-card">
       <div>
         <h2 className="bk-lib-card__title">
-          <span data-f={travels ? "block" : undefined}>{t.name}</span>
+          {t.name}
         </h2>
         {meta ? <p className="bk-lib-card__meta">{meta}</p> : null}
         {leftOffLine ? (

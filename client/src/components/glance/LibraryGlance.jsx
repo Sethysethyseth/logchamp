@@ -9,14 +9,14 @@ export function LibraryGlance({ block, count, busy }) {
   if (!block) {
     return (
       <div className="glance__box">
-        <i className="glance__edge" data-x="" aria-hidden="true" />
-        <span className="glance__head" data-x="">
+        <i className="glance__edge" aria-hidden="true" />
+        <span className="glance__head">
           No blocks yet
         </span>
-        <span className="glance__note" data-x="">
+        <span className="glance__note">
           Blocks are multi-week plans. Build one, or bring one in from a sheet.
         </span>
-        <span className="glance__actions" data-x="">
+        <span className="glance__actions">
           <Link className="btn" to="/create-template?type=block">
             New block
           </Link>
@@ -30,17 +30,17 @@ export function LibraryGlance({ block, count, busy }) {
   return (
     <>
       <div className="glance__box">
-        <i className="glance__edge" data-x="" aria-hidden="true" />
-        <span className="glance__label" data-x="">
+        <i className="glance__edge" aria-hidden="true" />
+        <span className="glance__label">
           {block.label}
         </span>
         <span className="glance__head">
-          <span data-g="block">{block.name}</span>
+          <span>{block.name}</span>
         </span>
-        <span className="glance__note" data-x="">
+        <span className="glance__note">
           {block.line}
         </span>
-        <span className="glance__actions" data-x="">
+        <span className="glance__actions">
           {block.to ? (
             <Link className="btn" to={block.to}>
               {block.go}
@@ -57,12 +57,12 @@ export function LibraryGlance({ block, count, busy }) {
       </div>
       <p className="glance__line glance__links">
         <Link to="/create-template?type=block">
-          <span data-g="new">New block</span>
+          <span>New block</span>
         </Link>
         <Link to="/blocks/import">
-          <span data-g="import">Import</span>
+          <span>Import</span>
         </Link>
-        <button type="button" onClick={pullUpPage} data-x="">
+        <button type="button" onClick={pullUpPage}>
           {count}
           <i className="glance__chev" aria-hidden="true" />
         </button>

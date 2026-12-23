@@ -215,17 +215,17 @@ export function PickedLift({ ex }) {
   return (
     <div className="picked-lift">
       <h3 className="picked-lift__name" title={ex.name}>
-        <span data-f="lift">{ex.name}</span>
+        {ex.name}
       </h3>
       <div className="picked-lift__figures">
-        <span className="picked-lift__top" data-f="top">{topSetText({ ...ex, series })}</span>
+        <span className="picked-lift__top">{topSetText({ ...ex, series })}</span>
         <span className="picked-lift__gain">
           {gain ? (
             <>
-              <span data-f="gain">
+              <span>
                 <GainNumber gain={gain} />
               </span>
-              <span className="muted small" data-f="basis">{gainBasis(gain, ex)}</span>
+              <span className="muted small">{gainBasis(gain, ex)}</span>
             </>
           ) : (
             <span className="muted small">{sessionsNote(series)}</span>

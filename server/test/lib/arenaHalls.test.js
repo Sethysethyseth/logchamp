@@ -146,7 +146,7 @@ describe("the three halls", () => {
     for (const [x, y] of [[20, 180], [103, 60], [200, 230], [2, 10], [120, 150]]) {
       const cat = makeCat();
       expect(cat.grab(0, pic.cat, x, y)).toBe(true);
-      cat.drop(0, pic.people, 0.5);
+      cat.drop(0, pic.heads, 0.5);
       const modes = [];
       for (let t = 0; t < 8000 && cat.busy(); t += 16) {
         if (modes.at(-1) !== cat.mode()) modes.push(cat.mode());
@@ -158,10 +158,12 @@ describe("the three halls", () => {
       expect(modes).toEqual(["fall", "fight", "leap", "smug"]);
       expect(cat.busy()).toBe(false);
     }
+    // only people who are lit up: with no workouts lately there is nobody to fight
+    expect(history({ crowd: [], weeks: 2, workouts: 400 }).heads).toEqual([]);
     // put back where it was, it just sits down; an empty house only sends it home
     const cat = makeCat();
     cat.grab(0, pic.cat, pic.cat.x + 3, pic.cat.y + 12);
-    cat.drop(0, pic.people);
+    cat.drop(0, pic.heads);
     expect(cat.busy()).toBe(false);
     cat.grab(0, pic.cat, 10, 200);
     expect(cat.grab(0, pic.cat, 10, 200)).toBe(false);

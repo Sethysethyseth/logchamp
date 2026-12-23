@@ -12,12 +12,16 @@
 
 .glance {
   /* 42svh = what the open room leaves (OPEN_SVH, lib/arenaSheet.js); 28px =
-     the sheet's edge and paddings above it, 10px of air under it. */
+     the sheet's edge and paddings above it, 10px of air under it. --pulled
+     (lib/glance.js) stretches it with the sheet. */
   position: absolute;
   inset: 0 0 auto;
-  height: max(
-    var(--glance-min, 150px),
-    calc(42svh - 38px - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px) - var(--glance-bar, 0px))
+  height: calc(
+    var(--pulled, 0px) +
+      max(
+        var(--glance-min, 150px),
+        42svh - 38px - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px) - var(--glance-bar, 0px)
+      )
   );
   display: flex;
   flex-direction: column;
@@ -66,18 +70,9 @@
   outline-offset: 2px;
 }
 
-[data-g] {
-  display: inline-block;
-  transform-origin: 0 50%;
-}
-
 .glance .history-row__date {
   flex: none;
   display: grid;
-}
-
-[data-f-off] {
-  visibility: hidden;
 }
 
 .glance__line {
@@ -145,7 +140,6 @@
   padding: 10px 12px;
 }
 
-/* The frame is its own layer so it can fade while the numbers travel. */
 .glance__edge {
   position: absolute;
   inset: 0;
@@ -163,9 +157,9 @@
   letter-spacing: -0.01em;
 }
 
-/* Cut off on the text itself: its box would hide it as it travels. */
 .glance__name > span,
 .glance__head > span {
+  display: inline-block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

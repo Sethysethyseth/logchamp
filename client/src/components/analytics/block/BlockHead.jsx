@@ -33,7 +33,7 @@ export function BlockHead({ summary, runs, onSelectRun, tab, onTab }) {
         ) : null}
       </div>
       <h2 className="ba-head__name">
-        <span data-f="block">{run.name || `Block ${run.id}`}</span>
+        {run.name || `Block ${run.id}`}
       </h2>
 
       {open ? (

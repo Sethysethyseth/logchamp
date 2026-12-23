@@ -1107,7 +1107,7 @@ export function createArena(canvas, strip) {
       buzz(12);
       kick();
     },
-    /** Picked up, carried and let go. Let go over the stands, it falls on someone. */
+    /** Picked up, carried and let go. Let go over the stands, it falls on someone lit up: one of your workouts, never the house crowd. */
     grabCat(point) {
       const at = catSpot();
       if (!at || !cat.grab(performance.now(), at, point.x * GS, point.y * GS)) return;
@@ -1120,7 +1120,7 @@ export function createArena(canvas, strip) {
     },
     dropCat() {
       if (prefersReducedMotion()) cat.stop(); // straight back to its wall
-      else cat.drop(performance.now(), halls.history?.pic?.people ?? []);
+      else cat.drop(performance.now(), halls.history?.pic?.heads ?? []);
       kick();
     },
     /** A tap up close: the Log answers it. Returns whether it did. */
