@@ -113,11 +113,15 @@ const ROW_UP = 5.1;
 /* Room pixels from the front row's feet up to row r's. */
 const climb = (r) => (ROW_UP * NEAR * (1 - SHRINK ** r)) / (1 - SHRINK);
 
+/* The rest of the house grows with every workout you have ever finished (Seth,
+   Dec 23): a few people at first, every seat taken at the 1,000 banner. */
+const houseFull = (workouts) => Math.min(1, 0.15 + 0.85 * Math.sqrt(Math.max(0, workouts) / 1000));
+
 /* A row for each week, the last seven days in front, and a block of seats for
    each day, today's on the right, with stairs between them. Rows get smaller
    and dimmer as they climb. A workout fills its block; the open one is on its
    feet. Returns the fans to draw on the fine picture. */
-function stands(room, s, { power, crowd, spot }) {
+function stands(room, s, { power, crowd, spot, house }) {
   const P = draw(room);
   const W = room.w;
   const front = Math.round(s.oy + 7);
@@ -166,7 +170,7 @@ function stands(room, s, { power, crowd, spot }) {
     for (let x = r % 2; x < W; x += 3) {
       const g = hash(x, r + 40);
       const y = Math.round(lift(x - W / 2, top) - 10 - r * 4.2 - (g > 0.5 ? 1 : 0));
-      if (g < 0.55) P.set(x, y, g < 0.05 ? 5 : g < 0.25 ? 3 : 2);
+      if (g < house * 0.9) P.set(x, y, g < 0.05 ? 5 : g < 0.25 ? 3 : 2);
     }
   }
   lampHeads(P, lamps, (x) => Math.round(lift(x - W / 2, 0)) + 9);
@@ -183,17 +187,17 @@ function stands(room, s, { power, crowd, spot }) {
       for (let q = 0; q < 4; q++) {
         const dx = (c * span + (q - 1.5) * ((span - 4) / 3.5)) * k;
         const x = W / 2 + dx;
-        if (x < -3 || x > W + 3) continue;
-        fans.push({ x: Math.round(x * GS), y: Math.round((lift(dx, r) - 1.2) * GS), k, r, n, up, g: hash(q + c * 7, r + 3) });
+        const g = hash(q + c * 7, r + 3);
+        if (x < -3 || x > W + 3 || (!n && g >= house)) continue;
+        fans.push({ x: Math.round(x * GS), y: Math.round((lift(dx, r) - 1.2) * GS), k, r, n, up, g });
       }
     }
   }
   return fans;
 }
 
-/* One fan, feet at x, y. The house crowd is as dim as on Home, so the stands are never empty. */
+/* One fan, feet at x, y. The house crowd stays dimmer than your own weeks, which are lit. */
 function fan(P, { x, y, k, r, n, up, g }) {
-  if (!n && g > 0.6) return null;
   const w = k > 1.12 ? 5 : k > 0.85 ? 4 : 3;
   const h = Math.round((up ? 7 : 5) * k + (g > 0.6 ? 1 : 0));
   const x0 = x - (w >> 1);
@@ -201,12 +205,12 @@ function fan(P, { x, y, k, r, n, up, g }) {
   const hx = x0 + 1;
   const hh = k > 1 ? 3 : 2;
   const far = r / STAND_ROWS;
-  const body = up ? 8 : n ? Math.min(7, Math.round(6.2 - far * 1.4 + (n > 1 ? 1 : 0) - (g < 0.3 ? 0.8 : 0))) : g < 0.3 && r < 7 ? 3 : 2;
-  P.rect(x0 - 1, y - h, w + 2, h, n ? 0 : 1);
-  P.rect(hx - 1, y - h - hh, hw + 2, hh, n ? 0 : 1);
+  const body = up ? 8 : n ? Math.min(7, Math.round(6.2 - far * 1.4 + (n > 1 ? 1 : 0) - (g < 0.3 ? 0.8 : 0))) : (g * 7) % 1 < 0.45 && r < 8 ? 4 : 3;
+  P.rect(x0 - 1, y - h, w + 2, h, 0);
+  P.rect(hx - 1, y - h - hh, hw + 2, hh, 0);
   P.rect(x0, y - h + 1, w, h - 1, body);
   if (n) P.rect(x0, y - h + 1, w, 1, Math.min(8, body + 1)); // shoulders
-  P.rect(hx, y - h - hh + 1, hw, hh, up ? 8 : n ? (r < 5 || g > 0.5 ? 8 : 7) : g < 0.12 ? 5 : 3);
+  P.rect(hx, y - h - hh + 1, hw, hh, up ? 8 : n ? (r < 5 || g > 0.5 ? 8 : 7) : (g * 13) % 1 < 0.4 ? 6 : 5);
   if (up) for (const a of [x0 - 1, x0 + w]) P.rect(a, y - h - hh, 1, hh + 2, 8); // arms in the air
   return n ? [hx, y - h - hh + 1] : null;
 }
@@ -455,17 +459,17 @@ function flag(P, x, y, on, label) {
 /**
  * A room as a fine picture (`w * GS` by `h * GS`).
  * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
- * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null (History)
+ * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished (History)
  * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
  * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 2 fine pixels), for camera flashes.
  */
-export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, earned = [] }) {
+export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, earned = [] }) {
   let fine;
   const s = underSeat({ w, h, tilt: 13 });
   let heads = [];
   if (name === "history") {
     const room = makePix(w, h);
-    const fans = stands(room, s, { power, crowd, spot });
+    const fans = stands(room, s, { power, crowd, spot, house: houseFull(workouts) });
     fine = makePix(w * GS, h * GS);
     upscale(fine, room);
     const P = draw(fine);

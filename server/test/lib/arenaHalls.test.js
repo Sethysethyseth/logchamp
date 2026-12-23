@@ -91,6 +91,15 @@ describe("the three halls", () => {
     expect(front.wide).toBeGreaterThan(back.wide);
   });
 
+  test("the house fills with every workout you have finished, and nobody leaves", () => {
+    const pics = [0, 10, 100, 400, 1000, 3000].map((workouts) => history({ crowd: none, workouts }));
+    const empty = pics[0];
+    const moved = pics.map((pic) => pic.data.reduce((n, v, i) => n + (v !== empty.data[i] ? 1 : 0), 0));
+    for (let i = 1; i < 5; i += 1) expect(moved[i]).toBeGreaterThan(moved[i - 1]);
+    expect(same(pics[4], pics[5])).toBe(true); // full at 1,000
+    expect(pics.every((pic) => pic.heads.length === 0)).toBe(true); // flashes stay with your own weeks
+  });
+
   test("no workouts: nobody in the seats", () => {
     expect(history({ crowd: none, spot: null }).heads).toHaveLength(0);
   });

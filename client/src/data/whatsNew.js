@@ -76,9 +76,17 @@ export const RELEASES = [
       {
         heading: "Rooms for History, Library and Profile",
         body: [
-          "Each is its own part of the arena: History is the stands, Library the weight room under them, Profile the locker room. History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
+          "Each is its own part of the arena: History is the stands, Library the weight room under them, Profile the locker room. History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. The rest of the crowd grows with every workout you finish, up to a full house at 1,000. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
         ],
         where: "The top of each tab, with Arena on. Scroll up past the top for the full view",
+      },
+      {
+        heading: "One answer first, the rest when you pull up",
+        body: [
+          "With the arena open, each tab starts with what you came for: the lift on the platform and what it gained, your last workout, the block you are on, or the settings you change most. Pull the page up and it opens into everything else.",
+          "Swipe between tabs and the page stays where you left it. Your week streak is in History now.",
+        ],
+        where: "Any tab on a phone, with Arena on",
       },
       {
         heading: "The way in",

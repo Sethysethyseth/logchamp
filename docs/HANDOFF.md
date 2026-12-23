@@ -1,29 +1,19 @@
 # HANDOFF - current state
 
-> **Dec 23, 2026 (cloud): changing tab is smooth.** Client only, no migration. The page's
-> top edge never moves on a tab change (`lib/arenaFold.js`; all five rooms open at 58svh);
-> the next tab rides in as a picture of the real page (`lib/tabPictures.js`, drawn ahead by
-> `TabWarm.jsx`), rows trailing the finger; swipes never wait for the last one; the arena
-> passes a pillar with depth. Checked against staging data on an emulated Pixel 7: edge
-> still in 32 of 32 swipes, 8 of 8 fast swipes at three speeds, live workout, reduced
-> motion. NOT checked: a real phone.
-> **In talks with Seth, nothing built:** what each tab shows under the open arena (Home is
-> right; Analytics shows controls and no numbers). A preview comes first, he picks.
-
-> **Dec 22, 2026 (desktop, late): assistants can see and fix sets. LANDED on `dev`
-> (`ff23210`), staging migrated** (`20261223030000_ai_set_changes`: one nullable column,
-> one new table). Off by default: Profile > AI access. Rules, limits and what the server
-> can NOT check: `docs/specs/ai-layer.md` 4.2, Dec 22 amendment.
-> Checked: 1108 unit tests, integration suite on a throwaway LOCAL database (60 of 60
-> after fixing one search test that se10's new lift had outdated), a misuse script, the
-> page at phone size. Staging serves the new route and is healthy; Render's build migrates before
-> it starts the new version (no DB access here to read the table itself). NOT run: a real Claude chat.
-> Same day, also on `dev`: Block analytics (ba1-ba4) and Exercises (se1-se10); how both
-> work: archive, top entries.
+> **Dec 23, 2026 (cloud): smooth tab changes, and each tab opens on one answer.** Client
+> only, no migration. Changing tab never moves the page's top edge, and the next tab rides
+> in as a picture of the real page. On a phone, under the open arena, every tab but Home
+> shows a glance that turns into the page as you pull it up (Seth picked them from a
+> preview): Analytics the lift on the platform, History the week and the last workout,
+> Library your block, Profile four settings shortcuts. The week streak moved from Profile
+> to History (page and board). How it works: REFERENCE "Arena map".
+> NOT checked: a real phone. Newest before this: archive, top entry.
 
 **Next action (Seth):** smoke on staging, on your phone:
 - Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
   arena never comes back down by itself. Same with a workout running, and by tapping.
+- Each tab with the arena open: the short version, then pull up slowly and let go partway
+  (the content finishes, the page stays put). Library: Open block and Pick another.
 - Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
   (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
   If Claude does not see the new tools, reconnect the connector.
@@ -202,7 +192,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 23, 2026 (cloud session, tab changes).
+**Updated:** December 23, 2026 (cloud session, tab changes and glances).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

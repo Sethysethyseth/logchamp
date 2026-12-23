@@ -103,10 +103,17 @@ Where things live under `client/src/`, for anyone changing the arena.
   same height), `lib/tabPictures.js` + `motion/TabWarm.jsx` (the real page in the drag;
   dropped on sign-out and on Profile's settings pages). A tab page must show `.skeleton`
   while it loads: that is how the picture knows to stay up.
+- **Glances** (Dec 23): phone + Arena only. `components/glance/` (one per tab, wrapped by
+  `GlancePage.jsx`), `lib/glance.js` (follows the scroll, paints, no React per frame),
+  `lib/glanceFacts.js` (what they say). `data-g="x"` in the glance travels to `data-f="x"`
+  on the page; `data-x` fades. While the glance shows, the page is invisible and `inert`:
+  a page must pass `glance={null}` when it has something to say (an error, edit mode).
+  The page never scrolls by itself (Seth: the arena must not pull you back).
 - **Drawing loop:** `components/arena/arenaEngine.js`. Home and Analytics are
   one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
 - **History / Library / Profile:** `room/halls.js`, each its own part of the
-  arena, not the bowl again: the stands (a row per week, a section per day), the
+  arena, not the bowl again: the stands (a row per week, a section per day; the dim house around them grows with
+  all-time workouts, full at 1,000), the
   weight room under them, the locker room. The `tabs-3d` mock is outdated on
   purpose.
 - **Gear:** `room/gear.js`. Plates always add up to the board's weight (tested).

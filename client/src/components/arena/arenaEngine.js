@@ -473,7 +473,7 @@ export function createArena(canvas, strip) {
   /* What a hall's picture is made of. */
   function hallFacts(name) {
     const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak });
-    if (name === "history") return { lines, crowd: s.crowd, spot: s.spot };
+    if (name === "history") return { lines, crowd: s.crowd, spot: s.spot, workouts: s.seats };
     if (name === "library") return { lines, cells: s.block ? s.block.cells : null };
     return { lines, earned: banners(s.seats).map((b) => b.earned) };
   }
