@@ -48,7 +48,8 @@ const MAX_ROWS = 16;
 /** The rows of a page that are on screen: [{ el, at }], `at` = 0 at the first, 1 at the bottom of the screen. */
 export function trailRows(page) {
   const vh = window.innerHeight;
-  let rows = page ? [...page.children] : [];
+  const glance = page?.querySelector(".glance");
+  let rows = page ? [...(glance && !glance.inert ? glance : page).children] : [];
   for (let depth = 0; depth < 6; depth += 1) {
     let split = false;
     rows = rows.flatMap((el) => {
@@ -70,7 +71,7 @@ export function trailRows(page) {
   return seen.map(({ el, top }) => ({ el, at: Math.min(1, (top - first) / Math.max(1, vh - first)) }));
 }
 
-const ENTRANCES = new Set(["mx-rise", "mx-fade", "mx-axis-in-left", "mx-axis-in-right", "ax-title-wipe"]);
+const ENTRANCES = new Set(["mx-rise", "mx-fade", "mx-axis-in-left", "mx-axis-in-right", "ax-title-wipe", "glance-fill"]);
 
 /** The page is already on screen as its picture: skip its fade and rise, and let its bars fill from empty. */
 export function settleEntrance(page) {

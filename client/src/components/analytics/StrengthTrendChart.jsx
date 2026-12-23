@@ -136,7 +136,8 @@ function buildTrendRows(perExercise) {
     .filter((ex) => ex.series.length > 0 || ex.topSet != null);
 }
 
-function topSetText(ex) {
+/** A lift's heaviest set in range: "170 lbs × 8". */
+export function topSetText(ex) {
   const set = ex.topSet ?? ex.series[ex.series.length - 1];
   if (!set) return null;
   return set.reps != null ? `${formatWeight(set.weight)} × ${formatRepsValue(set.reps)}` : formatWeight(set.weight);
@@ -198,30 +199,33 @@ function LiftRow({ ex, index, pressed, onPick }) {
   );
 }
 
+/** What a gain is measured against: "same effort, 2 reps left" or "top set". */
+export function gainBasis(gain, ex) {
+  if (gain?.kind !== "effort") return "top set";
+  const rir = ex.matchedEffortTrend?.rir;
+  return rir == null ? "same effort" : `same effort, ${formatRepsValue(rir)} ${Number(rir) === 1 ? "rep" : "reps"} left`;
+}
+
 /** The picked lift, large, above the Strength trends card. */
 export function PickedLift({ ex }) {
   const series = Array.isArray(ex.topSetSeries) ? ex.topSetSeries : [];
   const gain = liftGain(ex);
-  const rir = ex.matchedEffortTrend?.rir;
   const best = ex.e1rmTrend?.best;
-
-  let basis = "top set";
-  if (gain?.kind === "effort") {
-    basis = rir == null ? "same effort" : `same effort, ${formatRepsValue(rir)} ${Number(rir) === 1 ? "rep" : "reps"} left`;
-  }
 
   return (
     <div className="picked-lift">
       <h3 className="picked-lift__name" title={ex.name}>
-        {ex.name}
+        <span data-f="lift">{ex.name}</span>
       </h3>
       <div className="picked-lift__figures">
-        <span className="picked-lift__top">{topSetText({ ...ex, series })}</span>
+        <span className="picked-lift__top" data-f="top">{topSetText({ ...ex, series })}</span>
         <span className="picked-lift__gain">
           {gain ? (
             <>
-              <GainNumber gain={gain} />
-              <span className="muted small">{basis}</span>
+              <span data-f="gain">
+                <GainNumber gain={gain} />
+              </span>
+              <span className="muted small" data-f="basis">{gainBasis(gain, ex)}</span>
             </>
           ) : (
             <span className="muted small">{sessionsNote(series)}</span>

@@ -63,14 +63,13 @@ describe("the halls' boards", () => {
     [1, ["STREAK", "1 WEEK"]],
     [8, ["STREAK", "8 WEEKS"]],
     [12, ["STREAK", "12 WEEKS"]],
-  ])("Profile with a streak of %i", (streak, lines) => {
-    expect(hallLines("profile", { workouts: 40, streak })).toEqual(lines);
+  ])("History with a streak of %i", (streak, lines) => {
+    expect(hallLines("history", { workouts: 40, streak })).toEqual(lines);
   });
 
-  test("Profile with no streak counts workouts", () => {
+  test("Profile counts workouts, toward its banners", () => {
     expect(hallLines("profile", { workouts: 0, streak: 0 })).toEqual(["WORKOUTS", "0"]);
-    expect(hallLines("profile", { workouts: 1, streak: 0 })).toEqual(["WORKOUTS", "1"]);
-    expect(hallLines("profile", { workouts: 24, streak: 0 })).toEqual(["WORKOUTS", "24"]);
+    expect(hallLines("profile", { workouts: 24, streak: 8 })).toEqual(["WORKOUTS", "24"]);
   });
 });
 

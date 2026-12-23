@@ -25,6 +25,7 @@ import {
 } from "../../lib/arenaSheet.js";
 import { ANALYTICS_VIEW_KEYS, ANALYTICS_VIEW_LABELS } from "../../lib/screenLayout.js";
 import { noteArenaEdge, setArenaFoldRoom } from "../../lib/arenaFold.js";
+import { followGlance, setGlanceRoom } from "../../lib/glance.js";
 import { useTrainingPrefs } from "../../lib/trainingPrefs.js";
 import { setArenaTour, useArenaTour } from "../../lib/arenaTour.js";
 import { REST_TIMER_EVENT, readRestRun } from "../../lib/restTimer.js";
@@ -122,8 +123,7 @@ function peekLine(place, facts, live, weeks, here) {
     return `${here.block.name || "Your block"} · week ${here.block.week} of ${here.block.weeks}`;
   }
   if (place === "profile") {
-    const lead = here.streak >= 1 ? `${here.streak} week streak` : `${plural(facts.seats, "workout", "workouts")} logged`;
-    return `${lead} · ${here.hung} of 3 milestones`;
+    return `${plural(facts.seats, "workout", "workouts")} logged · ${here.hung} of 3 milestones`;
   }
   if (place === "home") {
     return `Last 7 days: ${plural(facts.week.workouts, "workout", "workouts")} · ${plural(facts.week.sets, "set", "sets")}`;
@@ -184,7 +184,9 @@ function measureStage(st) {
   const top = nav && getComputedStyle(nav).display !== "none" ? nav.offsetHeight : 0;
   root.setProperty("--arena-top", `${top}px`);
   showRows(st);
-  setArenaFoldRoom(st.mode === "open" ? Math.ceil(st.geom.openPx - st.geom.stripPx) : 0, st.geom.openPx);
+  const fold = st.mode === "open" ? Math.ceil(st.geom.openPx - st.geom.stripPx) : 0;
+  setArenaFoldRoom(fold, st.geom.openPx);
+  setGlanceRoom(st.mode, fold);
 }
 
 /* A size from arenaSheet.js as the css height of the stage. */
@@ -617,11 +619,13 @@ export function ArenaStage() {
     const onScroll = () => applyStrip(st, false);
     const onVisible = () => arena.set({});
     window.addEventListener("scroll", onScroll, { passive: true });
+    const unfollow = followGlance();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       offBoard();
       unbindLook();
       unbindSwipe();
+      unfollow();
       ro.disconnect();
       navMo.disconnect();
       mo.disconnect();

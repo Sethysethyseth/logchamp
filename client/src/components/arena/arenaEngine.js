@@ -146,7 +146,7 @@ export function createArena(canvas, strip) {
     crowd: [], // each week's workouts by day, oldest first, STAND_WEEKS long (ArenaStage roomFacts)
     spot: null, // { week, day, nth } the open workout's fan (arenaBoards.seatSpot); null = none
     seats: 0, // finished workouts, for the banners
-    streak: 0, // weeks in a row, for the Profile board
+    streak: 0, // weeks in a row, for the History board
   };
 
   function readInk() {

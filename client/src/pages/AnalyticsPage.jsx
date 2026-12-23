@@ -34,6 +34,8 @@ import {
   StrengthEmptyGhost,
 } from "../components/analytics/EmptyStateGhosts.jsx";
 import { ScopeNote, ScopeSwitch } from "../components/analytics/block/ScopeSwitch.jsx";
+import { AnalyticsGlance, BlockGlance } from "../components/glance/AnalyticsGlance.jsx";
+import { GlancePage } from "../components/glance/GlancePage.jsx";
 import { BlockScopeView } from "../components/analytics/block/BlockScopeView.jsx";
 import { localDayRange } from "../lib/dateRange.js";
 import { formatEffort } from "../lib/effortDisplay.js";
@@ -1141,8 +1143,23 @@ export function AnalyticsPage() {
   const showSkeleton =
     !error && (undecided || (inBlockScope ? !blockSummary : loading && !summary));
 
+  /* Under the open arena (components/glance): what stands on the platform. */
+  let glance = null;
+  if (!error && !editing) {
+    if (inBlockScope) glance = blockSummary ? <BlockGlance summary={blockSummary} /> : null;
+    else if (summary && !isEmpty && !undecided) {
+      glance = <AnalyticsGlance summary={summary} view={view} scope={summaryScope} weeks={summaryWeeks} />;
+    }
+  }
+
   return (
-    <div ref={pageRef} className={`stack analytics-page${quiet ? " mx-quiet" : ""}`}>
+    <GlancePage
+      pageRef={pageRef}
+      className={`stack analytics-page${quiet ? " mx-quiet" : ""}`}
+      glance={glance}
+      loading={showSkeleton}
+      label="Analytics at a glance"
+    >
       <div>
         <h1 className="page-title">Analytics</h1>
         <p className="muted analytics-intro">
@@ -1315,6 +1332,6 @@ export function AnalyticsPage() {
           </Cascade>
         )
       ) : null}
-    </div>
+    </GlancePage>
   );
 }

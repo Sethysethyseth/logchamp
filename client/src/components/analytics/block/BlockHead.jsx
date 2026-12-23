@@ -32,7 +32,9 @@ export function BlockHead({ summary, runs, onSelectRun, tab, onTab }) {
           </button>
         ) : null}
       </div>
-      <h2 className="ba-head__name">{run.name || `Block ${run.id}`}</h2>
+      <h2 className="ba-head__name">
+        <span data-f="block">{run.name || `Block ${run.id}`}</span>
+      </h2>
 
       {open ? (
         <ul id="ba-runs" className="ba-runs">
