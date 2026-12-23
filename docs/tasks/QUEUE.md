@@ -15,7 +15,7 @@ LANDED (see git log "se3") | se3 search names | other names for a lift find it, 
 LANDED 4d32186 | se4 missing lifts | catalog + migration | opus, in-seat. PR 17; staging migrated Dec 22, prod waits for "migrate prod"
 LANDED 344f71b | se6 gear models | ten machines, 95 lifts off the plain peg | opus, in-seat
 LANDED c89416c | se7 gear for custom exercises | drawn like the closest known lift | opus, in-seat
-AWAITING-REVIEW | se8 gear pick | optional line on the exercise sheet + migration | opus, in-seat. Branch `se8-gear-pick`, waits for "migrate staging"
+LANDED 86d0043 | se8 gear pick | optional line on the exercise sheet + migration | opus, in-seat. Staging migrated Dec 22
 LANDED (see git log "se5") | se5 custom exercise sheet | one screen, muscles filled in from the name | opus, in-seat
 
 **UI refresh 2 (UI2), opened December 22, 2026 (Opus seat, cloud session).**

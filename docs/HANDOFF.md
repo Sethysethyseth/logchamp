@@ -11,9 +11,10 @@
 > server started). Prod still needs it. [se6] gear models: ten machines, 95 lifts
 > off the plain peg, on `dev`.
 > [se7] your own exercises are drawn with the gear of the closest known lift, on `dev`.
-> [se8] optional gear pick = branch `se8-gear-pick`, needs a migration.
+> [se8] optional gear pick, on `dev`; staging migrated by its build.
 
-**Next action (Seth):** say "migrate staging" for se8. Smoke on staging: log "Bulgarian split squat" and "assisted
+**Next action (Seth):** smoke on staging: add a made-up lift
+mid-workout (gear line, Change, Auto, Plain plates), log "Bulgarian split squat" and "assisted
 dips" (both say Tracked), a leg press or cable lift in Analytics, search, left/right
 sets, the custom exercise sheet.
 
@@ -56,12 +57,11 @@ Staging API = `workout-db-staging` on Render, also `dev`.
      name wins when it says its gear, else the lift `similarLift` finds (`like` on
      `GET /exercises/custom`), never a barbell for a "machine". Pages read it through
      `useGear` (`lib/customGear.js`), loaded once per sign-in in `Layout`.
-   - **[se8] Pick it yourself, BUILT** on `se8-gear-pick` (Seth: must be skippable, no
+   - **[se8] Pick it yourself, LANDED** (Seth: must be skippable, no
      clutter mid-workout): one line under the muscles, "Change" opens a grid with Auto
      and Plain plates first. Migration `20261223010000_user_exercise_gear` adds a
-     nullable `UserExercise.gear`. After "migrate staging": merge into `dev`; Render's
-     build runs it. PROD: this migration too, BEFORE `push-to-main` (custom exercises
-     break without the column).
+     nullable `UserExercise.gear`; staging has it (Render log, Dec 22). PROD: this
+     migration too, BEFORE `push-to-main` (custom exercises break without the column).
    - Open question: shorten names like "Barbell Bench Press - Medium Grip"?
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
@@ -116,10 +116,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave. One data migration (se4), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave. Two migrations (se4 rows, se8 column), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `claude/fervent-edison-4ikq8z` | Merged (PR 17). | Prune once idle. |
-| `se8-gear-pick` | [se8] optional gear pick + migration. Built, tested on the local rig. | "migrate staging", then merge into `dev`. |
+| `se8-gear-pick` | Merged. | Prune once idle. |
 | `se6-gear-models` | Merged. | Prune once idle. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
@@ -134,7 +134,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
   is a staging migration). If staging looks stale, check Settings -> Branch.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
-- **No schema change** since `coach_key_and_history` (Oct 9); se4 adds 18 rows.
+- **Waiting for prod:** `20261222210000_add_missing_exercises` (18 rows) and
+  `20261223010000_user_exercise_gear` (one nullable column).
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".
 
