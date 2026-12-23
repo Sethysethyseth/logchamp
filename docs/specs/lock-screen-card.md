@@ -1,9 +1,67 @@
 # Lock screen workout card - design
 
-Status: PROPOSED Dec 21, 2026. Nothing built. Seth has not ruled on the
-three calls at the end. Preview (tap the cards, every state, 5 palettes,
-light / dark): `docs/design/mocks/lock-screen/preview.html`.
+Status: PROPOSED Dec 21, 2026. LOCALHOST DEMO built Dec 23 (below), with
+the shared logic it needs (`client/src/lib/lockScreenCard.js`, unit tested).
+No native app, nothing in the real app or in any deploy. Seth has not ruled
+on the three calls at the end; the demo is for judging them.
+Older static preview: `docs/design/mocks/lock-screen/preview.html`.
 Origin: `docs/ideas/lock-screen-workout-display.md`.
+
+## Demo
+
+Windows PowerShell, from the repo's `client` folder:
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:5173/lock-screen-demo.html (Vite prints the port if
+5173 is taken). The server does not need to run.
+
+On a phone on the same Wi-Fi: `npm run dev:mobile`, then open the "Network"
+address Vite prints with `/lock-screen-demo.html` on the end. Windows may ask
+to allow Node through the firewall: allow private networks. Fill the whole
+screen with "Add to Home Screen".
+
+| Real | Simulated |
+|---|---|
+| What the card shows, what each button does, the exact save (`lockScreenCard.js`, on the app's own helpers) | The phone, its lock screen, wallpaper, island and status chip |
+| Rest from timestamps, also with the screen off | The server: saves go to memory, and a page reload starts over |
+| Palette tokens, scenes, crown, swipe gesture | "In the app": a plain stand-in for the workout page |
+| | Signal, login and clock speed switches |
+
+It makes no API call and writes no storage. `npm run build` only builds
+`index.html`, so the demo is not in any deploy. Code:
+`client/lock-screen-demo.html`, `client/src/dev/lock-screen/`.
+
+The demo cannot show: how often Android lets an app redraw the bar, how phone
+makers restyle the card, real buzzing on iPhone, or how it feels over other
+apps' notifications.
+
+### Changed from the design after using it
+
+1. **Resting buttons are Undo / +15s / Skip**, not Undo / Skip / +15s. Log set
+   and Skip shared the middle, so a second tap on Log set ended the rest and a
+   third logged another set. Now the second tap is harmless.
+2. **A button that just changed ignores a repeat tap for 0.7 s**, and Log set
+   shows "Logged" meanwhile. A button also ignores taps for 0.7 s when it
+   changed by itself (rest ran out). Tapping a different button is instant.
+3. **No rest between Left and Right of the same set.** The real app starts
+   rest after each side today (`BlockExerciseCard.jsx` `beginRest`); on the
+   card that meant Skip after every left side. Order is left, right, left,
+   right, starting with the plan's lead side.
+4. **Next goes to the next exercise**, not to a later set of the same one.
+   Saved sets fill planned rows in order, so set 4 logged before set 3 would
+   be stored as set 3.
+5. **After a log the card carries on from there**, and returns to skipped sets
+   at the end. "First unlogged set overall" jumped back at every log.
+6. **Undo on a middle set empties its row instead of deleting it.** Deleting
+   slides every later set up a row. The last set is deleted, as in the app.
+7. **Pull-ups and the like log reps alone** only if that lift was done without
+   weight last time or earlier today. Otherwise an unknown weight says
+   "Open to log".
+8. A quick workout with no planned total stays on its exercise until Next.
 
 ## The constraint that shapes everything
 
@@ -25,7 +83,7 @@ the cloud session. Check custom native plugins on both platforms first.
 | Bar | resting: time left. Otherwise: one segment per set of this exercise | `readRestRun` (`restTimer.js`) |
 | Top line | workout name + elapsed | `sessionDisplayTitle`, `startedAt` |
 | Buttons, lifting | Back / Log set / Next. Back and Next move the pointer only; on a logged set the main button is Undo | - |
-| Buttons, resting | Undo / Skip / +15s | `clearRestRun`, `nudgeRestRun` |
+| Buttons, resting | Undo / +15s / Skip (demo, change 1) | `clearRestRun`, `nudgeRestRun` |
 
 Left off: RIR / RPE (Finish already asks), editing numbers (tap opens the
 app), Finish, Discard, PRs, charts, coach.
@@ -92,6 +150,8 @@ the app.
 1. Extract "next set + the exact payload logging it would send" from
    `SessionDetailPage.jsx` / `BlockSetRow.jsx` into one pure, tested lib.
    App and card share it: this is the "same save path" requirement.
+   HALF DONE: the lib exists (`lockScreenCard.js`); the pages still hold their
+   own copies and must be switched over to it.
 2. Refetch the live session when the app returns to the foreground.
    `SessionDetailPage` loads on mount only, so a set logged from the card
    would not appear and could collide on `order`.
@@ -107,6 +167,13 @@ the app.
   the 400 can also mean a different set took that number. Refetch and
   compare; do not assume saved.
 - The card posts with the Bearer token (30 days, void on password change).
+- The card cannot see page-only state: planned rows the lifter removed
+  (`bk-log-hidden-planned:*` in localStorage; the lib takes them as
+  `hiddenPlanned`), the Left / Right switch before a sided set is saved, and
+  the Sets number on a quick workout.
+- "Block day: last time's weight" is used even with Repeat last off (as the
+  Content table says). The app's own log-as-planned tap only does that with
+  it on, and would save reps without a weight.
 - No schema change expected.
 - Lifts are readable on a locked phone: off switch in Training prefs.
 
@@ -115,3 +182,5 @@ the app.
 1. Android: Pinned (recommended) or Full color.
 2. Wrap LogChamp as a native app, Android first (recommended)?
 3. Resting buttons: Undo in place of the app's -15s (recommended)?
+
+The demo has switches for 1 ("Card") and 3 ("In rest, left is").

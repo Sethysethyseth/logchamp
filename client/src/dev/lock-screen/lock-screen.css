@@ -1,0 +1,1201 @@
+/* Lock screen demo (dev only). The card and the app panel use the app's own
+   tokens. The phone around them is a drawing: black, white and a few named
+   colors, never LogChamp's. */
+
+@font-face {
+  font-family: "Chakra Petch";
+  font-weight: 600;
+  src: url("./fonts/chakra-petch-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-weight: 700;
+  src: url("./fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+  --ls-ios: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ls-android: Roboto, "Google Sans Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ls-art: var(--scene-image);
+  --ls-art-size: cover;
+  --ls-art-at: 50% 60%;
+}
+/* Each scene is placed so its subject sits right of the text. */
+html[data-palette="champ"] {
+  --ls-art: var(--scene-image-live);
+  --ls-art-size: 146% auto;
+  --ls-art-at: 0 100%;
+}
+html[data-palette="iron"] {
+  --ls-art-size: 144% auto;
+  --ls-art-at: 0 -110px;
+}
+html[data-palette="crimson"] {
+  --ls-art-size: 130% auto;
+  --ls-art-at: 95% 34%;
+  --ls-thumb-at: 72% 40%;
+}
+html[data-palette="chill"] {
+  --ls-art-size: 146% auto;
+  --ls-art-at: 0 0;
+}
+
+/* The app's page scenery would compete with the phone. */
+html body::before,
+html body::after,
+html[data-theme]::after,
+html #root::before {
+  content: none !important;
+}
+html,
+body {
+  height: 100%;
+  overscroll-behavior: none;
+}
+#root {
+  min-height: 100%;
+}
+.ls-desk button,
+.ls-hand button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ls-desk button:disabled,
+.ls-hand button:disabled {
+  cursor: default;
+}
+.ls-desk :is(button, summary):focus-visible,
+.ls-hand :is(button, summary):focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+}
+.ls-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ the card */
+
+.ls-swipe {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: ls-arrive var(--mx-reveal) var(--mx-ease-out-expo);
+}
+@keyframes ls-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.ls-live {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 160px; /* Apple's limit for a Live Activity on the lock screen */
+  padding: 11px 14px 13px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  font-family: var(--ls-ios);
+  box-shadow: 0 10px 30px color-mix(in srgb, black 30%, transparent);
+}
+.ls-live__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ls-art) var(--ls-art-at) / var(--ls-art-size) no-repeat var(--color-bg);
+  image-rendering: pixelated;
+}
+.ls-live__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-bg) 92%, transparent) 20%,
+      color-mix(in srgb, var(--color-bg) 62%, transparent) 60%,
+      color-mix(in srgb, var(--color-bg) var(--ls-veil, 34%), transparent)
+    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--color-bg) 88%, transparent) 30%, transparent 75%);
+}
+.ls-live:is([data-state="resting"], [data-state="restOver"]) {
+  --ls-veil: 56%; /* the clock sits on this side */
+}
+html:not([data-theme="dark"]) .ls-live__art {
+  background: radial-gradient(
+      90% 130% at 100% 0,
+      color-mix(in srgb, var(--color-interactive) 20%, transparent),
+      transparent
+    )
+    var(--color-surface-1);
+}
+html:not([data-theme="dark"]) .ls-live__art::after {
+  content: none;
+}
+.ls-live > :not(.ls-live__art, .ls-open, .ls-acts),
+.ls-note--live > :not(.ls-open, .ls-acts) {
+  position: relative;
+  pointer-events: none;
+}
+.ls-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.ls-desk .ls-open:focus-visible,
+.ls-hand .ls-open:focus-visible {
+  outline-offset: -3px;
+}
+
+.ls-crown {
+  flex: none;
+  width: 17px;
+  height: auto;
+  color: var(--color-interactive-ink);
+}
+.ls-live__top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 16px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+html[data-theme="dark"] .ls-live__top {
+  color: color-mix(in srgb, var(--color-text) 78%, transparent);
+}
+.ls-live__top[data-waiting] .ls-cut,
+.ls-live[data-state="restOver"] .ls-live__top .ls-cut {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.ls-live__time {
+  margin-left: auto;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.ls-live__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  margin-top: 3px;
+}
+.ls-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: ls-swap 260ms var(--mx-ease-out-expo);
+}
+@keyframes ls-swap {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.ls-live .ls-name {
+  font: 700 23px/30px var(--font-display);
+}
+.ls-live .ls-name[data-fit="small"] {
+  font-size: 19px;
+}
+.ls-live .ls-name[data-fit="wrap"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16px;
+  line-height: 17px;
+  white-space: normal;
+  text-wrap: balance;
+}
+.ls-live__title:has([data-fit="wrap"]) {
+  height: 34px;
+}
+.ls-clock {
+  flex: none;
+  font: 700 32px/30px var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-interactive-ink);
+}
+.ls-live[data-state="restOver"] .ls-clock {
+  animation: ls-pop 420ms var(--mx-ease-spring);
+}
+@keyframes ls-pop {
+  from {
+    transform: scale(0.7);
+  }
+}
+.ls-live__line {
+  height: 20px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-bar {
+  display: flex;
+  gap: 4px;
+  height: 5px;
+  margin-top: auto;
+}
+.ls-bar__cell {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+.ls-bar__cell::before,
+.ls-bar__rest {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-interactive);
+  transform-origin: left;
+}
+.ls-bar__cell::before {
+  transform: scaleX(0);
+  transition: transform 260ms var(--mx-ease-out-expo);
+}
+.ls-bar__cell:is([data-state="done"], [data-state="doneHere"])::before {
+  transform: none;
+}
+.ls-bar__cell[data-state="here"] {
+  background: color-mix(in srgb, currentColor 62%, transparent);
+}
+
+.ls-acts {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  gap: 8px;
+  margin-top: 9px;
+}
+.ls-acts[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+.ls-acts[data-state="idle"] {
+  grid-template-columns: 1fr 1fr;
+}
+.ls-acts[data-state="allLogged"] > :last-child {
+  grid-column: 2 / -1;
+}
+.ls-act {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  white-space: nowrap;
+  transition:
+    background-color 140ms var(--ease-standard),
+    transform 140ms var(--ease-standard);
+}
+.ls-live .ls-act {
+  font-size: 15px;
+  font-weight: 600;
+}
+html[data-theme="dark"] .ls-live:not(.ls-live--island) .ls-act:not([data-primary]) {
+  background: color-mix(in srgb, var(--color-text) 17%, color-mix(in srgb, var(--color-bg) 55%, transparent));
+}
+.ls-live .ls-act[data-primary],
+.ls-note[data-look="full"] .ls-act[data-primary] {
+  background: var(--color-accent-fill);
+  color: var(--color-on-interactive);
+}
+.ls-act:active:not([aria-disabled]) {
+  transform: scale(0.96);
+  transition-duration: 40ms;
+}
+.ls-act[aria-disabled] {
+  color: color-mix(in srgb, currentColor 40%, transparent);
+  cursor: default !important;
+}
+.ls-check {
+  width: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+  animation: ls-draw 240ms var(--mx-ease-out-expo);
+}
+@keyframes ls-draw {
+  from {
+    stroke-dashoffset: 16;
+  }
+}
+
+/* Android: the system draws the card, so only the bar, the icon and the
+   picture are ours. Full color also gets a solid palette ground. */
+.ls-note {
+  position: relative;
+  padding: 14px 16px 16px;
+  border-radius: 26px;
+  background: color-mix(in srgb, black 86%, lightcyan);
+  color: color-mix(in srgb, white 90%, black);
+  font: 400 15px/21px var(--ls-android);
+}
+html:not([data-theme="dark"]) .ls-note {
+  background: color-mix(in srgb, white 95%, darkslategray);
+  color: color-mix(in srgb, black 88%, white);
+}
+.ls-note--other {
+  opacity: 0.86;
+}
+.ls-note__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  font-size: 13px;
+}
+.ls-note__top > .ls-cut {
+  opacity: 0.8;
+}
+.ls-note__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+.ls-note--live .ls-note__icon {
+  background: var(--color-accent-fill);
+  color: var(--color-on-interactive);
+}
+.ls-note__icon svg {
+  width: 14px;
+}
+.ls-note__time {
+  margin-left: auto;
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ls-note--live:is([data-state="resting"], [data-state="restOver"]) .ls-note__time {
+  font-size: 17px;
+}
+.ls-note__body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.ls-note__body > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.ls-note .ls-name {
+  font-size: 18px;
+  line-height: 25px;
+  font-weight: 600;
+}
+.ls-note__art {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--ls-art) var(--ls-thumb-at, 50% 78%) / auto 170% no-repeat;
+  image-rendering: pixelated;
+}
+.ls-note .ls-bar {
+  height: 8px;
+  margin-top: 13px;
+}
+.ls-note .ls-bar__cell {
+  border-radius: 4px;
+}
+.ls-note .ls-acts {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 13px;
+}
+.ls-note .ls-acts[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+.ls-note .ls-act {
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ls-note .ls-act[data-primary] {
+  background: color-mix(in srgb, currentColor 26%, transparent);
+}
+html .ls-note--live[data-look="full"] {
+  background: color-mix(in srgb, var(--color-interactive) 16%, var(--color-surface-2));
+  color: var(--color-text);
+}
+
+/* ----------------------------------------------------------- the phone */
+
+.ls-phone {
+  position: relative;
+  width: 393px;
+  height: 852px;
+}
+.ls-hand .ls-phone {
+  width: 100%;
+  height: 100dvh;
+}
+.ls-fit {
+  width: calc(417px * var(--ls-scale));
+  height: calc(872px * var(--ls-scale));
+}
+.ls-fit > .ls-phone {
+  box-sizing: content-box;
+  border: 10px solid black;
+  border-radius: 62px;
+  background: black;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, white 34%, black),
+    0 24px 60px color-mix(in srgb, black 45%, transparent);
+  transform-origin: 0 0;
+  scale: var(--ls-scale);
+}
+.ls-fit > .ls-phone[data-phone="android"] {
+  border-radius: 44px;
+}
+.ls-screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: white;
+}
+.ls-fit .ls-screen {
+  border-radius: 52px;
+}
+.ls-fit [data-phone="android"] .ls-screen {
+  border-radius: 34px;
+}
+.ls-power {
+  position: absolute;
+  z-index: 2;
+  top: 172px;
+  right: -28px;
+  width: 44px;
+  height: 104px;
+  border: 0;
+  background: none;
+}
+.ls-power::before {
+  content: "";
+  position: absolute;
+  inset: 4px 26px 4px 13px;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, white 34%, black);
+}
+.ls-power:hover::before {
+  background: color-mix(in srgb, white 60%, black);
+}
+
+.ls-off {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: black;
+  font: 400 14px/20px var(--ls-ios) !important;
+  color: color-mix(in srgb, white 46%, black) !important;
+}
+.ls-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(20px, env(safe-area-inset-top)) 11px max(22px, env(safe-area-inset-bottom));
+  font-family: var(--ls-ios);
+  animation: ls-wake 260ms ease-out;
+}
+@keyframes ls-wake {
+  from {
+    opacity: 0;
+  }
+}
+.ls-face--iphone {
+  background:
+    radial-gradient(120% 60% at 85% 100%, sienna, transparent 72%),
+    linear-gradient(color-mix(in srgb, midnightblue 62%, black), darkslateblue 58%, rosybrown);
+  background-color: black;
+}
+.ls-face--android {
+  background:
+    radial-gradient(100% 50% at 8% 100%, darkcyan, transparent 76%),
+    linear-gradient(color-mix(in srgb, darkslategray 46%, black), darkslategray 62%, cadetblue);
+  font-family: var(--ls-android);
+}
+.ls-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, black 26%, transparent);
+  pointer-events: none;
+}
+.ls-face > * {
+  z-index: 1;
+}
+
+.ls-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 26px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ls-face--android .ls-status,
+.ls-face--home .ls-status {
+  justify-content: space-between;
+}
+.ls-status__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ls-status__icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.ls-status__icons svg {
+  height: 11px;
+  fill: currentColor;
+}
+
+.ls-island {
+  position: absolute;
+  top: max(11px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  width: 124px;
+  height: 36px;
+  border: 0;
+  border-radius: 24px;
+  background: black;
+}
+.ls-hand .ls-island:not(.ls-island--on, .ls-island--big) {
+  display: none; /* a real phone in the hand has its own */
+}
+.ls-island--on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 232px;
+  height: 44px;
+  top: max(7px, env(safe-area-inset-top));
+  padding: 0 16px;
+  font: 700 16px/1 var(--font-display) !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-interactive) !important;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  animation: ls-grow 380ms var(--mx-ease-spring);
+}
+@keyframes ls-grow {
+  from {
+    width: 124px;
+  }
+}
+.ls-island .ls-crown {
+  color: var(--color-interactive);
+}
+/* The island is black in light mode too, so it takes a lighter accent. */
+html:not([data-theme="dark"]) .ls-island {
+  --color-interactive: color-mix(in srgb, var(--color-accent-fill) 62%, white);
+}
+.ls-island--big {
+  width: calc(100% - 22px);
+  height: auto;
+  border-radius: 40px;
+  animation: ls-arrive var(--mx-reveal) var(--mx-ease-out-expo);
+}
+.ls-live--island {
+  height: 178px;
+  padding: 18px 20px 18px;
+  border-radius: 40px;
+  background: black;
+  color: white;
+  box-shadow: none;
+}
+html .ls-live--island .ls-live__top {
+  color: color-mix(in srgb, white 72%, black);
+}
+.ls-live--island .ls-clock {
+  color: var(--color-interactive);
+}
+.ls-live--island .ls-act {
+  border-radius: 22px;
+}
+.ls-live.ls-live--island .ls-act[data-primary] {
+  background: color-mix(in srgb, white 88%, black);
+  color: black;
+}
+
+.ls-when {
+  display: flex;
+  flex-direction: column;
+}
+.ls-face--iphone .ls-when {
+  align-items: center;
+  margin-top: clamp(12px, 5vh, 46px);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.ls-face--iphone .ls-when strong {
+  font-size: 96px;
+  line-height: 100px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ls-face--android .ls-when {
+  margin: clamp(10px, 5vh, 46px) 16px 0;
+  font-size: 18px;
+}
+.ls-face--android .ls-when strong {
+  font-size: 84px;
+  line-height: 90px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.ls-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ls-face--iphone .ls-stack {
+  margin-top: auto;
+  min-height: 160px;
+}
+.ls-face--android .ls-stack {
+  margin-top: 24px;
+}
+.ls-hand .ls-stack {
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+.ls-corners {
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 34px 14px;
+}
+.ls-corners span {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: color-mix(in srgb, black 34%, transparent);
+}
+.ls-corners svg {
+  width: 23px;
+  fill: white;
+}
+.ls-homebar {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 200px;
+  height: 24px;
+  border: 0;
+  background: none;
+}
+.ls-homebar::before {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 8px;
+  height: 5px;
+  border-radius: 3px;
+  background: white;
+  mix-blend-mode: difference;
+}
+
+.ls-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--color-accent-fill);
+  color: var(--color-on-interactive) !important;
+  font: 600 13px/1 var(--ls-android) !important;
+  font-variant-numeric: tabular-nums;
+}
+button.ls-chip::before {
+  content: "";
+  position: absolute;
+  width: 110px;
+  height: 46px;
+  margin-left: -20px;
+}
+.ls-chip .ls-crown {
+  width: 14px;
+  color: inherit;
+}
+.ls-headsup {
+  position: absolute;
+  top: 58px;
+  left: 11px;
+  right: 11px;
+  z-index: 2;
+  animation: ls-arrive var(--mx-reveal) var(--mx-ease-out-expo);
+}
+.ls-apps {
+  display: grid;
+  grid-template-columns: repeat(4, 58px);
+  justify-content: space-between;
+  gap: 38px 0;
+  width: 100%;
+  max-width: 420px;
+  margin: 170px auto 0;
+  padding: 0 22px;
+  border: 0;
+  background: none;
+}
+.ls-apps span {
+  height: 58px;
+  border-radius: 14px;
+  background: color-mix(in srgb, white 20%, transparent);
+}
+.ls-hint {
+  margin: auto 24px 14px;
+  text-align: center;
+  font-size: 14px;
+}
+.ls-appicon {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 0 0 26px;
+  border: 0;
+  background: none;
+  font-size: 12px !important;
+}
+.ls-hand .ls-appicon {
+  padding-bottom: 66px;
+}
+.ls-appicon span {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--color-bg);
+  color: var(--color-interactive);
+}
+.ls-appicon svg {
+  width: 38px;
+}
+
+/* ------------------------------------------------------------- the app */
+
+.ls-app {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  color: var(--color-text);
+}
+.ls-screen .ls-app {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: max(58px, env(safe-area-inset-top)) 16px 90px;
+  background: var(--color-bg);
+}
+.ls-app h2 {
+  margin: 0;
+  font: 700 24px/1.2 var(--font-display);
+}
+.ls-app__head p {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ls-app__head strong {
+  color: var(--color-interactive-ink);
+}
+.ls-ex {
+  padding: 12px 14px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-1);
+}
+.ls-ex h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.ls-ex ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-set,
+.ls-set form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+}
+.ls-set {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+.ls-set[data-logged] {
+  color: var(--color-text);
+}
+.ls-set__num {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font-weight: 700 !important;
+}
+.ls-set__num::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 9px;
+}
+.ls-set[data-here] .ls-set__num::before {
+  border: 2px solid var(--color-interactive);
+}
+.ls-set[data-logged] .ls-set__num::before {
+  border: 0;
+  background: color-mix(in srgb, var(--color-interactive) 22%, transparent);
+}
+.ls-set[data-logged] .ls-set__num {
+  color: var(--color-interactive-ink);
+}
+.ls-set__wait {
+  margin-left: auto;
+  color: var(--color-warn-text);
+  font-size: 13px;
+}
+.ls-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.ls-field input {
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 16px;
+  text-align: center;
+}
+.ls-app__end {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+.ls-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  font-size: 14px;
+}
+.ls-banner button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--color-interactive-ink);
+  font-weight: 700;
+}
+
+/* -------------------------------------------------------- demo controls */
+
+.ls-desk {
+  display: grid;
+  grid-template-columns: 300px auto minmax(300px, 380px);
+  justify-content: center;
+  gap: clamp(28px, 5vw, 84px);
+  height: 100vh;
+  padding: 0 24px;
+}
+.ls-desk__side,
+.ls-desk__app {
+  overflow-y: auto;
+  padding: 20px 8px;
+  scrollbar-width: thin;
+}
+.ls-desk__phone {
+  align-self: center;
+}
+.ls-desk h1 {
+  margin: 0;
+  font: 700 26px/1.2 var(--font-display);
+}
+.ls-note-line {
+  min-height: 42px;
+  margin: 6px 0 14px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--color-text-secondary);
+}
+.ls-kicker {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.ls-controls {
+  display: grid;
+  gap: 8px;
+}
+.ls-controls h3 {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+.ls-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+}
+.ls-row__label {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.ls-pick {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--color-surface-3);
+}
+.ls-pick button {
+  min-height: 34px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ls-controls [aria-pressed="true"] {
+  background: var(--color-accent-fill);
+  color: var(--color-on-interactive);
+}
+.ls-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.ls-swatches button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 56px;
+  padding: 7px 0 5px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-surface-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ls-swatches span {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-surface-1);
+  border-radius: 50%;
+}
+.ls-jumps {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 0.8fr;
+  gap: 6px;
+}
+.ls-jumps button {
+  min-height: 38px;
+  padding: 0 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-1);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ls-jumps button:disabled {
+  opacity: 0.45;
+}
+.ls-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ls-toggle small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+.ls-toggle input[type="checkbox"]:checked {
+  background-color: var(--color-btn-primary-bg);
+}
+.ls-wide-btn {
+  margin-top: 8px;
+}
+.ls-json {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.ls-json summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.ls-json pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 13px;
+}
+
+.ls-dock {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(17px + max(22px, env(safe-area-inset-bottom)));
+  translate: -50% 0;
+  display: flex;
+  gap: 6px;
+}
+.ls-dock button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: color-mix(in srgb, black 48%, transparent);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ls-dock[data-screen="off"] button {
+  background: color-mix(in srgb, white 14%, black);
+}
+.ls-dock[data-screen="app"] button {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.ls-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 82dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--color-surface-1);
+  color: var(--color-text);
+}
+.ls-sheet[open] {
+  animation: ls-up 280ms var(--mx-ease-out-expo);
+}
+@keyframes ls-up {
+  from {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+}
+.ls-sheet::backdrop {
+  background: color-mix(in srgb, black 34%, transparent);
+}
+.ls-sheet__in {
+  padding: 14px 16px max(20px, env(safe-area-inset-bottom));
+}
+.ls-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ls-sheet__head button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-interactive-ink);
+  font-weight: 700;
+}
+@media (max-width: 359px) {
+  .ls-corners span {
+    visibility: hidden;
+  }
+}
+@media (max-width: 999px) {
+  .ls-pick button,
+  .ls-jumps button,
+  .ls-toggle {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-desk *,
+  .ls-desk *::before,
+  .ls-hand *,
+  .ls-hand *::before,
+  .ls-sheet[open] {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ls-act:active:not([aria-disabled]) {
+    transform: none;
+    filter: brightness(1.2);
+  }
+}

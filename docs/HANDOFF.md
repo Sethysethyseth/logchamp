@@ -96,7 +96,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    - method: RUNBOOK section 3 ritual, one transaction, never print the URL.
 4. **Next wave: Seth picks.** Candidates: MX units still TODO in
    `docs/design/mocks/motion/ROADMAP.md` (re-check against the Arena first);
-   QUEUE "Candidates"; the lock screen workout card (parked, PR 4); small fixes
+   QUEUE "Candidates"; the lock screen workout card (demo on `claude/bold-curie-s6vatv`); small fixes
    offered Nov 10, not re-checked under the Arena (nav highlights History while
    logging, exercise header truncates early, logger X means discard, notes box
    open by default, RPE helper repeated per set, two near-duplicate Finish
@@ -128,7 +128,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | Branch | State | What happens next |
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
-| `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
+| `claude/bold-curie-s6vatv` | Lock screen workout card: LOCALHOST demo + shared card logic, built Dec 23 (Seth asked). Cut from `dev`, client only, no migration, not in the production build. Carries PR 4's docs. **No PR on purpose:** Seth is unsure he wants it on the preview. How to run: `docs/specs/lock-screen-card.md`, "Demo". | Seth tries it on his desktop, then says whether it joins this wave. |
+| `claude/exciting-galileo-a1sro8` | PARKED Dec 21: the card's idea, spec and mock (draft PR 4). Those docs are now on `claude/bold-curie-s6vatv`. | Superseded; close PR 4 once Seth agrees. |
 | `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
