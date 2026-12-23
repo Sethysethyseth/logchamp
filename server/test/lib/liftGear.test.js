@@ -41,9 +41,19 @@ const KINDS = {
     "Barbell Deadlift", "Romanian Deadlift", "Bent Over Barbell Row", "Barbell Curl", "EZ-Bar Curl", "Barbell Shrug",
     "Barbell Hip Thrust", "Clean and Press", "Sumo Deadlift", "Upright Barbell Row", "Floor Press",
   ],
+  smith: ["Smith Machine Squat", "Decline Smith Press", "Smith Machine Leg Press", "Smith Machine Calf Raise"],
+  legpress: ["Leg Press", "Narrow Stance Leg Press", "Calf Press On The Leg Press Machine", "Single-Leg Press"],
+  hack: ["Hack Squat", "Lying Machine Squat", "Pendulum Squat"],
+  legext: ["Leg Extensions", "Single-Leg Leg Extension"],
+  legcurl: ["Lying Leg Curls", "Seated Leg Curl", "Single-Leg Curl"],
+  chest: ["Machine Bench Press", "Leverage Incline Chest Press", "Butterfly", "Reverse Machine Flyes"],
+  shoulder: ["Leverage Shoulder Press", "Machine Shoulder (Military) Press"],
+  calf: ["Standing Calf Raises", "Calf-Machine Shoulder Shrug"],
+  cable: ["Cable Chest Press", "Pallof Press", "Standing Cable Wood Chop", "Cable Rear Delt Fly"],
+  lowcable: ["Standing Biceps Cable Curl", "Upright Cable Row", "Pull Through", "Bayesian Curl", "Low Cable Crossover"],
   peg: [
-    "Leg Press", "Machine Bench Press", "Smith Machine Squat", "Cable Chest Press", "Leg Extensions",
-    "Bodyweight Squat", "Bench Press - With Bands", "Dip Machine", "Plank",
+    "Bodyweight Squat", "Bench Press - With Bands", "Dip Machine", "Plank", "Ball Leg Curl",
+    "Seated Band Hamstring Curl", "Single-Leg Calf Raise", "Belt Squat", "Chest Supported Row",
   ],
 };
 
@@ -64,6 +74,23 @@ describe("gearFor", () => {
     expect(gearFor("Overhead Press")).toBe("stand");
     expect(gearFor("")).toBe("peg");
     expect(gearFor(undefined)).toBe("peg");
+  });
+
+  it("knows machines by the names people type", () => {
+    expect(gearFor("pec deck")).toBe("chest");
+    expect(gearFor("Chest Press")).toBe("chest");
+    expect(gearFor("Hamstring Curl")).toBe("legcurl");
+    expect(gearFor("Smith Bench")).toBe("smith");
+    expect(gearFor("Barbell Hack Squat")).toBe("rack");
+  });
+
+  it("only names gear the arena can draw", () => {
+    const file = path.join(__dirname, "../../../client/src/components/arena/room/gear.js");
+    const text = fs.readFileSync(file, "utf8");
+    for (const table of ["GEAR", "STAND", "ICON_CAMS"]) {
+      const body = text.split(`const ${table} = {`)[1].split("\n};")[0];
+      expect(Object.keys(KINDS).filter((kind) => !new RegExp(`\\b${kind}: `).test(body))).toEqual([]);
+    }
   });
 
   /* The eleven lifts the preview draws; two of them are not spelled this way in the catalog. */

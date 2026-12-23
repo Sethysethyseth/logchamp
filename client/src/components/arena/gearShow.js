@@ -10,7 +10,9 @@ const TURN_DEG = 0.6; // per css px, as on the arena's platform
 const REST_MS = 140;
 /* A barbell lift shows the bar itself: the rack and the bench are too tall for this cut. */
 const BAR = new Set(["bench", "incline", "decline", "rack", "stand", "floor"]);
-const TALL = new Set(["pulldown", "row", "belt", "peg"]);
+const TALL = new Set([
+  "pulldown", "row", "belt", "peg", "smith", "legpress", "hack", "legext", "legcurl", "chest", "shoulder", "calf", "cable", "lowcable",
+]);
 
 /** The picture's height in room pixels. A board needs room over the gear. */
 export const showRows = (kind, board) => (!board ? 54 : TALL.has(kind) ? 92 : 70);
