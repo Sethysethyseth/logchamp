@@ -9,6 +9,7 @@
  * wide and stands beside the bowl (arenaEngine.js). Pure: no DOM, the same
  * input always gives the same picture. */
 import { box, cyl, gearLayer, paintLayer, shade } from "./gear.js";
+import { drawConfetti, drawKeepsakes, ROOF } from "./keepsakes.js";
 import { BAY, CROWN, FONT, makePix } from "./pix.js";
 import { GS, HD, drawRoom, project, upscale } from "./room.js";
 
@@ -114,14 +115,19 @@ const ROW_UP = 5.1;
 const climb = (r) => (ROW_UP * NEAR * (1 - SHRINK ** r)) / (1 - SHRINK);
 
 /* The rest of the house grows with every workout you have ever finished (Seth,
-   Dec 23): a few people at first, every seat taken at the 1,000 banner. */
-const houseFull = (workouts) => Math.min(1, 0.15 + 0.85 * Math.sqrt(Math.max(0, workouts) / 1000));
+   Dec 23): most of it in the first ten weeks or so (40 workouts), then slowly
+   until every seat is taken at the 1,000 banner. */
+const houseFull = (workouts) => {
+  const n = Math.max(0, workouts);
+  return Math.min(1, 0.08 + 0.64 * Math.min(1, n / 40) + 0.28 * Math.sqrt(Math.max(0, n - 40) / 960));
+};
 
 /* A row for each week, the last seven days in front, and a block of seats for
    each day, today's on the right, with stairs between them. Rows get smaller
    and dimmer as they climb. A workout fills its block; the open one is on its
-   feet. Returns the fans to draw on the fine picture. */
-function stands(room, s, { power, crowd, spot, house }) {
+   feet. Returns the fans to draw on the fine picture, and where the wall behind
+   the last row is. Under an open roof the upper deck is three rows. */
+function stands(room, s, { power, crowd, spot, house, open }) {
   const P = draw(room);
   const W = room.w;
   const front = Math.round(s.oy + 7);
@@ -166,7 +172,7 @@ function stands(room, s, { power, crowd, spot, house }) {
     }
   }
   // the upper deck's crowd, curving with the rim
-  for (let r = 0; r < 9; r++) {
+  for (let r = 0; r < (open ? 3 : 9); r++) {
     for (let x = r % 2; x < W; x += 3) {
       const g = hash(x, r + 40);
       const y = Math.round(lift(x - W / 2, top) - 10 - r * 4.2 - (g > 0.5 ? 1 : 0));
@@ -193,11 +199,11 @@ function stands(room, s, { power, crowd, spot, house }) {
       }
     }
   }
-  return fans;
+  return { fans, lamps, rim: (x) => Math.round(lift(x - W / 2, top)) - 6 };
 }
 
 /* One fan, feet at x, y. The house crowd stays dimmer than your own weeks, which are lit. */
-function fan(P, { x, y, k, r, n, up, g }) {
+function fan(P, { x, y, k, r, n, up, g }, crowned) {
   const w = k > 1.12 ? 5 : k > 0.85 ? 4 : 3;
   const h = Math.round((up ? 7 : 5) * k + (g > 0.6 ? 1 : 0));
   const x0 = x - (w >> 1);
@@ -211,6 +217,13 @@ function fan(P, { x, y, k, r, n, up, g }) {
   P.rect(x0, y - h + 1, w, h - 1, body);
   if (n) P.rect(x0, y - h + 1, w, 1, Math.min(8, body + 1)); // shoulders
   P.rect(hx, y - h - hh + 1, hw, hh, up ? 8 : n ? (r < 5 || g > 0.5 ? 8 : 7) : (g * 13) % 1 < 0.4 ? 6 : 5);
+  if (crowned) {
+    // everyone at the 1,000th workout wears one
+    const top = y - h - hh;
+    P.rect(hx - 2, top - 2, hw + 4, 3, 0);
+    P.rect(hx - 1, top, hw + 2, 1, n ? 8 : 7);
+    for (let a = -1; a <= hw; a += 2) P.set(hx + a, top - 1, n ? 8 : 7);
+  }
   if (up) for (const a of [x0 - 1, x0 + w]) P.rect(a, y - h - hh, 1, hh + 2, 8); // arms in the air
   return n ? [hx, y - h - hh + 1] : null;
 }
@@ -459,21 +472,27 @@ function flag(P, x, y, on, label) {
 /**
  * A room as a fine picture (`w * GS` by `h * GS`).
  * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
- * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished (History)
+ * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished; weeks: your longest streak, from keepsakeWeeks (History)
  * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
  * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 2 fine pixels), for camera flashes.
  */
-export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, earned = [] }) {
+export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, weeks = 0, earned = [] }) {
   let fine;
   const s = underSeat({ w, h, tilt: 13 });
   let heads = [];
   if (name === "history") {
     const room = makePix(w, h);
-    const fans = stands(room, s, { power, crowd, spot, house: houseFull(workouts) });
+    const { fans, lamps, rim } = stands(room, s, { power, crowd, spot, house: houseFull(workouts), open: weeks >= ROOF });
     fine = makePix(w * GS, h * GS);
     upscale(fine, room);
     const P = draw(fine);
-    heads = fans.map((f) => fan(P, f)).filter(Boolean);
+    if (weeks > 0) {
+      const wall = (x) => rim(x / GS) * GS;
+      drawKeepsakes(fine, { weeks, rim: wall, deck: (x) => wall(x) - 30, posts: lamps.map((l) => ({ x: l.x * GS, y: (l.y - 4) * GS })) });
+    }
+    const full = houseFull(workouts) >= 1;
+    heads = fans.map((f) => fan(P, f, full)).filter(Boolean);
+    if (full) drawConfetti(fine);
   } else {
     const had = kept(name, { w, h, power });
     fine = had.fine;

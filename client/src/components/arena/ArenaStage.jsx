@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { useLocation } from "react-router-dom";
 import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
 import { loadAnalyticsWeeks } from "../../lib/analyticsRangePref.js";
-import { countCompleted, weekStreak } from "../../lib/profileStats.js";
+import { countCompleted, longestStreak, weekStreak } from "../../lib/profileStats.js";
 import {
   banners,
   blockBoard,
@@ -784,8 +784,8 @@ export function ArenaStage() {
   const streak = useMemo(() => weekStreak(sessions, new Date(midnight - 1)), [sessions, midnight]);
   const workoutCount = useMemo(() => countCompleted(sessions), [sessions]);
   useEffect(() => {
-    arenaRef.current?.set({ streak });
-  }, [streak]);
+    arenaRef.current?.set({ streak, bestStreak: longestStreak(sessions) });
+  }, [streak, sessions]);
 
   const progress = published.block?.progress;
   const here = {

@@ -113,9 +113,14 @@ Where things live under `client/src/`, for anyone changing the arena.
   one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
 - **History / Library / Profile:** `room/halls.js`, each its own part of the
   arena, not the bowl again: the stands (a row per week, a section per day; the dim house around them grows with
-  all-time workouts, full at 1,000), the
+  all-time workouts, most of it by 40, full at 1,000), the
   weight room under them, the locker room. The `tabs-3d` mock is outdated on
   purpose.
+- **Easter egg in History** (Seth, Dec 23): `room/keepsakes.js`. The longest streak adds
+  one thing a week for ten weeks (pennants, cat, flags, open roof, moon, city, blimp,
+  shooting star, planet, star crown + fireworks) and a giant at 52; they stay. At 1,000
+  workouts everyone wears a crown. Placed to fit the arena over a page. Not announced
+  anywhere, on purpose.
 - **Gear:** `room/gear.js`. Plates always add up to the board's weight (tested).
   Name -> gear and board name: `lib/liftGear.js`. `gearShow.js` is the small
   stage used by Home's New best and the rep targets in Exercises.

@@ -15,10 +15,13 @@ const scope = (file, out) => `const { ${out} } = (() => {\n${src(file)}\nreturn 
 const PIX = scope("pix.js", "BAY, CROWN, FONT, makePix");
 const ROOM = (out) => scope("room.js", out);
 const GEAR = `const { box, cyl, gearLayer, paintLayer, shade } = (() => {\n${ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale")}\n${src("gear.js")}\nreturn { box, cyl, gearLayer, paintLayer, shade };\n})();`;
-const app = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), src("halls.js"), "return drawHall;"].join("\n"))();
+const KEEP = scope("keepsakes.js", "KEEPSAKES, ROOF, YEAR, drawConfetti, drawKeepsakes, keepsakeWeeks");
+const app = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), KEEP, src("halls.js"), "return drawHall;"].join("\n"))();
 const gear = new Function(
   [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), src("gear.js"), "return { gearLayer, planLayer, plateSizes, seat };"].join("\n")
 )();
+
+const { KEEPSAKES, YEAR, keepsakeWeeks } = new Function([PIX, ROOM("GS"), KEEP, "return { KEEPSAKES, YEAR, keepsakeWeeks };"].join("\n"))();
 
 const SIZE = { w: 103, h: 120 };
 const DAYS = [0, 2, 4, 5, 1, 3, 6];
@@ -98,6 +101,30 @@ describe("the three halls", () => {
     for (let i = 1; i < 5; i += 1) expect(moved[i]).toBeGreaterThan(moved[i - 1]);
     expect(same(pics[4], pics[5])).toBe(true); // full at 1,000
     expect(pics.every((pic) => pic.heads.length === 0)).toBe(true); // flashes stay with your own weeks
+  });
+
+  test("most of the house comes in the first ten weeks", () => {
+    const dim = (workouts) => {
+      const [pic, zero] = [history({ crowd: none, workouts }), history({ crowd: none })];
+      return pic.data.reduce((n, v, i) => n + (v !== zero.data[i] ? 1 : 0), 0);
+    };
+    expect(dim(40)).toBeGreaterThan(dim(999) / 2);
+    expect(dim(400)).toBeGreaterThan(dim(40));
+  });
+
+  test("each week of a streak adds something, up to ten, then a full year does", () => {
+    expect(KEEPSAKES).toHaveLength(10);
+    expect([undefined, 0, 1, 10, 11, YEAR - 1, YEAR, 300].map(keepsakeWeeks)).toEqual([0, 0, 1, 10, 10, 10, YEAR, YEAR]);
+    for (const size of [SIZE, { w: 103, h: 200 }]) {
+      let last = history({ ...size, crowd: none, weeks: 0 });
+      for (const weeks of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, YEAR]) {
+        const next = history({ ...size, crowd: none, weeks });
+        expect(same(next, last)).toBe(false);
+        expect(Math.max(...next.data)).toBeLessThanOrEqual(8);
+        last = next;
+      }
+    }
+    for (const size of [{ w: 90, h: 80 }, { w: 40, h: 24 }, { w: 320, h: 150 }]) expect(() => history({ ...size, crowd: none, weeks: YEAR, workouts: 1000 })).not.toThrow();
   });
 
   test("no workouts: nobody in the seats", () => {

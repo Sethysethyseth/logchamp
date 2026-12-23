@@ -34,6 +34,7 @@ import { drawRail } from "./hall.js";
 import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
 import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
 import { drawHall } from "./room/halls.js";
+import { keepsakeWeeks } from "./room/keepsakes.js";
 import { blit, CROWN, makePix, rampFor } from "./room/pix.js";
 import { blendSeat, boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
 
@@ -147,6 +148,7 @@ export function createArena(canvas, strip) {
     spot: null, // { week, day, nth } the open workout's fan (arenaBoards.seatSpot); null = none
     seats: 0, // finished workouts, for the banners
     streak: 0, // weeks in a row, for the History board
+    bestStreak: 0, // the longest ever, for what it added to the stands
   };
 
   function readInk() {
@@ -473,7 +475,7 @@ export function createArena(canvas, strip) {
   /* What a hall's picture is made of. */
   function hallFacts(name) {
     const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak });
-    if (name === "history") return { lines, crowd: s.crowd, spot: s.spot, workouts: s.seats };
+    if (name === "history") return { lines, crowd: s.crowd, spot: s.spot, workouts: s.seats, weeks: keepsakeWeeks(s.bestStreak) };
     if (name === "library") return { lines, cells: s.block ? s.block.cells : null };
     return { lines, earned: banners(s.seats).map((b) => b.earned) };
   }

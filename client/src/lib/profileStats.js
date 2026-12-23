@@ -70,3 +70,22 @@ export function weekStreak(sessions, now = new Date()) {
 
   return streak;
 }
+
+/** The most weeks in a row there have ever been, this one included. */
+export function longestStreak(sessions) {
+  const weeks = new Map();
+  for (const s of Array.isArray(sessions) ? sessions : []) {
+    const completed = parseCompletedAt(s?.completedAt);
+    if (completed) weeks.set(weekStartKey(completed), getMondayWeekStart(completed));
+  }
+  let best = 0;
+  for (const start of weeks.values()) {
+    const day = new Date(start);
+    day.setDate(day.getDate() - 7);
+    if (weeks.has(weekStartKey(day))) continue; // not where a run begins
+    let run = 0;
+    for (day.setTime(start.getTime()); weeks.has(weekStartKey(day)); day.setDate(day.getDate() + 7)) run += 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
