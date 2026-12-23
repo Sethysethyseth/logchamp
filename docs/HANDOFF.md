@@ -8,6 +8,8 @@
 > (`GET /exercises/similar`). Details of se1 + se2: HANDOFF-ARCHIVE.
 > [se4] 18 missing lifts = **PR 17, draft, built and tested, needs a migration**.
 > Seth moves to the desktop here (Dec 22): steps in PICK UP HERE 1.
+> [se6] gear models = branch `se6-gear-models` (desktop, Dec 22), on top of PR 17:
+> ten machines, 95 lifts off the plain peg. Lands on `dev` right after PR 17.
 
 **Next action (Seth, desktop):** say "migrate staging" for PR 17. Any time: smoke
 search, left/right sets and the custom exercise sheet on staging.
@@ -48,10 +50,20 @@ Staging API = `workout-db-staging` on Render, also `dev`.
      `server/data/README.md`). A custom exercise of the same name wins over an
      added lift (`resolve.js`), so nobody's history moves. Checked: 904 unit
      tests, migration on a throwaway local DB. Integration suite NOT run.
-   - **Gear models.** 276 of 675 lifts fall back to the plain weight peg
-     (`liftGear.js` "peg"): 56 machine, 49 cable, 66 bodyweight. Biggest gaps:
-     leg press, hack squat, leg extension / curl, Smith, chest press, cable
-     station, calf raise.
+   - **se4 on this desktop (found Dec 22):** the checkout is now
+     `C:\Users\Sethj\logchamp`; there is NO `server/.env` (staging DB) in it and no
+     `C:\dev\secrets`. Either Seth puts the file back, or merging PR 17 is the
+     staging migration: Render's build runs `migrate deploy` before the new code
+     is live. Both wait for "migrate staging". Rehearsed on the local rig: one
+     pending, applied, 18 of 18 rows. "migrate prod" needs its secrets file back.
+   - **[se6] Gear models, BUILT** on `se6-gear-models` (stacked on PR 17, so it
+     lands after it). New kinds in `room/gear.js`: smith, legpress, hack, legext,
+     legcurl, chest, shoulder, calf, cable (two towers), lowcable. Name rules:
+     `MACHINES` + `LOW_CABLE` in `liftGear.js`. Old gear is pixel-identical; 939
+     unit tests; seen in the app on the rig (login `gear`, `seed-gear.mjs`).
+     Still on the peg, by choice: seated calf raise, dip machine, machine rows /
+     curls / lateral raise, thigh machines, belt squat, and bodyweight lifts. A
+     seated leg curl is drawn as the lying one.
    - **Gear for custom exercises.** `gearFor(name)` guesses with no confidence
      ("eagle row" gets a barbell on the floor). Plan: use the gear of the lift
      `similarLift` finds, "not sure, pick one" otherwise, on the new sheet. A
@@ -113,6 +125,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2. No migration. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `claude/fervent-edison-4ikq8z` | [se4] missing lifts: catalog + migration. Open PR into `dev`. | PR 17 (draft): migrate staging from the desktop, then merge. Steps: PICK UP HERE 1. |
+| `se6-gear-models` | [se6] ten gear models. No migration of its own; contains PR 17's commits. | After PR 17 is in `dev`: fast-forward or merge into `dev`. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 

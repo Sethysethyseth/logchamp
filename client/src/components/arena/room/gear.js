@@ -93,23 +93,38 @@ function plateSizes(total, unit, bar) {
   return out;
 }
 
+/* One side's plates, slid on along x from `x`; `s` is the side, -1 or 1. */
+function sidePlates(ps, s, x, y, z, t) {
+  const o = [];
+  ps.forEach((p, i) => {
+    const k = clamp01(t * (1 + ps.length * 0.35) - i * 0.35);
+    const off = (1 - k) ** 2 * 26;
+    if (k > 0) o.push(cyl([s * (x + off), y, z], [s * (x + off + PT[p]), y, z], PR[p], "iron", { plate: String(p) }));
+    x += PT[p] + 0.18;
+  });
+  return o;
+}
+const widthOf = (ps) => ps.reduce((x, p) => x + PT[p] + 0.18, 0);
+
 /* A loaded bar; `t` 0..1 slides the plates on one after another. */
 function barbell(weight, unit, y, z, t) {
   const o = [cyl([-25.6, y, z], [25.6, y, z], 0.62, "steel", { knurl: 1 })];
   const ps = plateSizes(weight, unit, unit === "kg" ? 20 : 45);
-  const end = Math.max(43, ps.reduce((x, p) => x + PT[p] + 0.18, 27) + 3); // a very heavy bar gets longer sleeves
+  const x = 27 + widthOf(ps);
+  const end = Math.max(43, x + 3); // a very heavy bar gets longer sleeves
   for (const s of [-1, 1]) {
     o.push(cyl([s * 25.4, y, z], [s * 26.8, y, z], 1.7, "steel"), cyl([s * 26.6, y, z], [s * end, y, z], 1.02, "steel"));
-    let x = 27;
-    ps.forEach((p, i) => {
-      const k = clamp01(t * (1 + ps.length * 0.35) - i * 0.35);
-      const off = (1 - k) ** 2 * 26;
-      if (k > 0) o.push(cyl([s * (x + off), y, z], [s * (x + off + PT[p]), y, z], PR[p], "iron", { plate: String(p) }));
-      x += PT[p] + 0.18;
-    });
+    o.push(...sidePlates(ps, s, 27, y, z, t));
     if (ps.length && t >= 1) o.push(cyl([s * x, y, z], [s * (x + 1.3), y, z], 1.9, "paint"));
   }
   return o;
+}
+
+/* A machine's two plate pegs, out from `x`, sharing the whole weight: a sled has no bar to count. */
+function pegs(weight, unit, x, y, z, t) {
+  const ps = plateSizes(weight, unit, 0);
+  const end = x + Math.max(10, widthOf(ps) + 2);
+  return [-1, 1].flatMap((s) => [cyl([s * (x - 3), y, z], [s * end, y, z], 1.02, "steel"), ...sidePlates(ps, s, x, y, z, t)]);
 }
 
 /* A weight stack of 12 slabs of 20 lb. The pinned ones are bright and hang
@@ -139,12 +154,12 @@ function stack(z, weight, unit, top = 84, y0 = 5, up = 0) {
 }
 
 /* A padded board from `a` to `b` ([y, z] of its middle), made of rolls side by side so it can lean. */
-function pad(a, b, half) {
+function pad(a, b, half, m = "vinyl") {
   const n = Math.max(2, Math.round(hyp(b[0] - a[0], b[1] - a[1]) / 1.5));
   return Array.from({ length: n + 1 }, (_, i) => {
     const y = a[0] + ((b[0] - a[0]) * i) / n;
     const z = a[1] + ((b[1] - a[1]) * i) / n;
-    return cyl([-half, y, z], [half, y, z], 1.5, "vinyl");
+    return cyl([-half, y, z], [half, y, z], 1.5, m);
   });
 }
 
@@ -177,6 +192,51 @@ function benchPress(w, unit, t, lean, a0 = 0) {
 /* How far a cable is pulled, 0..1: it lands with one rep and settles; a tap does a deeper one. */
 const pulled = (t, a) =>
   along(t, [[0, 0], [0.42, 0.75], [0.55, 0.75], [0.9, 0], [1, 0]]) + along(a, [[0, 0], [0.34, 1], [0.5, 1], [0.86, 0], [1, 0]]);
+
+/* ---------- machines ---------- */
+/* The end of an arm of length `len` turned `deg` from straight down toward the front: [y, z]. */
+const swing = (y, z, len, deg) => {
+  const r = (deg * Math.PI) / 180;
+  return [y - Math.cos(r) * len, z + Math.sin(r) * len];
+};
+
+/* The frame around a selector machine's stack, behind the lifter. */
+const stackFrame = (z, h, w, unit, up) => [
+  post(-10, z, h), post(10, z, h), box(-11.3, h - 2, z - 1.3, 11.3, h + 1, z + 1.3, "paint"),
+  box(-11.3, 0, z - 2, 11.3, 2.5, z + 2, "paint"), ...stack(z, w, unit, h - 2, 5, up),
+];
+
+/* A seated press: chair in front of its stack, two arms ending in handles.
+   `arm(side)` is one arm's [from, to], and the handle turns in from there. */
+function pressMachine(w, unit, up, seatY, arm) {
+  const o = [
+    ...stackFrame(-28, 64, w, unit, up),
+    box(-1.5, 0, -28, 1.5, 2.5, 22, "paint"), box(-10, 0, 20, 10, 2, 23, "paint"), post(0, 4, seatY),
+    box(-7, seatY, -5, 7, seatY + 3, 13, "vinyl"), ...pad([seatY + 6, -8], [seatY + 32, -13], 6),
+    box(-1.5, seatY + 8, -27, 1.5, seatY + 11, -11, "paint"),
+  ];
+  for (const s of [-1, 1]) {
+    const [a, b] = arm(s);
+    o.push(cyl(a, b, 1.3, "paint"), cyl([b[0] + s, b[1], b[2]], [b[0] - s * 7, b[1], b[2]], 1, "steel", { knurl: 1 }));
+  }
+  return o;
+}
+
+/* A sled on two rails that climb at `deg` from [y, z]. `at(s, off)` is the point
+   `s` up the rails and `off` out from them, on the lifter's side. */
+function rails(y, z, deg, len, half) {
+  const r = (deg * Math.PI) / 180;
+  const at = (s, off = 0) => [y + Math.sin(r) * s + Math.cos(r) * off, z - Math.cos(r) * s + Math.sin(r) * off];
+  const [ty, tz] = at(len);
+  const o = [];
+  for (const s of [-half, half]) {
+    o.push(cyl([s, y, z], [s, ty, tz], 1.1, "steel"), post(s, tz, ty), box(s - 1.3, 0, tz, s + 1.3, 2.5, z + 1, "paint"), post(s, z, y));
+  }
+  o.push(box(-half, ty - 2, tz - 1.3, half, ty + 0.6, tz + 1.3, "paint"));
+  return { at, o };
+}
+/* A sled's rep: unhooked, down to the lifter and back up. */
+const sled = (a, down) => along(a, [[0, 0], [0.12, 2], [0.46, 2 - down], [0.54, 2 - down], [0.86, 2], [1, 0]]);
 
 /* ---------- gear ---------- */
 const GEAR = {
@@ -280,6 +340,130 @@ const GEAR = {
     box(-6.5, 13, 8, 6.5, 16, 44, "vinyl"), box(-1.5, 0, 38, 1.5, 13, 41, "paint"), box(-9, 0, 38, 9, 2, 41, "paint"),
     ];
   },
+  /* the bar rides two upright rails */
+  smith: (w, unit, t, a) => {
+    const y = 47 + along(a, [[0, 0], [0.12, 2], [0.45, -22], [0.55, -22], [0.86, 2], [1, 0]]);
+    const o = [box(-23, 81, -9, 23, 84, -6, "paint"), box(-23, 3, -9, 23, 5.5, -6, "paint")];
+    for (const s of [-21.5, 21.5]) {
+      o.push(
+        post(s, -7.5, 84), box(s - 1.3, 0, -20, s + 1.3, 2.5, 22, "paint"), box(s - 1.3, 81.5, -8, s + 1.3, 84, 4, "paint"),
+        cyl([s, 2, 2], [s, 82, 2], 0.9, "steel"), box(s - 1.9, y - 3.5, 0, s + 1.9, y + 3.5, 4, "steel")
+      );
+    }
+    return [...o, ...barbell(w, unit, y, 2, t)];
+  },
+  legpress: (w, unit, t, a) => {
+    const { at, o } = rails(9, 16, 45, 66, 12);
+    const s = 38 + sled(a, 16);
+    const plate = at(s, 8);
+    return [
+      ...o, ...pad(at(s, 2), at(s, 25), 11, "paint"),
+      cyl([-13, ...at(s + 3, 2)], [13, ...at(s + 3, 2)], 1.5, "paint"), ...pegs(w, unit, 15, ...at(s + 7, 3), t),
+      cyl([0, ...at(s + 7, 3)], [0, ...plate], 1.3, "paint"),
+      box(-13.3, 0, 16, -10.7, 2.5, 50, "paint"), box(10.7, 0, 16, 13.3, 2.5, 50, "paint"), box(-13.3, 0, 48, 13.3, 2.5, 51, "paint"),
+      box(-8, 9, 20, 8, 12, 33, "vinyl"), ...pad([14, 34], [38, 48], 8), post(0, 46, 32), post(0, 26, 9),
+      cyl([-11, 14, 27], [-11, 20, 27], 0.9, "steel"), cyl([11, 14, 27], [11, 20, 27], 0.9, "steel"),
+    ];
+  },
+  hack: (w, unit, t, a) => {
+    const { at, o } = rails(6, 14, 62, 80, 11);
+    const s = 30 + sled(a, 16);
+    const g = [
+      ...o, ...pad(at(s, 3), at(s + 27, 3), 7), ...pegs(w, unit, 14, ...at(s + 14, 1), t),
+      cyl([-12, ...at(s + 14, 1)], [12, ...at(s + 14, 1)], 1.3, "paint"), cyl([-12, ...at(s + 28, 1)], [12, ...at(s + 28, 1)], 1.3, "paint"),
+      ...pad([3, 18], [11, 40], 13, "paint"), box(-13, 0, 38, 13, 9, 40, "paint"),
+    ];
+    for (const q of [-1, 1]) {
+      g.push(
+        cyl([q * 3.5, ...at(s + 28, 8)], [q * 10, ...at(s + 28, 8)], 2.6, "vinyl"), cyl([q * 7, ...at(s + 28, 1)], [q * 7, ...at(s + 28, 8)], 1, "paint"),
+        cyl([q * 10, ...at(s + 25, 8)], [q * 10, ...at(s + 25, 14)], 0.9, "steel", { knurl: 1 })
+      );
+    }
+    return g;
+  },
+  legext: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const [y, z] = swing(20, 14, 16, 8 + pull * 78);
+    return [
+      ...stackFrame(-30, 62, w, unit, pull * 9),
+      box(-1.5, 0, -30, 1.5, 2.5, 16, "paint"), box(-10, 0, 14, 10, 2.5, 17, "paint"), post(0, 8, 19),
+      box(-8, 19, -10, 8, 22, 13, "vinyl"), ...pad([25, -13], [47, -20], 7), box(-1.5, 26, -29, 1.5, 29, -17, "paint"),
+      cyl([-11, 20, 14], [9, 20, 14], 1.7, "steel"), cyl([-10, 20, 14], [-10, y, z], 1.3, "paint"),
+      cyl([-11, y, z], [8, y, z], 1, "steel"), cyl([-8, y, z], [8, y, z], 2.8, "vinyl"),
+      cyl([-9.5, 19, -5], [-9.5, 27, -5], 0.9, "steel"), cyl([9.5, 19, -5], [9.5, 27, -5], 0.9, "steel"),
+    ];
+  },
+  legcurl: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const [y, z] = swing(23, 19, 17, 84 + pull * 88);
+    return [
+      ...stackFrame(-32, 62, w, unit, pull * 9),
+      box(-1.5, 0, -32, 1.5, 2.5, 18, "paint"), box(-10, 0, 16, 10, 2.5, 19, "paint"), post(0, -14, 24), post(0, 12, 22),
+      ...pad([28, -21], [24, 0], 7), ...pad([24, 1], [22, 16], 7),
+      cyl([-11, 23, 19], [9, 23, 19], 1.7, "steel"), cyl([-10, 23, 19], [-10, y, z], 1.3, "paint"),
+      cyl([-11, y, z], [8, y, z], 1, "steel"), cyl([-8, y + 0.5, z], [8, y + 0.5, z], 2.8, "vinyl"),
+      cyl([-10, 17, -18], [10, 17, -18], 0.9, "steel", { knurl: 1 }),
+    ];
+  },
+  chest: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const [y, z] = swing(63, -14, 28, 38 + pull * 30);
+    return [
+      ...pressMachine(w, unit, pull * 10, 16, (s) => [[s * 16, 63, -14], [s * 16, y, z]]),
+      cyl([-17, 63, -14], [17, 63, -14], 1.5, "paint"), box(-1.5, 61.5, -28, 1.5, 64.5, -14, "paint"),
+    ];
+  },
+  shoulder: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const [y, z] = swing(38, -26, 32, 100 + pull * 38);
+    return [
+      ...pressMachine(w, unit, pull * 10, 16, (s) => [[s * 16, 38, -26], [s * 16, y, z]]),
+      cyl([-17, 38, -26], [17, 38, -26], 1.5, "paint"),
+    ];
+  },
+  calf: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const y = 57 + pull * 6;
+    const o = [
+      ...stackFrame(-20, 74, w, unit, pull * 9),
+      box(-1.5, 0, -20, 1.5, 2.5, 14, "paint"), box(-13, 0, 6, 13, 6, 17, "vinyl"), cyl([-12, 59, -16], [12, 59, -16], 1.5, "steel"),
+      cyl([-10, 49, -14], [10, 49, -14], 0.9, "steel", { knurl: 1 }),
+    ];
+    for (const s of [-1, 1]) {
+      o.push(cyl([s * 7.5, 59, -16], [s * 7.5, y, 13], 1.4, "paint"), cyl([s * 7.5, y - 1, 4], [s * 7.5, y - 1, 15], 2.9, "vinyl"));
+    }
+    return o;
+  },
+  /* two towers and a handle from each; they meet in front */
+  cable: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const y = 52 - pull * 10;
+    const z = 6 + pull * 18;
+    const o = [box(-25, 84, -7.3, 25, 87, -4.7, "paint")];
+    for (const s of [-1, 1]) {
+      const x = s * (11 - pull * 7);
+      o.push(
+        ...shift(stackFrame(-6, 86, w, unit, pull * 20), s * 27, 0, 0), box(s * 27 - 1.3, 0, -20, s * 27 + 1.3, 2.5, 16, "paint"),
+        cyl([s * 15, 2, -2], [s * 15, 84, -2], 1, "steel"), box(s * 15 - 2.4, 50, -4.4, s * 15 + 2.4, 58, 0.4, "paint"),
+        cyl([s * 15 - 0.9, 54, 3], [s * 15 + 0.9, 54, 3], 2.8, "steel"), cyl([s * 15, 54, 4], [x, y, z], 0.45, "steel"),
+        cyl([x, y - 3.4, z + 1], [x, y + 3.4, z + 1], 1.5, "vinyl")
+      );
+    }
+    return o;
+  },
+  /* one tower, the pulley by the floor and a straight bar on it */
+  lowcable: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const y = 17 + pull * 26;
+    const z = 8 + pull * 4;
+    return [
+      ...stackFrame(-22, 86, w, unit, pull * 24), cyl([0, 2, -15], [0, 85, -15], 1.1, "steel"),
+      box(-1.5, 84, -22, 1.5, 87, -14, "paint"), box(-13, 0, -20, 13, 2, 20, "vinyl"),
+      box(-2.6, 4, -17.5, 2.6, 12, -12.5, "paint"), cyl([-0.9, 8, -9.5], [0.9, 8, -9.5], 3.2, "steel"),
+      cyl([0, 9, -7], [0, y, z], 0.45, "steel"), cyl([-14, y, z], [14, y, z], 1.1, "steel", { knurl: 1 }),
+      cyl([-1.8, y, z], [1.8, y, z], 2, "paint"),
+    ];
+  },
   /* lifts with no gear of their own: one upright peg on a base, the weight stacked on it */
   peg: (w, unit, t, a) => {
     const o = [
@@ -306,6 +490,8 @@ const STAND = {
   floor: [0.67, -34], bench: [0.62, -24, 1], incline: [0.6, -24, 1], decline: [0.62, -24, 1],
   rack: [0.5, -28], stand: [0.6, -24], db: [1.15, -40],
   belt: [0.46, -20], pulldown: [0.44, -36], row: [0.52, -50, 3], peg: [1.3, -30], plan: [0.52, 0],
+  smith: [0.48, -28], legpress: [0.52, -52, 12], hack: [0.5, -44, 4], legext: [0.58, -48, -6], legcurl: [0.56, -52, -3],
+  chest: [0.55, -40, -4], shoulder: [0.55, -40, -6], calf: [0.5, -38, -4], cable: [0.44, -24], lowcable: [0.48, -40, -2],
 };
 
 /* Each kind's own close-up camera, for the list icons. */
@@ -321,6 +507,16 @@ const ICON_CAMS = {
   pulldown: { yaw: -38, pitch: 9, d: 270, at: [0, 43, 0], f: 3.4 },
   row: { yaw: -56, pitch: 10, d: 240, at: [0, 30, 0], f: 3.35 },
   peg: { yaw: -30, pitch: 16, d: 110, at: [0, 12, 0], f: 4 },
+  smith: { yaw: -28, pitch: 8, d: 270, at: [0, 41, 0], f: 3.5 },
+  legpress: { yaw: -56, pitch: 12, d: 240, at: [0, 27, 9], f: 3.6 },
+  hack: { yaw: -48, pitch: 10, d: 250, at: [0, 36, 4], f: 3.5 },
+  legext: { yaw: -52, pitch: 11, d: 220, at: [0, 30, -6], f: 3.6 },
+  legcurl: { yaw: -54, pitch: 12, d: 230, at: [0, 30, -3], f: 3.6 },
+  chest: { yaw: -42, pitch: 10, d: 230, at: [0, 32, -6], f: 3.6 },
+  shoulder: { yaw: -42, pitch: 10, d: 230, at: [0, 32, -6], f: 3.6 },
+  calf: { yaw: -40, pitch: 9, d: 250, at: [0, 37, -4], f: 3.6 },
+  cable: { yaw: -26, pitch: 8, d: 280, at: [0, 43, 0], f: 3.4 },
+  lowcable: { yaw: -44, pitch: 9, d: 270, at: [0, 43, -4], f: 3.4 },
 };
 
 /* ---------- tracer ---------- */

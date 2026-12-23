@@ -66,7 +66,7 @@ export const RELEASES = [
       {
         heading: "The platform on Analytics",
         body: [
-          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around, or tap it to see it do a rep. Muscles shows the figure on a lit screen, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
+          "Strength and Exercises put the lift you picked on the platform. Drag sideways on it to turn it around, or tap it to see it do a rep. Leg press, hack squat, leg extension, leg curl, Smith, cable and press machine lifts each stand on their own machine. Muscles shows the figure on a lit screen, brighter where you trained more. Execution shows a stack of plates for each planned lift.",
           "If you pick a lift while scrolled down, its gear waits and lands when you scroll back up.",
           "Open a lift under Exercises and tap a rep max, such as 3RM or 5RM. The bar is loaded with that weight, plate for plate, and the scoreboard says the same number.",
         ],

@@ -60,19 +60,39 @@ const BENCH = /bench press|floor press|board press|pin press|\bjm press|\bneck p
 const FROM_FLOOR = /deadlift|\brdl\b|\brows?\b|curl|shrug|hip thrust|glute bridge|rack pull|barbell|ez[- ]?bar|long bar|t-bar|landmine|pullover|stiff[- ]leg|bench pull|straight bar|jammer|rack delivery|car drivers/;
 
 /* Names that point at gear the lift does not use: no rack, bar or dip belt here. */
-const OWN_MACHINE = /belt squat|pendulum|chest[- ]supported|nordic|bayesian|assisted dips?\b|plate[- ]loaded (?!lat pull)|^lat pullover/;
+const OWN_MACHINE = /belt squat|chest[- ]supported|nordic|assisted dips?\b|plate[- ]loaded (?!lat pull)|^lat pullover/;
 
-/** The gear a lift is done on: db, bench, incline, decline, rack, stand, belt, pulldown, row, floor or peg. */
+/* Machines with a model of their own, first match wins. A free weight, a band
+   or a ball in the name means it is not the machine. */
+const NOT_A_MACHINE = /barbell|\bbands?\b|\bball\b|sled|suspended|bodyweight/;
+const MACHINES = [
+  ["smith", /\bsmith\b/],
+  ["legpress", /leg press|calf press/],
+  ["hack", /hack squat|machine squat|squat machine|pendulum squat/],
+  ["legext", /(leg|knee|quad) extensions?/],
+  ["legcurl", /(leg|hamstring) curls?/],
+  ["calf", /^standing calf raises?|calf[- ]machine|(machine|machine standing) calf raise|calf raise machine/],
+  ["shoulder", /(machine|leverage).*shoulder.*press|(shoulder|overhead) press machine/],
+  ["chest", /(machine|leverage|iso-?lateral).*(chest|bench) (press|fl(y|ye|ies|yes)\b)|chest (press|fly) machine|^((seated|incline|decline) )?chest press$|butterfly|pec[- ]?dec|machine fl(y|ye|ies|yes)\b/],
+];
+/* Cable lifts pulled up from the floor; the rest are pushed or pulled out from the chest. */
+const LOW_CABLE = /\blow\b|low[- ]pulley|curl|upright|deadlift|kickback|pull[- ]through|shrug|raise|lateral|adduction|abduction|triceps|overhead|reverse crunch/;
+
+/** The gear a lift is done on: a key of GEAR in components/arena/room/gear.js. */
 export function gearFor(name) {
   const n = String(name ?? "").toLowerCase();
   if (/dumbbell|kettlebell|\b(db|kb)\b/.test(n)) return "db";
   if (/bulgarian split/.test(n)) return "db";
+  if (!NOT_A_MACHINE.test(n)) {
+    const machine = MACHINES.find(([, names]) => names.test(n));
+    if (machine) return machine[0];
+  }
   if (OWN_MACHINE.test(n)) return "peg";
-  if (/machine|smith|leverage|^band\b|- with bands/.test(n)) return PULLDOWN.test(n) ? "pulldown" : "peg";
+  if (/machine|leverage|^band\b|- with bands/.test(n)) return PULLDOWN.test(n) ? "pulldown" : "peg";
   if (PULLUP.test(n) && !/\bto chin\b|chin to\b/.test(n)) return "belt";
   if (PULLDOWN.test(n) || (CROSSOVER.test(n) && !/\blow\b/.test(n))) return "pulldown";
   if (SEATED_ROW.test(n) && !/inverted|sled|upright/.test(n)) return "row";
-  if (/cable|pulley/.test(n)) return "peg";
+  if (/cable|pulley|pallof|bayesian|^pull[- ]through|triceps overhead extension with rope/.test(n)) return LOW_CABLE.test(n) || /bayesian/.test(n) ? "lowcable" : "cable";
   if (UNNAMED_DUMBBELL.test(n) && !/barbell/.test(n)) return "db";
 
   if (!NOT_RACKED.test(n)) {
