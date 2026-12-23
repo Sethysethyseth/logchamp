@@ -273,4 +273,32 @@ describe("buildSummary", () => {
     );
     expect(outside.workoutCount).toBe(0);
   });
+
+  test("prSessionTimes narrows which PRs are listed, not what they are judged against", () => {
+    const bench = (performedAt, weight) =>
+      enrichSet({ exerciseName: BENCH, weight, reps: 5, performedAt });
+    const a = bench("2026-06-02T10:00:00Z", 100);
+    const b = bench("2026-06-05T10:00:00Z", 120);
+    const c = bench("2026-06-09T10:00:00Z", 110);
+    const options = { from, to, allTimeEnrichedSets: [a, b, c] };
+    const times = (...sets) => new Set(sets.map((s) => s.performedAt.getTime()));
+
+    const regular = buildSummary([a, c], {
+      ...options,
+      prSessionTimes: times(a, c),
+    });
+    expect(regular.prs).toEqual([]);
+
+    const all = buildSummary([a, b, c], {
+      ...options,
+      prSessionTimes: times(a, b, c),
+    });
+    expect(all.prs.length).toBeGreaterThan(0);
+    expect(all.prs.every((pr) => pr.performedAt === b.performedAt.toISOString())).toBe(true);
+
+    expect(buildSummary([a, b, c], options).prs).toEqual(all.prs);
+    expect(
+      buildSummary([a, b, c], { ...options, prSessionTimes: null }).prs
+    ).toEqual(all.prs);
+  });
 });

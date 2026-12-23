@@ -29,7 +29,7 @@ function identityFromKey(key) {
   return { exerciseId: key };
 }
 
-function computePRsInRange(allTimeSets, from, to) {
+function computePRsInRange(allTimeSets, from, to, prSessionTimes = null) {
   const fromMs = toDate(from).getTime();
   const toMs = toDate(to).getTime();
 
@@ -53,7 +53,8 @@ function computePRsInRange(allTimeSets, from, to) {
     const exercisePRs = detectPRs(group.sets);
     for (const pr of exercisePRs) {
       const prMs = new Date(pr.performedAt).getTime();
-      if (prMs >= fromMs && prMs <= toMs) {
+      const listed = !prSessionTimes || prSessionTimes.has(prMs);
+      if (prMs >= fromMs && prMs <= toMs && listed) {
         prs.push({
           ...pr,
           identity: identityFromKey(key),
@@ -69,7 +70,13 @@ function computePRsInRange(allTimeSets, from, to) {
   );
 }
 
-function buildSummary(enrichedSets, { from, to, planLookup, userExercises, allTimeEnrichedSets }) {
+// prSessionTimes (Set of performedAt ms, or null): when given, only PRs set
+// in those sessions are listed. PRs are still judged against all of
+// allTimeEnrichedSets.
+function buildSummary(
+  enrichedSets,
+  { from, to, planLookup, userExercises, allTimeEnrichedSets, prSessionTimes = null }
+) {
   const weeks = computeWeeksInRange(from, to);
   // Granularity derives from the range (<= 14 days -> day cells), never a
   // second knob. Averages stay per-week regardless.
@@ -159,7 +166,7 @@ function buildSummary(enrichedSets, { from, to, planLookup, userExercises, allTi
 
   // Compute PRs: requires all-time history to know what came before
   const prs = allTimeEnrichedSets
-    ? computePRsInRange(allTimeEnrichedSets, from, to)
+    ? computePRsInRange(allTimeEnrichedSets, from, to, prSessionTimes)
     : [];
 
   return {

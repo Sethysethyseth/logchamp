@@ -28,14 +28,25 @@ const EXERCISE_SET_INCLUDE = {
 };
 
 /**
+ * The one place a scoped session where-clause is built, so user isolation
+ * stays here. A BLOCK workout is one with a non-null blockWeekOrder (not
+ * blockRunId, which goes null when a block is deleted). scope "regular"
+ * leaves block workouts out; anything else is all of the user's training.
+ */
+function sessionScopeWhere(userId, scope = "all") {
+  if (scope === "regular") return { userId, blockWeekOrder: null };
+  return { userId };
+}
+
+/**
  * All-time enriched sets for one user. Cross-user isolation happens here
  * and only here (same doctrine as getSummary): every set is reached
  * exclusively through a session where-clause scoped by `userId`.
  */
-async function fetchAllTimeEnrichedSets(userId) {
+async function fetchAllTimeEnrichedSets(userId, { scope = "all" } = {}) {
   const [sessions, userExerciseRows] = await Promise.all([
     prisma.workoutSession.findMany({
-      where: { userId },
+      where: sessionScopeWhere(userId, scope),
       include: EXERCISE_SET_INCLUDE,
     }),
     prisma.userExercise.findMany({ where: { userId } }),
@@ -80,11 +91,11 @@ async function fetchAllTimeEnrichedSets(userId) {
  * Same Prisma query + buildSummary path the Analytics screen uses.
  * `from` / `to` must already be validated Date instances.
  */
-async function loadSummary(userId, { from, to }) {
-  const [sessions, userExerciseRows] = await Promise.all([
+async function loadSummary(userId, { from, to, scope = "all" }) {
+  const [sessions, userExerciseRows, blockWorkouts] = await Promise.all([
     prisma.workoutSession.findMany({
       where: {
-        userId,
+        ...sessionScopeWhere(userId, scope),
         performedAt: {
           gte: from,
           lte: to,
@@ -142,6 +153,15 @@ async function loadSummary(userId, { from, to }) {
     }),
     prisma.userExercise.findMany({
       where: { userId },
+    }),
+    // Counted in both scopes, so a regular view can say what it left out.
+    prisma.workoutSession.count({
+      where: {
+        userId,
+        blockWeekOrder: { not: null },
+        performedAt: { gte: from, lte: to },
+        sets: { some: {} },
+      },
     }),
   ]);
 
@@ -202,13 +222,20 @@ async function loadSummary(userId, { from, to }) {
 
   const allTimeEnriched = await fetchAllTimeEnrichedSets(userId);
 
-  return buildSummary(enriched, {
+  const summary = buildSummary(enriched, {
     from,
     to,
     planLookup,
     userExercises: userExerciseRows,
     allTimeEnrichedSets: allTimeEnriched,
+    // Records are judged against all training; a narrowed scope only
+    // narrows which of them are listed.
+    prSessionTimes:
+      scope === "regular"
+        ? new Set(sessions.map((s) => s.performedAt.getTime()))
+        : null,
   });
+  return { ...summary, meta: { ...summary.meta, scope, blockWorkouts } };
 }
 
 /**
@@ -223,6 +250,11 @@ async function loadBlockRuns(userId) {
       blockTemplate: {
         select: { name: true, _count: { select: { weeks: true } } },
       },
+      sessions: {
+        where: { userId, completedAt: { not: null } },
+        select: { performedAt: true },
+        orderBy: { performedAt: "desc" },
+      },
     },
   });
   return {
@@ -233,6 +265,10 @@ async function loadBlockRuns(userId) {
       endedAt: run.endedAt ? run.endedAt.toISOString() : null,
       weeksTotal: run.blockTemplate._count.weeks,
       active: run.endedAt == null,
+      workoutsDone: run.sessions.length,
+      lastWorkoutAt: run.sessions[0]
+        ? run.sessions[0].performedAt.toISOString()
+        : null,
     })),
   };
 }
@@ -291,7 +327,7 @@ async function loadBlockSummary(userId, runId) {
     prisma.workoutSession.count({
       where: {
         userId,
-        blockRunId: null,
+        blockWeekOrder: null,
         completedAt: { not: null },
         performedAt: { gte: run.startedAt, lte: run.endedAt ?? now },
       },
@@ -314,14 +350,19 @@ async function loadBlockSummary(userId, runId) {
  */
 async function loadExerciseDetail(
   userId,
-  { exerciseId, userExerciseId, from, to }
+  { exerciseId, userExerciseId, from, to, scope = "all" }
 ) {
-  const enriched = await fetchAllTimeEnrichedSets(userId);
+  const [enriched, recordSets] = await Promise.all([
+    fetchAllTimeEnrichedSets(userId, { scope }),
+    // Personal records are always judged against all training.
+    scope === "regular" ? fetchAllTimeEnrichedSets(userId) : undefined,
+  ]);
   return buildExerciseDetail(enriched, {
     exerciseId,
     userExerciseId,
     from,
     to,
+    recordSets,
   });
 }
 
@@ -330,8 +371,11 @@ async function loadExerciseDetail(
  * sorted most-recently-trained first. activeOnly (default true) keeps the
  * trailing 8-week window the client uses for its "Active" lens.
  */
-async function loadExerciseRoster(userId, { activeOnly = true } = {}) {
-  const enriched = await fetchAllTimeEnrichedSets(userId);
+async function loadExerciseRoster(
+  userId,
+  { activeOnly = true, scope = "all" } = {}
+) {
+  const enriched = await fetchAllTimeEnrichedSets(userId, { scope });
   let exercises = buildExerciseIndex(enriched).slice();
   exercises.sort(
     (a, b) =>
@@ -359,6 +403,9 @@ async function loadRecentSessions(userId, { limit = 10 } = {}) {
       workoutTemplate: {
         select: { name: true },
       },
+      blockRun: {
+        select: { blockTemplate: { select: { name: true } } },
+      },
       _count: {
         select: {
           sets: true,
@@ -374,11 +421,20 @@ async function loadRecentSessions(userId, { limit = 10 } = {}) {
       name: s.name ?? s.workoutTemplate?.name ?? null,
       exerciseCount: s._count.sessionExercises,
       setCount: s._count.sets,
+      block:
+        s.blockWeekOrder == null
+          ? null
+          : {
+              name: s.blockRun?.blockTemplate?.name ?? null,
+              week: s.blockWeekOrder,
+              day: s.blockWorkoutOrder,
+            },
     })),
   };
 }
 
 module.exports = {
+  sessionScopeWhere,
   fetchAllTimeEnrichedSets,
   loadSummary,
   loadBlockRuns,

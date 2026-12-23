@@ -27,6 +27,15 @@ function parseOptionalDate(raw, name, endOfDay = false) {
   return { ok: true, date };
 }
 
+const SCOPE_ERROR = "scope must be all or regular";
+
+// ?scope= for the analytics reads. Missing or empty means all.
+function parseScope(raw) {
+  if (raw == null || raw === "") return { ok: true, scope: "all" };
+  if (raw === "all" || raw === "regular") return { ok: true, scope: raw };
+  return { ok: false, error: SCOPE_ERROR };
+}
+
 async function getSummary(req, res, next) {
   try {
     const userId = req.authUserId;
@@ -78,9 +87,16 @@ async function getSummary(req, res, next) {
       });
     }
 
+    const scopeParsed = parseScope(req.query && req.query.scope);
+    if (!scopeParsed.ok) {
+      return res.status(400).json({ error: scopeParsed.error });
+    }
+
     // Cross-user isolation happens in loadSummary: every set is reached
     // exclusively through a session owned by the authed user.
-    return res.json(await loadSummary(userId, { from, to }));
+    return res.json(
+      await loadSummary(userId, { from, to, scope: scopeParsed.scope })
+    );
   } catch (err) {
     return next(err);
   }
@@ -93,7 +109,14 @@ async function getExerciseIndex(req, res, next) {
       return res.status(401).json({ error: "Authentication required" });
     }
 
-    const enriched = await fetchAllTimeEnrichedSets(userId);
+    const scopeParsed = parseScope(req.query && req.query.scope);
+    if (!scopeParsed.ok) {
+      return res.status(400).json({ error: scopeParsed.error });
+    }
+
+    const enriched = await fetchAllTimeEnrichedSets(userId, {
+      scope: scopeParsed.scope,
+    });
     return res.json({ exercises: buildExerciseIndex(enriched) });
   } catch (err) {
     return next(err);
@@ -139,11 +162,17 @@ async function getExerciseDetail(req, res, next) {
       return res.status(400).json({ error: "from must not be after to" });
     }
 
+    const scopeParsed = parseScope(req.query && req.query.scope);
+    if (!scopeParsed.ok) {
+      return res.status(400).json({ error: scopeParsed.error });
+    }
+
     const detail = await loadExerciseDetail(userId, {
       exerciseId: hasExerciseId ? rawExerciseId.trim() : undefined,
       userExerciseId: userExerciseId ?? undefined,
       from: fromParsed.date ?? undefined,
       to: toParsed.date ?? undefined,
+      scope: scopeParsed.scope,
     });
 
     if (detail === null) {

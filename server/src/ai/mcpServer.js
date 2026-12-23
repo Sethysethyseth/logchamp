@@ -9,6 +9,8 @@ const {
   loadExerciseDetail,
   loadExerciseRoster,
   loadRecentSessions,
+  loadBlockRuns,
+  loadBlockSummary,
 } = require("./analyticsAccess");
 const {
   DEFAULT_MAX_EXERCISES,
@@ -28,6 +30,12 @@ const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const BOUND_ACCOUNT_NOTE =
   'If this is not the account the user expects, tell them to use "Sign out of connected assistants" under Profile -> AI access in LogChamp and reconnect.';
+
+const MAX_INT4 = 2147483647;
+
+const SCOPE_NOTE =
+  "Block workouts are planned work whose loads can look like a drop next to regular training; " +
+  'scope: "regular" leaves them out.';
 
 const CREATE_BLOCK_DRAFT_DESCRIPTION =
   "Creates a DRAFT block in the user's LogChamp library that they review before using. " +
@@ -157,7 +165,10 @@ function guardPayloadSize(payload) {
  * never read identity from model-supplied arguments.
  * @param {string} connectorUserId
  * @param {string} boundEmail
- * @param {{ createDraftForUser?: Function }} [deps] - injectable for unit tests
+ * @param {{ createDraftForUser?: Function, loadSummary?: Function,
+ *   loadExerciseDetail?: Function, loadExerciseRoster?: Function,
+ *   loadRecentSessions?: Function, loadBlockRuns?: Function,
+ *   loadBlockSummary?: Function }} [deps] - injectable for unit tests
  */
 function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
   const server = new McpServer({
@@ -168,6 +179,15 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
   const createDraftForUser =
     deps.createDraftForUser ||
     ((userId, block) => blockDraftAccess.createDraftForUser(userId, block));
+  const loaders = {
+    loadSummary,
+    loadExerciseDetail,
+    loadExerciseRoster,
+    loadRecentSessions,
+    loadBlockRuns,
+    loadBlockSummary,
+    ...deps,
+  };
 
   server.registerTool(
     "get_training_summary",
@@ -178,7 +198,8 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
         "The payload includes per-muscle and per-exercise metrics, balance, execution fidelity, PRs, and " +
         "meta.effortCoverage / meta.honestyNotes. Every number is precomputed by LogChamp's deterministic " +
         "analytics engine — do not recalculate volume, e1RM, trends, or ratios from this data. " +
-        "Surface coverage caveats and honesty notes to the user rather than smoothing them over.",
+        "Surface coverage caveats and honesty notes to the user rather than smoothing them over. " +
+        SCOPE_NOTE,
       inputSchema: {
         from: z
           .string()
@@ -188,10 +209,14 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
           .describe(
             "Range end: date (YYYY-MM-DD, inclusive through end of day) or ISO 8601 datetime"
           ),
+        scope: z
+          .enum(["all", "regular"])
+          .optional()
+          .describe('"all" (default) or "regular" to leave block workouts out'),
       },
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
-    async ({ from: rawFrom, to: rawTo }) => {
+    async ({ from: rawFrom, to: rawTo, scope = "all" }) => {
       const fromParsed = parseRequiredDate(rawFrom, "from");
       if (!fromParsed.ok) return toolError(fromParsed.error, boundEmail);
       const toParsed = parseRequiredDate(rawTo, "to", true);
@@ -200,9 +225,10 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
         return toolError("from must not be after to", boundEmail);
       }
 
-      const summary = await loadSummary(connectorUserId, {
+      const summary = await loaders.loadSummary(connectorUserId, {
         from: fromParsed.date,
         to: toParsed.date,
+        scope,
       });
       const trimmed = fitSummaryForTool(summary, {
         maxExercises: DEFAULT_MAX_EXERCISES,
@@ -220,7 +246,8 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
         "rep targets, weekly volume). Pass exactly one of exerciseId or userExerciseId; from/to are optional. " +
         "Numbers are precomputed — do not re-derive e1RM, trends, or volume. Coverage caveats travel with the " +
         "payload (effortCoverage from the same window when available); surface them to the user instead of " +
-        "presenting bare numbers as high-confidence.",
+        "presenting bare numbers as high-confidence. " +
+        SCOPE_NOTE,
       inputSchema: {
         exerciseId: z
           .string()
@@ -240,6 +267,10 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
           .describe(
             "Optional range end: date (inclusive end-of-day) or ISO 8601 datetime"
           ),
+        scope: z
+          .enum(["all", "regular"])
+          .optional()
+          .describe('"all" (default) or "regular" to leave block workouts out'),
       },
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
@@ -279,11 +310,13 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
         return toolError("from must not be after to", boundEmail);
       }
 
-      const detail = await loadExerciseDetail(connectorUserId, {
+      const scope = args.scope ?? "all";
+      const detail = await loaders.loadExerciseDetail(connectorUserId, {
         exerciseId: hasExerciseId ? rawExerciseId.trim() : undefined,
         userExerciseId,
         from: fromParsed.date ?? undefined,
         to: toParsed.date ?? undefined,
+        scope,
       });
 
       if (detail === null) {
@@ -294,9 +327,10 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
       let payload = detail;
       if (fromParsed.date && toParsed.date) {
         try {
-          const summary = await loadSummary(connectorUserId, {
+          const summary = await loaders.loadSummary(connectorUserId, {
             from: fromParsed.date,
             to: toParsed.date,
+            scope,
           });
           const coverage = summary?.meta?.effortCoverage;
           if (coverage !== undefined) {
@@ -340,7 +374,8 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
         "Returns the user's exercise roster from LogChamp analytics, most-recently-trained first. " +
         "With activeOnly true (default), only exercises trained in the trailing 8 weeks are included. " +
         "Session counts and last-performed dates are precomputed — do not recalculate them. " +
-        "If the roster is empty or sparse, say so plainly rather than inventing history.",
+        "If the roster is empty or sparse, say so plainly rather than inventing history. " +
+        SCOPE_NOTE,
       inputSchema: {
         activeOnly: z
           .boolean()
@@ -348,12 +383,17 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
           .describe(
             "When true (default), only exercises trained in the last 8 weeks"
           ),
+        scope: z
+          .enum(["all", "regular"])
+          .optional()
+          .describe('"all" (default) or "regular" to leave block workouts out'),
       },
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
-    async ({ activeOnly }) => {
-      const roster = await loadExerciseRoster(connectorUserId, {
+    async ({ activeOnly, scope = "all" }) => {
+      const roster = await loaders.loadExerciseRoster(connectorUserId, {
         activeOnly: activeOnly !== false,
+        scope,
       });
       return toolText(stamp(guardPayloadSize(roster)));
     }
@@ -364,7 +404,9 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
     {
       title: "Recent sessions",
       description:
-        "Returns recent workout session headers only: date, name, exercise count, and set count. " +
+        "Returns recent workout session headers only: date, name, exercise count, set count, and block " +
+        "(null for a regular workout, else the block's name, week and day; name is null when the block " +
+        "was deleted). " +
         "It never returns individual sets. Counts are precomputed from stored sessions — do not " +
         "re-derive them. Prefer this for 'what did I train lately' questions; use get_training_summary " +
         "for computed metrics. Do not invent set-level detail that is not in the payload.",
@@ -382,10 +424,52 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
     async ({ limit }) => {
       const capped =
         limit == null ? 10 : Math.min(50, Math.max(1, Number(limit) || 10));
-      const result = await loadRecentSessions(connectorUserId, {
+      const result = await loaders.loadRecentSessions(connectorUserId, {
         limit: capped,
       });
       return toolText(stamp(guardPayloadSize(result)));
+    }
+  );
+
+  server.registerTool(
+    "list_blocks",
+    {
+      title: "Blocks",
+      description:
+        "Returns every block the user has started, newest first, with the id to pass to get_block_progress.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    async () => {
+      const result = await loaders.loadBlockRuns(connectorUserId);
+      return toolText(stamp(guardPayloadSize(result)));
+    }
+  );
+
+  server.registerTool(
+    "get_block_progress",
+    {
+      title: "Block progress",
+      description:
+        "Returns one block run, planned against logged, week by week. It may carry a forecast, which is " +
+        "an estimate from the lifter's own pace, never a promise. The numbers are precomputed by " +
+        "LogChamp - do not recompute them.",
+      inputSchema: {
+        blockRunId: z
+          .number()
+          .int()
+          .describe("Block run id from list_blocks"),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    async ({ blockRunId }) => {
+      // Ids outside the column's range cannot exist.
+      const summary =
+        blockRunId > 0 && blockRunId <= MAX_INT4
+          ? await loaders.loadBlockSummary(connectorUserId, blockRunId)
+          : null;
+      if (summary === null) return toolError("Block not found", boundEmail);
+      return toolText(stamp(guardPayloadSize(summary)));
     }
   );
 

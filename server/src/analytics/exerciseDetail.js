@@ -183,9 +183,13 @@ function dedupeTopSets(weightedSets, limit) {
  * matchedEffortTrend, repTargets) are ALL-TIME - the detail is the long
  * view; `{ from, to }` bounds ONLY weeklyVolume (defaults to the trailing
  * DEFAULT_WEEKLY_VOLUME_WEEKS ending now). Returns null when the identity
- * has no sets.
+ * has no sets. When `recordSets` is given, personalRecords is computed from
+ * it (same identity filter) instead of from `enrichedSets`.
  */
-function buildExerciseDetail(enrichedSets, { exerciseId, userExerciseId, from, to } = {}) {
+function buildExerciseDetail(
+  enrichedSets,
+  { exerciseId, userExerciseId, from, to, recordSets } = {}
+) {
   const wantedKey = keyFromIdentity({ exerciseId, userExerciseId });
   if (wantedKey === null) return null;
 
@@ -271,7 +275,9 @@ function buildExerciseDetail(enrichedSets, { exerciseId, userExerciseId, from, t
     weeklyVolume: computeWeeklyVolume(sets, { from: weeklyFrom, to: weeklyTo }),
     repTargets: computeRepTargets(bestE1rm, loggedRepRange),
     loggedRepRange,
-    personalRecords: computeStandingPRs(sets),
+    personalRecords: computeStandingPRs(
+      recordSets ? recordSets.filter((s) => identityKeyOf(s) === wantedKey) : sets
+    ),
   };
 }
 

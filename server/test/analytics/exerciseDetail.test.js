@@ -342,3 +342,30 @@ describe("buildExerciseDetail", () => {
     });
   });
 });
+
+describe("buildExerciseDetail recordSets", () => {
+  test("personalRecords come from recordSets, everything else from the scoped sets", () => {
+    const a = benchSet({ performedAt: "2026-06-01T10:00:00Z", weight: 100 });
+    const b = benchSet({ performedAt: "2026-06-02T10:00:00Z", weight: 120 });
+    const c = benchSet({ performedAt: "2026-06-03T10:00:00Z", weight: 110 });
+    const squat = enrichSet({
+      exerciseName: SQUAT,
+      weight: 200,
+      reps: 5,
+      performedAt: "2026-06-02T10:00:00Z",
+    });
+
+    const detail = buildExerciseDetail([a, c], {
+      exerciseId: BENCH_ID,
+      recordSets: [a, b, c, squat],
+    });
+
+    expect(detail.personalRecords.weightPR.value).toBe(120);
+    expect(detail.topSet.weight).toBe(110);
+    expect(detail.totals.sets).toBe(2);
+    expect(
+      buildExerciseDetail([a, c], { exerciseId: BENCH_ID }).personalRecords
+        .weightPR.value
+    ).toBe(110);
+  });
+});
