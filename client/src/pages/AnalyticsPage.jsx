@@ -858,6 +858,19 @@ export function AnalyticsPage() {
     );
   }
 
+  /* Lifts is the first page of a block; ?show=days is the board. */
+  function setBlockTab(next) {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === "days") params.set("show", "days");
+        else params.delete("show");
+        return params;
+      },
+      { replace: true }
+    );
+  }
+
   function selectScope(next) {
     if (next === scopeView) return;
     edit.leave();
@@ -1169,9 +1182,9 @@ export function AnalyticsPage() {
           onSelectRun={selectRun}
           onOpenLift={setOpenLift}
           onRegular={() => selectScope("regular")}
-        >
-          <ExecutionSection execution={blockSummary.onPlan?.fidelity ?? []} />
-        </BlockScopeView>
+          tab={searchParams.get("show") === "days" ? "days" : "lifts"}
+          onTab={setBlockTab}
+        />
       ) : null}
 
       {!inBlockScope && !undecided && !error && summary ? (

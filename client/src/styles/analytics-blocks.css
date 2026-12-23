@@ -77,7 +77,8 @@
   min-width: 0;
 }
 
-.ba-view .ba-head {
+.ba-view .ba-head,
+.ba-view .ba-paper {
   background:
     linear-gradient(var(--ba-line) 1px, transparent 1px) 0 0 / 18px 18px,
     linear-gradient(90deg, var(--ba-line) 1px, transparent 1px) 0 0 / 18px 18px,
@@ -653,4 +654,56 @@ button.ba-day {
   color: var(--color-text-secondary);
   font-size: 13px;
   text-align: left;
+}
+
+/* -- Lifts | Days: the sheet's own page tabs, on its bottom edge -- */
+
+.ba-view .ba-head {
+  padding-bottom: 0;
+}
+
+.ba-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 14px -16px 0;
+  border-top: 1px dashed var(--color-border);
+}
+
+.ba-tab {
+  min-height: 48px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 700 19px/1 var(--font-block);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--mx-reveal) var(--ease-standard);
+}
+
+.ba-tab.is-active {
+  border-bottom-color: var(--chart-accent);
+  background: color-mix(in srgb, var(--chart-accent) 10%, transparent);
+  color: var(--color-text);
+}
+
+.ba-tab:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: -3px;
+}
+
+.ba-lift__exec {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.ba-lift__exec p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.ba-lift__exec:first-child {
+  margin-top: 0;
 }

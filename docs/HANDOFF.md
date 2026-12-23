@@ -6,7 +6,7 @@
 > Opens on: a `?block=` link, else the last tap on this device
 > (`workoutdb-analytics-scope`), else Regular, or Blocks if every workout in range
 > was from one (`lib/blockView.js`). PRs are always judged on all training.
-> Blocks view: `components/analytics/block/`, `styles/analytics-blocks.css`; the engine
+> Blocks view, two pages (Lifts, `?show=days`): `components/analytics/block/`, `styles/analytics-blocks.css`; the engine
 > is `blockForecast.js` + `blockSummary.js`. A left + a right row = ONE set against a
 > plan (`sides.js`); muscle volume still counts them as before. Connector: `scope`,
 > `list_blocks`, `get_block_progress`.
@@ -16,7 +16,7 @@
 
 **Next action (Seth):** smoke on staging, on your phone:
 - Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
-- Blocks: tap days on the board, open a lift, slide along its graph, Table, Switch block.
+- Blocks: Lifts (open one, slide along its graph, Table), Days (tap the board), Switch block.
 - Block page > Analytics opens that block; one tap returns to Regular.
 - Still open from the Exercises wave: a made-up lift mid-workout (gear line, Change,
   Auto, Plain plates), "Bulgarian split squat" and "assisted dips", a leg press in

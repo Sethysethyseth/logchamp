@@ -99,8 +99,8 @@ export const RELEASES = [
         heading: "Regular, Blocks, Everything",
         body: [
           "Regular leaves block workouts out, so a deload or a peak week doesn't bend your usual trends. It tells you how many it left out. Everything counts them all, and Blocks shows one block at a time. LogChamp opens on the one you tapped last. Home, records and last time's numbers still count every workout. If you have never started a block, nothing changes.",
-          "A block opens on its board: every planned day, filled in as you train. Tap a day to see what you logged.",
-          "Each lift shows whether it is ahead or behind the plan. On the graph, dashes are the plan, the solid line is what you lifted, and the shaded part is where the lift is heading. After two weeks of logging the forecast starts, and it keeps score of its own past calls.",
+          "A block has two pages. Lifts shows whether each lift is ahead or behind the plan. On the graph, dashes are the plan, the solid line is what you lifted, and the shaded part is where the lift is heading. After two weeks of logging the forecast starts, and it keeps score of its own past calls.",
+          "Days is the board: every planned day, filled in as you train. Tap a day to see what you logged.",
         ],
         where: "Analytics, then Blocks",
       },

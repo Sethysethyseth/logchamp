@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { STATUS_LABEL, liftLine, liftsToShow, signedPct } from "../../../lib/blockView.js";
+import { STATUS_LABEL, hasGraph, liftLine, liftsToShow, signedPct } from "../../../lib/blockView.js";
+import { buildExecutionVerdict, formatPlanActual } from "../../../lib/executionVerdict.js";
+import { loadWeightUnit } from "../../../lib/weightUnitPref.js";
 import { HowCalculatedButton } from "../HowCalculatedButton.jsx";
 import { ChartTableToggle } from "../ChartTableToggle.jsx";
 import { BlockForecastChart, BlockForecastTable } from "./BlockForecastChart.jsx";
@@ -20,14 +22,41 @@ const SIDE_VIEWS = [
   { value: "table", label: "Table" },
 ];
 
+const pct = (v) => (v == null ? null : `${Math.round(v * 100)}%`);
+
+/** The average workout: what the plan asked for and what you did. */
+function LiftExecution({ execution }) {
+  const { loadAdherence: load, volumeAdherence: volume, effortDrift } = execution;
+  const verdict = buildExecutionVerdict({ loadAdherence: load, volumeAdherence: volume, effortDrift });
+  const bits = [load != null && `Load ${pct(load)}`, volume != null && `Sets ${pct(volume)}`].filter(Boolean);
+  return (
+    <div className="ba-lift__exec">
+      <span className="ba-eyebrow">Average workout</span>
+      <p>{formatPlanActual(execution.planned, execution.actual, loadWeightUnit())}</p>
+      <p className="muted small">
+        {[verdict && verdict[0].toUpperCase() + verdict.slice(1), ...bits].filter(Boolean).join(" · ")}
+      </p>
+    </div>
+  );
+}
+
 function LiftPanel({ lift }) {
+  return (
+    <div className="ba-lift__panel">
+      {hasGraph(lift) ? <LiftGraph lift={lift} /> : null}
+      {lift.execution ? <LiftExecution execution={lift.execution} /> : null}
+    </div>
+  );
+}
+
+function LiftGraph({ lift }) {
   const [view, setView] = useState("chart");
   const num = liftNumber(lift.metric);
   const { accuracy, forecast } = lift;
   const peak = forecast?.peak;
   const what = lift.metric === "e1rm" ? "Estimated 1RM" : "Top set";
   return (
-    <div className="ba-lift__panel">
+    <>
       <div className="ba-lift__tools">
         <span className="ba-eyebrow">{view === "sides" ? "Top set" : what} by week</span>
         <ChartTableToggle
@@ -45,7 +74,7 @@ function LiftPanel({ lift }) {
           {accuracy ? ` ${accuracy.inRange} of ${accuracy.calls} past calls landed in range.` : ""}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -54,8 +83,8 @@ function LiftPanel({ lift }) {
  * stands against the plan and where it is heading; opening it shows the graph
  * and puts its gear on the arena platform (`onOpen`).
  */
-export function BlockLifts({ lifts, onOpen }) {
-  const rows = liftsToShow(lifts);
+export function BlockLifts({ lifts, execution, onOpen }) {
+  const rows = liftsToShow(lifts, execution);
   const [open, setOpen] = useState(() => (rows.find((l) => l.forecast) ?? rows[0])?.key ?? null);
   if (rows.length === 0) return null;
 

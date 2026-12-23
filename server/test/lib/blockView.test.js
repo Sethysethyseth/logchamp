@@ -11,7 +11,7 @@ const load = (name, out) =>
   )();
 const V = load(
   "blockView.js",
-  "sortRuns, scopeInView, autoScope, overallPace, signedPct, setsDonePct, finishLine, liftLine, boardRows, dayLine, runLine"
+  "sortRuns, scopeInView, autoScope, overallPace, signedPct, setsDonePct, finishLine, liftLine, liftsToShow, boardRows, dayLine, runLine"
 );
 const { plotRange, niceTicks } = load("blockPlot.js", "plotRange, niceTicks");
 const day = (iso) => iso.slice(5, 10);
@@ -74,6 +74,17 @@ describe("what it says", () => {
     expect(V.liftLine(lift([w(1, null)]), lb)).toBe("Not logged in this block yet");
     expect(V.liftLine(lift([w(1, 100)], { forecastReason: "needs-data" }), lb)).toMatch("100 lbs top set so far");
     expect(V.liftLine(lift([w(1, 100, 105)], { forecastReason: "ended" }), lb)).toBe("Ended at 100 lbs top set, planned 105 lbs");
+  });
+  test("lift rows: graphs first, then lifts with only sets to compare; the rest stay out", () => {
+    const lifts = [
+      { key: "a", weeks: [{ top: null, plannedValue: null }] },
+      { key: "b", weeks: [{ top: { weight: 100, reps: 5 } }] },
+      { key: "c", weeks: [{ top: null, plannedValue: null }] },
+    ];
+    const rows = V.liftsToShow(lifts, [{ exerciseId: "a", volumeAdherence: 1 }]);
+    expect(rows.map((r) => [r.key, r.execution?.volumeAdherence ?? null])).toEqual([["b", null], ["a", 1]]);
+    expect(V.liftLine(rows[1], String)).toBe("No weights to graph");
+    expect(V.liftsToShow(undefined)).toEqual([]);
   });
   test("board rows and a tapped day", () => {
     const summary = {

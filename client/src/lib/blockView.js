@@ -89,11 +89,19 @@ export function finishLine(finish, formatDate) {
   return `${lead}, right with the plan.`;
 }
 
-/** Lifts worth a row: anything lifted, planned with a load, or forecast. */
-export function liftsToShow(lifts) {
-  return list(lifts).filter(
-    (l) => l?.forecast || list(l?.weeks).some((w) => w.top != null || w.plannedValue != null)
-  );
+/** A lift with any number to draw. */
+export function hasGraph(lift) {
+  return Boolean(lift?.forecast) || list(lift?.weeks).some((w) => w.top != null || w.plannedValue != null);
+}
+
+/**
+ * Lifts worth a row, each with its average workout (`execution`) when one was
+ * logged against the plan. Lifts without a graph go last.
+ */
+export function liftsToShow(lifts, fidelity) {
+  const byKey = new Map(list(fidelity).map((row) => [row.exerciseId, row]));
+  const rows = list(lifts).map((l) => ({ ...l, execution: byKey.get(l.key) ?? null }));
+  return [...rows.filter(hasGraph), ...rows.filter((l) => !hasGraph(l) && l.execution)];
 }
 
 export function lastLogged(lift) {
@@ -113,6 +121,7 @@ export function liftLine(lift, fmt) {
   }
   if (!last) {
     const top = list(lift.weeks).reduce((a, w) => (w.plannedValue > (a?.plannedValue ?? 0) ? w : a), null);
+    if (!top && lift.execution) return "No weights to graph";
     return top ? `Planned to reach ~${fmt(top.plannedValue)} ${what} in week ${top.week}` : "Not logged in this block yet";
   }
   if (lift.forecastReason === "needs-data") {

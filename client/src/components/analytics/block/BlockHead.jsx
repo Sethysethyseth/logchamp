@@ -1,17 +1,20 @@
 import { useState } from "react";
-import { finishLine, runLine } from "../../../lib/blockView.js";
-import { BlockBoard } from "./BlockBoard.jsx";
+import { runLine } from "../../../lib/blockView.js";
 import { shortDate } from "./format.js";
 
+const TABS = [
+  { value: "lifts", label: "Lifts" },
+  { value: "days", label: "Days" },
+];
+
 /**
- * The top sheet: which block, how far in, the board of days, and the finish.
+ * The top sheet: which block, how far in, and its two pages, Lifts and Days.
  * Every run is in the list behind "Switch block", names in full.
  */
-export function BlockHead({ summary, runs, onSelectRun }) {
+export function BlockHead({ summary, runs, onSelectRun, tab, onTab }) {
   const [open, setOpen] = useState(false);
-  const { run, progress, outlook } = summary;
+  const { run, progress } = summary;
   const active = !run.endedAt;
-  const finish = active ? finishLine(outlook?.finish, shortDate) : null;
 
   return (
     <section className="card ba-sheet ba-head">
@@ -65,8 +68,19 @@ export function BlockHead({ summary, runs, onSelectRun }) {
         </span>
       </p>
 
-      <BlockBoard summary={summary} />
-      {finish ? <p className="ba-head__finish">{finish}</p> : null}
+      <div className="ba-tabs" role="group" aria-label="Block pages">
+        {TABS.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            className={`ba-tab${tab === t.value ? " is-active" : ""}`}
+            aria-pressed={tab === t.value}
+            onClick={() => onTab(t.value)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
