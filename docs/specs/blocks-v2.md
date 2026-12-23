@@ -464,8 +464,8 @@ until a hit-rate metric exists (section 13).
   returns 3.4's instructions + example + schema) and `create_block_draft`
   (`{ block }` in the section-3 format; annotations `readOnlyHint false,
   destructiveHint false, idempotentHint false, openWorldHint false`).
-- **Create-only.** No tool edits, deletes, or touches existing blocks,
-  sessions or sets. Writes happen in ONE new module
+- **Create-only.** No tool edits, deletes, or touches existing blocks
+  (sets: `ai-layer.md` 4.2, amended Dec 22). Writes happen in ONE new module
   (`server/src/ai/blockDraftAccess.js`) with the same "isolation happens here
   and only here" doctrine as `analyticsAccess.js`; the userId comes ONLY from
   the verified connector closure - an argument named `userId` is ignored.

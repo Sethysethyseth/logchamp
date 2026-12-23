@@ -29,6 +29,7 @@ model User {
   userExercises      UserExercise[]
   coachKey           UserCoachKey?
   coachConversations CoachConversation[]
+  aiSetChanges       AiSetChange[]
 }
 
 model AiConsent {
@@ -39,10 +40,27 @@ model AiConsent {
   grantedAt            DateTime
   revokedAt            DateTime?
   blockDraftsAllowedAt DateTime?
+  setEditsAllowedAt    DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
   @@index([userId])
+}
+
+/// One fix to logged sets by a connected assistant (src/ai/setChangeAccess.js).
+/// `changes` holds each set's numbers before and after, so it can be undone.
+model AiSetChange {
+  id        Int       @id @default(autoincrement())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// proposed | applied | undone
+  status    String    @default("proposed")
+  changes   Json
+  createdAt DateTime  @default(now())
+  appliedAt DateTime?
+  undoneAt  DateTime?
+
+  @@index([userId, status])
 }
 
 model CoachUsage {

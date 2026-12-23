@@ -42,10 +42,17 @@ function blockDraftsAllowed(consent) {
   return consent.blockDraftsAllowedAt != null;
 }
 
+/** Opt-in for seeing and fixing individual sets. Off unless timestamp is set. */
+function setEditsAllowed(consent) {
+  if (!isConsentActive(consent)) return false;
+  return consent.setEditsAllowedAt != null;
+}
+
 module.exports = {
   CONNECTOR_SCOPE,
   isConsentActive,
   consentStateFor,
   connectorAccess,
   blockDraftsAllowed,
+  setEditsAllowed,
 };

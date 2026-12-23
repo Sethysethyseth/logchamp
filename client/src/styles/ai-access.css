@@ -41,6 +41,11 @@
   background: color-mix(in srgb, var(--color-text) 92%, var(--color-surface-1));
 }
 
+.ai-switch-row + .ai-switch-row {
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
 /* Things to say: the whole row copies. The text stays selectable for when the
    clipboard is refused. */
 .settings-group .ai-say {
@@ -84,4 +89,38 @@
   flex: none;
   font-weight: 600;
   color: var(--color-interactive-ink);
+}
+
+/* Fixes by assistants: what each set was and is, with one Undo per change. */
+.ai-change {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.ai-change + .ai-change {
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+.ai-change__text {
+  min-width: 0;
+}
+
+.ai-change__text p {
+  margin: 0;
+}
+
+.ai-change__set {
+  overflow-wrap: anywhere;
+}
+
+.ai-change .btn {
+  flex: none;
+}
+
+.ai-change--undone .ai-change__set {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
 }

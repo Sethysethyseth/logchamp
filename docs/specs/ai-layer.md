@@ -367,6 +367,25 @@ isolation doctrine. Logging sets from an assistant is STILL out. Full design:
 format is published for ANY AI to write and the user to paste into the
 importer - so the connector is a convenience, never the only way in.
 
+**AMENDED December 22, 2026 (Seth: "Build it"):** a second write - correcting
+the weight, reps, RIR or RPE of sets in FINISHED workouts. One module,
+`server/src/ai/setChangeAccess.js`; five tools (`get_workout`,
+`propose_set_changes`, `apply_set_changes`, `undo_set_changes`,
+`list_set_changes`).
+- Opt-in per user (`AiConsent.setEditsAllowedAt`, off by default, cleared on
+  revoke). The same switch covers READING individual sets: until it is on they
+  never leave LogChamp, and the consent copy says so. Notes never leave.
+- Two calls: propose stores the exact before / after (good for an hour), apply
+  writes that and nothing else. A set that no longer holds its "before" stops
+  the whole change, so newer edits are never overwritten. Same for undo.
+- 50 sets per change, 30 applied changes per 24 h. No adding or deleting sets.
+  Reps cannot be cleared (a set without reps reads as never logged).
+- LIMIT TO KNOW: the server cannot see whether the user really said yes. That
+  rests on the tool descriptions and the client's own prompt
+  (`destructiveHint`). What the server guarantees is the opt-in, the caps, the
+  list in Profile -> AI access, and undo (which works with the switch off).
+- Logging whole workouts from an assistant is still out.
+
 ### 4.3 Entitlement gate
 
 Lane A ships free, but behind a real check from day one (Seth's decision 2).

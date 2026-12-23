@@ -1,5 +1,6 @@
 /**
- * The ONLY place the connector writes. Create-only draft blocks for the
+ * The ONLY place the connector writes blocks (sets: setChangeAccess.js).
+ * Create-only draft blocks for the
  * verified userId - never updates or deletes. Isolation doctrine matches
  * analyticsAccess.js: userId comes from the caller (MCP closure), never
  * from model-supplied arguments.

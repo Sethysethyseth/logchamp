@@ -4,6 +4,7 @@ import * as aiApi from "../../api/aiApi.js";
 import { ApiError } from "../../api/http.js";
 import { deleteCoachKey, getCoachStatus, saveCoachKey as storeCoachKey } from "../../api/coachApi.js";
 import { AiConsentFacts } from "../../components/ai/AiConsentFacts.jsx";
+import { AssistantSetChanges } from "../../components/ai/AssistantSetChanges.jsx";
 import { ConnectorSetupAccordion } from "../../components/ai/ConnectorSetupAccordion.jsx";
 import { ConfirmPanel } from "../../components/ConfirmPanel.jsx";
 import { ErrorMessage } from "../../components/ErrorMessage.jsx";
@@ -97,15 +98,16 @@ const CONNECTOR_SETUP_SECTIONS = [
 const COPIED_RESET_MS = 2500;
 const SAY_COPIED_RESET_MS = 1500;
 
-/* Prompts to paste into a connected assistant. `drafts` ones end in a block
-   draft, so they show only while assistants may send one. */
+/* Prompts to paste into a connected assistant. One that needs a permission
+   (`needs`) shows only while that permission is on. */
 const THINGS_TO_SAY = [
   {
     text: "Build me a 4 week upper / lower block from my last 8 weeks and send it to LogChamp.",
-    drafts: true,
+    needs: "drafts",
   },
-  { text: "Here is my old spreadsheet. Turn it into a LogChamp block.", drafts: true },
-  { text: "What stalled this month, and what would you change?", drafts: false },
+  { text: "Here is my old spreadsheet. Turn it into a LogChamp block.", needs: "drafts" },
+  { text: "What stalled this month, and what would you change?" },
+  { text: "I typed 66 reps on leg extensions last week. It was 6. Fix it.", needs: "sets" },
 ];
 
 function formatGrantDate(value) {
@@ -178,7 +180,7 @@ export function AiConnectorPage() {
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutResult, setSignOutResult] = useState(null);
-  const [draftsSubmitting, setDraftsSubmitting] = useState(false);
+  const [permissionBusy, setPermissionBusy] = useState(false);
 
   const connectorUrl = buildConnectorUrl();
 
@@ -256,22 +258,22 @@ export function AiConnectorPage() {
     }
   }
 
-  async function onDraftsToggle() {
-    if (!consent || draftsSubmitting) return;
-    if (!consent.granted) return;
+  /** Flip one permission (`key` on the consent payload) and save it. */
+  async function onPermissionToggle(key, save) {
+    if (!consent?.granted || permissionBusy) return;
     setError(null);
     const previous = consent;
-    const nextAllowed = !consent.blockDraftsAllowed;
-    setConsent({ ...consent, blockDraftsAllowed: nextAllowed });
-    setDraftsSubmitting(true);
+    const next = !consent[key];
+    setConsent({ ...consent, [key]: next });
+    setPermissionBusy(true);
     try {
-      const data = await aiApi.setBlockDraftsAllowed(nextAllowed);
+      const data = await save(next);
       setConsent(data);
     } catch (err) {
       setConsent(previous);
       setError(err);
     } finally {
-      setDraftsSubmitting(false);
+      setPermissionBusy(false);
     }
   }
 
@@ -365,6 +367,8 @@ export function AiConnectorPage() {
 
   const granted = Boolean(consent?.granted);
   const draftsAllowed = Boolean(consent?.blockDraftsAllowed);
+  const setsAllowed = Boolean(consent?.setEditsAllowed);
+  const allowed = { drafts: draftsAllowed, sets: setsAllowed };
   const grantDate = formatGrantDate(consent?.grantedAt);
   const byo = coachStatus?.byoKey;
   const keySaved = Boolean(byo?.saved);
@@ -379,8 +383,8 @@ export function AiConnectorPage() {
       <header className="settings-page-header">
         <h1 className="settings-page-title">AI access</h1>
         <p className="settings-page-subtitle muted small">
-          Talk to Claude, or any assistant that takes connectors. It reads your numbers and sends
-          programs here as drafts.
+          Talk to Claude, or any assistant that takes connectors. It reads your numbers, sends
+          programs here as drafts, and fixes a set when you say yes.
         </p>
       </header>
 
@@ -442,7 +446,7 @@ export function AiConnectorPage() {
               <p className="ai-switch-row__title">Let assistants draft blocks</p>
               <p className="muted small ai-switch-row__sub">
                 {granted
-                  ? "A connected assistant like Claude can add DRAFT blocks to your library. It can't change or delete anything, and nothing is used until you review and save it."
+                  ? "A connected assistant like Claude can add DRAFT blocks to your library. It can't change or delete your blocks, and nothing is used until you review and save it."
                   : "Turn on AI access above first."}
               </p>
             </div>
@@ -456,8 +460,33 @@ export function AiConnectorPage() {
                   : "Let assistants draft blocks"
               }
               className={`ai-switch${draftsAllowed ? " ai-switch--on" : ""}`}
-              disabled={!granted || draftsSubmitting}
-              onClick={() => void onDraftsToggle()}
+              disabled={!granted || permissionBusy}
+              onClick={() => void onPermissionToggle("blockDraftsAllowed", aiApi.setBlockDraftsAllowed)}
+            >
+              <span className="ai-switch__knob" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="ai-switch-row">
+            <div className="ai-switch-row__text">
+              <p className="ai-switch-row__title">Let assistants see and fix sets</p>
+              <p className="muted small ai-switch-row__sub">
+                {granted
+                  ? "Shares each set you logged. An assistant can correct the weight, reps or effort after showing you the change. It can't add or delete sets, and you can undo any fix below."
+                  : "Turn on AI access above first."}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={setsAllowed}
+              aria-label={
+                setsAllowed
+                  ? "Stop assistants seeing and fixing sets"
+                  : "Let assistants see and fix sets"
+              }
+              className={`ai-switch${setsAllowed ? " ai-switch--on" : ""}`}
+              disabled={!granted || permissionBusy}
+              onClick={() => void onPermissionToggle("setEditsAllowed", aiApi.setSetEditsAllowed)}
             >
               <span className="ai-switch__knob" aria-hidden="true" />
             </button>
@@ -521,7 +550,7 @@ export function AiConnectorPage() {
             Things to say
           </h2>
           <div className="settings-group">
-            {THINGS_TO_SAY.filter((say) => draftsAllowed || !say.drafts).map(({ text }) => {
+            {THINGS_TO_SAY.filter((say) => !say.needs || allowed[say.needs]).map(({ text }) => {
               const status = said?.text === text ? said.status : null;
               return (
                 <button
@@ -540,6 +569,8 @@ export function AiConnectorPage() {
           </div>
         </section>
       ) : null}
+
+      <AssistantSetChanges />
 
       <section
         className="settings-section"

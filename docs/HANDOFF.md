@@ -1,6 +1,13 @@
 # HANDOFF - current state
 
-> **Dec 22, 2026 (desktop): Block analytics wave, ba1-ba3.** On `dev`, no migration.
+> **Dec 22, 2026 (desktop): assistants can see and fix sets. NOT on `dev`: branch
+> `ai-set-fixes`, waiting for "migrate staging"** (landing on `dev` migrates staging).
+> Migration `20261223030000_ai_set_changes`: one nullable column + one new table.
+> Rules and limits: `docs/specs/ai-layer.md` 4.2, Dec 22 amendment. Checked: 1108 unit
+> tests, misuse script against the local rig database, AI access page on a phone size.
+> NOT run: integration suite, a real Claude chat.
+
+> **Dec 22, 2026 (desktop): Block analytics wave, ba1-ba4.** On `dev`, no migration.
 > Analytics has Regular / Blocks / Everything (shown only once you have a block run).
 > Regular = `blockWeekOrder: null` (NOT `blockRunId`: deleting a block clears that).
 > Opens on: a `?block=` link, else the last tap on this device
@@ -115,6 +122,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | Branch | State | What happens next |
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics. Three migrations (se4 rows, se8 column, se10 rows), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `ai-set-fixes` | Built and tested, one migration. Cut from `dev` at `980d63e`. | Seth says "migrate staging", then land on `dev` and try it from a real Claude chat. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `claude/fervent-edison-4ikq8z` | Merged (PR 17). | Prune once idle. |
 | `se8-gear-pick`, `se9-search`, `se10-everyday-lifts` | Merged. | Prune once idle. |
@@ -197,7 +205,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 22, 2026 (desktop session, block analytics).
+**Updated:** December 22, 2026 (desktop session, assistant set fixes).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

@@ -10,11 +10,14 @@ export function AiConsentFacts() {
         that file.
       </li>
       <li>
-        <strong>What never leaves.</strong> Your logged sets, notes, and account details.
+        <strong>What stays here.</strong> Your notes and password. Your individual sets stay
+        here too, unless you let assistants see and fix them. An assistant is told your account
+        email so it can say whose training it is reading.
       </li>
       <li>
-        <strong>What it can add.</strong> Only if you turn it on: draft blocks you review
-        before they're used. It never edits or deletes anything.
+        <strong>What it can change.</strong> Only what you turn on: draft blocks you review
+        before they're used, and fixes to sets you say yes to. You can undo a fix, and it can't
+        delete anything.
       </li>
     </ul>
   );

@@ -19,6 +19,22 @@ export function setBlockDraftsAllowed(allowed) {
   });
 }
 
+export function setSetEditsAllowed(allowed) {
+  return http("/ai/consent/set-edits", {
+    method: "PUT",
+    body: { allowed: Boolean(allowed) },
+  });
+}
+
+/** Fixes assistants made to logged sets, newest first. */
+export function getSetChanges() {
+  return http("/ai/set-changes");
+}
+
+export function undoSetChange(id) {
+  return http(`/ai/set-changes/${id}/undo`, { method: "POST" });
+}
+
 export function authorizeConnector(externalAuthId) {
   return http("/ai/connector/authorize", {
     method: "POST",

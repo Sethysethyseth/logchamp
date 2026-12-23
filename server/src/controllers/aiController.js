@@ -4,7 +4,9 @@ const {
   consentStateFor,
   isConsentActive,
   blockDraftsAllowed,
+  setEditsAllowed,
 } = require("../ai/consent");
+const { listSetChanges, undoSetChange } = require("../ai/setChangeAccess");
 const {
   revokeWorkosConnectorBinding,
 } = require("../ai/workosClient");
@@ -22,6 +24,7 @@ async function loadConsentPayload(userId) {
     ...consentStateFor(user.aiConsent),
     connectorEnabled: user.aiConnectorEnabled,
     blockDraftsAllowed: blockDraftsAllowed(user.aiConsent),
+    setEditsAllowed: setEditsAllowed(user.aiConsent),
   };
 }
 
@@ -83,7 +86,7 @@ async function revokeConsent(req, res, next) {
     }
 
     // AI4: revoking consent must also revoke issued connector tokens.
-    // BK11: also clear the block-drafts opt-in.
+    // Also clear what assistants were allowed to write.
     const existing = await prisma.aiConsent.findUnique({
       where: { userId },
     });
@@ -93,6 +96,7 @@ async function revokeConsent(req, res, next) {
         data: {
           revokedAt: new Date(),
           blockDraftsAllowedAt: null,
+          setEditsAllowedAt: null,
         },
       });
     }
@@ -124,7 +128,8 @@ async function revokeConsent(req, res, next) {
   }
 }
 
-async function setBlockDraftsAllowed(req, res, next) {
+/** PUT { allowed } for one of the assistant permissions on the consent row. */
+async function setPermission(req, res, next, { field, offError }) {
   try {
     const userId = req.authUserId;
     if (!userId) {
@@ -141,14 +146,14 @@ async function setBlockDraftsAllowed(req, res, next) {
     });
     if (!isConsentActive(existing)) {
       return res.status(409).json({
-        error: "Turn on AI access before letting assistants draft blocks.",
+        error: offError,
       });
     }
 
     await prisma.aiConsent.update({
       where: { userId },
       data: {
-        blockDraftsAllowedAt: allowed ? new Date() : null,
+        [field]: allowed ? new Date() : null,
       },
     });
 
@@ -157,6 +162,51 @@ async function setBlockDraftsAllowed(req, res, next) {
       return res.status(404).json({ error: "User not found" });
     }
     return res.json(payload);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+function setBlockDraftsAllowed(req, res, next) {
+  return setPermission(req, res, next, {
+    field: "blockDraftsAllowedAt",
+    offError: "Turn on AI access before letting assistants draft blocks.",
+  });
+}
+
+function setSetEditsAllowed(req, res, next) {
+  return setPermission(req, res, next, {
+    field: "setEditsAllowedAt",
+    offError: "Turn on AI access before letting assistants fix sets.",
+  });
+}
+
+async function getSetChanges(req, res, next) {
+  try {
+    if (!req.authUserId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    return res.json(await listSetChanges(req.authUserId));
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function undoSetChangeById(req, res, next) {
+  try {
+    if (!req.authUserId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    const result = await undoSetChange(req.authUserId, Number(req.params.id));
+    if (result.error === "change_not_found") {
+      return res.status(404).json({ error: "That change is not there to undo." });
+    }
+    if (result.error) {
+      return res.status(409).json({
+        error: "Those sets were edited again since, so this can't be undone. Fix them in the workout.",
+      });
+    }
+    return res.json(result);
   } catch (err) {
     return next(err);
   }
@@ -192,5 +242,8 @@ module.exports = {
   grantConsent,
   revokeConsent,
   setBlockDraftsAllowed,
+  setSetEditsAllowed,
+  getSetChanges,
+  undoSetChangeById,
   signOutConnector,
 };

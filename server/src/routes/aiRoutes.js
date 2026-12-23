@@ -5,6 +5,9 @@ const {
   grantConsent,
   revokeConsent,
   setBlockDraftsAllowed,
+  setSetEditsAllowed,
+  getSetChanges,
+  undoSetChangeById,
   signOutConnector,
 } = require("../controllers/aiController");
 const {
@@ -19,5 +22,8 @@ router.get("/consent", authRequired, getConsent);
 router.post("/consent", authRequired, grantConsent);
 router.delete("/consent", authRequired, revokeConsent);
 router.put("/consent/block-drafts", authRequired, setBlockDraftsAllowed);
+router.put("/consent/set-edits", authRequired, setSetEditsAllowed);
+router.get("/set-changes", authRequired, getSetChanges);
+router.post("/set-changes/:id/undo", authRequired, undoSetChangeById);
 
 module.exports = router;

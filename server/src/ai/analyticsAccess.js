@@ -392,12 +392,18 @@ async function loadExerciseRoster(
 }
 
 /**
- * Session headers only - date, name, exercise count, set count. Never sets.
+ * Session headers only - id, date, name, exercise count, set count. Never sets.
+ * from / to (Dates, optional) narrow the window.
  */
-async function loadRecentSessions(userId, { limit = 10 } = {}) {
+async function loadRecentSessions(userId, { limit = 10, from, to } = {}) {
   const take = Math.min(Math.max(1, limit), 50);
   const sessions = await prisma.workoutSession.findMany({
-    where: { userId },
+    where: {
+      userId,
+      ...((from || to) && {
+        performedAt: { ...(from && { gte: from }), ...(to && { lte: to }) },
+      }),
+    },
     orderBy: { performedAt: "desc" },
     take,
     include: {
@@ -418,6 +424,7 @@ async function loadRecentSessions(userId, { limit = 10 } = {}) {
 
   return {
     sessions: sessions.map((s) => ({
+      workoutId: s.id,
       date: s.performedAt.toISOString(),
       name: s.name ?? s.workoutTemplate?.name ?? null,
       exerciseCount: s._count.sessionExercises,
