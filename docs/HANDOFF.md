@@ -1,22 +1,26 @@
 # HANDOFF - current state
 
-> **Dec 22, 2026 (cloud, in-seat): Exercises wave, se1-se5.** On `dev`, no
-> migration: [se1] search ranking, [se2] left/right sets, [se3] search knows
-> other names for a lift (`exercise-search-terms.json`, search only, never the
-> resolver), [se5] the custom exercise sheet is one screen that opens filled in:
-> `similarLift.js` guesses the muscles from the name and stays quiet when unsure
-> (`GET /exercises/similar`). Details of se1 + se2: HANDOFF-ARCHIVE.
-> [se4] 18 missing lifts: PR 17 merged `4d32186`; staging migrated by its Render
-> build (log read Dec 22: `20261222210000_add_missing_exercises` applied, then the
-> server started). Prod still needs it. [se6] gear models: ten machines, 95 lifts
-> off the plain peg, on `dev`.
-> [se7] your own exercises are drawn with the gear of the closest known lift, on `dev`.
-> [se8] optional gear pick, on `dev`; staging migrated by its build.
+> **Dec 22, 2026 (desktop): Block analytics wave, ba1-ba3.** On `dev`, no migration.
+> Analytics has Regular / Blocks / Everything (shown only once you have a block run).
+> Regular = `blockWeekOrder: null` (NOT `blockRunId`: deleting a block clears that).
+> Opens on: a `?block=` link, else the last tap on this device
+> (`workoutdb-analytics-scope`), else Regular, or Blocks if every workout in range
+> was from one (`lib/blockView.js`). PRs are always judged on all training.
+> Blocks view: `components/analytics/block/`, `styles/analytics-blocks.css`; the engine
+> is `blockForecast.js` + `blockSummary.js`. A left + a right row = ONE set against a
+> plan (`sides.js`); muscle volume still counts them as before. Connector: `scope`,
+> `list_blocks`, `get_block_progress`.
+> Checked: 1012 unit tests, build, the local rig at 360 / 375 / 390 / 1280, six
+> palettes. NOT run: integration suite, a live connector sign-in.
+> Exercises wave (se1-se8), same day, also on `dev`: PICK UP HERE 1.
 
-**Next action (Seth):** smoke on staging: add a made-up lift
-mid-workout (gear line, Change, Auto, Plain plates), log "Bulgarian split squat" and "assisted
-dips" (both say Tracked), a leg press or cable lift in Analytics, search, left/right
-sets, the custom exercise sheet.
+**Next action (Seth):** smoke on staging, on your phone:
+- Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
+- Blocks: tap days on the board, open a lift, slide along its graph, Table, Switch block.
+- Block page > Analytics opens that block; one tap returns to Regular.
+- Still open from the Exercises wave: a made-up lift mid-workout (gear line, Change,
+  Auto, Plain plates), "Bulgarian split squat" and "assisted dips", a leg press in
+  Analytics, search, left/right sets, the custom exercise sheet.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -42,26 +46,9 @@ Staging API = `workout-db-staging` on Render, also `dev`.
      `server/.env` (staging DB) in it and no `C:\dev\secrets`. Staging migrates
      through Render's build on a merge to `dev` (still behind "migrate staging").
      "migrate prod" needs Seth's secrets file back.
-   - How se4 works: lifts live in `server/data/exercises-added.json` (rules in
-     `server/data/README.md`). A custom exercise of the same name wins over an
-     added lift (`resolve.js`), so nobody's history moves. Checked: 904 unit
-     tests, migration on a throwaway local DB. Integration suite NOT run.
-   - **[se6] Gear models, LANDED** on `dev` Dec 22. New kinds in `room/gear.js`: smith, legpress, hack, legext,
-     legcurl, chest, shoulder, calf, cable (two towers), lowcable. Name rules:
-     `MACHINES` + `LOW_CABLE` in `liftGear.js`. Old gear is pixel-identical; 939
-     unit tests; seen in the app on the rig (login `gear`, `seed-gear.mjs`).
-     Still on the peg, by choice: seated calf raise, dip machine, machine rows /
-     curls / lateral raise, thigh machines, belt squat, and bodyweight lifts. A
-     seated leg curl is drawn as the lying one.
-   - **[se7] Gear for custom exercises, LANDED.** `customGearFor` (`liftGear.js`): the
-     name wins when it says its gear, else the lift `similarLift` finds (`like` on
-     `GET /exercises/custom`), never a barbell for a "machine". Pages read it through
-     `useGear` (`lib/customGear.js`), loaded once per sign-in in `Layout`.
-   - **[se8] Pick it yourself, LANDED** (Seth: must be skippable, no
-     clutter mid-workout): one line under the muscles, "Change" opens a grid with Auto
-     and Plain plates first. Migration `20261223010000_user_exercise_gear` adds a
-     nullable `UserExercise.gear`; staging has it (Render log, Dec 22). PROD: this
-     migration too, BEFORE `push-to-main` (custom exercises break without the column).
+   - How se4, se6, se7 and se8 work: archive, top entry. PROD also needs se8's
+     `20261223010000_user_exercise_gear` BEFORE `push-to-main` (custom exercises
+     break without the column).
    - Open question: shorten names like "Barbell Bench Press - Medium Grip"?
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
@@ -116,11 +103,12 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave. Two migrations (se4 rows, se8 column), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics. Two migrations (se4 rows, se8 column), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `claude/fervent-edison-4ikq8z` | Merged (PR 17). | Prune once idle. |
 | `se8-gear-pick` | Merged. | Prune once idle. |
 | `se6-gear-models` | Merged. | Prune once idle. |
+| `bl6-block-views` | Merged (ba1-ba3). | Prune once idle, with its worktree and the two `worktree-agent-*` ones. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
@@ -183,7 +171,9 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `. ./env.sh`, `node db.mjs`; then the API from `server/`
   (`node src/server.js`, `PORT=3001`, `CLIENT_ORIGIN_MOBILE=http://<lan-ip>:5173`);
   then Vite from `client/` with `VITE_API_URL=http://<lan-ip>:3001`,
-  `--host 0.0.0.0 --port 5173`. Local login `test` / `password`. Seth likes the
+  `--host 0.0.0.0 --port 5173`. Local login `test` / `password`. Block test logins
+  (database `logchamp_blocks`, all `password`): `blocks@`, `blockonly@`, `blockfresh@`,
+  `plain@` example.com. Seth likes the
   app open in the side pane while we test. Checks in `fl1/`: `stress3.cjs`
   (random drags), `ghost.cjs` (hide / show), `lock.cjs` (Analytics; `smooth`
   = frame times), `misc.cjs` (swipe, desktop, reduced motion), `tabs.cjs`.
@@ -196,7 +186,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 22, 2026 (cloud session, exercise search).
+**Updated:** December 22, 2026 (desktop session, block analytics).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

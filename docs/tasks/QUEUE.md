@@ -11,9 +11,9 @@ stop cluttering regular analytics, get their own look, and forecast against
 the plan. N = 3; What's New folds into the unreleased `2026-12-arena-floor`.
 ORDER: ba1 + ba2 in parallel (disjoint), ba3 in-seat meanwhile.
 
-DISPATCHED | ba1-training-scope.md | `scope=regular`, connector knows blocks | builder, sonnet. Parallel with ba2
-DISPATCHED | ba2-block-forecast.md | plan vs actual, forecast, day grid, finish date | builder, sonnet. Parallel with ba1
-DISPATCHED | ba3 block views | Regular / Blocks / Everything switch, block look, forecast charts | opus, in-seat
+LANDED b88a776 | ba1-training-scope.md | `scope=regular`, connector knows blocks | builder, sonnet. Parallel with ba2
+LANDED 1f4b55a | ba2-block-forecast.md | plan vs actual, forecast, day grid, finish date | builder, sonnet. Parallel with ba1
+LANDED ff6f8b7 | ba3 block views | Regular / Blocks / Everything switch, block look, forecast charts | opus, in-seat
 
 **Exercises (SE), opened December 22, 2026 (Opus seat, cloud session).** Search,
 missing lifts, gear models, custom exercises.
