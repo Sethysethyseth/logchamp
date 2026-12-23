@@ -57,6 +57,18 @@ describe("the three halls", () => {
     expect(off / ((y1 - y0) * reach)).toBeLessThan(0.3);
   });
 
+  test.each(PICTURES)("%s has a way in that ends where the camera stands", (_, name, facts) => {
+    const rest = app(name, { ...SIZE, ...facts });
+    expect(same(app(name, { ...SIZE, ...facts, push: 1 }), rest)).toBe(true);
+    const steps = [0, 0.5].map((push) => app(name, { ...SIZE, ...facts, push }));
+    for (const step of steps) {
+      expect([step.w, step.h]).toEqual([rest.w, rest.h]);
+      expect(step.hung).toBeUndefined(); // the board is not part of the move
+      expect(Math.max(...step.data)).toBeLessThanOrEqual(8);
+    }
+    expect(same(...steps)).toBe(false);
+  });
+
   test.each(PICTURES)("%s draws the same twice", (_, name, facts) => {
     expect(same(app(name, { ...SIZE, ...facts }), app(name, { ...SIZE, ...facts }))).toBe(true);
   });

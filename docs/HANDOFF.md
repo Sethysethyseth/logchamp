@@ -1,22 +1,17 @@
 # HANDOFF - current state
 
-> **Dec 23, 2026 (cloud): smooth tab changes, and each tab opens on one answer.** Client
-> only, no migration. Changing tab never moves the page's top edge, and the next tab rides
-> in as a picture of the real page. On a phone, under the open arena, every tab but Home
-> shows a glance that gives way to the page about half way up the pull, never both at once
-> (Seth picked them from a preview): Analytics the lift on the platform, History the week
-> and the last workout, Library your block, Profile four settings shortcuts. The week streak moved from Profile
-> to History (page and board). Streaks, stands and History now go by the day a workout was
-> done, not when Finish was tapped (existing users' streaks were too short). History's stands
-> grow: crowd by all-time workouts, one new thing per streak week to 10, a giant at 52, and a
-> cat to tap or drop on someone lit up. How it works: REFERENCE "Arena map".
-> A review agent tried to break the first two parts: what it found is fixed. The
-> stands, cat and date change came after it (own tests only). NOT checked: a real phone.
-> **Waiting for Seth:** a small camera push in on every tab, like Home to Analytics (his
-> pick: lights, slide or as today). A playable preview, nothing is in the app: `docs/design/mocks/camera-moves/`.
-> Newest before this: archive, top entry.
+> **Dec 23, 2026 (cloud): the arena between tabs, and one answer first.** Client only, no
+> migration. Going between tabs dips the arena's lights and brings them up on the next place
+> while the camera pushes in (Seth's pick, "Lights"); Home to Analytics still flies. On a
+> phone each tab opens on a short version that gives way to the page as you pull it up.
+> Streaks go by the day a workout was done, and History's stands grow (with a cat).
+> How it works: REFERENCE "Arena map". Earlier today: archive, top entries.
+> **NOT checked:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
+> frames a second instead of 60, plus the old pause while a page opens.
 
-**Next action (Seth):** smoke on staging, on your phone:
+**Next action (Seth):** smoke on staging, on your phone, then the pre-main review:
+- Tap and swipe through all five tabs with the arena open: the lights dip and come up, the
+  scoreboard stays lit, on Analytics the lift lands after. Stop a swipe half way and let go.
 - Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
   arena never comes back down by itself. Same with a workout running, and by tapping.
 - Each tab with the arena open: the short version, then pull up slowly and let go partway
@@ -50,13 +45,27 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Start here: what Seth says decides it** (checked Dec 22, late).
-   - **Smoke notes** = fix them in-seat on `dev`.
-   - **"push to main"** = item 2. The waiting migrations go to prod first ("Waiting for prod").
-   - Nothing yet = item 4, or the ~30 rarer lifts (`docs/specs/missing-lifts.md`
-     section 2, NOT approved: he picks).
-   The Exercises wave (se1-se10) is all on `dev` and staging; how each part works: archive,
-   top two entries. Lift names stay as they are (Seth). When search changes, compare
+1. **Start here: the pre-main review** (Seth asked for it Dec 23; Opus seat, skill
+   `pre-main-review`). It starts after his smoke; if he has not said how that went, ask
+   him in one line. Smoke notes = fix them on `dev` first. Then:
+   - **What:** `origin/main` (`bb77683`, Dec 5) to `origin/dev`: about 140 commits, 435
+     files. Seven waves, each with its notes in the archive's December entries: Block Lens
+     and the on-page editors, UI refresh 1 + 2 (arena, coach chat removed), Exercises
+     (se1-se10), Block analytics, assistant set fixes, tab changes, stands and streaks.
+   - **Read these yourself first:** the four migrations and `schema.prisma`;
+     `ai/setChangeAccess.js` + `aiController.js` (an assistant changing sets: one account's
+     data only, off by default, undo); `sessionController.js`; `coachController.js` and
+     `coachRoutes.js` after the chat came out; `previewOrigin.js` (login from preview
+     links); the public templates lists (no author emails).
+   - **Then the seams:** `workoutDay.js` (streaks, stands, Home, History must agree);
+     Regular / Blocks / Everything counts; `arenaEngine.js` + `ArenaStage.jsx` + `glance.js`
+     (many changes in few days); `hallWorker.js` is the app's first web worker.
+   - **No agent has reviewed yet:** the stands, the cat, workout days, the tab lights
+     (own tests only).
+   - "push to main" = item 2, after "Waiting for prod". No word yet = item 4, or the ~30
+     rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks).
+   The Exercises wave (se1-se10) is all on `dev` and staging; how each part works:
+   archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
    `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
    though the number is help; told Seth Dec 22, not asked for.
    **This desktop:** checkout `C:\Users\Sethj\logchamp`, no `server/.env`, no
@@ -67,7 +76,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    - real dates on the two unreleased What's New entries (`whatsNew.js`:
      `2026-12-arena-floor`, `2026-12-block-lens`); new user-visible work goes
      into the first one;
-   - `pre-main-review` is optional, if Seth asks.
+   - the pre-main review (item 1).
    What prod gains besides the looks: `/templates/public` and
    `/block-templates/public` stop sending authors' emails to anyone without a
    login, and the opening crown can be thrown.
@@ -110,18 +119,16 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 - What's New pops up once (prod only). Arena is the look on a fresh device.
 - Dec 2 security pass: change password on one device -> the other is signed out.
 
-## Open branches (work NOT on main) - verified Dec 22 from git
+## Open branches (work NOT on main) - verified Dec 23 from git
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z` | Merged. | Prune once idle. |
-| `bl6-block-views`, `ai-set-fixes` | Merged. | Prune once idle, with its worktree and the two `worktree-agent-*` ones. |
-| `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
+| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
-## Repo / deploy state (`main` checked Dec 22 from git; prod Render last checked Dec 5)
+## Repo / deploy state (`main` checked Dec 23 from git; prod Render last checked Dec 5)
 
 - **`main` = `bb77683`** (Dec 5). Any push to `main` is prod-bound (gate 2).
 - **Prod Render** `workout-db` (`srv-d7fsvlhj2pic73bq5rd0`): branch `main`,

@@ -1,12 +1,14 @@
-/* Arena view - the stage. Four rooms side by side, each one full view wide:
- * the bowl (Home and Analytics, one 3D arena seen from two seats; room/), then
- * History's stands, Library's weight room and Profile's locker room
- * (room/halls.js), with a wall at every seam. The camera sits where the current
- * route is. Look of record: docs/design/mocks/ui-refresh/ and tabs-3d/.
+/* Arena view - the stage. Four rooms, each one full view wide: the bowl (Home and
+ * Analytics, one 3D arena seen from two seats; room/), then History's stands,
+ * Library's weight room and Profile's locker room (room/halls.js). The camera
+ * stands where the current route is. Look of record:
+ * docs/design/mocks/ui-refresh/ and tabs-3d/.
  *
  * - Home and Analytics are the same room, so going between them is a camera
  *   move (`fly`): the wide shot moves down to the platform. Bowl to hall, and
- *   hall to hall, is a sideways walk that matches the page's.
+ *   hall to hall, is `dip`: the lights go down on one place and come up on the
+ *   next while the camera pushes in (camera-moves/). The board stays lit and
+ *   still. Every step is drawn from where the camera is, never stretched.
  * - The platform is always empty at Home, during a workout too. On Analytics
  *   it holds what the view is about (`stand`): the picked lift's gear, the two
  *   figures on their board, or a stack of plates per planned lift.
@@ -21,7 +23,7 @@
  * - Cost: nothing runs at rest. A frame loop exists only while something
  *   moves; a clock redraws once a second. The room, the halls and the gear are
  *   kept, so a new clock face or a flash never re-renders them; the halls not
- *   on screen are drawn in idle time. Rows of the bowl above the visible stage
+ *   on screen are drawn in idle time, their steps of the way in by a worker. Rows of the bowl above the visible stage
  *   are not drawn. Hidden tab or covered stage = no drawing at all.
  * - Reduced motion: camera, zoom and landings cut, nothing flickers.
  */
@@ -34,12 +36,12 @@ import { drawRail } from "./hall.js";
 import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
 import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
 import { CAT_BOX, makeCat } from "./room/cat.js";
-import { drawHall } from "./room/halls.js";
+import { BACK, drawHall, hangOver } from "./room/halls.js";
 import { keepsakeWeeks } from "./room/keepsakes.js";
-import { blit, CROWN, makePix, rampFor } from "./room/pix.js";
+import { BAY, blit, CROWN, makePix, rampFor } from "./room/pix.js";
 import { blendSeat, boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
 
-/* The halls, in tab order, to the bowl's right. */
+/* The halls, in tab order. */
 const HALLS = ["history", "library", "profile"];
 const FACE_MS = 4200;
 const ZOOM_MS = 520;
@@ -48,9 +50,15 @@ export const CHEER_MS = 2600;
 const RAIN_MS = 3200;
 const BLINK_MS = 3400;
 const BLINK_SHUT_MS = 150;
-/* Tab to tab, the camera and the page (shell-motion.css, --mx-tab) move as one
-   push: same length, same curve (cubic-bezier(0.25, 1, 0.5, 1)). */
-const WALK_MS = 460;
+/* Tab to tab: the lights go down on one place, then up on the next. */
+const DIP_MS = 250;
+const RISE_MS = 350;
+/* On a swipe the places change over at this share of the way. */
+const DIP_AT = 0.42;
+/* How much light is left at the bottom. */
+const DIP_LOW = 0.22;
+/* The way in is this many steps, each drawn whole. */
+const STEPS = 12;
 /* Home to Analytics and back: down to the platform, up to the stands. */
 const FLY_IN_MS = 720;
 const FLY_OUT_MS = 560;
@@ -83,9 +91,27 @@ const hash = (x, y) => {
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const mix = (a, b, t) => a + (b - a) * t;
-const outQuart = (p) => 1 - Math.pow(1 - p, 4);
 const outCubic = (p) => 1 - Math.pow(1 - p, 3);
 const inBowl = (place) => place === "home" || place === "analytics";
+/* The room a place is in: "bowl", or the hall's own name. */
+const roomOf = (place) => (inBowl(place) ? "bowl" : place);
+
+/* Every shade of the picture with the lights at q / 32, in the grain the rooms are drawn with. */
+const LOW = Array.from({ length: 33 }, (_, q) =>
+  Uint8Array.from({ length: 16 * 9 }, (__, i) => {
+    const v = ((i % 9) * q) / 32;
+    const lo = Math.floor(v);
+    return v - lo > BAY[Math.floor(i / 9)] ? lo + 1 : lo;
+  })
+);
+/* `src` into `dst` with the lights at `light` 0..1, from room row `from` down. */
+function dim(dst, src, light, from) {
+  const table = LOW[Math.round(clamp(light, 0, 1) * 32)];
+  for (let y = from * GS; y < dst.h; y += 1) {
+    const row = ((y >> 1) & 3) * 36;
+    for (let i = y * dst.w, x = 0; x < dst.w; x += 1, i += 1) dst.data[i] = table[row + ((x >> 1) & 3) * 9 + src.data[i]];
+  }
+}
 
 export function createArena(canvas, strip) {
   const G = canvas.getContext("2d");
@@ -113,11 +139,15 @@ export function createArena(canvas, strip) {
   const pics = { room: null, base: null, fine: null, img: null, roomKey: "", rect: null, strip: null, stripImg: null };
   const hit = { map: null, on: false };
   const bodies = { key: "", layer: null };
-  const cam = { x: 0, ready: false };
-  const walk = { from: 0, to: 0, t0: 0, dur: 0 };
+  const views = {}; // name -> { key, pics }: the steps of the way into a hall
+  const crew = { worker: null, off: typeof Worker === "undefined", job: null }; // who draws them
+  const cam = { at: "bowl", ready: false }; // the room on screen
+  /* phase: "down" | "up" | "held" (by a finger) | "" at rest. `light` is how lit the room is, `push` how far in the camera is: 1 = there, 0 = BACK (room/halls.js). */
+  const dip = { phase: "", light: 1, push: 1, t: 0, dur: 0, from: { light: 1, push: 1 } };
   const fly = { f: 0, from: 0, to: 0, t0: 0, dur: 0 }; // 0 = Home's seat, 1 = Analytics'
   const rep = { on: false, t0: 0, t: 0 }; // the platform's gear doing its rep after a tap
   const cat = makeCat(); // History's: a backflip after a tap, trouble when it is picked up
+  let stood = null; // s.stand, but the old one until the platform is out of sight (Analytics opens on Strength next time)
   let standing = null; // the layer on the platform now, for a tap to find
   const land = { key: "", t: 1, t0: 0, on: false, held: false }; // the platform's gear dropping in; held = waiting to be seen
   const zoom = { z: 1, from: 1, to: 1, t0: 0, dur: 0, focus: { x: 50, y: 40 } };
@@ -163,13 +193,17 @@ export function createArena(canvas, strip) {
 
   /* ---------- where the camera stands ---------- */
 
-  /* The camera x: place index times one view. */
-  const targetX = (name = s.place) => (inBowl(name) ? 0 : (HALLS.indexOf(name) + 1) * W);
-  const bowlShown = () => cam.x < W - 0.01;
-  const hallShown = () => cam.x > 0.01;
+  const bowlShown = () => cam.at === "bowl";
 
   const homeSeat = () => seat("home", { w: W, h: H });
   const seatNow = () => blendSeat(homeSeat(), seat("analytics", { w: W, h: H, yaw: s.yaw }), fly.f);
+
+  /* A bowl seat on the way in: the same small step back as the halls'. */
+  const step = () => Math.round(dip.push * STEPS);
+  const pushed = (st) => {
+    const back = 1 - step() / STEPS;
+    return back ? { ...st, zoom: st.zoom * (1 - (1 - BACK.zoom) * back), oy: st.oy - BACK.up * back } : st;
+  };
 
   /* The hung board's row: a fixed drop above the platform, never above what the open stage shows. */
   function boardY(st) {
@@ -225,7 +259,7 @@ export function createArena(canvas, strip) {
         : null,
       place: fly.f < 0.5 ? "home" : "analytics", // the board hangs in the bowl, whatever page the hall is showing
       week: weekFace(now),
-      analytics: s.stand?.lines || ["ANALYTICS", ""],
+      analytics: stood?.lines || ["ANALYTICS", ""],
     };
   }
 
@@ -248,8 +282,8 @@ export function createArena(canvas, strip) {
   /* ---------- the bowl ---------- */
 
   /* The room behind the platform, redrawn only when something in it changed. */
-  function roomPic(now, st) {
-    const board = hungBoard(now, boardY(st));
+  function roomPic(now, st, y) {
+    const board = hungBoard(now, y);
     const from = s.rows ? Math.max(0, H - s.rows) : 0;
     const o = { power: Math.round(ease.power * 100) / 100, towers: towers(now), board, from };
     const key = JSON.stringify([st, o]);
@@ -311,7 +345,7 @@ export function createArena(canvas, strip) {
   function standLayer(now, st, t, fast) {
     const power = Math.round(ease.power * 100) / 100;
     if (fly.f === 0) return null;
-    const item = s.stand;
+    const item = stood;
     if (!item) return null;
     if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, unit: s.unit, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
     if (item.plan) return planLayer({ stacks: item.plan, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
@@ -379,23 +413,24 @@ export function createArena(canvas, strip) {
   }
 
   function drawBowl(now, reduced, flashing) {
-    const st = seatNow();
-    const rect = roomPic(now, st);
+    const own = seatNow();
+    const st = pushed(own);
+    const rect = roomPic(now, st, boardY(own));
     const { fine, base } = pics;
     fine.data.set(base.data);
     stir(now, st, flashing, reduced);
     hit.on = false;
     standing = null;
-    const leaving = s.stand && fly.f > 0.35 && fly.f < 1;
+    const leaving = stood && fly.f > 0.35 && fly.f < 1;
     if (fly.f === 0 || (fly.f === 1 && land.on)) {
       const turning = now - s.turnedAt < TURN_REST_MS;
       const layer = standLayer(now, st, land.t, (land.t < 1 && !land.held) || turning || rep.on);
-      if (s.stand?.bodies && fly.f === 1) {
+      if (stood?.bodies && fly.f === 1) {
         shadow(fine, W + 3, Math.round(st.oy * GS) + 20, MUSCLE_BOARD_W / 2 + 4, 5);
-        hit.on = land.t >= 1;
+        hit.on = land.t >= 1 && !dip.phase;
       }
       paintLayer(fine, layer);
-      if (layer && fly.f === 1 && land.t >= 1) {
+      if (layer && fly.f === 1 && land.t >= 1 && !dip.phase) {
         standing = layer;
         glint(fine, layer);
       }
@@ -405,6 +440,7 @@ export function createArena(canvas, strip) {
       const layer = standLayer(now, a, 1, false);
       if (layer) paintLeaving(fine, layer, st, a, (fly.f - 0.35) / 0.55);
     }
+    if (dip.light < 1) dim(fine, fine, dip.light, s.rows ? Math.max(0, H - s.rows) : 0);
     boardOver(fine, pics.room, rect);
     if (flashing && rect) {
       // The board's edge lights with the flash.
@@ -483,10 +519,18 @@ export function createArena(canvas, strip) {
   }
 
   const hallKey = (facts) => JSON.stringify([W, H, facts]);
+  /* The part of them the room itself is drawn from, without what hangs in it. */
+  const bareFacts = (name, facts) => ({
+    w: W,
+    h: H,
+    ...(name === "history" ? { crowd: facts.crowd, spot: facts.spot, workouts: facts.workouts, weeks: facts.weeks } : {}),
+    ...(name === "profile" ? { earned: [facts.earned[0]] } : {}),
+  });
+  const bareKey = (name, facts) => JSON.stringify(bareFacts(name, facts));
 
   /* One finished picture per hall, drawn whole and only when its facts or the
      size change (tens of milliseconds); a new colour only re-blits it. `hold`
-     keeps a stale one of the right size, so a walk never stops to redraw. */
+     keeps a stale one of the right size, so a move never stops to redraw. */
   function hallPic(name, hold = false) {
     const facts = hallFacts(name);
     const key = hallKey(facts);
@@ -495,6 +539,7 @@ export function createArena(canvas, strip) {
     if (had.key !== key && !(hold && had.size === size)) {
       had.pic = drawHall(name, { w: W, h: H, ...facts });
       had.key = key;
+      had.bare = bareKey(name, facts);
       had.ink = 0;
       if (had.size !== size) {
         had.size = size;
@@ -522,7 +567,7 @@ export function createArena(canvas, strip) {
     const busy = () => dead || raf || !cam.ready || s.covered || document.hidden;
     if (idle || busy()) return;
     const name = HALLS.find((n) => halls[n]?.key !== hallKey(hallFacts(n)));
-    if (!name) return;
+    if (!name) return askViews();
     idle = whenIdle(() => {
       idle = 0;
       if (busy()) return; // the next settled frame asks again
@@ -531,117 +576,98 @@ export function createArena(canvas, strip) {
     });
   }
 
-  /* Walking past a wall: the place behind it moves slower than the wall does,
-     so the pillar wipes one place away and uncovers the next. `x` is where the
-     place's own frame starts; returns where its picture is drawn, cut to the
-     frame. 0 once the camera stands still. */
-  const DEPTH = 0.45;
-  function drawPlace(picture, x) {
-    const at = Math.round(x * (1 - DEPTH));
-    const from = Math.max(0, x);
-    const w = Math.min(W, x + W) - from;
-    if (w > 0) G.drawImage(picture, (from - at) * GS, 0, w * GS, H * GS, from * GS, 0, w * GS, H * GS);
-    return at;
-  }
-
-  /* The pillar between two places, lit on its edges, with its shade on both
-     sides. It narrows to nothing at the edges of the view, so it never pops. */
-  const PILLAR = 7;
-  function drawPillar(x) {
-    const half = Math.round(PILLAR * Math.min(1, Math.min(x, W - x) / 14));
-    if (half < 1) return;
-    G.fillStyle = INK[0];
-    for (let i = 1; i <= 8; i += 1) {
-      G.globalAlpha = 0.5 * (1 - i / 9);
-      G.fillRect((x - half - i) * GS, 0, GS, H * GS);
-      G.fillRect((x + half + i - 1) * GS, 0, GS, H * GS);
+  /* Then the worker draws each hall's steps, one hall at a time. Without them
+     (still drawing, or no worker here) a move is the lights alone. */
+  function askViews() {
+    if (crew.off || crew.job || prefersReducedMotion()) return;
+    const name = HALLS.find((n) => views[n]?.key !== halls[n].bare);
+    if (!name) return;
+    try {
+      crew.worker ||= new Worker(new URL("./room/hallWorker.js", import.meta.url), { type: "module" });
+    } catch {
+      crew.off = true;
+      return;
     }
-    G.globalAlpha = 1;
-    G.fillRect((x - half) * GS, 0, 2 * half * GS, H * GS);
-    G.fillStyle = INK[1];
-    if (half > 2) G.fillRect((x - half + 2) * GS, 0, (2 * half - 4) * GS, H * GS);
-    G.fillStyle = INK[4];
-    G.fillRect((x - half) * GS, 0, GS, H * GS);
-    G.fillRect((x + half - 1) * GS, 0, GS, H * GS);
+    crew.worker.onerror = () => {
+      crew.off = true;
+      crew.job = null;
+      crew.worker.terminate();
+    };
+    crew.worker.onmessage = ({ data: { k, pic } }) => {
+      const { job } = crew;
+      job.pics[k] = pic;
+      if (k < STEPS - 1) return;
+      crew.job = null;
+      views[job.name] = { key: job.key, pics: job.pics };
+      predraw();
+    };
+    crew.job = { name, key: halls[name].bare, pics: [] };
+    crew.worker.postMessage({ name, steps: STEPS, facts: bareFacts(name, hallFacts(name)) });
   }
 
-  /* One fine pixel of a hall drawn at `at`, kept inside its own frame at `x`. */
-  const inHallAt = (at, x) => (i, j, v, wide = 1, tall = 1) => {
-    const px = at * GS + i;
-    if (px < x * GS || px >= (x + W) * GS) return;
+  /* A hall on the way in or out: its step, with the lights where they are, and the board lit in front. */
+  function drawStep(hall, name) {
+    const had = views[name];
+    const pic = (had?.key === hall.bare && had.pics[step()]) || hall.pic;
+    const from = s.rows ? Math.max(0, H - s.rows) : 0;
+    dim(pics.fine, pic, dip.light, from);
+    hangOver(pics.fine, hall.pic.hung, from);
+    blit(pics.fine, pics.img, RAMP);
+    bowlG.putImageData(pics.img, 0, 0);
+  }
+
+  /* One fine pixel of the hall on screen. */
+  const setHall = (i, j, v, wide = 1, tall = 1) => {
     G.fillStyle = INK[v];
-    G.fillRect(px, j, wide, tall);
+    G.fillRect(i, j, wide, tall);
   };
 
   /* The cat off its spot: what is behind it, then wherever it is now. */
-  function drawTrick({ x: cx, y: cy, under }, at, x) {
-    const set = inHallAt(at, x);
+  function drawTrick({ x: cx, y: cy, under }) {
     const [bx, by, bw] = CAT_BOX;
-    under.forEach((v, i) => set(cx + bx + (i % bw), cy + by + Math.floor(i / bw), v));
-    cat.draw(set);
+    under.forEach((v, i) => setHall(cx + bx + (i % bw), cy + by + Math.floor(i / bw), v));
+    cat.draw(setHall);
   }
 
   /* The week 3 lights blink in turn while the cameras flash. Each under 2 times a second: no fast strobing. */
-  function strobe(bulbs, at, x) {
-    const set = inHallAt(at, x);
+  function strobe(bulbs) {
     const beat = Math.floor(Date.now() / 180);
     bulbs.forEach(([i, j], n) => {
-      for (let k = 0; k < 3; k += 1) if ((beat + n + k) % 3) set(i + k * 2 * GS, j, 3, GS, 2 * GS);
+      for (let k = 0; k < 3; k += 1) if ((beat + n + k) % 3) setHall(i + k * 2 * GS, j, 3, GS, 2 * GS);
     });
   }
 
-  /* The halls in view, the pillars at the seams, and History's camera flashes. */
-  function drawHalls(off, flashing) {
-    HALLS.forEach((name, i) => {
-      const x = (i + 1) * W - off;
-      if (x <= -W || x >= W) return;
-      const hall = hallPic(name, walk.dur > 0 || Boolean(s.scrub));
-      const at = drawPlace(hall.canvas, x);
-      if (name !== "history") return;
-      if (cat.busy() && hall.pic.cat) drawTrick(hall.pic.cat, at, x);
-      if (!flashing) return;
-      strobe(hall.pic.bulbs, at, x);
-      G.fillStyle = INK[8];
-      for (const [hx, hy] of hall.pic.heads) {
-        const px = at * GS + hx;
-        if (px >= x * GS && px < (x + W) * GS && Math.random() < 0.12) G.fillRect(px, hy, GS, GS);
-      }
-    });
-    for (let i = 1; i <= HALLS.length; i += 1) {
-      const x = i * W - off;
-      if (x > 0 && x < W) drawPillar(x);
+  /* The hall on screen, and at rest History's cat and camera flashes. */
+  function drawHallNow(name, flashing) {
+    const hall = hallPic(name, Boolean(dip.phase));
+    if (dip.light < 1 || step() < STEPS) {
+      drawStep(hall, name);
+      G.drawImage(bowlCanvas, 0, 0);
+      return;
     }
+    G.drawImage(hall.canvas, 0, 0);
+    if (name !== "history") return;
+    if (cat.busy() && hall.pic.cat) drawTrick(hall.pic.cat);
+    if (!flashing) return;
+    strobe(hall.pic.bulbs);
+    for (const [hx, hy] of hall.pic.heads) if (Math.random() < 0.12) setHall(hx, hy, 8, GS, GS);
   }
 
   /* ---------- the frame ---------- */
 
   function draw(now, reduced) {
     const flashing = now < s.flashUntil;
-    const bowl = bowlShown();
-    const inHall = hallShown();
-    const w = W * GS;
-    const h = H * GS;
     G.imageSmoothingEnabled = false;
+    // A closer look is a crop of the room.
+    const v = view();
+    if (zoom.z > 1) G.setTransform(zoom.z, 0, 0, zoom.z, -v.x * GS * zoom.z, -v.y * GS * zoom.z);
     let st = null;
-    const off = Math.round(cam.x); // room pixels the camera has walked from the bowl
-    if (bowl) {
+    if (bowlShown()) {
       st = drawBowl(now, reduced, flashing);
-      if (inHall) drawPlace(bowlCanvas, -off);
-      else if (zoom.z > 1) {
-        const v = view();
-        G.drawImage(bowlCanvas, v.x * GS, v.y * GS, w / zoom.z, h / zoom.z, 0, 0, w, h);
-      } else G.drawImage(bowlCanvas, 0, 0);
-    }
-    if (inHall) {
-      // A closer look: the same crop of the room as the bowl's. A walk from the bowl is always at 1x.
-      if (!bowl && zoom.z > 1) {
-        const v = view();
-        G.setTransform(zoom.z, 0, 0, zoom.z, -v.x * GS * zoom.z, -v.y * GS * zoom.z);
-      }
-      drawHalls(off, flashing && !reduced);
-      G.setTransform(1, 0, 0, 1, 0, 0);
-    }
-    if (bowl && !inHall) logChamp(now, reduced, st);
+      G.drawImage(bowlCanvas, 0, 0);
+    } else drawHallNow(cam.at, flashing && !reduced);
+    G.setTransform(1, 0, 0, 1, 0, 0);
+    if (st) logChamp(now, reduced, st);
     if (!reduced) crownRain(now);
   }
 
@@ -672,6 +698,47 @@ export function createArena(canvas, strip) {
     stripG.putImageData(pics.stripImg, 0, 0);
   }
 
+  /* Where the lights and the camera are: `p` 0..1 of the way out of a place, or into one. */
+  const outOf = (p) => ({ light: 1 - (1 - DIP_LOW) * p * p, push: 1 });
+  const into = (p) => ({ light: mix(DIP_LOW, 1, Math.min(1, outCubic(p) * 1.05)), push: outCubic(p) });
+
+  /* Room to room. A new goal half way starts from the light there is now: back up if it is this room, down and over if not. */
+  function moveCamera(dt, cut, scrub) {
+    const goal = roomOf(s.place);
+    const toward = scrub ? roomOf(scrub.place) : goal;
+    const start = (phase, dur) => Object.assign(dip, { phase, dur, t: 0, from: { light: dip.light, push: dip.push } });
+    if (cut) {
+      cam.at = goal;
+      Object.assign(dip, { phase: "", light: 1, push: 1 });
+      return;
+    }
+    if (toward !== goal) {
+      const over = scrub.t >= DIP_AT;
+      cam.at = over ? toward : goal;
+      Object.assign(dip, { phase: "held" }, over ? into((scrub.t - DIP_AT) / (1 - DIP_AT)) : outOf(scrub.t / DIP_AT));
+      return;
+    }
+    dip.t += dt; // frame by frame, so a page that is slow to open never swallows the move
+    // the share of the way down the light already is
+    const down = (light) => Math.sqrt(clamp((1 - light) / (1 - DIP_LOW), 0, 1));
+    if (cam.at !== goal) {
+      if (dip.phase !== "down") start("down", DIP_MS * (1 - down(dip.light)));
+      const p = dip.dur ? clamp(dip.t / dip.dur, 0, 1) : 1;
+      dip.light = outOf(mix(down(dip.from.light), 1, p)).light;
+      if (p < 1) return;
+      cam.at = goal;
+      Object.assign(dip, into(0));
+      start("up", RISE_MS);
+      return;
+    }
+    if (!dip.phase) return;
+    if (dip.phase !== "up") start("up", RISE_MS * Math.max(1 - dip.push, 1 - dip.light));
+    const p = dip.dur ? clamp(dip.t / dip.dur, 0, 1) : 1;
+    dip.light = mix(dip.from.light, 1, Math.min(1, outCubic(p) * 1.05));
+    dip.push = mix(dip.from.push, 1, outCubic(p));
+    if (p >= 1) Object.assign(dip, { phase: "", light: 1, push: 1 });
+  }
+
   function frame(t) {
     raf = 0;
     if (dead) return;
@@ -683,32 +750,10 @@ export function createArena(canvas, strip) {
     const visible = !document.hidden && !s.covered;
     const cut = reduced || !cam.ready || !visible;
 
-    // Sideways: a time-based tween, one frame per animation frame.
-    const tx = targetX();
     /* A sideways drag between tabs holds the camera part-way to the next
-       place (scrub). NaN as a goal makes the next free frame start a move
-       from wherever the finger left it. */
+       place (scrub); the next free frame moves on from where the finger left it. */
     const scrub = cut ? null : s.scrub;
-    if (scrub) {
-      cam.x = mix(tx, targetX(scrub.place), scrub.t);
-      walk.to = NaN;
-      walk.dur = 0;
-    } else if (cut) {
-      cam.x = tx;
-      walk.to = tx;
-      walk.dur = 0;
-    } else if (tx !== walk.to) {
-      walk.from = cam.x;
-      walk.to = tx;
-      walk.t0 = tNow;
-      walk.dur = Math.abs(tx - cam.x) < 0.5 ? 0 : WALK_MS;
-      if (!walk.dur) cam.x = tx;
-    }
-    if (walk.dur) {
-      const p = clamp((tNow - walk.t0) / walk.dur, 0, 1);
-      cam.x = mix(walk.from, walk.to, outQuart(p));
-      if (p >= 1) walk.dur = 0;
-    }
+    moveCamera(dt, cut, scrub);
 
     // Home's seat or Analytics': the camera move. Out of sight, the bowl just takes the right seat.
     const goal = s.place === "analytics" ? 1 : 0;
@@ -717,7 +762,7 @@ export function createArena(canvas, strip) {
       fly.to = NaN;
       fly.dur = 0;
     } else if (inBowl(s.place)) {
-      if (cut || (!bowlShown() && !scrub) || (walk.dur && walk.from >= W - 0.01)) {
+      if (cut || (!bowlShown() && !scrub)) {
         fly.f = goal;
         fly.to = goal;
         fly.dur = 0;
@@ -742,12 +787,20 @@ export function createArena(canvas, strip) {
       }
     }
 
+    if (cut || s.place === "analytics" || !bowlShown() || fly.f === 0) stood = s.stand;
+
     /* The platform's gear lands once the camera is there, and again for a new
        one. Scrolled out of sight (the fold is over the stage) it waits. */
-    const key = s.stand?.key || "";
+    const key = stood?.key || "";
     const seen = visible && !s.strip;
-    if (fly.f === 1 && !fly.dur) {
-      if (!key) land.on = false;
+    if (!bowlShown()) {
+      // coming back, the platform is empty and the gear lands again
+      land.on = false;
+      land.held = false;
+      land.t = 1;
+    } else if (fly.f === 1 && !fly.dur) {
+      if (!land.on && (dip.phase || !inBowl(s.place))) land.t = 1; // not there yet
+      else if (!key) land.on = false;
       else if (!land.on || key !== land.key) {
         land.on = true;
         land.key = key;
@@ -767,7 +820,7 @@ export function createArena(canvas, strip) {
 
     if (rep.on) {
       rep.t = clamp((tNow - rep.t0) / REP_MS, 0, 1);
-      if (cut || rep.t >= 1 || fly.f !== 1 || land.t < 1) {
+      if (cut || rep.t >= 1 || fly.f !== 1 || land.t < 1 || dip.phase) {
         rep.on = false;
         rep.t = 0;
       }
@@ -781,7 +834,7 @@ export function createArena(canvas, strip) {
       }
     }
 
-    // The zoom eases the way the camera walks; reduced motion or a covered stage cuts.
+    // The zoom eases the way the camera moves; reduced motion or a covered stage cuts.
     if (reduced || !visible) zoom.dur = 0;
     if (zoom.dur) {
       const p = clamp((tNow - zoom.t0) / zoom.dur, 0, 1);
@@ -824,7 +877,8 @@ export function createArena(canvas, strip) {
     const moving =
       visible &&
       !reduced &&
-      (walk.dur > 0 ||
+      (dip.phase === "down" ||
+        dip.phase === "up" ||
         fly.dur > 0 ||
         zoom.dur > 0 ||
         (fly.f === 1 && land.on && land.t < 1 && !land.held) ||
@@ -909,7 +963,7 @@ export function createArena(canvas, strip) {
     }
   }
 
-  const catSpot = () => (s.place === "history" && !walk.dur ? (halls.history?.pic?.cat ?? null) : null);
+  const catSpot = () => (s.place === "history" && cam.at === "history" && !dip.phase ? (halls.history?.pic?.cat ?? null) : null);
   const buzz = (pattern) => {
     try {
       navigator.vibrate?.(pattern);
@@ -941,7 +995,7 @@ export function createArena(canvas, strip) {
       bodies.key = "";
     }
     /* Only a new width moves where the camera should stand. The stage also
-       changes height between tabs, and that must not cut a walk short. */
+       changes height between tabs, and that must not cut a move short. */
     if (W !== wasW) cam.ready = false;
     if (strip) {
       /* Prefer CSS fold height; for strip mode always derive SH from it so
@@ -1074,7 +1128,7 @@ export function createArena(canvas, strip) {
     },
     /** A tap on what stands on the platform: it does a rep. Returns whether the tap was on it. */
     tapGear(point) {
-      if (!standing || fly.f !== 1 || prefersReducedMotion()) return false;
+      if (!standing || !bowlShown() || fly.f !== 1 || prefersReducedMotion()) return false;
       const x = point.x * GS;
       const y = point.y * GS;
       const near = 5; // a finger is wider than a bar
@@ -1166,6 +1220,7 @@ export function createArena(canvas, strip) {
       window.clearTimeout(trim);
       window.clearTimeout(blink);
       cancelIdle(idle);
+      crew.worker?.terminate();
     },
   };
 }

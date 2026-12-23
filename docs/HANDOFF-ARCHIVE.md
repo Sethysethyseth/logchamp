@@ -1,3 +1,22 @@
+## ARCHIVED December 23, 2026 (cloud session, tab lights) -
+## the top note, moved verbatim.
+
+> **Dec 23, 2026 (cloud): smooth tab changes, and each tab opens on one answer.** Client
+> only, no migration. Changing tab never moves the page's top edge, and the next tab rides
+> in as a picture of the real page. On a phone, under the open arena, every tab but Home
+> shows a glance that gives way to the page about half way up the pull, never both at once
+> (Seth picked them from a preview): Analytics the lift on the platform, History the week
+> and the last workout, Library your block, Profile four settings shortcuts. The week streak moved from Profile
+> to History (page and board). Streaks, stands and History now go by the day a workout was
+> done, not when Finish was tapped (existing users' streaks were too short). History's stands
+> grow: crowd by all-time workouts, one new thing per streak week to 10, a giant at 52, and a
+> cat to tap or drop on someone lit up. How it works: REFERENCE "Arena map".
+> A review agent tried to break the first two parts: what it found is fixed. The
+> stands, cat and date change came after it (own tests only). NOT checked: a real phone.
+> **Waiting for Seth:** a small camera push in on every tab, like Home to Analytics (his
+> pick: lights, slide or as today). A playable preview, nothing is in the app: `docs/design/mocks/camera-moves/`.
+> Newest before this: archive, top entry.
+
 ## ARCHIVED December 23, 2026 (cloud session, glances) -
 ## the two top notes, moved verbatim.
 

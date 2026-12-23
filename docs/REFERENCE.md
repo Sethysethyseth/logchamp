@@ -134,7 +134,13 @@ Where things live under `client/src/`, for anyone changing the arena.
 - **Login:** `LoginCity.jsx` + `cityEngine.js`; throwable crown `useCrownThrow`;
   the moon `lib/moonshot.js` (1900 px/s is the flick it takes).
 - **Colours:** nine steps mixed from `--color-interactive` (`rampFor`).
-  `WALK_MS` (460) must match `shell-motion.css`.
+- **Between tabs (Dec 23, Seth's pick "Lights"):** Home to Analytics flies. Any other
+  change dips the lights, then brings them up on the next place while the camera pushes in
+  (`moveCamera`; on a swipe it follows the finger and changes over at 42%). The board stays
+  lit and still, and the platform keeps what it holds until it is out of sight (`stood`).
+  Every step is drawn whole at its own distance (`push` in `drawHall`), never stretched: he
+  threw out a fly-through that bent finished pictures. The halls' 12 steps are drawn ahead
+  by `room/hallWorker.js` once nothing moves; without them only the lights move.
 - **Rulings that replaced older ones:** figures stand on a board, Home has no
   live bar, Analytics tabs go Strength, Exercises, Muscles, Execution.
 - Test the opening crown on a build: a long-running vite dev server can hold

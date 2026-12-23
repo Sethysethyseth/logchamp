@@ -6,8 +6,8 @@
  * Library and Profile are real rooms in the bowl's own units (room.js): every
  * pixel of floor, wall and ceiling is looked up through one lens, and the
  * furniture is traced like the platform's gear. Each picture is one full view
- * wide and stands beside the bowl (arenaEngine.js). Pure: no DOM, the same
- * input always gives the same picture. */
+ * wide (arenaEngine.js). Pure: no DOM, the same input always gives the same
+ * picture, so a worker can draw them too (hallWorker.js). */
 import { box, cyl, gearLayer, paintLayer, shade } from "./gear.js";
 import { drawConfetti, drawKeepsakes, LIGHTS, ROOF } from "./keepsakes.js";
 import { BAY, CROWN, FONT, makePix } from "./pix.js";
@@ -75,14 +75,15 @@ function board(pix, s, { l1, l2, cells }) {
 }
 
 /* The two lamps every room has, on the columns of the bowl's towers. */
-const lampsOf = (s) => [-1, 1].map((q) => ({ x: Math.round(s.w / 2) + q * 38, y: Math.round(s.oy - 62) }));
+const lampsOf = (s) => [-1, 1].map((q) => ({ x: Math.round(s.w / 2) + Math.round(q * 38 * s.zoom), y: Math.round(s.oy - 62 * s.zoom) }));
 
 /* The week 3 lights: a second head on each column, and masts further out along the wall. */
 const moreLamps = (s) =>
   [-1, 1].flatMap((q) => {
-    const [m, y] = [s.w / 2, Math.round(s.oy - 62)];
-    const out = [{ x: Math.round(m) + q * 38, y: y + 6 }, { x: Math.round(m) + q * 47, y: y + 2 }];
-    for (let far = 62; far < m; far += 15) out.push({ x: Math.round(m) + q * far, y: y + 3 });
+    const [m, y] = [s.w / 2, Math.round(s.oy - 62 * s.zoom)];
+    const at = (n) => Math.round(m) + Math.round(q * n * s.zoom);
+    const out = [{ x: at(38), y: y + 6 }, { x: at(47), y: y + 2 }];
+    for (let far = 62; far < m; far += 15) out.push({ x: at(far), y: y + 3 });
     return out.map((l) => ({ ...l, to: Math.round(m) - q * 22, dim: 0.44 / out.length })); // across to the other side
   });
 
@@ -120,7 +121,7 @@ const NEAR = 1.3; // how big the front row is drawn, and how much smaller each r
 const SHRINK = 0.938;
 const sizeAt = (r) => NEAR * SHRINK ** r;
 const ROW_UP = 5.1;
-/* Room pixels from the front row's feet up to row r's. */
+/* Room pixels from the front row's feet up to row r's, from the resting seat. */
 const climb = (r) => (ROW_UP * NEAR * (1 - SHRINK ** r)) / (1 - SHRINK);
 
 /* The rest of the house grows with every workout you have ever finished (Seth,
@@ -139,10 +140,12 @@ const houseFull = (workouts) => {
 function stands(room, s, { power, crowd, spot, house, weeks }) {
   const P = draw(room);
   const W = room.w;
-  const front = Math.round(s.oy + 7);
+  const near = s.zoom;
+  const front = Math.round(s.oy + 7 * near);
   const span = Math.min(17.5, W / DAYS / NEAR); // one block and its stairs, at size 1
+  const size = (r) => near * sizeAt(r);
   // the sides of the bowl come toward you
-  const lift = (dx, r) => front - climb(r) + (dx / 52) ** 2 * (7 - r * 0.32);
+  const lift = (dx, r) => front - near * climb(r) + (dx / (52 * near)) ** 2 * (7 - r * 0.32) * near;
   const open = weeks >= ROOF;
   const more = weeks >= LIGHTS ? moreLamps(s) : [];
   const lamps = [...lampsOf(s), ...more];
@@ -156,7 +159,7 @@ function stands(room, s, { power, crowd, spot, house, weeks }) {
     // the upper deck and the dark above it
     for (let y = 0; y < rows[top]; y++) P.dith(x, y, 0.35 + 0.7 * clamp01(1 - (rows[top] - y) / 90) + lit(y) * 0.7);
     for (let r = top - 1; r >= 0; r--) {
-      const k = sizeAt(r);
+      const k = size(r);
       const far = r / top;
       const u = dx / (span * k) + DAYS / 2;
       const inBlock = (u - Math.floor(u)) * span * k; // px into this block
@@ -195,9 +198,9 @@ function stands(room, s, { power, crowd, spot, house, weeks }) {
   lampHeads(P, more.filter((l) => Math.abs(l.x - W / 2) <= 40), (x) => Math.round(lift(x - W / 2, 0)) + 9);
 
   const fans = [];
-  const out = Math.ceil(W / 2 / (span * sizeAt(top - 1))) + 1;
+  const out = Math.ceil(W / 2 / (span * size(top - 1))) + 1;
   for (let r = top - 1; r >= 0; r--) {
-    const k = sizeAt(r);
+    const k = size(r);
     const week = top - 1 - r;
     for (let c = -out; c <= out; c++) {
       const day = c + (DAYS - 1) / 2;
@@ -243,7 +246,10 @@ function fan(P, { x, y, k, r, n, up, g }, crowned) {
 
 /* ---------- the rooms under the stands ---------- */
 
-const underSeat = ({ w, h, tilt }) => ({ w, h, tilt, yaw: 0, zoom: 1, oy: h - FLOOR_ROWS, closed: true });
+/** The way in to a place: the camera starts this much further back, its floor this many rows higher. */
+export const BACK = { zoom: 0.86, up: 4 };
+/* `push` 1 = where the camera stands, 0 = BACK. */
+const underSeat = ({ w, h, tilt, push = 1 }) => ({ w, h, tilt, yaw: 0, zoom: 1 - (1 - BACK.zoom) * (1 - push), oy: h - FLOOR_ROWS - BACK.up * (1 - push), closed: true });
 
 /* The first surface behind a pixel of a room `hw` to each side, its back wall
    at `zb`, under `roof`: [from, to, height] bands from the back wall forward. */
@@ -254,8 +260,8 @@ function lens(s, { hw, zb, roof }) {
   const ey = HD * sp;
   const ez = HD * cp;
   return (i, j) => {
-    const dx = (i + 0.5 - s.w / 2) / HD;
-    const v = (s.oy - j - 0.5) / HD;
+    const dx = (i + 0.5 - s.w / 2) / HD / s.zoom;
+    const v = (s.oy - j - 0.5) / HD / s.zoom;
     const dy = v * cp - sp;
     const dz = -v * sp - cp;
     let t = (zb - ez) / dz;
@@ -318,7 +324,7 @@ function shell(room, s, shape, power, paint, lamps) {
 /* Shapes in room units on the fine picture; `both` also puts them on the other side of the room.
    `floor(x, z)` says where their shadows can fall. */
 function furnish(fine, s, shapes, power, floor, both = false) {
-  const cam = { yaw: 0, pitch: s.tilt, d: HD, at: [0, 0, 0], f: HD / (s.w / 2) };
+  const cam = { yaw: 0, pitch: s.tilt, d: HD, at: [0, 0, 0], f: (HD * s.zoom) / (s.w / 2) };
   const layer = shade(shapes, cam, { W: fine.w, H: fine.h, oy: s.oy * GS, pow: power, boards: floor });
   paintLayer(fine, layer);
   if (!both) return;
@@ -339,8 +345,8 @@ const GATE = { half: 25, h: 42 };
 /* The stands overhead, from below: each band is a row of seats, higher toward you. */
 const underStands = (zb) => Array.from({ length: 16 }, (_, i) => [zb + i * 17, zb + (i + 1) * 17, 56 + i * 9]);
 
-function weightRoom({ w, h, power }) {
-  const s = underSeat({ w, h, tilt: 13 });
+function weightRoom({ w, h, power, push }) {
+  const s = underSeat({ w, h, tilt: 13, push });
   const shape = { hw: Math.max(57, w * 0.4), zb: -165, roof: underStands(-165) };
   const room = makePix(w, h);
   const lamps = lampsOf(s);
@@ -371,7 +377,7 @@ function weightRoom({ w, h, power }) {
   const gw = x1 - x0;
   const gh = y1 - y0;
   const out = makePix(gw, gh);
-  drawRoom(out, { w: gw, h: gh, tilt: 20, yaw: 0, zoom: 0.36, oy: gh - 6, closed: true }, { power: 1 });
+  drawRoom(out, { w: gw, h: gh, tilt: 20, yaw: 0, zoom: 0.36 * s.zoom, oy: gh - 6, closed: true }, { power: 1 });
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) P.set(x0 + i, y0 + j, Math.min(8, out.data[j * gw + i] + (j > gh * 0.45 ? 1 : 0)));
   P.rect(x0 - 2, y0 - 2, gw + 4, 2, 5);
   P.rect(x0 - 2, y0 - 2, gw + 4, 1, 7);
@@ -400,8 +406,8 @@ function weightRoom({ w, h, power }) {
 /* ---------- Profile: the locker room ---------- */
 
 const LOCKER = { w: 15, h: 56, d: 13 };
-function lockerRoom({ w, h, power }) {
-  const s = underSeat({ w, h, tilt: 14 });
+function lockerRoom({ w, h, power, push }) {
+  const s = underSeat({ w, h, tilt: 14, push });
   const hw = Math.max(53, w * 0.4);
   const zb = -100;
   const shape = { hw, zb, roof: [[zb, 400, 92]] };
@@ -482,16 +488,43 @@ function flag(P, x, y, on, label) {
   return P.text(label, x - (label.length * 4 - 1) / 2 + 0.5, y + 5, on ? 8 : 4);
 }
 
+/* What hangs in front of a room, in room pixels: the board, and Profile's two milestones beside it. 9 = nothing there. */
+function hang(name, { w, h, lines, cells, earned }) {
+  const s = underSeat({ w, h, tilt: 13 });
+  const hung = makePix(w, h);
+  hung.data.fill(9);
+  hung.crown = board(hung, s, { l1: lines[0], l2: lines[1], cells });
+  if (name === "profile") {
+    const P = draw(hung);
+    for (const [i, x] of [Math.round(w / 2) - 28, Math.round(w / 2) + 28].entries()) {
+      for (const c of [x - 5, x + 5]) P.rect(c, 0, 1, Math.round(s.oy - 68), 3);
+      flag(P, x, Math.round(s.oy - 68), earned[i + 1], ["100", "1K"][i]);
+    }
+  }
+  return hung;
+}
+
+/** Put what hangs in a room (`drawHall(...).hung`) over a fine picture of it, from room row `from` down. */
+export function hangOver(fine, hung, from = 0) {
+  for (let j = from * GS; j < fine.h; j++) {
+    for (let i = 0; i < fine.w; i++) {
+      const v = hung.data[((j / GS) | 0) * hung.w + ((i / GS) | 0)];
+      if (v !== 9) fine.data[j * fine.w + i] = v;
+    }
+  }
+}
+
 /**
  * A room as a fine picture (`w * GS` by `h * GS`).
  * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
  * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished; weeks: your longest streak, from keepsakeWeeks (History)
  * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
+ * - push: 1 where the camera stands; less, a step of the way in (0 = BACK): the room alone, nothing hung in it
  * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists the lit fans' (your workouts') heads as [x, y] (2 x 2 fine pixels), for camera flashes and the cat; `cat` is where the cat sits (keepsakes.js), `bulbs` each strobe's first bulb.
  */
-export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, weeks = 0, earned = [] }) {
+export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, weeks = 0, earned = [], push = 1 }) {
   let fine;
-  const s = underSeat({ w, h, tilt: 13 });
+  const s = underSeat({ w, h, tilt: 13, push });
   let heads = [];
   let cat = null;
   let bulbs = [];
@@ -510,7 +543,7 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
     heads = fans.map((f) => fan(P, f, full)).filter(Boolean);
     if (full) drawConfetti(fine);
   } else {
-    const had = kept(name, { w, h, power });
+    const had = kept(name, { w, h, power, push });
     fine = had.fine;
     if (earned[0] && had.shelf) {
       // your crown, on the shelf of your locker
@@ -519,25 +552,11 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
       CROWN.forEach((r, b) => [...r].forEach((c, i) => c === "#" && P.set(x - 4 + i, y - CROWN.length + b, 8)));
     }
   }
-  // the board hangs in front of everything
-  const hung = makePix(w, h);
-  hung.data.fill(9);
-  const crown = board(hung, s, { l1: lines[0], l2: lines[1], cells });
-  if (name === "profile") {
-    // the two milestones hang either side of it
-    const P = draw(hung);
-    for (const [i, x] of [Math.round(w / 2) - 28, Math.round(w / 2) + 28].entries()) {
-      for (const c of [x - 5, x + 5]) P.rect(c, 0, 1, Math.round(s.oy - 68), 3);
-      flag(P, x, Math.round(s.oy - 68), earned[i + 1], ["100", "1K"][i]);
-    }
-  }
-  for (let j = 0; j < fine.h; j++) {
-    for (let i = 0; i < fine.w; i++) {
-      const v = hung.data[((j / GS) | 0) * w + ((i / GS) | 0)];
-      if (v !== 9) fine.data[j * fine.w + i] = v;
-    }
-  }
-  fine.crown = crown;
+  if (push < 1) return fine;
+  // the board hangs in front of everything, and stays put while the camera moves
+  fine.hung = hang(name, { w, h, lines, cells, earned });
+  hangOver(fine, fine.hung);
+  fine.crown = fine.hung.crown;
   fine.heads = heads;
   fine.cat = cat;
   fine.bulbs = bulbs;

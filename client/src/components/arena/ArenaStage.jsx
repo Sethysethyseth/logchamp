@@ -556,8 +556,7 @@ function bindSwipe(st, stage) {
  * moves with the sheet's top edge as one piece: the window scroll carries
  * both, and `position: sticky` holds the stage at strip height. A route's
  * size change grows or shrinks the spacer the stage is anchored to, so the
- * room can never move against the sheet's edge. The camera only walks
- * sideways. Nothing inside a page has to know the arena exists.
+ * room can never move against the sheet's edge. Nothing inside a page has to know the arena exists.
  */
 export function ArenaStage() {
   const canvasRef = useRef(null);
