@@ -29,6 +29,8 @@ import { DevFeedbackPage } from "./pages/DevFeedbackPage.jsx";
 import { HelloPage } from "./pages/HelloPage.jsx";
 import { RouteTransition } from "./components/motion/RouteTransition.jsx";
 import { CrownIntroHost } from "./components/motion/CrownIntro.jsx";
+import { useAuth } from "./context/AuthContext.jsx";
+import { useAccountPrefsSync } from "./lib/trainingPrefs.js";
 
 function HomeRoute() {
   const location = useLocation();
@@ -44,6 +46,7 @@ function HomeRoute() {
 }
 
 export default function App() {
+  useAccountPrefsSync(useAuth().currentUser?.id);
   return (
     <>
     <CrownIntroHost />

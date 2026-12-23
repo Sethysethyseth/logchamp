@@ -26,6 +26,13 @@ export function setSetEditsAllowed(allowed) {
   });
 }
 
+export function setPlansAllowed(allowed) {
+  return http("/ai/consent/plans", {
+    method: "PUT",
+    body: { allowed: Boolean(allowed) },
+  });
+}
+
 /** Fixes assistants made to logged sets, newest first. */
 export function getSetChanges() {
   return http("/ai/set-changes");

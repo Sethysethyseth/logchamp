@@ -1,8 +1,9 @@
 /**
  * "Have AI fix this file" offer - shown when import has problems (bkr3).
- * Replaces the old AiLayoutOffer / pre-preview convert buttons.
+ * Without in-app AI it points to the user's own assistant instead.
  */
 
+import { Link } from "react-router-dom";
 import { AiWait } from "../../ai/AiWait.jsx";
 
 const IMPORT_FIX_MAX_COST = 4;
@@ -27,6 +28,7 @@ function formatNextQuestionTime(iso) {
  *   fixing: boolean,
  *   disabled?: boolean,
  *   onFix: () => void,
+ *   onUseAnyAi: () => void,
  *   buttonLabel: import("react").ReactNode,
  *   waitVerb?: string,
  * }} props
@@ -36,10 +38,29 @@ export function AiFileFixOffer({
   fixing = false,
   disabled = false,
   onFix,
+  onUseAnyAi,
   buttonLabel,
   waitVerb = "Fixing your file...",
 }) {
-  if (!coachStatus?.available) return null;
+  if (!coachStatus) return null;
+  if (!coachStatus.available) {
+    return (
+      <div className="bk-import-ai-layout">
+        <p className="bk-import-ai-layout__cost-text">
+          Your own AI can probably read this. Connect Claude or ChatGPT, give it the file and ask it to send
+          the block to LogChamp. It lands in your library as a draft.
+        </p>
+        <div className="bk-import-ai-layout__choices">
+          <Link className="btn btn-secondary" to="/profile/ai">
+            Connect your AI
+          </Link>
+          <button type="button" className="btn btn-ghost" onClick={onUseAnyAi}>
+            Copy and paste instead
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const weeklyCap = coachStatus.weeklyCap;
   const remaining =

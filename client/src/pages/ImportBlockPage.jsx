@@ -550,6 +550,24 @@ export function ImportBlockPage() {
     />
   );
 
+  function changeSource(v) {
+    setSource(v);
+    setFileError(null);
+    setErrors(null);
+    setNetworkError(null);
+    setImportFileName(null);
+    invalidateAiLayout();
+  }
+
+  function backToSource() {
+    // Return to source clears the recipe so the next Preview is deterministic.
+    invalidateAiLayout();
+    setPreview(null);
+    setStep(1);
+    setErrors(null);
+    setNetworkError(null);
+  }
+
   const aiFixOffer = (show) =>
     show ? (
       <AiFileFixOffer
@@ -557,6 +575,10 @@ export function ImportBlockPage() {
         fixing={fixingFile}
         disabled={previewing || creating || !String(text || "").trim()}
         onFix={() => void onAiFixFile()}
+        onUseAnyAi={() => {
+          backToSource();
+          changeSource("ai");
+        }}
         buttonLabel={fixButtonLabel}
         waitVerb={IMPORT_FIX_VERB}
       />
@@ -571,14 +593,7 @@ export function ImportBlockPage() {
           <>
             <ImportSourceStep
               source={source}
-              onSourceChange={(v) => {
-                setSource(v);
-                setFileError(null);
-                setErrors(null);
-                setNetworkError(null);
-                setImportFileName(null);
-                invalidateAiLayout();
-              }}
+              onSourceChange={changeSource}
               text={text}
               onTextChange={(v) => {
                 setText(v);
@@ -633,14 +648,7 @@ export function ImportBlockPage() {
               }}
               blockName={blockName}
               onBlockNameChange={setBlockName}
-              onBack={() => {
-                // Return to source clears the recipe so the next Preview is deterministic.
-                invalidateAiLayout();
-                setPreview(null);
-                setStep(1);
-                setErrors(null);
-                setNetworkError(null);
-              }}
+              onBack={backToSource}
               onCreate={() => void onCreate()}
               creating={creating}
               unit={deviceUnit}

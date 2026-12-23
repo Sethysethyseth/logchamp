@@ -30,6 +30,11 @@ export function deleteTemplate(id) {
   return http(`/templates/${id}`, { method: "DELETE" });
 }
 
+/** Keep a draft an assistant wrote. */
+export function acceptTemplate(id) {
+  return http(`/templates/${id}/accept`, { method: "POST" });
+}
+
 export function cloneTemplate(id) {
   return http(`/templates/${id}/clone`, { method: "POST" });
 }

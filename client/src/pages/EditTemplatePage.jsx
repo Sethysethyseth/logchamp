@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import * as templateApi from "../api/templateApi.js";
+import { Chip } from "../components/blocks/ui/Chip.jsx";
+import { ConfirmPanel } from "../components/ConfirmPanel.jsx";
 import { ErrorMessage } from "../components/ErrorMessage.jsx";
 import { LoadingState } from "../components/LoadingState.jsx";
 import { RirRpeToggleRow } from "../components/templates/RirRpeToggleRow.jsx";
@@ -15,6 +17,7 @@ import {
   templateToBuilderExercises,
 } from "../components/templates/workoutBuilderState.js";
 import { PUBLIC_PROGRAMS } from "../lib/featureFlags.js";
+import "../styles/blocks/bk-builder.css";
 
 /** Map stored useRIR/useRPE booleans to the either-or signal. RIR wins when both. */
 function storedBooleansToSignal(useRIR, useRPE) {
@@ -37,6 +40,8 @@ export function EditTemplatePage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(false);
+  const [isDraft, setIsDraft] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [workoutExercises, setWorkoutExercises] = useState(null);
   const [effortSignal, setEffortSignal] = useState(null);
   const useRIR = effortSignal === "rir";
@@ -65,6 +70,7 @@ export function EditTemplatePage() {
         setName(t.name || "");
         setDescription(t.description || "");
         setIsPublic(Boolean(t.isPublic));
+        setIsDraft(Boolean(t.isDraft));
         setEffortSignal(storedBooleansToSignal(Boolean(t.useRIR), Boolean(t.useRPE)));
         setUseTemplateDescription(Boolean(String(t.description ?? "").trim()));
         const exercises = templateToBuilderExercises(t);
@@ -115,10 +121,24 @@ export function EditTemplatePage() {
         useRPE,
         exercises,
       });
+      if (isDraft) await templateApi.acceptTemplate(templateId);
       navigate("/templates");
     } catch (err) {
       setError(err);
     } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function onDiscardDraft() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await templateApi.deleteTemplate(templateId);
+      navigate("/templates");
+    } catch (err) {
+      setError(err);
+      setConfirmDiscard(false);
       setSubmitting(false);
     }
   }
@@ -144,13 +164,28 @@ export function EditTemplatePage() {
     <div className="stack">
       <div className="row">
         <div>
-          <h1>Edit workout template</h1>
-          <p className="muted">Update exercises and visibility; changes apply to this template only.</p>
+          <h1>{isDraft ? "Review workout" : "Edit workout template"}</h1>
+          {isDraft ? null : (
+            <p className="muted">Update exercises and visibility; changes apply to this template only.</p>
+          )}
         </div>
         <Link className="btn btn-secondary" to="/templates">
           Cancel
         </Link>
       </div>
+
+      {isDraft ? (
+        <div className="bk">
+          <div className="bk-draft-banner" role="region" aria-label="Draft workout">
+            <div className="bk-draft-banner__lead">
+              <Chip tone="accent">From your assistant</Chip>
+              <p className="bk-draft-banner__text">
+                Change anything you like, then save it to your library at the bottom.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ErrorMessage error={error} />
 
@@ -249,10 +284,31 @@ export function EditTemplatePage() {
 
         <div className="row">
           <button className="btn" disabled={submitting || effortSignalRequired}>
-            {submitting ? "Saving…" : "Save changes"}
+            {submitting ? "Saving…" : isDraft ? "Save to library" : "Save changes"}
           </button>
+          {isDraft ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={submitting}
+              onClick={() => setConfirmDiscard(true)}
+            >
+              Discard
+            </button>
+          ) : null}
         </div>
       </form>
+      <ConfirmPanel
+        open={confirmDiscard}
+        tone="danger"
+        title="Discard this draft?"
+        body="It is removed from your library."
+        confirmLabel="Discard"
+        cancelLabel="Keep"
+        busy={submitting}
+        onConfirm={() => void onDiscardDraft()}
+        onCancel={() => setConfirmDiscard(false)}
+      />
     </div>
   );
 }

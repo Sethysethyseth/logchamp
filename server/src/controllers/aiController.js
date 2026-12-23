@@ -5,6 +5,7 @@ const {
   isConsentActive,
   blockDraftsAllowed,
   setEditsAllowed,
+  plansAllowed,
 } = require("../ai/consent");
 const { listSetChanges, undoSetChange } = require("../ai/setChangeAccess");
 const {
@@ -25,6 +26,7 @@ async function loadConsentPayload(userId) {
     connectorEnabled: user.aiConnectorEnabled,
     blockDraftsAllowed: blockDraftsAllowed(user.aiConsent),
     setEditsAllowed: setEditsAllowed(user.aiConsent),
+    plansAllowed: plansAllowed(user.aiConsent),
   };
 }
 
@@ -86,7 +88,7 @@ async function revokeConsent(req, res, next) {
     }
 
     // AI4: revoking consent must also revoke issued connector tokens.
-    // Also clear what assistants were allowed to write.
+    // Also clear every permission given on top of it.
     const existing = await prisma.aiConsent.findUnique({
       where: { userId },
     });
@@ -97,6 +99,7 @@ async function revokeConsent(req, res, next) {
           revokedAt: new Date(),
           blockDraftsAllowedAt: null,
           setEditsAllowedAt: null,
+          plansAllowedAt: null,
         },
       });
     }
@@ -170,7 +173,7 @@ async function setPermission(req, res, next, { field, offError }) {
 function setBlockDraftsAllowed(req, res, next) {
   return setPermission(req, res, next, {
     field: "blockDraftsAllowedAt",
-    offError: "Turn on AI access before letting assistants draft blocks.",
+    offError: "Turn on AI access before letting assistants write drafts.",
   });
 }
 
@@ -178,6 +181,13 @@ function setSetEditsAllowed(req, res, next) {
   return setPermission(req, res, next, {
     field: "setEditsAllowedAt",
     offError: "Turn on AI access before letting assistants fix sets.",
+  });
+}
+
+function setPlansAllowed(req, res, next) {
+  return setPermission(req, res, next, {
+    field: "plansAllowedAt",
+    offError: "Turn on AI access before letting assistants see plans.",
   });
 }
 
@@ -243,6 +253,7 @@ module.exports = {
   revokeConsent,
   setBlockDraftsAllowed,
   setSetEditsAllowed,
+  setPlansAllowed,
   getSetChanges,
   undoSetChangeById,
   signOutConnector,

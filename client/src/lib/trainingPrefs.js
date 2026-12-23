@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sendWeightUnit, syncAccountPrefs } from "./accountPrefs.js";
 import { loadEffortSignal, saveEffortSignal } from "./effortSignalPref.js";
 import { loadQuickWorkoutLogPrefs, saveQuickWorkoutLogPrefs } from "./quickWorkoutLogPrefs.js";
 import { loadWeightUnit, saveWeightUnit } from "./weightUnitPref.js";
@@ -73,6 +74,7 @@ export function setTrainingPref(name, value) {
   if (name === "weightUnit") {
     if (value !== "lbs" && value !== "kg") return;
     saveWeightUnit(value);
+    void sendWeightUnit(value);
   } else if (name === "effortSignal") {
     if (value !== "rir" && value !== "rpe") return;
     saveEffortSignal(value);
@@ -103,6 +105,20 @@ export function setTrainingPref(name, value) {
     return;
   }
   notify();
+}
+
+/** Keeps the unit and time zone the same as the account's while someone is signed in. */
+export function useAccountPrefsSync(userId) {
+  useEffect(() => {
+    if (!userId) return;
+    syncAccountPrefs()
+      .then((changed) => {
+        if (changed) notify();
+      })
+      .catch(() => {
+        /* the next sign-in or reload tries again */
+      });
+  }, [userId]);
 }
 
 export function useTrainingPrefs() {

@@ -130,7 +130,7 @@ export function DashboardPage() {
       try {
         const tmplData = await templateApi.getMyTemplates();
         if (!cancelled) {
-          setTemplates(Array.isArray(tmplData.templates) ? tmplData.templates : []);
+          setTemplates((tmplData.templates ?? []).filter((t) => !t.isDraft));
         }
       } catch {
         if (!cancelled) setTemplates([]);

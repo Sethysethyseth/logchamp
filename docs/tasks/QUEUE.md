@@ -20,6 +20,10 @@ LANDED 980d63e | ba4 two pages | Lifts against the plan first, Days second | opu
 
 LANDED ff23210 | see and fix sets | five connector tools, own switch, undo, one migration | opus, in-seat
 
+**Connector upgrade, December 23, 2026.** One unit, no block file.
+
+AWAITING MERGE | time zone, units, plans, exercise lookup, workout drafts | four connector tools, own switch, one migration | opus, in-seat. PR open into `dev`; waits for "migrate staging"
+
 **Exercises (SE), opened December 22, 2026 (Opus seat, cloud session).** Search,
 missing lifts, gear models, custom exercises.
 

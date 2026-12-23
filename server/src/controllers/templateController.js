@@ -257,6 +257,11 @@ async function updateTemplate(req, res, next) {
 
     if (isPublic !== undefined) {
       data.isPublic = Boolean(isPublic);
+      if (data.isPublic && existing.isDraft) {
+        return res.status(409).json({
+          error: "Save the draft to your library first.",
+        });
+      }
     }
 
     if (useRIR !== undefined) {
@@ -308,6 +313,34 @@ async function updateTemplate(req, res, next) {
     return res.status(200).json({
       template,
     });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/** The user keeps a draft an assistant wrote. */
+async function acceptTemplate(req, res, next) {
+  try {
+    const templateId = parsePositiveInt(req.params && req.params.id);
+
+    if (!templateId) {
+      return res.status(400).json({
+        error: "Template id must be a positive integer",
+      });
+    }
+
+    const { count } = await prisma.workoutTemplate.updateMany({
+      where: { id: templateId, userId: req.authUserId },
+      data: { isDraft: false },
+    });
+
+    if (count === 0) {
+      return res.status(404).json({
+        error: "Template not found",
+      });
+    }
+
+    return res.sendStatus(204);
   } catch (err) {
     return next(err);
   }
@@ -450,6 +483,7 @@ module.exports = {
   getPublicTemplates,
   getTemplateById,
   updateTemplate,
+  acceptTemplate,
   deleteTemplate,
   cloneTemplate,
 };

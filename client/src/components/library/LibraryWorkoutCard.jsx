@@ -15,6 +15,7 @@ export function LibraryWorkoutCard({
   onTogglePublic,
   onDelete,
 }) {
+  const isDraft = Boolean(t.isDraft);
   const exerciseCount = Array.isArray(t.exercises) ? t.exercises.length : 0;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const keepBtnRef = useRef(null);
@@ -48,6 +49,7 @@ export function LibraryWorkoutCard({
           {PUBLIC_PROGRAMS || t.isPublic ? (
             <Chip tone={t.isPublic ? "accent" : "neutral"}>{t.isPublic ? "Public" : "Private"}</Chip>
           ) : null}
+          {isDraft ? <Chip tone="warn">Draft</Chip> : null}
           {isCurrent ? <Chip tone="good">Current</Chip> : null}
         </div>
       </div>
@@ -90,40 +92,56 @@ export function LibraryWorkoutCard({
       ) : (
         <>
           <div className="bk-lib-card__primary">
-            <button
-              className="bk-lib-btn bk-lib-btn--primary"
-              type="button"
-              onClick={() => onStart(t.id)}
-              disabled={busy}
-            >
-              {isActing && actingAction === "start" ? "Starting…" : "Start"}
-            </button>
+            {isDraft ? (
+              <Link
+                className="bk-lib-btn bk-lib-btn--primary"
+                to={`/templates/${t.id}/edit`}
+                tabIndex={busy ? -1 : undefined}
+                aria-disabled={busy}
+                style={busy ? { pointerEvents: "none", opacity: 0.65 } : undefined}
+              >
+                Review
+              </Link>
+            ) : (
+              <button
+                className="bk-lib-btn bk-lib-btn--primary"
+                type="button"
+                onClick={() => onStart(t.id)}
+                disabled={busy}
+              >
+                {isActing && actingAction === "start" ? "Starting…" : "Start"}
+              </button>
+            )}
           </div>
 
           <div className="bk-lib-card__secondary">
-            <button
-              type="button"
-              className="bk-lib-btn bk-lib-btn--ghost"
-              disabled={busy}
-              onClick={() => onSetCurrent(t)}
-            >
-              Set as current
-            </button>
-            <Link
-              className="bk-lib-btn bk-lib-btn--ghost"
-              to={`/templates/${t.id}/edit`}
-              tabIndex={busy ? -1 : undefined}
-              aria-disabled={busy}
-              style={busy ? { pointerEvents: "none", opacity: 0.65 } : undefined}
-            >
-              Edit
-            </Link>
+            {isDraft ? null : (
+              <>
+                <button
+                  type="button"
+                  className="bk-lib-btn bk-lib-btn--ghost"
+                  disabled={busy}
+                  onClick={() => onSetCurrent(t)}
+                >
+                  Set as current
+                </button>
+                <Link
+                  className="bk-lib-btn bk-lib-btn--ghost"
+                  to={`/templates/${t.id}/edit`}
+                  tabIndex={busy ? -1 : undefined}
+                  aria-disabled={busy}
+                  style={busy ? { pointerEvents: "none", opacity: 0.65 } : undefined}
+                >
+                  Edit
+                </Link>
+              </>
+            )}
             {PUBLIC_PROGRAMS || t.isPublic ? (
               <button
                 type="button"
                 className="bk-lib-btn bk-lib-btn--ghost"
                 onClick={() => onTogglePublic(t)}
-                disabled={busy}
+                disabled={busy || isDraft}
               >
                 {isActing && actingAction === "toggle"
                   ? "Updating…"

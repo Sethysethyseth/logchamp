@@ -1,3 +1,15 @@
+## ARCHIVED December 23, 2026 (cloud session, connector) -
+## the top note, moved verbatim.
+
+> **Dec 23, 2026 (cloud): the arena between tabs, and one answer first.** Client only, no
+> migration. Going between tabs dips the arena's lights and brings them up on the next place
+> while the camera pushes in (Seth's pick, "Lights"); Home to Analytics still flies. On a
+> phone each tab opens on a short version that gives way to the page as you pull it up.
+> Streaks go by the day a workout was done, and History's stands grow (with a cat).
+> How it works: REFERENCE "Arena map". Earlier today: archive, top entries.
+> **NOT checked by an agent:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
+> frames a second instead of 60, plus the old pause while a page opens.
+
 ## ARCHIVED December 23, 2026 (cloud session, tab lights) -
 ## the top note, moved verbatim.
 

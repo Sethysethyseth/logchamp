@@ -75,7 +75,7 @@ export function TrainingPrefsForm({ variant = "page", effortNote, layout = null 
             onChange={(value) => setTrainingPref("weightUnit", value)}
           />
           <p className="training-prefs-field__helper muted small">
-            Changes how weights are shown. Numbers you&apos;ve logged aren&apos;t converted.
+            The unit you log in, on all your devices. Numbers you&apos;ve logged aren&apos;t converted.
           </p>
         </div>
         <div className="training-prefs-field">

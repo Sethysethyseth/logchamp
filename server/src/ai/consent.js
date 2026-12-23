@@ -36,7 +36,7 @@ function connectorAccess({ consentRow, aiConnectorEnabled }) {
   return { allowed: true, reason: null };
 }
 
-/** Opt-in for connector draft creation (BK11). Off unless timestamp is set. */
+/** Opt-in for connector drafts, blocks and workouts (BK11). Off unless timestamp is set. */
 function blockDraftsAllowed(consent) {
   if (!isConsentActive(consent)) return false;
   return consent.blockDraftsAllowedAt != null;
@@ -48,6 +48,12 @@ function setEditsAllowed(consent) {
   return consent.setEditsAllowedAt != null;
 }
 
+/** Opt-in for reading plans and notes. Off unless timestamp is set. */
+function plansAllowed(consent) {
+  if (!isConsentActive(consent)) return false;
+  return consent.plansAllowedAt != null;
+}
+
 module.exports = {
   CONNECTOR_SCOPE,
   isConsentActive,
@@ -55,4 +61,5 @@ module.exports = {
   connectorAccess,
   blockDraftsAllowed,
   setEditsAllowed,
+  plansAllowed,
 };

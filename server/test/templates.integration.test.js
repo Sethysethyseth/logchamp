@@ -1,5 +1,6 @@
 const request = require("supertest");
 const app = require("../src/app");
+const prisma = require("../src/lib/prisma");
 
 function uniqueEmail(suffix) {
   const base = (expect.getState().currentTestName || "test")
@@ -276,5 +277,21 @@ describe("Template integration", () => {
     const again = await agent.get(`/templates/${id}`).send();
     expect(again.status).toBe(404);
   });
-});
 
+  test("an assistant's draft can't be started or shared until its owner saves it", async () => {
+    const agent = request.agent(app);
+    const other = request.agent(app);
+    await registerAndLogin(agent, { email: uniqueEmail("me"), password: "password123" });
+    await registerAndLogin(other, { email: uniqueEmail("other"), password: "password123" });
+    const { id } = await createTemplate(agent, { name: "Draft", isPublic: false, exerciseName: "Squat" });
+    await prisma.workoutTemplate.update({ where: { id }, data: { isDraft: true, source: "connector" } });
+
+    expect((await agent.post(`/sessions/start/${id}`).send()).status).toBe(409);
+    expect((await agent.patch(`/templates/${id}`).send({ isPublic: true })).status).toBe(409);
+    expect((await other.post(`/templates/${id}/accept`).send()).status).toBe(404);
+    expect((await agent.get(`/templates/${id}`)).body.template.isDraft).toBe(true);
+
+    expect((await agent.post(`/templates/${id}/accept`).send()).status).toBe(204);
+    expect((await agent.post(`/sessions/start/${id}`).send()).status).toBe(201);
+  });
+});

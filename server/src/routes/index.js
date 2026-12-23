@@ -10,6 +10,7 @@ const feedbackRoutes = require("./feedbackRoutes");
 const analyticsRoutes = require("./analyticsRoutes");
 const aiRoutes = require("./aiRoutes");
 const coachRoutes = require("./coachRoutes");
+const prefsRoutes = require("./prefsRoutes");
 const {
   buildProtectedResourceMetadata,
 } = require("../ai/protectedResource");
@@ -75,5 +76,6 @@ router.use("/feedback", feedbackRoutes);
 router.use("/analytics", analyticsRoutes);
 router.use("/ai", aiRoutes);
 router.use("/coach", coachRoutes);
+router.use("/prefs", prefsRoutes);
 
 module.exports = router;

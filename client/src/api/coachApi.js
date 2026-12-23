@@ -1,4 +1,5 @@
 import { http } from "./http.js";
+import { HOSTED_AI } from "../lib/featureFlags.js";
 
 /**
  * In-app AI client (ai-layer.md Lane B): status, own key, palette and import
@@ -78,7 +79,18 @@ export function messageFrom429(body) {
 
 export async function getCoachStatus() {
   try {
-    return await http("/coach/status");
+    const status = await http("/coach/status");
+    if (!HOSTED_AI && status?.source === "hosted") {
+      return {
+        ...status,
+        available: false,
+        help: { available: false },
+        source: null,
+        reason: status.consentGranted ? "no_key" : status.reason,
+        weeklyCap: null,
+      };
+    }
+    return status;
   } catch (err) {
     if (err && err.status === 429) {
       const body = err.body || null;

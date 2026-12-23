@@ -386,6 +386,23 @@ the weight, reps, RIR or RPE of sets in FINISHED workouts. One module,
   list in Profile -> AI access, and undo (which works with the switch off).
 - Logging whole workouts from an assistant is still out.
 
+**AMENDED December 23, 2026 (Seth: assistants should see and do as much as they
+can without breaking the app, but not log workouts).** On top of the above:
+
+- **Account facts, not guesses.** `UserPrefs` holds the weight unit and time zone;
+  the app reports both (`client/src/lib/accountPrefs.js`). Every answer carries
+  `lifter` (unit, zone, today). A plain date in an argument is the user's own day.
+  A unit never picked is sent as "lb, not confirmed", never as a fact.
+- **Reading plans and notes:** its own switch (`AiConsent.plansAllowedAt`, off by
+  default), because people agreed to text that said notes stay here.
+  `server/src/ai/planAccess.js`: `list_plans`, `get_plan`. The same switch adds
+  notes to `get_workout`, which still needs the sets switch.
+- **Workout drafts:** `create_workout_draft` (`workoutDraftAccess.js`), under the
+  drafts switch and with its limits. Same promise as block drafts: create-only,
+  and the server refuses to start or share one until its owner saves it.
+- **`search_exercises`** (`exerciseLookup.js`): the app's own search; main switch only.
+- **Still no logging.** An assistant cannot start a workout, add a set or delete.
+
 ### 4.3 Entitlement gate
 
 Lane A ships free, but behind a real check from day one (Seth's decision 2).
