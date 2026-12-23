@@ -12,7 +12,7 @@
 > `list_blocks`, `get_block_progress`.
 > Checked: 1035 unit tests, build, the local rig at 360 / 375 / 390 / 1280, six
 > palettes. NOT run: integration suite, a live connector sign-in.
-> Exercises wave (se1-se9), same day, also on `dev`: PICK UP HERE 1.
+> Exercises wave (se1-se10), same day, also on `dev`: PICK UP HERE 1.
 
 **Next action (Seth):** smoke on staging, on your phone:
 - Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
@@ -20,7 +20,7 @@
 - Block page > Analytics opens that block; one tap returns to Regular.
 - Still open from the Exercises wave: a made-up lift mid-workout (gear line, Change,
   Auto, Plain plates), "Bulgarian split squat" and "assisted dips", a leg press in
-  Analytics, search, left/right sets, the custom exercise sheet.
+  Analytics, search, "assisted pull up" and "single leg rdl", left/right sets, the custom exercise sheet.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -54,12 +54,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
      set-up words (`looseness`) and answers `fuzzy`: never picked without a tap. So do bare
      muscle names. 148 queries it had not seen: right lift first 106 -> 130, missed 41 -> 10
      (139 and 3 after fixing what they showed). `similarLift` uses search: compare it on many names when search changes.
-   - **[se10] Everyday lifts, BUILT, WAITING on "migrate staging"** (branch
-     `se10-everyday-lifts`). 48 lifts from `docs/specs/missing-lifts.md` section 1; 5 more
+   - **[se10] Everyday lifts, LANDED 36eafdf.** 48 lifts from `docs/specs/missing-lifts.md` section 1; 5 more
      were already in the catalog under odd names, so search finds them (no second lift,
-     history stays whole). Migration `20261223020000_add_everyday_lifts`: rows only.
-     Merging to `dev` RUNS it (Render's build), so merge only on Seth's phrase. PROD needs
-     it too, before `push-to-main`. Tibialis Raise counts as calves (no shin muscle).
+     history stays whole). Migration `20261223020000_add_everyday_lifts`: rows only,
+     on staging since Dec 22 (8:35 PM). PROD needs it too, before `push-to-main`. Tibialis Raise counts as calves (no shin muscle).
      `similarLift` asks a split vote again of the plain lifts: 2,309 -> 2,418 of 2,686
      outside names get a suggestion; hiding each known lift, right 206 -> 219, wrong 27 -> 32.
      The ~30 rarer lifts (section 2) are not approved.
@@ -116,11 +114,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics. Two migrations (se4 rows, se8 column), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics. Three migrations (se4 rows, se8 column, se10 rows), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `claude/fervent-edison-4ikq8z` | Merged (PR 17). | Prune once idle. |
-| `se10-everyday-lifts` | **48 lifts + a data migration.** Checked, not merged. | Merge to `dev` when Seth says "migrate staging". |
-| `se8-gear-pick`, `se9-search` | Merged. | Prune once idle. |
+| `se8-gear-pick`, `se9-search`, `se10-everyday-lifts` | Merged. | Prune once idle. |
 | `se6-gear-models` | Merged. | Prune once idle. |
 | `bl6-block-views` | Merged (ba1-ba3). | Prune once idle, with its worktree and the two `worktree-agent-*` ones. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
