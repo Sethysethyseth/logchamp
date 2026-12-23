@@ -6,10 +6,14 @@
 > phone each tab opens on a short version that gives way to the page as you pull it up.
 > Streaks go by the day a workout was done, and History's stands grow (with a cat).
 > How it works: REFERENCE "Arena map". Earlier today: archive, top entries.
-> **NOT checked:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
+> **NOT checked by an agent:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
 > frames a second instead of 60, plus the old pause while a page opens.
 
-**Next action (Seth):** smoke on staging, on your phone, then the pre-main review:
+**Next action (agent): the pre-main review.** Seth tried the preview on Dec 23 and said
+"looks good", so it can start now: "PICK UP HERE" item 1.
+
+**Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
+these he tried. Not blockers for the review; worth a pass before "push to main":
 - Tap and swipe through all five tabs with the arena open: the lights dip and come up, the
   scoreboard stays lit, on Analytics the lift lands after. Stop a swipe half way and let go.
 - Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
@@ -46,9 +50,9 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 ## PICK UP HERE (next session)
 
 1. **Start here: the pre-main review** (Seth asked for it Dec 23; Opus seat, skill
-   `pre-main-review`). It starts after his smoke; if he has not said how that went, ask
-   him in one line. Smoke notes = fix them on `dev` first. Then:
-   - **What:** `origin/main` (`bb77683`, Dec 5) to `origin/dev`: about 140 commits, 435
+   `pre-main-review`). His sign-off is in (Dec 23, "looks good"): start, no need to ask.
+   The verdict goes to him; fixes land on `dev`.
+   - **What:** `origin/main` (`bb77683`, Dec 5) to `origin/dev`: about 140 commits, 430
      files. Seven waves, each with its notes in the archive's December entries: Block Lens
      and the on-page editors, UI refresh 1 + 2 (arena, coach chat removed), Exercises
      (se1-se10), Block analytics, assistant set fixes, tab changes, stands and streaks.
