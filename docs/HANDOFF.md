@@ -66,8 +66,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    - Names stay as they are ("Barbell Bench Press - Medium Grip"): Seth, Dec 22.
    - **[se9] Search, LANDED.** A name with a word too many ("seated hammer curl") drops
      set-up words (`looseness`) and answers `fuzzy`: never picked without a tap. So do bare
-     muscle names. 148 queries it was not tuned on: right lift first 106 -> 139, no result
-     41 -> 3. `similarLift` uses search: compare it on many names when search changes.
+     muscle names. 148 queries it had not seen: right lift first 106 -> 130, missed 41 -> 10
+     (139 and 3 after fixing what they showed). `similarLift` uses search: compare it on many names when search changes.
    - **Missing lifts:** `docs/specs/missing-lifts.md`, ~50 everyday + ~30 rare, against
      three bigger databases. A LIST ONLY: Seth picks, then it is a data migration like se4.
 2. **The big update** (only when Seth says "push to main"). Before it:

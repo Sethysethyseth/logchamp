@@ -12,8 +12,8 @@ Dec 22, 2026: 26 of the 53 custom exercises on prod were lifts the catalog
 already had under another name ("quad extensions", "hip abductor", "peck deck").
 The rest are common gym names for the same movement.
 
-A second pass the same day graded search on 428 typed queries and 148 it was not
-tuned on. The terms it added are abbreviations (cgbp, bss, ghr, tgu), app names
+A second pass the same day graded search on 428 typed queries and 148 more it
+had not seen. The terms it added are abbreviations (cgbp, bss, ghr, tgu), app names
 ("iso lateral", "chest supported") and nicknames (lat prayer, prowler, french press).
 
 ## Rules
