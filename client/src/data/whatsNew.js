@@ -33,7 +33,7 @@
 export const RELEASES = [
   {
     id: "2026-12-arena-floor",
-    date: "2026-12-22",
+    date: "2026-12-23",
     title: "Your lifts, on the arena floor",
     tagline: "Every tab is a room in the arena now, starting at the login screen.",
     action: { label: "See it on Analytics", to: "/analytics" },
@@ -76,7 +76,7 @@ export const RELEASES = [
       {
         heading: "Rooms for History, Library and Profile",
         body: [
-          "Each is its own part of the arena: History is the stands, Library the weight room under them, Profile the locker room. History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. The rest of the crowd grows with every workout you finish, up to a full house at 1,000. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
+          "Each is its own part of the arena: History is the stands, Library the weight room under them, Profile the locker room. History's seats are your last 11 weeks: a row for each week, a section for each day. Every workout lights up its section, and the one you open gets on its feet. The rest of the crowd grows with every workout you finish, up to a full house at 1,000, and each week of your first ten in a row adds something to the place. Change tab and the lights go down on one room and come up on the next. Library's board follows your block. In Profile, your first workout puts a crown in your locker, and your 100th and 1,000th each hang a banner.",
         ],
         where: "The top of each tab, with Arena on. Scroll up past the top for the full view",
       },

@@ -217,7 +217,7 @@ html[data-mx-dir="back"]::view-transition-new(mx-page) {
 }
 
 /* Tab to tab on a phone: one push. Both pages cross the whole width, solid,
-   on the same curve and length as the Arena's camera (arenaEngine WALK_MS).
+   while the Arena's lights dip and rise on the next place (arenaEngine DIP_MS, RISE_MS).
    The group itself never moves; --mx-tab-dy keeps the old page where it was
    on screen. The folded room stays over both. */
 @media (max-width: 719.98px) {
