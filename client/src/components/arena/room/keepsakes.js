@@ -2,14 +2,15 @@
  * week in a row, ten in all, then a giant at a full year. All of it stays (the
  * longest streak counts, so a missed week takes nothing away). An easter egg:
  * nothing announces it.
- * Drawn on the fine picture (GS per room pixel), behind the board and the
+ * Drawn on the fine picture, behind the board and the
  * crowd. Pure: no DOM, the same input always gives the same picture. */
+import { CAT_BOX, drawCat } from "./cat.js";
 import { BAY } from "./pix.js";
-import { GS } from "./room.js";
 
 /* In the order they come. From `roof` on, the stands are under the night sky. */
-export const KEEPSAKES = ["pennants", "cat", "flags", "roof", "moon", "city", "blimp", "star", "planet", "finale"];
+export const KEEPSAKES = ["pennants", "cat", "lights", "roof", "moon", "city", "blimp", "star", "planet", "finale"];
 export const YEAR = 52; // the week the giant comes
+export const LIGHTS = KEEPSAKES.indexOf("lights") + 1; // more lamps, drawn with the stands (halls.js)
 export const ROOF = KEEPSAKES.indexOf("roof") + 1; // the week the roof opens
 
 const hash = (x, y) => {
@@ -27,7 +28,6 @@ const BLIMP = [
   "......#########.........",
   ".........ooooo..........",
 ];
-const CAT = ["#...#....", "#####....", "#o#o#....", "#####....", ".####...#", ".#####..#", ".######.#", ".#######."];
 
 /** The longest streak as far as the picture cares: it changes at 1 to 10 weeks and at a year. */
 export const keepsakeWeeks = (best) => (best >= YEAR ? YEAR : Math.max(0, Math.min(best || 0, KEEPSAKES.length)));
@@ -37,6 +37,7 @@ export const keepsakeWeeks = (best) => (best >= YEAR ? YEAR : Math.max(0, Math.m
  * @param weeks how many weeks' things to draw, from keepsakeWeeks
  * @param rim x -> the top of the wall behind the last row; deck: x -> where the sky ends (fine pixels)
  * @param posts the lamp posts: [{ x, y }], x to the pixel, from y down (fine pixels)
+ * @returns the cat, once it is there: its corner, and the pixels behind CAT_BOX
  */
 export function drawKeepsakes(pix, { weeks, rim, deck, posts }) {
   const { w: W, data } = pix;
@@ -198,25 +199,13 @@ export function drawKeepsakes(pix, { weeks, rim, deck, posts }) {
     }
   }
 
-  if (has("flags")) {
-    for (const side of [-1, 1]) {
-      const x = Math.round(mid + side * 95);
-      const foot = rim(x);
-      const top = foot - 25;
-      for (let y = top; y < foot; y++) for (const a of [0, 1]) put(x + a, y, a ? 4 : 6);
-      for (let a = 0; a < 17; a++) {
-        const wave = Math.round(Math.sin(a / 2.6) * 1.2);
-        for (let b = 0; b < 10; b++) put(side < 0 ? x + 2 + a : x - 1 - a, top + 1 + b + wave, b === 0 || b === 9 ? 5 : Math.cos(a / 2.6) > 0 ? 7 : 6);
-      }
-    }
-  }
-
-  if (has("cat")) {
-    const x = Math.round(mid + 53);
-    const y = rim(x) - CAT.length + 1;
-    for (const [a, b] of [[-1, 0], [1, 0], [0, -1]]) shape(CAT, x + a, y + b, () => 0, put);
-    shape(CAT, x, y, (c) => (c === "o" ? 0 : 8), put);
-  }
+  if (!has("cat")) return null;
+  const x = Math.round(mid + 53);
+  const y = rim(x) - 7;
+  const [bx, by, bw, bh] = CAT_BOX;
+  const under = Array.from({ length: bw * bh }, (_, i) => data[(y + by + Math.floor(i / bw)) * W + x + bx + (i % bw)] ?? 0);
+  drawCat(put, x, y);
+  return { x, y, under };
 }
 
 /** The 1,000th workout: confetti over a full house. */

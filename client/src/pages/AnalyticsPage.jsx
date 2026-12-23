@@ -51,6 +51,8 @@ import { formatEstimate, formatWeight } from "../lib/weightDisplay.js";
 import { buildExecutionVerdict, formatPlanActual, formatPlannedSummary, formatActualSummary } from "../lib/executionVerdict.js";
 import { resetLayoutScreen, setAnalyticsLayout, useLayout } from "../lib/layoutPref.js";
 import { EditBoard } from "../components/board/EditBoard.jsx";
+import { keepPageUp } from "../lib/glance.js";
+import { hasGlance } from "../lib/glanceFacts.js";
 import { EditButton, EditDock } from "../components/board/EditDock.jsx";
 import { useLayoutEdit } from "../components/board/useLayoutEdit.js";
 import {
@@ -1147,7 +1149,7 @@ export function AnalyticsPage() {
   let glance = null;
   if (!error && !editing) {
     if (inBlockScope) glance = blockSummary ? <BlockGlance summary={blockSummary} /> : null;
-    else if (summary && !isEmpty && !undecided) {
+    else if (summary && !isEmpty && !undecided && hasGlance(summary)) {
       glance = <AnalyticsGlance summary={summary} view={view} scope={summaryScope} weeks={summaryWeeks} />;
     }
   }
@@ -1157,7 +1159,8 @@ export function AnalyticsPage() {
       pageRef={pageRef}
       className={`stack analytics-page${quiet ? " mx-quiet" : ""}`}
       glance={glance}
-      loading={showSkeleton}
+      loading={showSkeleton && !edit.editing}
+      elsewhere={view !== "strength" || searchParams.get("show") === "days" || searchParams.has("exercise")}
       label="Analytics at a glance"
     >
       <div>
@@ -1321,7 +1324,13 @@ export function AnalyticsPage() {
               </EditButton>
             )}
             <EditDock
-              edit={edit}
+              edit={{
+                ...edit,
+                leave() {
+                  edit.leave();
+                  keepPageUp();
+                },
+              }}
               label="Edit Analytics"
               onReset={() => {
                 edit.flipAll();

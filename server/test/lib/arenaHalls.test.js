@@ -15,13 +15,13 @@ const scope = (file, out) => `const { ${out} } = (() => {\n${src(file)}\nreturn 
 const PIX = scope("pix.js", "BAY, CROWN, FONT, makePix");
 const ROOM = (out) => scope("room.js", out);
 const GEAR = `const { box, cyl, gearLayer, paintLayer, shade } = (() => {\n${ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale")}\n${src("gear.js")}\nreturn { box, cyl, gearLayer, paintLayer, shade };\n})();`;
-const KEEP = scope("keepsakes.js", "KEEPSAKES, ROOF, YEAR, drawConfetti, drawKeepsakes, keepsakeWeeks");
+const KEEP = scope("cat.js", "CAT_BOX, drawCat, makeCat, pickVictim") + scope("keepsakes.js", "KEEPSAKES, LIGHTS, ROOF, YEAR, drawConfetti, drawKeepsakes, keepsakeWeeks");
 const app = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), KEEP, src("halls.js"), "return drawHall;"].join("\n"))();
 const gear = new Function(
   [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), src("gear.js"), "return { gearLayer, planLayer, plateSizes, seat };"].join("\n")
 )();
 
-const { KEEPSAKES, YEAR, keepsakeWeeks } = new Function([PIX, ROOM("GS"), KEEP, "return { KEEPSAKES, YEAR, keepsakeWeeks };"].join("\n"))();
+const { CAT_BOX, drawCat, makeCat, pickVictim, KEEPSAKES, YEAR, keepsakeWeeks } = new Function([PIX, KEEP, "return { CAT_BOX, drawCat, makeCat, pickVictim, KEEPSAKES, YEAR, keepsakeWeeks };"].join("\n"))();
 
 const SIZE = { w: 103, h: 120 };
 const DAYS = [0, 2, 4, 5, 1, 3, 6];
@@ -39,7 +39,7 @@ const cells = [
 const PICTURES = [
   ["History", "history", { lines: ["24", "WORKOUTS"], crowd, spot: { week: 8, day: 2, nth: 0 } }],
   ["Library with a block", "library", { lines: ["BLOCK W3", ""], cells }],
-  ["Library with none", "library", { lines: ["PROGRAMS", "NONE YET"] }],
+  ["Library with none", "library", { lines: ["NO BLOCK", "RUNNING"] }],
   ["Profile", "profile", { lines: ["STREAK", "8 WEEKS"], earned: [true, true, false] }],
 ];
 
@@ -125,6 +125,57 @@ describe("the three halls", () => {
       }
     }
     for (const size of [{ w: 90, h: 80 }, { w: 40, h: 24 }, { w: 320, h: 150 }]) expect(() => history({ ...size, crowd: none, weeks: YEAR, workouts: 1000 })).not.toThrow();
+  });
+
+  test("the cat comes in week 2 and what is behind it is kept for its trick", () => {
+    expect(history({ crowd: none, weeks: 1 }).cat).toBeNull();
+    const { cat, data, w } = history({ crowd: none, weeks: 2 });
+    const without = history({ crowd: none, weeks: 1 });
+    const [bx, by, bw] = CAT_BOX;
+    cat.under.forEach((v, i) => expect(v).toBe(without.data[(cat.y + by + Math.floor(i / bw)) * w + cat.x + bx + (i % bw)]));
+    // the box covers all of the sitting cat
+    const seen = [];
+    drawCat((x, y) => seen.push([x, y]), 0, 0);
+    expect(seen.every(([x, y]) => x >= bx && x < bx + bw && y >= by && y < by + CAT_BOX[3])).toBe(true);
+    expect(data[(cat.y + 1) * w + cat.x]).toBe(8);
+    for (let t = 0; t <= 1; t += 0.02) expect(() => drawCat((x, y, v) => expect(v >= 0 && v <= 8).toBe(true), 0, 0, t)).not.toThrow();
+  });
+
+  test("picked up and let go, the cat lands on someone, fights, and is home again", () => {
+    const pic = history({ crowd: lastWeek([1, 1, 1, 1, 1, 1, 1]), weeks: 2, workouts: 40 });
+    for (const [x, y] of [[20, 180], [103, 60], [200, 230], [2, 10], [120, 150]]) {
+      const cat = makeCat();
+      expect(cat.grab(0, pic.cat, x, y)).toBe(true);
+      cat.drop(0, pic.people, 0.5);
+      const modes = [];
+      for (let t = 0; t < 8000 && cat.busy(); t += 16) {
+        if (modes.at(-1) !== cat.mode()) modes.push(cat.mode());
+        cat.draw((a, b, v) => {
+          if (!(Number.isInteger(a) && Number.isInteger(b) && v >= 0 && v <= 8)) throw new Error(`bad pixel ${a},${b},${v}`);
+        });
+        cat.step(t);
+      }
+      expect(modes).toEqual(["fall", "fight", "leap", "smug"]);
+      expect(cat.busy()).toBe(false);
+    }
+    // put back where it was, it just sits down; an empty house only sends it home
+    const cat = makeCat();
+    cat.grab(0, pic.cat, pic.cat.x + 3, pic.cat.y + 12);
+    cat.drop(0, pic.people);
+    expect(cat.busy()).toBe(false);
+    cat.grab(0, pic.cat, 10, 200);
+    expect(cat.grab(0, pic.cat, 10, 200)).toBe(false);
+    cat.drop(0, []);
+    expect(cat.mode()).toBe("leap");
+    // over the stands it takes the next one down
+    const [hx, hy] = pickVictim([[50, 100], [50, 140], [90, 100]], 46, 100);
+    expect([hx, hy]).toEqual([50, 140]);
+    expect(pickVictim([], 0, 0)).toBeNull();
+  });
+
+  test("week 3 brings four more lights on a phone", () => {
+    expect(history({ crowd: none, weeks: 2 }).bulbs).toHaveLength(0);
+    expect(history({ crowd: none, weeks: 3 }).bulbs).toHaveLength(6);
   });
 
   test("no workouts: nobody in the seats", () => {

@@ -6,14 +6,21 @@
 > shows a glance that turns into the page as you pull it up (Seth picked them from a
 > preview): Analytics the lift on the platform, History the week and the last workout,
 > Library your block, Profile four settings shortcuts. The week streak moved from Profile
-> to History (page and board). How it works: REFERENCE "Arena map".
-> NOT checked: a real phone. Newest before this: archive, top entry.
+> to History (page and board). Streaks, stands and History now go by the day a workout was
+> done, not when Finish was tapped (existing users' streaks were too short). History's stands
+> grow: crowd by all-time workouts, one new thing per streak week to 10, a giant at 52, and a
+> cat to tap or drop on someone. How it works: REFERENCE "Arena map".
+> A review agent tried to break the first two parts: what it found is fixed. The
+> stands, cat and date change came after it (own tests only). NOT checked: a real phone.
+> **In talks with Seth, nothing built:** camera moves between all tabs, like Home to
+> Analytics, without changing how the arena looks. Newest before this: archive, top entry.
 
 **Next action (Seth):** smoke on staging, on your phone:
 - Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
   arena never comes back down by itself. Same with a workout running, and by tapping.
 - Each tab with the arena open: the short version, then pull up slowly and let go partway
   (the content finishes, the page stays put). Library: Open block and Pick another.
+- History: a 15 week streak on `test`; tap the cat, then pick it up and drop it on someone.
 - Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
   (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
   If Claude does not see the new tools, reconnect the connector.
@@ -163,8 +170,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   JWT_SECRET for the unit lane. Also REFERENCE "Cloud smoke rig".
 - **Staging accounts:** `test` / `password` (Seth's smoke login; 51
   workouts, 27 of them in two blocks added Dec 23: "Winter Strength" running, "Fall Base
-  Builder" ended. The API stamps finish times itself, so History, streak and "this week"
-  read them all as Dec 22-23); `test123` /
+  Builder" ended; 15 week streak); `test123` /
   `password` (Seth's, READ-ONLY for agents); `demo.critic@example.com` /
   `CriticDemo!2026` (writable; no custom exercises, leave it that way).
 - **Desktop (last known Nov 9 - verify before use):** lanes under

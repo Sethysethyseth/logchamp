@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
 import { loadAnalyticsWeeks } from "../../lib/analyticsRangePref.js";
 import { countCompleted, longestStreak, weekStreak } from "../../lib/profileStats.js";
+import { workoutDay } from "../../lib/workoutDay.js";
 import {
   banners,
   blockBoard,
@@ -64,10 +65,6 @@ function selectedIdFor(pathname, activeId) {
 }
 
 const setsOf = (session) => session?._count?.sets ?? (Array.isArray(session?.sets) ? session.sets.length : 0);
-const doneAt = (session) => {
-  const t = new Date(session?.completedAt || NaN).getTime();
-  return Number.isNaN(t) ? null : t;
-};
 
 /* The next local midnight - the week's edge. A store, so render stays pure; it checks once a minute. */
 const nextMidnight = () => new Date().setHours(24, 0, 0, 0);
@@ -89,7 +86,7 @@ function roomFacts(sessions, midnight) {
   let seats = 0;
   const crowd = Array.from({ length: STAND_WEEKS }, () => [0, 0, 0, 0, 0, 0, 0]);
   for (const session of sessions || []) {
-    const at = doneAt(session);
+    const at = workoutDay(session);
     if (at == null) continue;
     seats += 1;
     const dayAgo = Math.floor((midnight - at) / DAY_MS);
@@ -200,6 +197,51 @@ function stageHeight(size) {
 const TAP_PX = 10;
 /* Degrees the platform turns per css px of a sideways drag. */
 const TURN_DEG = 0.6;
+
+/* History's cat: tap it, or pick it up and let go. A finger that lands on it
+   belongs to it until it lifts: no scroll, no tab swipe, no closer look. */
+function bindCat(st, stage, canvas) {
+  let hold = null;
+  const at = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return st.arena.toWorld((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  };
+  const down = (e) => {
+    if (hold || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || !st.arena.onCat(at(e))) return;
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, up: false };
+    e.stopImmediatePropagation();
+    try {
+      stage.setPointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+  };
+  const move = (e) => {
+    if (hold?.id !== e.pointerId) return;
+    e.stopImmediatePropagation();
+    if (!hold.up && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < TAP_PX) return;
+    if (!hold.up) st.arena.grabCat(at(e));
+    hold.up = true;
+    st.arena.dragCat(at(e));
+  };
+  const up = (e) => {
+    if (hold?.id !== e.pointerId) return;
+    e.stopImmediatePropagation();
+    if (hold.up) st.arena.dropCat();
+    else if (e.type === "pointerup") st.arena.tapCat();
+    hold = null;
+    st.swallow = true; // the click after it is not a tap on the stage
+  };
+  // Not passive: this is what keeps the page still. The pages' own gestures listen further up.
+  const touch = (e) => {
+    if (!hold) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const all = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["touchstart", touch], ["touchmove", touch]];
+  for (const [type, fn] of all) stage.addEventListener(type, fn, { passive: false });
+  return () => all.forEach(([type, fn]) => stage.removeEventListener(type, fn));
+}
 
 /* Look closer. Pinch out to zoom in there (it turns the full view on first);
    drag to look around; pinch in or tap to step back to where you were, unless
@@ -591,6 +633,7 @@ export function ArenaStage() {
       },
       land: () => arena.relight(),
     });
+    const unbindCat = bindCat(st, stage, canvas); // before the others: a finger on the cat is only the cat's
     const unbindLook = bindLook(st, stage, canvas);
     const unbindSwipe = bindSwipe(st, stage);
     arena.resize();
@@ -623,6 +666,7 @@ export function ArenaStage() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       offBoard();
+      unbindCat();
       unbindLook();
       unbindSwipe();
       unfollow();
@@ -773,8 +817,8 @@ export function ArenaStage() {
   const seat = useMemo(() => seatIndex(sessions, selectedId), [sessions, selectedId]);
   const selected = useMemo(() => {
     if (selectedId == null) return null;
-    const session = (sessions || []).find((x) => String(x?.id) === selectedId && doneAt(x) != null);
-    return session ? { title: sessionDisplayTitle(session), completedAt: session.completedAt } : null;
+    const session = (sessions || []).find((x) => String(x?.id) === selectedId && workoutDay(x) != null);
+    return session ? { title: sessionDisplayTitle(session), completedAt: new Date(workoutDay(session)).toISOString() } : null;
   }, [sessions, selectedId]);
   const spot = useMemo(() => seatSpot(sessions, selectedId, midnight), [sessions, selectedId, midnight]);
   useEffect(() => {
@@ -838,7 +882,7 @@ export function ArenaStage() {
     return liveStart;
   })();
   const lastTitle = useMemo(() => {
-    const latest = (sessions || []).filter((x) => doneAt(x) != null).sort((a, b) => doneAt(b) - doneAt(a))[0];
+    const latest = (sessions || []).filter((x) => x?.completedAt).sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))[0]; // the one just saved
     return latest ? sessionDisplayTitle(latest) : "";
   }, [sessions]);
   const lastTitleRef = useRef(lastTitle);

@@ -9,7 +9,7 @@
  * wide and stands beside the bowl (arenaEngine.js). Pure: no DOM, the same
  * input always gives the same picture. */
 import { box, cyl, gearLayer, paintLayer, shade } from "./gear.js";
-import { drawConfetti, drawKeepsakes, ROOF } from "./keepsakes.js";
+import { drawConfetti, drawKeepsakes, LIGHTS, ROOF } from "./keepsakes.js";
 import { BAY, CROWN, FONT, makePix } from "./pix.js";
 import { GS, HD, drawRoom, project, upscale } from "./room.js";
 
@@ -77,9 +77,18 @@ function board(pix, s, { l1, l2, cells }) {
 /* The two lamps every room has, on the columns of the bowl's towers. */
 const lampsOf = (s) => [-1, 1].map((q) => ({ x: Math.round(s.w / 2) + q * 38, y: Math.round(s.oy - 62) }));
 
-/* Light in the air: a beam from each lamp to a spot on the picture, as in the bowl. */
-function beams(lamps, tx, ty, half) {
-  const all = lamps.map(({ x, y }) => ({ x: x + 0.5, y, ax: tx - x, ay: ty - y, len: Math.hypot(tx - x, ty - y) }));
+/* The week 3 lights: a second head on each column, and masts further out along the wall. */
+const moreLamps = (s) =>
+  [-1, 1].flatMap((q) => {
+    const [m, y] = [s.w / 2, Math.round(s.oy - 62)];
+    const out = [{ x: Math.round(m) + q * 38, y: y + 6 }, { x: Math.round(m) + q * 47, y: y + 2 }];
+    for (let far = 62; far < m; far += 15) out.push({ x: Math.round(m) + q * far, y: y + 3 });
+    return out.map((l) => ({ ...l, to: Math.round(m) - q * 22, dim: 0.44 / out.length })); // across to the other side
+  });
+
+/* Light in the air: a beam from each lamp to a spot on the picture (or its own), as in the bowl. */
+function beams(lamps, mx, ty, half) {
+  const all = lamps.map(({ x, y, to: tx = mx, dim = 1 }) => ({ dim, x: x + 0.5, y, ax: tx - x, ay: ty - y, len: Math.hypot(tx - x, ty - y) }));
   return (x, y) => {
     let v = 0;
     for (const l of all) {
@@ -88,8 +97,8 @@ function beams(lamps, tx, ty, half) {
       const d = Math.hypot(qx, qy);
       if (d < 1 || d > l.len * 1.2) continue;
       const g = Math.acos(Math.max(-1, Math.min(1, (qx * l.ax + qy * l.ay) / (d * l.len))));
-      if (g < half) v += 3.7 * (1 - g / half) ** 1.3 * (1 - (0.4 * d) / l.len);
-      v += 3.4 * Math.max(0, 1 - d / 8);
+      if (g < half) v += l.dim * 3.7 * (1 - g / half) ** 1.3 * (1 - (0.4 * d) / l.len);
+      v += (0.4 + 0.6 * l.dim) * 3.4 * Math.max(0, 1 - d / 8);
     }
     return v;
   };
@@ -127,14 +136,16 @@ const houseFull = (workouts) => {
    and dimmer as they climb. A workout fills its block; the open one is on its
    feet. Returns the fans to draw on the fine picture, and where the wall behind
    the last row is. Under an open roof the upper deck is three rows. */
-function stands(room, s, { power, crowd, spot, house, open }) {
+function stands(room, s, { power, crowd, spot, house, weeks }) {
   const P = draw(room);
   const W = room.w;
   const front = Math.round(s.oy + 7);
   const span = Math.min(17.5, W / DAYS / NEAR); // one block and its stairs, at size 1
   // the sides of the bowl come toward you
   const lift = (dx, r) => front - climb(r) + (dx / 52) ** 2 * (7 - r * 0.32);
-  const lamps = lampsOf(s);
+  const open = weeks >= ROOF;
+  const more = weeks >= LIGHTS ? moreLamps(s) : [];
+  const lamps = [...lampsOf(s), ...more];
   const air = beams(lamps, W / 2, front - 12, 0.38);
   const top = STAND_ROWS;
   for (let x = 0; x < W; x++) {
@@ -179,7 +190,9 @@ function stands(room, s, { power, crowd, spot, house, open }) {
       if (g < house * 0.9) P.set(x, y, g < 0.05 ? 5 : g < 0.25 ? 3 : 2);
     }
   }
-  lampHeads(P, lamps, (x) => Math.round(lift(x - W / 2, 0)) + 9);
+  lampHeads(P, more.filter((l) => Math.abs(l.x - W / 2) > 40), (x) => Math.round(lift(x - W / 2, top)) - 6);
+  lampHeads(P, lampsOf(s), (x) => Math.round(lift(x - W / 2, 0)) + 9);
+  lampHeads(P, more.filter((l) => Math.abs(l.x - W / 2) <= 40), (x) => Math.round(lift(x - W / 2, 0)) + 9);
 
   const fans = [];
   const out = Math.ceil(W / 2 / (span * sizeAt(top - 1))) + 1;
@@ -474,22 +487,27 @@ function flag(P, x, y, on, label) {
  * - lines: [l1, l2] for the board; cells: the block's weeks (Library only)
  * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished; weeks: your longest streak, from keepsakeWeeks (History)
  * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
- * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 2 fine pixels), for camera flashes.
+ * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists each fan's head as [x, y] (2 x 2 fine pixels), for camera flashes; `cat` is where the cat sits (keepsakes.js), `bulbs` each strobe's first bulb, `people` everyone's head.
  */
 export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, weeks = 0, earned = [] }) {
   let fine;
   const s = underSeat({ w, h, tilt: 13 });
   let heads = [];
+  let cat = null;
+  let bulbs = [];
+  let people = [];
   if (name === "history") {
     const room = makePix(w, h);
-    const { fans, lamps, rim } = stands(room, s, { power, crowd, spot, house: houseFull(workouts), open: weeks >= ROOF });
+    const { fans, lamps, rim } = stands(room, s, { power, crowd, spot, house: houseFull(workouts), weeks });
     fine = makePix(w * GS, h * GS);
     upscale(fine, room);
     const P = draw(fine);
     if (weeks > 0) {
       const wall = (x) => rim(x / GS) * GS;
-      drawKeepsakes(fine, { weeks, rim: wall, deck: (x) => wall(x) - 30, posts: lamps.map((l) => ({ x: l.x * GS, y: (l.y - 4) * GS })) });
+      cat = drawKeepsakes(fine, { weeks, rim: wall, deck: (x) => wall(x) - 30, posts: lamps.map((l) => ({ x: l.x * GS, y: (l.y - 4) * GS })) });
     }
+    if (weeks >= LIGHTS) bulbs = lamps.map((l) => [(l.x - 2) * GS, (l.y - 3) * GS]);
+    people = fans.map((f) => [f.x, f.y - Math.round(6.5 * f.k)]);
     const full = houseFull(workouts) >= 1;
     heads = fans.map((f) => fan(P, f, full)).filter(Boolean);
     if (full) drawConfetti(fine);
@@ -523,5 +541,8 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
   }
   fine.crown = crown;
   fine.heads = heads;
+  fine.cat = cat;
+  fine.bulbs = bulbs;
+  fine.people = people;
   return fine;
 }

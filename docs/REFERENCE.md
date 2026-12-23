@@ -109,6 +109,9 @@ Where things live under `client/src/`, for anyone changing the arena.
   on the page; `data-x` fades. While the glance shows, the page is invisible and `inert`:
   a page must pass `glance={null}` when it has something to say (an error, edit mode).
   The page never scrolls by itself (Seth: the arena must not pull you back).
+- **A workout's day** (Dec 23): `lib/workoutDay.js`, `performedAt`, as Analytics always did.
+  Streak, stands, week strip, Home and History all use it. Never `completedAt`: that is when
+  Finish was tapped, and reopening an old workout stamps it again.
 - **Drawing loop:** `components/arena/arenaEngine.js`. Home and Analytics are
   one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
 - **History / Library / Profile:** `room/halls.js`, each its own part of the
@@ -117,9 +120,10 @@ Where things live under `client/src/`, for anyone changing the arena.
   weight room under them, the locker room. The `tabs-3d` mock is outdated on
   purpose.
 - **Easter egg in History** (Seth, Dec 23): `room/keepsakes.js`. The longest streak adds
-  one thing a week for ten weeks (pennants, cat, flags, open roof, moon, city, blimp,
+  one thing a week for ten weeks (pennants, cat, more lights, open roof, moon, city, blimp,
   shooting star, planet, star crown + fireworks) and a giant at 52; they stay. At 1,000
-  workouts everyone wears a crown. Placed to fit the arena over a page. Not announced
+  workouts everyone wears a crown. The cat (`room/cat.js`,
+  `bindCat` in ArenaStage): tap it for a backflip, or pick it up and drop it on someone. Placed to fit the arena over a page. Not announced
   anywhere, on purpose.
 - **Gear:** `room/gear.js`. Plates always add up to the board's weight (tested).
   Name -> gear and board name: `lib/liftGear.js`. `gearShow.js` is the small

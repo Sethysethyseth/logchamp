@@ -3,7 +3,7 @@ import "./glance.css";
 import { useArenaView } from "../../lib/arenaPref.js";
 import { paintGlance, releaseGlancePage } from "../../lib/glance.js";
 
-const PHONE = "(max-width: 719.98px)";
+const PHONE = "(max-width: 719.98px) and (min-height: 520px)"; // not a phone on its side: no room under the arena
 const subscribePhone = (onChange) => {
   const mq = window.matchMedia(PHONE);
   mq.addEventListener("change", onChange);
@@ -26,9 +26,10 @@ export function GlanceSkeleton() {
  * A tab's page with its glance (lib/glance.js): what shows under the open
  * arena on a phone, and turns into the page as you pull it up. In a glance,
  * `data-g="x"` travels to the page's `data-f="x"` and `data-x` fades out.
- * Classic, desktop, and a page with no `glance` are the plain page.
+ * `elsewhere`: on a view the tab does not open on, so no picture is kept of it
+ * (lib/tabPictures.js). Classic, desktop, and a page with no `glance` are the plain page.
  */
-export function GlancePage({ glance, loading = false, className, pageRef, label, children }) {
+export function GlancePage({ glance, loading = false, elsewhere = false, className, pageRef, label, children }) {
   const arena = useArenaView();
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const on = arena && phone && (loading || Boolean(glance));
@@ -55,7 +56,7 @@ export function GlancePage({ glance, loading = false, className, pageRef, label,
           </section>
         </div>
       ) : null}
-      <div ref={ref} className={className}>
+      <div ref={ref} className={className} data-tab-view={elsewhere ? "" : undefined}>
         {children}
       </div>
     </>

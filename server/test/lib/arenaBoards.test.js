@@ -7,7 +7,8 @@ const src = fs
   .readFileSync(path.join(__dirname, "../../../client/src/lib/arenaBoards.js"), "utf8")
   .replace(/^import [^;]*;/gm, "")
   .replace(/^export /gm, "");
-const { weekFaces, hallLines, blockBoard, seatSpot } = new Function(`${src}\nreturn { weekFaces, hallLines, blockBoard, seatSpot };`)();
+const workoutDay = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/workoutDay.js"), "utf8").replace(/^export /gm, "");
+const { weekFaces, hallLines, blockBoard, seatSpot } = new Function(`${workoutDay}\n${src}\nreturn { weekFaces, hallLines, blockBoard, seatSpot };`)();
 
 describe("Home's scoreboard", () => {
   test("cycles sets, workouts and records - never Top set or Top gain", () => {
@@ -49,7 +50,7 @@ describe("the halls' boards", () => {
   });
 
   test("Library with no block", () => {
-    expect(hallLines("library", { workouts: 5, block: null })).toEqual(["PROGRAMS", "NONE YET"]);
+    expect(hallLines("library", { workouts: 5, block: null })).toEqual(["NO BLOCK", "RUNNING"]);
   });
 
   test.each([1, 6, 12])("Library names the current week of a %i-week block", (weeks) => {

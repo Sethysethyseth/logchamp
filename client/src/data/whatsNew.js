@@ -84,7 +84,7 @@ export const RELEASES = [
         heading: "One answer first, the rest when you pull up",
         body: [
           "With the arena open, each tab starts with what you came for: the lift on the platform and what it gained, your last workout, the block you are on, or the settings you change most. Pull the page up and it opens into everything else.",
-          "Swipe between tabs and the page stays where you left it. Your week streak is in History now.",
+          "Swipe between tabs and the page stays where you left it. Your week streak is in History now, and a workout counts for the day you did it, even if you finish or fix it later.",
         ],
         where: "Any tab on a phone, with Arena on",
       },

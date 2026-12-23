@@ -98,6 +98,7 @@ export function MyTemplatesPage() {
   const [exercisesStatus, setExercisesStatus] = useState("loading");
   const [activeRun, setActiveRun] = useState(null);
   const [runsReady, setRunsReady] = useState(false);
+  const [runsFailed, setRunsFailed] = useState(false); // not the same as no block running
   const [leftOffByBlockId, setLeftOffByBlockId] = useState({});
   const [confirmStartBlock, setConfirmStartBlock] = useState(null);
 
@@ -146,9 +147,12 @@ export function MyTemplatesPage() {
   }
 
   function applyRunPayload(runData, leftOffData) {
-    publishArenaFacts({
-      block: runData?.run ? { name: runData.block?.name || "", progress: runData.progress ?? null } : null,
-    });
+    setRunsFailed(!runData || !leftOffData);
+    if (runData) {
+      publishArenaFacts({
+        block: runData.run ? { name: runData.block?.name || "", progress: runData.progress ?? null } : null,
+      });
+    }
     if (runData?.run) {
       const progressWeeks = Array.isArray(runData.progress?.weeks)
         ? runData.progress.weeks.length
@@ -213,8 +217,8 @@ export function MyTemplatesPage() {
     if (includeRuns) {
       jobs.push(
         Promise.all([
-          blockRunApi.getActiveBlockRun().catch(() => ({ run: null })),
-          blockRunApi.getLeftOffRuns().catch(() => ({ runs: [] })),
+          blockRunApi.getActiveBlockRun().catch(() => null),
+          blockRunApi.getLeftOffRuns().catch(() => null),
         ]).then(([runData, leftOffData]) => applyRunPayload(runData, leftOffData))
       );
     }
@@ -272,8 +276,8 @@ export function MyTemplatesPage() {
     let cancelled = false;
     setRunsReady(false);
     Promise.all([
-      blockRunApi.getActiveBlockRun().catch(() => ({ run: null })),
-      blockRunApi.getLeftOffRuns().catch(() => ({ runs: [] })),
+      blockRunApi.getActiveBlockRun().catch(() => null),
+      blockRunApi.getLeftOffRuns().catch(() => null),
     ]).then(([runData, leftOffData]) => {
       if (cancelled) return;
       applyRunPayload(runData, leftOffData);
@@ -495,7 +499,8 @@ export function MyTemplatesPage() {
     </>
   );
 
-  /* Under the open arena: one block and what to do with it. An error needs the page to say so. */
+  /* Under the open arena: one block and what to do with it. An error needs the page to say so,
+     and starting a block without knowing what runs could pause the one that does. */
   const one = libraryPick({ activeRun, blocks, leftOff: leftOffByBlockId });
   const glanceLoading = area !== "community" && !error && (!runsReady || blocksStatus === "loading");
   let glanceBlock = null;
@@ -537,12 +542,13 @@ export function MyTemplatesPage() {
       className="bk bk-lib"
       label="Library at a glance"
       loading={glanceLoading}
+      elsewhere={tab !== "blocks"}
       glance={
-        area === "community" || error ? null : (
+        area === "community" || error || runsFailed ? null : (
           <LibraryGlance
             block={glanceBlock}
             busy={busy}
-            count={`${countLabel(blocks.length, "block")}, ${countLabel(workouts.length, "workout")}`}
+            count={`${countLabel(blocks.length, "block")}${workoutsStatus === "ready" ? `, ${countLabel(workouts.length, "workout")}` : ""}`}
           />
         )
       }

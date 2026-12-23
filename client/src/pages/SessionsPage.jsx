@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { captureFlip, peekFlip, playCapturedSurface } from "../components/motion/useFlip.js";
-import { peekHistorySessions, putHistorySessions } from "../lib/historySessionCache.js";
+import { historyOwner, peekHistorySessions, putHistorySessions } from "../lib/historySessionCache.js";
 import * as sessionApi from "../api/sessionApi.js";
 import { ErrorMessage } from "../components/ErrorMessage.jsx";
 import { LoadingState } from "../components/LoadingState.jsx";
@@ -101,10 +101,11 @@ export function SessionsPage() {
   async function load() {
     setLoading(true);
     setError(null);
+    const owner = historyOwner();
     try {
       const data = await sessionApi.getMySessions();
       const list = data.sessions || [];
-      putHistorySessions(list);
+      putHistorySessions(list, owner);
       setSessions(list);
       setLoadedOnce(true);
     } catch (err) {

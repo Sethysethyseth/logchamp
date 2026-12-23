@@ -1,9 +1,10 @@
 import { useMemo } from "react";
+import { workoutDay } from "../../lib/workoutDay.js";
 
 /**
  * Seven cells for the same rolling window as WeeklyReport's summary
  * (oldest -> today). Weekday letter + date under each; today outlined;
- * filled when a workout was finished that day.
+ * filled when a workout was done that day.
  */
 function dayKey(d) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -26,9 +27,9 @@ export function WeekStrip({ sessions, from, to }) {
 
     const trained = new Map();
     for (const s of Array.isArray(sessions) ? sessions : []) {
-      if (!s?.completedAt) continue;
-      const d = new Date(s.completedAt);
-      if (Number.isNaN(d.getTime())) continue;
+      const day = workoutDay(s);
+      if (day == null) continue;
+      const d = new Date(day);
       const key = dayKey(d);
       trained.set(key, (trained.get(key) || 0) + 1);
     }

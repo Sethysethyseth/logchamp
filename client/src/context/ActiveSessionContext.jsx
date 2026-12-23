@@ -3,7 +3,7 @@ import * as sessionApi from "../api/sessionApi.js";
 import { useAuth } from "./AuthContext.jsx";
 import { sceneCheer, setSceneLive } from "../lib/sceneSignal.js";
 import { pickLatestActiveSession } from "../lib/activeSession.js";
-import { forgetHistorySessions, putHistorySessions } from "../lib/historySessionCache.js";
+import { forgetHistorySessions, historyOwner, putHistorySessions } from "../lib/historySessionCache.js";
 import { clearAnalyticsCache } from "../lib/analyticsSessionCache.js";
 import { dropTabPictures } from "../lib/tabPictures.js";
 
@@ -37,11 +37,12 @@ export function ActiveSessionProvider({ children }) {
 
     setLoading(true);
     setError(null);
+    const owner = historyOwner();
     try {
       const mine = await sessionApi.getMySessions();
       const list = Array.isArray(mine.sessions) ? mine.sessions : [];
       setSessions(list);
-      putHistorySessions(list); // History opens on these instead of a placeholder
+      putHistorySessions(list, owner); // History opens on these instead of a placeholder
       lastRefreshAtRef.current = Date.now();
     } catch (err) {
       setSessions([]);
@@ -69,6 +70,7 @@ export function ActiveSessionProvider({ children }) {
   // offering "resume" on a finished workout until the next 20s poll.
   useEffect(() => {
     function onSessionsChanged(event) {
+      dropTabPictures(); // they show the workouts from before
       const { type, sessionId } = event?.detail || {};
       if (sessionId != null) {
         const idKey = String(sessionId);

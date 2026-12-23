@@ -33,6 +33,7 @@ import { readAccent } from "./accent.js";
 import { drawRail } from "./hall.js";
 import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
 import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
+import { CAT_BOX, makeCat } from "./room/cat.js";
 import { drawHall } from "./room/halls.js";
 import { keepsakeWeeks } from "./room/keepsakes.js";
 import { blit, CROWN, makePix, rampFor } from "./room/pix.js";
@@ -116,6 +117,7 @@ export function createArena(canvas, strip) {
   const walk = { from: 0, to: 0, t0: 0, dur: 0 };
   const fly = { f: 0, from: 0, to: 0, t0: 0, dur: 0 }; // 0 = Home's seat, 1 = Analytics'
   const rep = { on: false, t0: 0, t: 0 }; // the platform's gear doing its rep after a tap
+  const cat = makeCat(); // History's: a backflip after a tap, trouble when it is picked up
   let standing = null; // the layer on the platform now, for a tap to find
   const land = { key: "", t: 1, t0: 0, on: false, held: false }; // the platform's gear dropping in; held = waiting to be seen
   const zoom = { z: 1, from: 1, to: 1, t0: 0, dur: 0, focus: { x: 50, y: 40 } };
@@ -563,6 +565,31 @@ export function createArena(canvas, strip) {
     G.fillRect((x + half - 1) * GS, 0, GS, H * GS);
   }
 
+  /* One fine pixel of a hall drawn at `at`, kept inside its own frame at `x`. */
+  const inHallAt = (at, x) => (i, j, v, wide = 1, tall = 1) => {
+    const px = at * GS + i;
+    if (px < x * GS || px >= (x + W) * GS) return;
+    G.fillStyle = INK[v];
+    G.fillRect(px, j, wide, tall);
+  };
+
+  /* The cat off its spot: what is behind it, then wherever it is now. */
+  function drawTrick({ x: cx, y: cy, under }, at, x) {
+    const set = inHallAt(at, x);
+    const [bx, by, bw] = CAT_BOX;
+    under.forEach((v, i) => set(cx + bx + (i % bw), cy + by + Math.floor(i / bw), v));
+    cat.draw(set);
+  }
+
+  /* The week 3 lights blink in turn while the cameras flash. Each under 2 times a second: no fast strobing. */
+  function strobe(bulbs, at, x) {
+    const set = inHallAt(at, x);
+    const beat = Math.floor(Date.now() / 180);
+    bulbs.forEach(([i, j], n) => {
+      for (let k = 0; k < 3; k += 1) if ((beat + n + k) % 3) set(i + k * 2 * GS, j, 3, GS, 2 * GS);
+    });
+  }
+
   /* The halls in view, the pillars at the seams, and History's camera flashes. */
   function drawHalls(off, flashing) {
     HALLS.forEach((name, i) => {
@@ -570,7 +597,10 @@ export function createArena(canvas, strip) {
       if (x <= -W || x >= W) return;
       const hall = hallPic(name, walk.dur > 0 || Boolean(s.scrub));
       const at = drawPlace(hall.canvas, x);
-      if (name !== "history" || !flashing) return;
+      if (name !== "history") return;
+      if (cat.busy() && hall.pic.cat) drawTrick(hall.pic.cat, at, x);
+      if (!flashing) return;
+      strobe(hall.pic.bulbs, at, x);
       G.fillStyle = INK[8];
       for (const [hx, hy] of hall.pic.heads) {
         const px = at * GS + hx;
@@ -743,6 +773,14 @@ export function createArena(canvas, strip) {
       }
     }
 
+    if (cat.busy()) {
+      if (!visible || s.place !== "history" || scrub) cat.stop();
+      else if (cat.step(tNow) === "fight") {
+        s.flashUntil = now + 1400; // every camera in the house
+        buzz([18, 50, 14, 60, 18, 70, 24]);
+      }
+    }
+
     // The zoom eases the way the camera walks; reduced motion or a covered stage cuts.
     if (reduced || !visible) zoom.dur = 0;
     if (zoom.dur) {
@@ -791,6 +829,7 @@ export function createArena(canvas, strip) {
         zoom.dur > 0 ||
         (fly.f === 1 && land.on && land.t < 1 && !land.held) ||
         rep.on ||
+        cat.busy() ||
         cheering(now) ||
         now - s.rain < RAIN_MS);
     if (moving || (easing && !cut) || flashing || (starting && !reduced)) raf = window.requestAnimationFrame(frame);
@@ -870,6 +909,14 @@ export function createArena(canvas, strip) {
     }
   }
 
+  const catSpot = () => (s.place === "history" && !walk.dur ? (halls.history?.pic?.cat ?? null) : null);
+  const buzz = (pattern) => {
+    try {
+      navigator.vibrate?.(pattern);
+    } catch {
+      /* no haptics here - fine */
+    }
+  };
   const later = (ms) => window.setTimeout(kick, ms + 20);
 
   function resize() {
@@ -1043,6 +1090,38 @@ export function createArena(canvas, strip) {
       }
       kick();
       return true;
+    },
+    /** Whether a point from toWorld is on History's cat, sitting on its wall. */
+    onCat(point) {
+      const at = catSpot();
+      if (!at || (cat.busy() && !["trick", "smug"].includes(cat.mode()))) return false;
+      const near = 7; // room pixels around its middle: a finger is wider than a cat
+      return Math.abs(point.x - (at.x + 5) / GS) <= near && Math.abs(point.y - (at.y + 4) / GS) <= near;
+    },
+    /** A tap on it: a backflip, and the cameras go off. */
+    tapCat() {
+      const at = catSpot();
+      if (!at || cat.busy() || prefersReducedMotion()) return;
+      cat.trick(performance.now(), at);
+      s.flashUntil = Date.now() + 1200;
+      buzz(12);
+      kick();
+    },
+    /** Picked up, carried and let go. Let go over the stands, it falls on someone. */
+    grabCat(point) {
+      const at = catSpot();
+      if (!at || !cat.grab(performance.now(), at, point.x * GS, point.y * GS)) return;
+      buzz(12);
+      kick();
+    },
+    dragCat(point) {
+      cat.drag(point.x * GS, point.y * GS);
+      kick();
+    },
+    dropCat() {
+      if (prefersReducedMotion()) cat.stop(); // straight back to its wall
+      else cat.drop(performance.now(), halls.history?.pic?.people ?? []);
+      kick();
     },
     /** A tap up close: the Log answers it. Returns whether it did. */
     tapLog(point) {

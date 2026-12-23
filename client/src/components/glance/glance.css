@@ -6,6 +6,8 @@
   position: relative;
   z-index: 1;
   height: 0;
+  overflow-x: clip; /* a long name never widens the page */
+  overflow-clip-margin: 14px;
 }
 
 .glance {
@@ -14,7 +16,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: max(
-    150px,
+    var(--glance-min, 150px),
     calc(42svh - 38px - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px) - var(--glance-bar, 0px))
   );
   display: flex;
@@ -35,6 +37,7 @@
 /* The in-progress bar sits over the bottom nav. */
 .app:has(.persistent-workout-bar) .glance {
   --glance-bar: 72px;
+  --glance-min: 84px; /* it may shrink: the bar never covers it */
 }
 
 .glance b {
@@ -388,6 +391,7 @@
 
 .glance__lifts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   margin-top: 3px;
   padding-top: 8px;
@@ -433,8 +437,9 @@
 .glance__links {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: clamp(10px, 4cqw, 18px);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .glance .glance__links a,
@@ -502,6 +507,18 @@
   }
 
   .glance__box > .glance__note:not(.glance__split) {
+    display: none;
+  }
+}
+
+/* a workout is running on a short phone: the box alone */
+@container glance (max-height: 142px) {
+  .glance__links,
+  .glance > .glance__line {
+    display: none;
+  }
+
+  .glance__muscle:nth-last-child(3) {
     display: none;
   }
 }

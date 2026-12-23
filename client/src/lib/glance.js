@@ -232,6 +232,13 @@ export function followGlance() {
   };
 }
 
+/** After an edit: the page that was just changed stays in view. */
+export function keepPageUp() {
+  window.requestAnimationFrame(() => {
+    if (document.querySelector("[data-glance]") && window.scrollY < room * PULL) pullUpPage();
+  });
+}
+
 /** A tap that asks for the full page: pull it up. */
 export function pullUpPage() {
   window.scrollTo({ top: Math.ceil(room * PULL) + 1, behavior: still() ? "auto" : "smooth" });

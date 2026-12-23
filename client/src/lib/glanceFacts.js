@@ -3,13 +3,12 @@
  * DOM, no React, no fetch.
  */
 
+import { pickedLift } from "./arenaPick.js";
+import { workoutDay } from "./workoutDay.js";
+
 const DAY_MS = 86400000;
 const MILESTONES = [1, 100, 1000];
 const list = (value) => (Array.isArray(value) ? value : []);
-const doneAt = (session) => {
-  const t = new Date(session?.completedAt || NaN).getTime();
-  return Number.isNaN(t) ? null : t;
-};
 
 /** The last seven days up to the coming midnight, oldest first: which had a workout, and how many workouts in all. */
 export function lastSevenDays(sessions, now = new Date()) {
@@ -17,7 +16,7 @@ export function lastSevenDays(sessions, now = new Date()) {
   const days = [false, false, false, false, false, false, false];
   let workouts = 0;
   for (const session of list(sessions)) {
-    const at = doneAt(session);
+    const at = workoutDay(session);
     if (at == null) continue;
     const ago = Math.floor((midnight - at) / DAY_MS);
     if (ago < 0 || ago > 6) continue;
@@ -77,3 +76,7 @@ export function libraryPick({ activeRun = null, blocks = [], leftOff = {} } = {}
   if (paused.length) return { kind: "paused", block: paused[0], leftOff: leftOff[paused[0].id] };
   return ready.length ? { kind: "ready", block: ready[0] } : { kind: "none" };
 }
+
+/** Whether Analytics has a lift or a muscle to show under the arena. */
+export const hasGlance = (summary) =>
+  Boolean(pickedLift(summary?.perExercise, null)) || list(summary?.perMuscle).some((m) => Number(m?.effectiveSets) > 0);

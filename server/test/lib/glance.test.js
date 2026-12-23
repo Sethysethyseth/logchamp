@@ -1,9 +1,14 @@
 const fs = require("fs");
 const path = require("path");
 
+const read = (name) =>
+  fs
+    .readFileSync(path.join(__dirname, "../../../client/src/lib", name), "utf8")
+    .replace(/^import [^;]*;/gm, "")
+    .replace(/^export /gm, "");
 const lib = (name, out) =>
   new Function(
-    `${fs.readFileSync(path.join(__dirname, "../../../client/src/lib", name), "utf8").replace(/^export /gm, "")}\nreturn { ${out} };`
+    `${["workoutDay.js", name].map(read).join("\n")}\nreturn { ${out} };`
   )();
 const { shownAt } = lib("glance.js", "shownAt");
 const { lastSevenDays, sessionLifts, nextMilestone, libraryPick } = lib(

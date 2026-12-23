@@ -1,8 +1,13 @@
 const fs = require("fs");
 const path = require("path");
 
-const { longestStreak, weekStreak } = new Function(
-  `${fs.readFileSync(path.join(__dirname, "../../../client/src/lib/profileStats.js"), "utf8").replace(/^export /gm, "")}\nreturn { longestStreak, weekStreak };`
+const read = (name) =>
+  fs
+    .readFileSync(path.join(__dirname, "../../../client/src/lib", name), "utf8")
+    .replace(/^import [^;]*;/gm, "")
+    .replace(/^export /gm, "");
+const { countThisWeek, longestStreak, weekStreak, workoutDay } = new Function(
+  `${read("workoutDay.js")}\n${read("profileStats.js")}\nreturn { countThisWeek, longestStreak, weekStreak, workoutDay };`
 )();
 
 /* A finished workout on the Wednesday `n` weeks before Dec 23, 2026. */
@@ -22,5 +27,22 @@ describe("longestStreak", () => {
   test("two workouts in a week count once, and a run crosses the clock change and New Year", () => {
     expect(longestStreak([ago(0), ago(0), ago(1)])).toBe(2);
     expect(longestStreak(Array.from({ length: 60 }, (_, i) => ago(i)))).toBe(60);
+  });
+});
+
+describe("a workout counts for the day it was done", () => {
+  const done = (n) => new Date(2026, 11, 23 - n * 7, 18).toISOString();
+  test("finished late, or reopened today to fix a set: the old week keeps it", () => {
+    const today = now.toISOString();
+    const sessions = [0, 1, 2, 3].map((n) => ({ performedAt: done(n), completedAt: today }));
+    expect(weekStreak(sessions, now)).toBe(4);
+    expect(longestStreak(sessions)).toBe(4);
+    expect(countThisWeek(sessions, now)).toBe(1);
+  });
+  test("never after the finish; without a day of its own the finish counts; unfinished never does", () => {
+    expect(workoutDay({ performedAt: done(0), completedAt: done(1) })).toBe(Date.parse(done(1)));
+    expect(workoutDay({ completedAt: done(1) })).toBe(Date.parse(done(1)));
+    expect(workoutDay({ performedAt: done(1), completedAt: null })).toBeNull();
+    expect(workoutDay(null)).toBeNull();
   });
 });

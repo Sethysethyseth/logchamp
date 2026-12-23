@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
 import { prefetchAnalytics } from "../../lib/prefetchAnalytics.js";
-import { keepTabPicture, tabPicture } from "../../lib/tabPictures.js";
+import { keepTabPicture, tabPicture, tabPictureDrops } from "../../lib/tabPictures.js";
 import { tabIndexOf } from "../../lib/tabSwipe.js";
 import { MyTemplatesPage } from "../../pages/MyTemplatesPage.jsx";
 import { ProfilePage } from "../../pages/ProfilePage.jsx";
@@ -33,13 +33,14 @@ export function TabWarm({ pathname }) {
   const { activeSession, lastRefreshAt } = useActiveSession();
   const [path, setPath] = useState(null);
   const [turn, setTurn] = useState(0);
-  const tried = useRef(new Set());
+  const tried = useRef(new Map()); // path -> true, or the tab we were on when it failed
+  const seenDrops = useRef(0);
   const hostRef = useRef(null);
   // Never while someone is training, and not before the workouts are in.
   const ready = Boolean(userId && lastRefreshAt && !activeSession && tabIndexOf(pathname) !== -1);
 
   useEffect(() => {
-    tried.current = new Set();
+    tried.current = new Map();
   }, [userId]);
 
   useEffect(() => {
@@ -54,7 +55,13 @@ export function TabWarm({ pathname }) {
 
   useEffect(() => {
     if (!ready) return undefined;
-    const next = PAGES.find(([to]) => to !== pathname && !tabPicture(to) && !tried.current.has(to));
+    if (seenDrops.current !== tabPictureDrops()) {
+      seenDrops.current = tabPictureDrops();
+      tried.current = new Map();
+    }
+    // A page that failed is tried again from the next tab, not over and over from this one.
+    const done = (to) => [true, pathname].includes(tried.current.get(to));
+    const next = PAGES.find(([to]) => to !== pathname && !tabPicture(to) && !done(to));
     if (!next) return undefined;
     let idle = 0;
     const timer = window.setTimeout(
@@ -85,14 +92,13 @@ export function TabWarm({ pathname }) {
         return;
       }
       timer = window.setTimeout(() => {
-        keepTabPicture(path, hostRef.current);
-        tried.current.add(path);
+        tried.current.set(path, keepTabPicture(path, hostRef.current) || pathname);
         setTurn((n) => n + 1);
       }, DRAWN_MS);
     };
     timer = window.setTimeout(look, 60);
     return () => window.clearTimeout(timer);
-  }, [path]);
+  }, [path, pathname]);
 
   const Page = PAGES.find(([to]) => to === path)?.[1];
   if (!Page || path === pathname) return null;
