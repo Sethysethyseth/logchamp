@@ -46,6 +46,15 @@
   border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
+.ai-unit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
 /* Things to say: the whole row copies. The text stays selectable for when the
    clipboard is refused. */
 .settings-group .ai-say {

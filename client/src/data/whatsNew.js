@@ -137,8 +137,9 @@ export const RELEASES = [
       {
         heading: "Use your own AI",
         body: [
-          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training, check how a block is going against its plan, and draft a block you review here. Three messages are ready to copy.",
+          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training, check how a block is going against its plan, and draft a block or a single workout you review here. Messages are ready to copy.",
           "It can also correct a set you typed wrong, if you turn that on. It shows you the change first, and AI access keeps a list with an Undo for each one.",
+          "Switch on plans and notes and it can answer what's next, or change a plan and send it back as a draft. It knows your time zone and whether you lift in lbs or kg, and it can look up any exercise in LogChamp.",
           "The coach chat has left the app. Have AI fix this file is still here when you import a block.",
         ],
         where: "Profile, then AI access",

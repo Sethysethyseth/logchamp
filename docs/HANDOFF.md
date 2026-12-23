@@ -1,13 +1,12 @@
 # HANDOFF - current state
 
-> **Dec 23, 2026 (cloud): the arena between tabs, and one answer first.** Client only, no
-> migration. Going between tabs dips the arena's lights and brings them up on the next place
-> while the camera pushes in (Seth's pick, "Lights"); Home to Analytics still flies. On a
-> phone each tab opens on a short version that gives way to the page as you pull it up.
-> Streaks go by the day a workout was done, and History's stands grow (with a cat).
-> How it works: REFERENCE "Arena map". Earlier today: archive, top entries.
-> **NOT checked by an agent:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
-> frames a second instead of 60, plus the old pause while a page opens.
+> **Dec 23, 2026 (cloud, connector): assistants see more and know the units.** On branch
+> `claude/hopeful-archimedes-n3j89l`, NOT on `dev`: it has a migration, and merging would
+> run it on staging. Dates are in the user's time zone; the account knows lb or kg; four new
+> tools (look up exercises, read plans, read one plan, draft a single workout); plans and
+> notes are behind a new switch, off by default. No logging by assistants (Seth). How it
+> works: `docs/specs/ai-layer.md` 4.2. Newest before this: archive, top entry.
+> **NOT checked:** a real Claude or ChatGPT talking to it (tools driven by a test client).
 
 **Next action (agent): the pre-main review.** Seth tried the preview on Dec 23 and said
 "looks good", so it can start now: "PICK UP HERE" item 1.
@@ -24,6 +23,10 @@ these he tried. Not blockers for the review; worth a pass before "push to main":
 - Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
   (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
   If Claude does not see the new tools, reconnect the connector.
+- Connector branch, once on staging (reconnect Claude first): pick lbs or kg on AI access;
+  turn on plans and notes, ask "what's my next workout"; ask for a single workout, then
+  Library > Workouts > Review > Save to library; ask what you did "yesterday" after an
+  evening workout.
 - Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
 - Blocks: Lifts (open one, slide along its graph, Table), Days (tap the board), Switch block.
 - Block page > Analytics opens that block; one tap returns to Regular. Days is its own page.
@@ -128,6 +131,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | Branch | State | What happens next |
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `claude/hopeful-archimedes-n3j89l` | Connector upgrade (top note). Done and tested; open PR into `dev`. One migration, `20261223180000_assistant_plans_and_prefs`. | After the pre-main review, on Seth's "migrate staging" (desktop): migrate, then merge. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
@@ -146,7 +150,9 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   section 3): `20261222210000_add_missing_exercises` (18 rows),
   `20261223010000_user_exercise_gear` (one nullable column; custom exercises break
   without it), `20261223020000_add_everyday_lifts` (48 rows),
-  `20261223030000_ai_set_changes` (AI access breaks without it).
+  `20261223030000_ai_set_changes` (AI access breaks without it). If the connector branch
+  ships too: `20261223180000_assistant_plans_and_prefs` (AI access and saved workouts
+  break without it).
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".
 
@@ -162,6 +168,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## Stowed (none authored)
 
+- **Workouts in and out of other apps** (Seth, Dec 23, "probably more lucrative"): export
+  workouts, and connect with apps like Garmin so workouts move both ways. Not researched.
 - **Swap an exercise for today on a block day** - PARKED by Seth.
 - **Public programs** - hidden Dec 22 (Seth): `client/src/lib/featureFlags.js`
   `PUBLIC_PROGRAMS = false`; flip it to work on sharing. The server lists work,

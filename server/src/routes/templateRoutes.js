@@ -5,6 +5,7 @@ const {
   getPublicTemplates,
   getTemplateById,
   updateTemplate,
+  acceptTemplate,
   deleteTemplate,
   cloneTemplate,
 } = require("../controllers/templateController");
@@ -18,6 +19,7 @@ router.get("/public", getPublicTemplates);
 router.get("/:id", getTemplateById);
 router.patch("/:id", authRequired, updateTemplate);
 router.delete("/:id", authRequired, deleteTemplate);
+router.post("/:id/accept", authRequired, acceptTemplate);
 router.post("/:id/clone", authRequired, cloneTemplate);
 
 module.exports = router;

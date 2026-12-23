@@ -6,6 +6,7 @@ const {
   revokeConsent,
   setBlockDraftsAllowed,
   setSetEditsAllowed,
+  setPlansAllowed,
   getSetChanges,
   undoSetChangeById,
   signOutConnector,
@@ -23,6 +24,7 @@ router.post("/consent", authRequired, grantConsent);
 router.delete("/consent", authRequired, revokeConsent);
 router.put("/consent/block-drafts", authRequired, setBlockDraftsAllowed);
 router.put("/consent/set-edits", authRequired, setSetEditsAllowed);
+router.put("/consent/plans", authRequired, setPlansAllowed);
 router.get("/set-changes", authRequired, getSetChanges);
 router.post("/set-changes/:id/undo", authRequired, undoSetChangeById);
 

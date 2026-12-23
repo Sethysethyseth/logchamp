@@ -13,7 +13,7 @@
  */
 
 const prismaDefault = require("../lib/prisma");
-const { setEditsAllowed } = require("./consent");
+const { setEditsAllowed, plansAllowed } = require("./consent");
 const { validateOptionalNonNegDecimal } = require("../lib/numericValidators");
 
 const MAX_SETS_PER_CHANGE = 50;
@@ -48,10 +48,13 @@ function labelSets(sets) {
   return labels;
 }
 
-/** One workout with its sets, or null. Never includes notes. */
+/** One workout with its sets. Notes only when the user shares plans and notes too. */
 async function loadWorkout(userId, workoutId, { prisma = prismaDefault } = {}) {
-  if (!(await accessAllowed(prisma, userId))) return { error: "set_access_off" };
+  const consent = await prisma.aiConsent.findUnique({ where: { userId } });
+  if (!setEditsAllowed(consent)) return { error: "set_access_off" };
   if (!isId(workoutId)) return { error: "workout_not_found" };
+  const notes = plansAllowed(consent);
+  const noteOf = (row) => (notes && row.notes ? { notes: row.notes } : {});
   const session = await prisma.workoutSession.findFirst({
     where: { id: workoutId, userId },
     select: {
@@ -59,15 +62,18 @@ async function loadWorkout(userId, workoutId, { prisma = prismaDefault } = {}) {
       name: true,
       performedAt: true,
       completedAt: true,
+      notes,
       workoutTemplate: { select: { name: true } },
       sessionExercises: {
         orderBy: { order: "asc" },
         select: {
           exerciseName: true,
+          notes,
           sets: {
             orderBy: { order: "asc" },
             select: {
               id: true,
+              notes,
               weight: true,
               reps: true,
               rir: true,
@@ -86,10 +92,12 @@ async function loadWorkout(userId, workoutId, { prisma = prismaDefault } = {}) {
     date: iso(session.performedAt),
     name: session.name ?? session.workoutTemplate?.name ?? null,
     finished: session.completedAt != null,
+    ...noteOf(session),
     exercises: session.sessionExercises.map((ex) => {
       const labels = labelSets(ex.sets);
       return {
         name: ex.exerciseName,
+        ...noteOf(ex),
         sets: ex.sets.map((s) => ({
           setId: s.id,
           label: labels.get(s.id),
@@ -98,6 +106,7 @@ async function loadWorkout(userId, workoutId, { prisma = prismaDefault } = {}) {
           rir: s.rir,
           rpe: s.rpe,
           ...(s.durationSec != null && { durationSec: s.durationSec }),
+          ...noteOf(s),
         })),
       };
     }),

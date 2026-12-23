@@ -269,6 +269,13 @@ async function startSession(req, res, next) {
         );
       }
 
+      if (template.isDraft) {
+        throw Object.assign(new Error("Save the draft to your library before starting it."), {
+          statusCode: 409,
+          code: "DRAFT_TEMPLATE",
+        });
+      }
+
       const createdSession = await tx.workoutSession.create({
         data: {
           userId,

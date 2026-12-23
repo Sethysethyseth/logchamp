@@ -30,6 +30,20 @@ model User {
   coachKey           UserCoachKey?
   coachConversations CoachConversation[]
   aiSetChanges       AiSetChange[]
+  prefs              UserPrefs?
+}
+
+/// What the app knows about how someone logs, for the parts of the server that
+/// have no screen to ask (the connector). Its own table on purpose: sign-in
+/// reads every User column.
+model UserPrefs {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "lb" | "kg", once the user picked one; null = never picked (the app shows lb).
+  weightUnit String?
+  /// IANA name reported by the user's device, e.g. "America/New_York".
+  timeZone   String?
+  updatedAt  DateTime @updatedAt
 }
 
 model AiConsent {
@@ -41,6 +55,7 @@ model AiConsent {
   revokedAt            DateTime?
   blockDraftsAllowedAt DateTime?
   setEditsAllowedAt    DateTime?
+  plansAllowedAt       DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -91,6 +106,9 @@ model WorkoutTemplate {
   name        String
   description String?
   isPublic    Boolean            @default(false)
+  /// Written by an assistant and not saved by the user yet: cannot be started or shared.
+  isDraft     Boolean            @default(false)
+  source      String?
   useRIR      Boolean            @default(false)
   useRPE      Boolean            @default(false)
   createdAt   DateTime           @default(now())

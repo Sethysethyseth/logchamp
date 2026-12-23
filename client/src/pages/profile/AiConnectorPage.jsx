@@ -6,10 +6,13 @@ import { deleteCoachKey, getCoachStatus, saveCoachKey as storeCoachKey } from ".
 import { AiConsentFacts } from "../../components/ai/AiConsentFacts.jsx";
 import { AssistantSetChanges } from "../../components/ai/AssistantSetChanges.jsx";
 import { ConnectorSetupAccordion } from "../../components/ai/ConnectorSetupAccordion.jsx";
+import { Segmented } from "../../components/blocks/ui/Segmented.jsx";
 import { ConfirmPanel } from "../../components/ConfirmPanel.jsx";
 import { ErrorMessage } from "../../components/ErrorMessage.jsx";
 import { LoadingState } from "../../components/LoadingState.jsx";
 import { looksLikeAnthropicKey, purgeLegacyCoachKey } from "../../lib/coachKeyPref.js";
+import { setTrainingPref, useTrainingPrefs } from "../../lib/trainingPrefs.js";
+import { chosenWeightUnit } from "../../lib/weightUnitPref.js";
 import "../../styles/ai-access.css";
 
 const CONNECTOR_SETUP_SECTIONS = [
@@ -95,19 +98,52 @@ const CONNECTOR_SETUP_SECTIONS = [
   },
 ];
 
+/* What a connected assistant may do beyond reading the numbers. `key` is on the
+   consent payload. */
+const PERMISSIONS = [
+  {
+    key: "plansAllowed",
+    title: "Let assistants see plans and notes",
+    body: "Shares your blocks, saved workouts, what's up next, and the notes in them. Notes on your logged workouts are shared too, if assistants can also see your sets.",
+    stop: "Stop assistants seeing plans and notes",
+    save: aiApi.setPlansAllowed,
+  },
+  {
+    key: "blockDraftsAllowed",
+    title: "Let assistants write drafts",
+    body: "A connected assistant like Claude can add DRAFT blocks and workouts to your library. It can't change or delete yours, and nothing is used until you review and save it.",
+    stop: "Turn off assistant drafts",
+    save: aiApi.setBlockDraftsAllowed,
+  },
+  {
+    key: "setEditsAllowed",
+    title: "Let assistants see and fix sets",
+    body: "Shares each set you logged. An assistant can correct the weight, reps or effort after showing you the change. It can't add or delete sets, and you can undo any fix below.",
+    stop: "Stop assistants seeing and fixing sets",
+    save: aiApi.setSetEditsAllowed,
+  },
+];
+
+const WEIGHT_UNITS = [
+  { value: "lbs", label: "lbs" },
+  { value: "kg", label: "kg" },
+];
+
 const COPIED_RESET_MS = 2500;
 const SAY_COPIED_RESET_MS = 1500;
 
 /* Prompts to paste into a connected assistant. One that needs a permission
-   (`needs`) shows only while that permission is on. */
+   (`needs`, a PERMISSIONS key) shows only while that permission is on. */
 const THINGS_TO_SAY = [
   {
     text: "Build me a 4 week upper / lower block from my last 8 weeks and send it to LogChamp.",
-    needs: "drafts",
+    needs: "blockDraftsAllowed",
   },
-  { text: "Here is my old spreadsheet. Turn it into a LogChamp block.", needs: "drafts" },
+  { text: "Here is my old spreadsheet. Turn it into a LogChamp block.", needs: "blockDraftsAllowed" },
+  { text: "Make me a 45 minute push workout from the lifts I already do.", needs: "blockDraftsAllowed" },
+  { text: "What's my next workout, and what should I put on the bar?", needs: "plansAllowed" },
   { text: "What stalled this month, and what would you change?" },
-  { text: "I typed 66 reps on leg extensions last week. It was 6. Fix it.", needs: "sets" },
+  { text: "I typed 66 reps on leg extensions last week. It was 6. Fix it.", needs: "setEditsAllowed" },
 ];
 
 function formatGrantDate(value) {
@@ -182,6 +218,7 @@ export function AiConnectorPage() {
   const [signOutResult, setSignOutResult] = useState(null);
   const [permissionBusy, setPermissionBusy] = useState(false);
 
+  useTrainingPrefs(); // redraw when the weight unit changes
   const connectorUrl = buildConnectorUrl();
 
   useEffect(() => {
@@ -366,9 +403,6 @@ export function AiConnectorPage() {
   }
 
   const granted = Boolean(consent?.granted);
-  const draftsAllowed = Boolean(consent?.blockDraftsAllowed);
-  const setsAllowed = Boolean(consent?.setEditsAllowed);
-  const allowed = { drafts: draftsAllowed, sets: setsAllowed };
   const grantDate = formatGrantDate(consent?.grantedAt);
   const byo = coachStatus?.byoKey;
   const keySaved = Boolean(byo?.saved);
@@ -441,55 +475,45 @@ export function AiConnectorPage() {
           Connect your AI
         </h2>
         <div className="settings-group settings-security-form">
-          <div className="ai-switch-row">
-            <div className="ai-switch-row__text">
-              <p className="ai-switch-row__title">Let assistants draft blocks</p>
-              <p className="muted small ai-switch-row__sub">
-                {granted
-                  ? "A connected assistant like Claude can add DRAFT blocks to your library. It can't change or delete your blocks, and nothing is used until you review and save it."
-                  : "Turn on AI access above first."}
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={draftsAllowed}
-              aria-label={
-                draftsAllowed
-                  ? "Turn off assistant block drafts"
-                  : "Let assistants draft blocks"
-              }
-              className={`ai-switch${draftsAllowed ? " ai-switch--on" : ""}`}
-              disabled={!granted || permissionBusy}
-              onClick={() => void onPermissionToggle("blockDraftsAllowed", aiApi.setBlockDraftsAllowed)}
-            >
-              <span className="ai-switch__knob" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="ai-switch-row">
-            <div className="ai-switch-row__text">
-              <p className="ai-switch-row__title">Let assistants see and fix sets</p>
-              <p className="muted small ai-switch-row__sub">
-                {granted
-                  ? "Shares each set you logged. An assistant can correct the weight, reps or effort after showing you the change. It can't add or delete sets, and you can undo any fix below."
-                  : "Turn on AI access above first."}
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={setsAllowed}
-              aria-label={
-                setsAllowed
-                  ? "Stop assistants seeing and fixing sets"
-                  : "Let assistants see and fix sets"
-              }
-              className={`ai-switch${setsAllowed ? " ai-switch--on" : ""}`}
-              disabled={!granted || permissionBusy}
-              onClick={() => void onPermissionToggle("setEditsAllowed", aiApi.setSetEditsAllowed)}
-            >
-              <span className="ai-switch__knob" aria-hidden="true" />
-            </button>
+          {PERMISSIONS.map(({ key, title, body, stop, save }) => {
+            const on = Boolean(consent?.[key]);
+            return (
+              <div key={key} className="ai-switch-row">
+                <div className="ai-switch-row__text">
+                  <p className="ai-switch-row__title">{title}</p>
+                  <p className="muted small ai-switch-row__sub">
+                    {granted ? body : "Turn on AI access above first."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={on ? stop : title}
+                  className={`ai-switch${on ? " ai-switch--on" : ""}`}
+                  disabled={!granted || permissionBusy}
+                  onClick={() => void onPermissionToggle(key, save)}
+                >
+                  <span className="ai-switch__knob" aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+
+          <div className="ai-unit">
+            <p className="ai-switch-row__title">The weights you log are in</p>
+            <Segmented
+              fill
+              label="The weights you log are in"
+              options={WEIGHT_UNITS}
+              value={chosenWeightUnit()}
+              onChange={(unit) => setTrainingPref("weightUnit", unit)}
+            />
+            <p className="muted small ai-switch-row__sub">
+              {chosenWeightUnit()
+                ? "Assistants read and write your weights in this unit."
+                : "Pick one so assistants don't have to guess."}
+            </p>
           </div>
 
           {granted ? (
@@ -550,7 +574,7 @@ export function AiConnectorPage() {
             Things to say
           </h2>
           <div className="settings-group">
-            {THINGS_TO_SAY.filter((say) => !say.needs || allowed[say.needs]).map(({ text }) => {
+            {THINGS_TO_SAY.filter((say) => !say.needs || consent?.[say.needs]).map(({ text }) => {
               const status = said?.text === text ? said.status : null;
               return (
                 <button
