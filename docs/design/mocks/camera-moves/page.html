@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogChamp camera moves</title>
+<meta name="claude:search" content="A playable phone mock-up of the LogChamp workout app's pixel-art arena. Tap the five tabs or swipe, and the camera turns, drops and flies between Home, Analytics, History, Library and Profile in place of sliding sideways. Compare with the slide it has today, slow it down, or play each move from a list. Dark indigo pixel art.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0c18;--ink:#eceeff;--soft:#aab2dd;--line:#343c6b;--hot:#8b9bff;--card:#101628}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,b,button,nav{font-family:"Chakra Petch",ui-sans-serif,system-ui,sans-serif}
+main{grid-template-rows:auto auto 1fr;max-width:1000px;margin:auto;padding:clamp(14px,3vw,40px) 16px 40px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px clamp(24px,5vw,64px);align-items:start}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+p{margin:0;color:var(--soft);max-width:56ch}
+.phone{grid-row:1/4;overflow:hidden;border:1px solid var(--line);border-radius:26px;background:var(--card);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.stage{position:relative;overflow:hidden;aspect-ratio:200/244;transition:aspect-ratio 420ms cubic-bezier(.25,1,.5,1)}
+.full .stage{aspect-ratio:200/360}
+canvas{position:absolute;left:0;bottom:0;width:100%;display:block;image-rendering:pixelated}
+.sheet{position:relative;height:214px;border-top:2px solid #5b6bd0;overflow:hidden;transition:height 420ms cubic-bezier(.25,1,.5,1)}
+.full .sheet{height:0;border-width:1px}
+.page{position:absolute;inset:0;padding:16px 16px 12px;display:flex;flex-direction:column;gap:9px;will-change:transform;font-size:14px;color:var(--soft)}
+.page b{color:var(--ink)}
+.box{flex:1;border:1px solid var(--line);border-top:2px solid #5b6bd0;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.r{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.big{font-size:27px;line-height:1.1}.up{color:#4fd38a!important}
+.go{background:#5b6bea;color:#fff!important;padding:9px;text-align:center;border-radius:6px}
+.tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line)}
+nav button{border:0;border-radius:0;padding:0;min-height:54px;font:600 12.5px/1 Inter,sans-serif;color:var(--soft);box-shadow:inset 0 0 0 transparent}
+nav button[aria-current=true]{color:var(--hot);box-shadow:inset 0 3px 0 var(--hot)}
+button{min-height:44px;padding:0 15px;border:1px solid var(--line);background:none;color:var(--ink);font-size:16px;font-weight:500;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#0b0d1a;font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.list{display:grid;margin-top:22px;border-top:1px solid var(--line)}
+.list button{display:grid;grid-template-columns:minmax(0,1fr) 26px;align-items:center;gap:2px 12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 2px;font:400 15px/1.4 Inter,sans-serif;color:var(--soft)}
+.list b{font-size:18px;line-height:1.25;color:var(--ink);display:block}
+.list svg{width:22px;height:22px;fill:var(--hot)}
+.list button:hover b{color:var(--hot)}
+.note{font-size:14px;margin-top:16px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:12px}.phone{grid-row:auto;order:-1;width:min(100%,400px,calc((100svh - 150px)*.82));margin:auto}.row{margin-top:0}}
+</style></head><body><main>
+<div class="phone" id="phone">
+<div class="stage"><canvas id="c" width="200" height="372" role="img" aria-label="The arena, seen from the current tab"></canvas></div>
+<div class="sheet" id="sheet"></div>
+<nav id="nav" aria-label="Tabs"></nav>
+</div>
+<header><h1>One building, one camera</h1><p>Tap a tab or swipe across the phone. Every tab still lands on exactly the picture it has now. Only the way there is new.</p>
+</header><div><div class="row" style="margin-top:0" role="group" aria-label="Compare"><button id="new" aria-pressed="true">Camera moves</button><button id="old" aria-pressed="false">As it is today</button></div>
+<div class="row" style="margin-top:8px"><button id="slow" aria-pressed="false">Slow motion</button><button id="full" aria-pressed="false">Full view</button></div></div>
+<section aria-label="Every move"><div class="list" id="list"></div>
+<p class="note" id="note">Sample numbers. The arena is drawn by the app's own code.</p></section>
+</main>
+<script>
+/* The app's own drawing code (client/src/components/arena/room), with a camera that can go anywhere. */
+/*ROOMS*/
+/*MOVES*/
+/*FACTS*/
+</script>
+<script>
+{
+const $=id=>document.getElementById(id), W=100, H=186, OPEN=122, FULL=180;
+const names={home:"Home",analytics:"Analytics",history:"History",library:"Library",profile:"Profile"}, tabs=Object.keys(names);
+const pages={
+home:`<div class="box"><b class="big">Heavy upper</b><span>Week 4 of 6, next in your block</span><b class="go">Start workout</b></div><div class="r"><span><b>4</b> workouts this week</span><span>41 sets</span></div>`,
+analytics:`<span><b>Regular</b> last 4 weeks</span><div class="box"><b>Close-Grip Bench Press</b><div class="r"><b class="big">170 lbs × 8</b><b class="big up">+19 lbs</b></div><div class="r"><span>top set</span><span>same effort</span></div></div><span><b>25.7</b> sets a week, across 12 muscles</span>`,
+history:`<div class="r"><span><b>4</b> workouts in 7 days</span><span><b style="color:var(--hot)">15</b> week streak</span></div><div class="box"><div class="r"><b>Heavy lower</b><b>275 lbs × 5</b></div><div class="r"><span>Barbell Squat</span><span>5 × 5 at 275</span></div><div class="r"><span>Romanian Deadlift</span><span>3 × 8 at 220</span></div><div class="r"><span>Lying Leg Curls</span><span>3 × 10 at 122.5</span></div></div>`,
+library:`<div class="box"><span style="color:var(--hot)">Running, week 4 of 6</span><b style="font-size:20px">Winter Strength</b><span>Next: Heavy upper. 10 of 18 days done.</span><b class="go">Open block</b></div><div class="r"><b style="color:var(--hot)">New block</b><span>2 blocks, 1 workout</span></div>`,
+profile:`<div class="r"><span><b>51</b> workouts</span><span>49 to the 100 banner</span></div><div class="tiles">${["Training","Appearance","Layout","All settings"].map(t=>`<div class="box"><b>${t}</b></div>`).join("")}</div>`};
+const moves=[["home","history","Home to History","You circle the platform and turn to face the stands. Your crowd comes in from the side."],
+["home","library","Home to Library","You back out through the gate, into the weight room under the stands."],
+["history","library","History to Library","You drop through the floor. The weight room is right below the crowd."],
+["library","profile","Library to Profile","You step sideways past the wall, into the locker room next door."],
+["home","profile","Home to Profile","Out through the gate, then across to the locker room."],
+["home","analytics","Home to Analytics","The one you already like, unchanged."]];
+$("nav").innerHTML=tabs.map(t=>`<button data-t="${t}">${names[t]}</button>`).join("");
+$("sheet").innerHTML=tabs.map(t=>`<div class="page" data-p="${t}">${pages[t]}</div>`).join("");
+$("list").innerHTML=moves.map((m,i)=>`<button data-m="${i}"><span><b>${m[2]}</b>${m[3]}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>`).join("");
+const mv=makeMoves({W,H,facts:FACTS}), g=$("c").getContext("2d"), out=ROOMS.makePix(W*2,H*2), img=g.createImageData(W*2,H*2), ramp=ROOMS.rampFor([139,155,255]);
+const stills={}, still=t=>{if(!stills[t]){const p=ROOMS.makePix(W*2,H*2);mv.still(p,t);stills[t]=p}return stills[t]};
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+let at="home", go=null, raf=0, camera=true, slow=false, full=false, next=null, cost=[], landT=0;
+const top=()=>H-(full?FULL:OPEN);
+const show=()=>{ROOMS.blit(out,img,ramp);g.putImageData(img,0,0)};
+const tab=t=>{for(const b of $("nav").children)b.setAttribute("aria-current",b.dataset.t===t)};
+/* The page slides sideways, as it does now. */
+function sheet(a,b,p){const d=tabs.indexOf(b)>tabs.indexOf(a)?1:-1;for(const el of $("sheet").children){const t=el.dataset.p;el.style.visibility=t===a||t===b?"":"hidden";el.style.transform=t===b&&b!==a?`translateX(${(1-p)*100*d}%)`:t===a?`translateX(${-p*100*d}%)`:""}}
+/* Today's slide: the places stand side by side, a wall between each two. */
+function slide(a,b,e){
+  const spot=t=>Math.max(0,tabs.indexOf(t)-1), x0=spot(a), x1=spot(b);
+  if(x0===x1)return mv.frame(out,a,b,e,top());
+  const off=Math.round((x0+(x1-x0)*e)*W), D=out.data;
+  for(let i=Math.floor(off/W);i<=Math.min(3,Math.ceil(off/W));i++){
+    const x=i*W-off, t=i?tabs[i+1]:(spot(a)===0?a:b)==="analytics"?"analytics":"home", pic=still(t), shift=Math.round(x*.55);
+    for(let j=top()*2;j<H*2;j++)for(let q=Math.max(0,x)*2;q<Math.min(W,x+W)*2;q++)D[j*W*2+q]=pic.data[j*W*2+q-shift*2];
+    if(i&&x>0&&x<W){const h=Math.round(7*Math.min(1,Math.min(x,W-x)/14))*2;for(let j=top()*2;j<H*2;j++)for(let q=-h;q<h;q++){const X=x*2+q;if(X>=0&&X<W*2)D[j*W*2+X]=q<2-h||q>=h-2?4:Math.abs(q)<h-4?1:0}}
+  }
+}
+function paint(a,b,e){
+  const t0=performance.now();
+  if(camera)mv.frame(out,a,b,e,top());else slide(a,b,e);
+  show();
+  cost.push(performance.now()-t0);if(cost.length>12){cost.shift();if(cost.reduce((x,y)=>x+y)/12>24)mv.coarse=true} // too slow for this device: bigger pixels while moving
+}
+const land=now=>{
+  // the lift drops onto the platform once the camera is there
+  raf=0;if(go||at!=="analytics")return;
+  const t=Math.min(1,(now-landT)/(slow?3150:1050));mv.still(out,"analytics",Math.max(.001,t));show();
+  if(t<1)raf=requestAnimationFrame(land);
+};
+function rest(t){
+  at=t;go=null;tab(t);sheet(t,t,0);
+  if(next&&next!==t){const n=next;next=null;return travel(n)}
+  next=null;out.data.set(still(t).data);
+  if(t==="analytics"&&!calm.matches){landT=performance.now();return land(landT)}
+  show();
+}
+const quart=p=>1-(1-p)**4;
+function step(now){
+  raf=0;if(!go||go.held)return;
+  if(go.t0==null)go.t0=now;
+  const k=slow?4:1, p=Math.min(1,(now-go.t0)/(go.ms*k)), q=Math.min(1,(now-go.t0)/((go.page||460)*k));
+  go.e=go.from+(go.to-go.from)*(go.free||!camera?(go.free?1-(1-p)**3:quart(p)):mv.glide(p));
+  sheet(go.a,go.b,go.free?go.e:quart(q));paint(go.a,go.b,go.e);
+  if(p>=1&&q>=1)return rest(go.to?go.b:go.a);
+  raf=requestAnimationFrame(step);
+}
+function start(o){cancelAnimationFrame(raf);go={from:0,to:1,t0:null,e:0,...o};raf=requestAnimationFrame(step)}
+function travel(b){
+  if(go){next=b===go.b&&go.to?null:b;return}
+  if(b===at)return;
+  tab(b);
+  if(calm.matches)return rest(b);
+  start({a:at,b,ms:camera||(at!=="history"&&at!=="library"&&at!=="profile"&&b==="analytics"||b==="home"&&at==="analytics")?mv.MS(at,b):460});
+}
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)travel(b.dataset.t)};
+$("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const m=moves[b.dataset.m];
+  cancelAnimationFrame(raf);go=null;next=null;
+  if(innerWidth<=760)$("phone").scrollIntoView({block:"center",behavior:calm.matches?"auto":"smooth"});
+  const [a,z]=at===m[0]?[m[0],m[1]]:at===m[1]?[m[1],m[0]]:[m[0],m[1]];
+  if(at!==a){at=a;tab(a);sheet(a,a,0);out.data.set(still(a).data);show()}
+  setTimeout(()=>{if(go||at!==a)return;tab(z);start({a,b:z,ms:camera?mv.MS(a,z):460})},innerWidth<=760?450:120)};
+/* A swipe drives the camera with your finger; let go and it finishes. */
+let hold=null;const ph=$("phone");
+ph.addEventListener("pointerdown",e=>{if(e.target.closest("nav")||go)return;hold={x:e.clientX,y:e.clientY,t:e.timeStamp,on:false}});
+ph.addEventListener("pointermove",e=>{if(!hold)return;const dx=e.clientX-hold.x;
+  if(!hold.on){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(e.clientY-hold.y)*1.2)return;const b=tabs[tabs.indexOf(at)+(dx<0?1:-1)];if(!b||go){hold=null;return}hold.on=true;hold.d=dx<0?-1:1;ph.setPointerCapture(e.pointerId);cancelAnimationFrame(raf);raf=0;go={a:at,b,held:true,e:0}}
+  const p=Math.max(0,Math.min(1,dx*hold.d/ph.clientWidth));go.e=p;if(!hold.raf)hold.raf=requestAnimationFrame(()=>{if(hold)hold.raf=0;if(go?.held){sheet(go.a,go.b,go.e);paint(go.a,go.b,go.e)}})});
+const up=e=>{if(!hold)return;const h=hold;hold=null;if(!h.on)return;const p=go.e,v=(e.clientX-h.x)*h.d/Math.max(1,e.timeStamp-h.t),yes=e.type==="pointerup"&&(p>.35||(v>.35&&p>.04));
+  if(yes)tab(go.b);start({a:go.a,b:go.b,from:p,to:yes?1:0,e:p,ms:260+360*(yes?1-p:p),page:200,free:true})};
+ph.addEventListener("pointerup",up);ph.addEventListener("pointercancel",up);
+const press=(id,on)=>$(id).setAttribute("aria-pressed",on);
+$("new").onclick=()=>{camera=true;press("new",true);press("old",false)};
+$("old").onclick=()=>{camera=false;press("new",false);press("old",true)};
+$("slow").onclick=()=>{slow=!slow;press("slow",slow)};
+$("full").onclick=()=>{full=!full;press("full",full);ph.classList.toggle("full",full);if(!go){out.data.set(still(at).data);show()}};
+if(calm.matches)$("note").textContent+=" Your device asks for less motion, so tabs cut straight across. The list still plays each move.";
+rest("home");
+// draw the other places while nothing moves, so the first move does not wait
+let i=0;const spare=ROOMS.makePix(W*2,H*2), runs=[["home","history"],["home","library"],["history","library"],["library","profile"],["home","profile"],["home","analytics"]];
+const idle=()=>{if(!go&&!hold){if(i<5)still(tabs[i]);else{const k=i-5,m=runs[k%6];mv.frame(spare,m[0],m[1],.2+.6*(k%7)/7,top())}i++}if(i<41)setTimeout(idle,30)};setTimeout(idle,200);
+window.__cam={state:()=>({at,go:go&&{a:go.a,b:go.b,e:go.e},coarse:mv.coarse,cost:cost.at(-1)})};
+}
+</script></body></html>
