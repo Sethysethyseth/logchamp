@@ -26,7 +26,8 @@ html {
 /* A sideways drag between tabs (useTabSwipe.js). The page moves under the
    finger, so nothing may scroll sideways or grow the document while it is
    off to one side: clip, never a scroll container (sticky keeps working). */
-html[data-tab-swipe] .app {
+html[data-tab-swipe] .app,
+html[data-mx-tab] .app {
   overflow-x: clip;
 }
 
@@ -34,7 +35,7 @@ html[data-tab-swipe] .mx-route {
   will-change: transform;
 }
 
-/* The next tab's outline. Fixed, so the dragged page's own height and
+/* The next tab's page, or its outline before a first visit. Fixed, so the dragged page's own height and
    scroll never move it; under the bottom nav and the folded room. */
 .mx-tab-ghost {
   position: fixed;
@@ -48,7 +49,41 @@ html[data-tab-swipe] .mx-route {
 }
 
 html[data-arena] .mx-tab-ghost {
-  background: var(--color-bg);
+  background: var(--color-surface-1);
+}
+
+/* A picture is still: nothing on it plays again. Its bars wait empty and
+   fill on the live page once it has landed. */
+.mx-tab-ghost [data-tab-page] * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.mx-tab-ghost .mv-bar,
+.mx-tab-ghost .meter-fill,
+.mx-tab-ghost .balance-fill,
+.mx-tab-ghost .ex-rep-target-bar {
+  transform: scaleX(0);
+}
+
+.mx-tab-ghost .ex-weekly-volume-bar {
+  transform: scaleY(0);
+}
+
+/* No dimming either: the picture may have been taken mid-refresh. */
+.mx-tab-ghost .is-refreshing {
+  opacity: 1;
+}
+
+/* A tab being drawn unseen for its picture (TabWarm.jsx). On screen, so its
+   lift icons draw, but clear and under everything. */
+.mx-tab-warm {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 html[data-mx-dir] .mx-route {

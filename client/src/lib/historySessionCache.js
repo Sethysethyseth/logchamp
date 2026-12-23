@@ -13,3 +13,7 @@ export function peekHistorySessions() {
 export function putHistorySessions(list) {
   sessions = Array.isArray(list) ? list : [];
 }
+
+export function forgetHistorySessions() {
+  sessions = null;
+}

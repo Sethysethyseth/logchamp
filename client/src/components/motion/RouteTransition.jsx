@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType, useOutlet } from "react-router-dom";
 import "../../styles/shell-motion.css";
@@ -7,7 +7,9 @@ import { routeDirection } from "./navOrder.js";
 import { flipSourcePending, takeRouteFade } from "./useFlip.js";
 import { arenaArrivalScroll } from "../../lib/arenaFold.js";
 import { tabIndexOf, takeTabSwipeNav } from "../../lib/tabSwipe.js";
+import { dropTabPictures, keepTabPicture, trailRows, TRAIL } from "../../lib/tabPictures.js";
 import { LoadingState } from "../LoadingState.jsx";
+import { TabWarm } from "./TabWarm.jsx";
 import { useTabSwipe } from "./useTabSwipe.js";
 
 /**
@@ -53,9 +55,10 @@ function enterKeyframes(dir) {
   ];
 }
 
-/* The next tab's outline, riding in beside the page during a sideways drag
-   (useTabSwipe). The same skeletons the tab shows while it loads, under its
-   own title, so the real page lands on the shape that was dragged in. */
+/* The next tab, riding in beside the page during a sideways drag
+   (useTabSwipe): a picture of the page as you last left it. Before a first
+   visit there is none, so it is the skeletons the tab shows while it loads,
+   under its own title. */
 const GHOST_SKELETON = {
   home: { variant: "card" },
   analytics: { variant: "analytics" },
@@ -65,13 +68,19 @@ const GHOST_SKELETON = {
 };
 
 function TabGhost({ ghost, ghostRef }) {
+  const { picture } = ghost;
+  const hang = useCallback((el) => el?.replaceChildren(...(picture ? [picture] : [])), [picture]);
   const skeleton = GHOST_SKELETON[ghost.key] || { variant: "list" };
   return (
-    <div ref={ghostRef} className="mx-tab-ghost" style={{ top: ghost.top }} aria-hidden="true">
-      <div className="container main stack">
-        {ghost.key === "home" ? null : <h1 className="page-title">{ghost.label}</h1>}
-        <LoadingState tone="skeleton" delayed={false} caption={false} {...skeleton} />
-      </div>
+    <div ref={ghostRef} className="mx-tab-ghost" style={{ top: ghost.top }} aria-hidden="true" inert>
+      {picture ? (
+        <div className="container main" data-tab-page="" ref={hang} />
+      ) : (
+        <div className="container main stack" data-tab-page="">
+          {ghost.key === "home" ? null : <h1 className="page-title">{ghost.label}</h1>}
+          <LoadingState tone="skeleton" delayed={false} caption={false} {...skeleton} />
+        </div>
+      )}
     </div>
   );
 }
@@ -111,6 +120,10 @@ export function RouteTransition() {
        transition snapshot across the stage height change aborts with a
        page error ("Viewport size changed"). */
     const swiped = takeTabSwipeNav();
+    const tabToTab = tabIndexOf(from) !== -1 && tabIndexOf(pathname) !== -1;
+    // The page being left is still on screen here (a swipe has kept its own already).
+    if (tabToTab && !swiped && supportsViewTransitions) keepTabPicture(from, wrapperRef.current);
+    if (pathname.startsWith("/profile/")) dropTabPictures(); // a setting may change how every page looks
     const fadeFlag = takeRouteFade() || swiped === "fade";
     const toHistoryShrink = pathname === "/sessions" && flipSourcePending();
     const arenaLeavingStrip =
@@ -125,9 +138,9 @@ export function RouteTransition() {
        starts at the top, so Home opens to the room and its SAVED board
        instead of inheriting the logger's scroll. */
     const replaced = navType === "REPLACE";
-    /* Under Arena a tab change keeps the fold: if the room was folded to
-       the rail on the page you left, the new page starts folded too
-       (lib/arenaFold.js); otherwise, and always after the logger, the top. */
+    /* Under Arena a tab change keeps the page's top edge where it is: the
+       new page starts with as much of the room showing as the old one had
+       (lib/arenaFold.js). After the logger, always the top. */
     const arenaOn =
       typeof document !== "undefined" && document.documentElement.hasAttribute("data-arena");
     /* Back and Forward: the browser puts the old scroll back itself. The
@@ -140,7 +153,7 @@ export function RouteTransition() {
     const scrollTop = () => {
       if (typeof window === "undefined") return;
       if (navType === "POP") uncut();
-      else if (arenaLeavingStrip || replaced) window.scrollTo(0, 0);
+      else if ((arenaLeavingStrip && !tabToTab) || replaced) window.scrollTo(0, 0);
       else if (push) {
         const y = arenaOn ? arenaArrivalScroll() : 0;
         if (y > 0) {
@@ -202,8 +215,7 @@ export function RouteTransition() {
     }
     const html = document.documentElement;
     html.dataset.mxDir = dir;
-    const tab =
-      dir !== "fade" && !reduced && tabIndexOf(from) !== -1 && tabIndexOf(pathname) !== -1;
+    const tab = dir !== "fade" && !reduced && tabToTab;
     if (tab) html.dataset.mxTab = "";
     else delete html.dataset.mxTab;
     const topOf = () => wrapperRef.current?.getBoundingClientRect().top ?? 0;
@@ -211,7 +223,18 @@ export function RouteTransition() {
       const was = topOf();
       flushSync(() => setCommitted(pathname));
       scrollTop();
-      if (tab) html.style.setProperty("--mx-tab-dy", `${Math.round(was - topOf())}px`);
+      if (!tab) return;
+      html.style.setProperty("--mx-tab-dy", `${Math.round(was - topOf())}px`);
+      // The new page's rows trail it in and close up as it lands, as in a swipe.
+      if (window.innerWidth >= 720) return;
+      const side = dir === "back" ? -1 : 1;
+      for (const { el, at } of trailRows(wrapperRef.current)) {
+        if (at <= 0) continue;
+        el.animate([{ transform: `translateX(${side * at * TRAIL * 100}vw)` }, { transform: "none" }], {
+          duration: 460,
+          easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+        });
+      }
     };
     let transition = null;
     try {
@@ -251,7 +274,8 @@ export function RouteTransition() {
       <div ref={wrapperRef} className="mx-route">
         {content}
       </div>
-      {ghost ? <TabGhost ghost={ghost} ghostRef={ghostRef} /> : null}
+      {ghost ? <TabGhost key={ghost.key} ghost={ghost} ghostRef={ghostRef} /> : null}
+      <TabWarm pathname={pathname} />
     </>
   );
 }

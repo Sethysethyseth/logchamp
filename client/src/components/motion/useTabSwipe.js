@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import {
+  keepTabPicture,
+  setPictureArriving,
+  settleEntrance,
+  tabPicture,
+  trailRows,
+  TRAIL,
+} from "../../lib/tabPictures.js";
+import {
   decideTabSwipe,
   markTabSwipeNav,
   publishTabSwipe,
@@ -11,12 +19,14 @@ import {
 /**
  * Drag sideways to change tab (Seth, Nov 16: "seamlessly drag my finger and
  * switch between the tabs"). On a tab's own first page a horizontal drag
- * takes the page with it, 1:1; the next tab's outline rides in beside it,
+ * takes the page with it, 1:1; the next tab rides in beside it (the page as
+ * you last left it, lib/tabPictures.js; its outline the first time), its rows
+ * trailing the finger and closing up as it lands,
  * and under the Arena the room's camera travels with the finger
  * (lib/tabSwipe.js -> ArenaStage). Let go past a third of the screen, or
  * flick, and the tab changes with the page already in place; otherwise
  * everything slides home. At the first and last tab the page gives a
- * little and comes back.
+ * little and comes back. A new drag never waits for the last one to settle.
  *
  * What it leaves alone: a drag that starts vertical (the page scrolls),
  * anything that scrolls sideways itself, form fields, dialogs, the
@@ -29,11 +39,15 @@ import {
  * Reduced motion: the same recognition and no tracking - a swipe changes
  * tab with the usual short crossfade.
  *
- * @returns {{ ghost: { key: string, label: string } | null, ghostRef: import("react").RefObject<HTMLElement> }}
+ * @returns {{ ghost: { key: string, label: string, path: string, picture: HTMLElement | null, landed?: boolean } | null, ghostRef: import("react").RefObject<HTMLElement> }}
  */
 
 const SLOP_PX = 8;
 const EDGE_PX = 22;
+/* A slanted drag gets this far to show which way it is going. */
+const UNDECIDED_PX = 22;
+/* The picture never covers a slow page longer than this. */
+const COVER_MS = 1500;
 const NO_SWIPE =
   'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], [role="slider"], [data-no-tab-swipe]';
 
@@ -54,7 +68,14 @@ function scrollsSideways(el, stop) {
 function placeRun(r, wrap, ghost) {
   if (!r || !wrap) return;
   wrap.style.transform = r.q ? `translate3d(${r.q * r.w}px, 0, 0)` : "";
-  if (ghost && r.side) ghost.style.transform = `translate3d(${(r.q - r.side) * r.w}px, 0, 0)`;
+  if (!ghost || !r.side) return;
+  const left = r.q - r.side;
+  ghost.style.transform = `translate3d(${left * r.w}px, 0, 0)`;
+  if (r.rowsOf !== ghost.firstElementChild) {
+    r.rowsOf = ghost.firstElementChild;
+    r.rows = trailRows(ghost.querySelector("[data-tab-page]"));
+  }
+  for (const { el, at } of r.rows) el.style.transform = left ? `translate3d(${left * at * TRAIL * r.w}px, 0, 0)` : "";
 }
 
 export function useTabSwipe({ wrapperRef, pathname, navigate }) {
@@ -62,6 +83,7 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
   const ghostRef = useRef(null);
   const live = useRef({ pathname, navigate });
   const run = useRef(null);
+  const flicked = useRef(0); // a flick made while the last one was still landing: -1 next, 1 previous
   useEffect(() => {
     live.current = { pathname, navigate };
   });
@@ -81,10 +103,45 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
       if (r) window.cancelAnimationFrame(r.raf);
       if (wrap) wrap.style.transform = "";
       delete document.documentElement.dataset.tabSwipe;
-      setGhost(null);
+      // Landed: the picture stays put until the live page under it is ready.
+      setGhost((g) => (g && r?.landing ? { ...g, landed: true } : null));
       if (r) publishTabSwipe(null);
     };
   }, [pathname, wrapperRef]);
+
+  /* A flick that came while the page was still landing takes its turn now. */
+  useEffect(() => {
+    const side = flicked.current;
+    flicked.current = 0;
+    const nb = side ? tabNeighbour(pathname, -side) : null;
+    if (nb) live.current.navigate(nb.to);
+  }, [pathname]);
+
+  const landed = Boolean(ghost?.landed);
+  const pictured = Boolean(ghost?.picture);
+  useEffect(() => {
+    if (!landed) return undefined;
+    const began = performance.now();
+    let raf = 0;
+    const look = () => {
+      const wrap = wrapperRef.current;
+      const waiting = wrap?.querySelector(".skeleton, .skeleton__block");
+      if (waiting && performance.now() - began < COVER_MS) {
+        raf = window.requestAnimationFrame(look);
+        return;
+      }
+      if (pictured) settleEntrance(wrap);
+      setGhost(null);
+    };
+    raf = window.requestAnimationFrame(look);
+    const wheel = () => setGhost(null); // it would not scroll with the page
+    window.addEventListener("wheel", wheel, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("wheel", wheel);
+      setPictureArriving(false);
+    };
+  }, [landed, pictured, wrapperRef]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -110,7 +167,7 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
       r.q = nb ? q : Math.sign(q) * Math.min(0.12, Math.abs(q) * 0.25);
       if (side !== r.side) {
         r.side = side;
-        setGhost(nb && !r.bare ? { key: nb.key, label: nb.label, top: r.top } : null);
+        setGhost(nb && !r.bare ? { key: nb.key, label: nb.label, path: nb.to, top: r.top, picture: tabPicture(nb.to) } : null);
       }
       placeRun(run.current, wrapperRef.current, ghostRef.current);
       publishTabSwipe(nb ? nb.to : null, nb ? Math.abs(r.q) : 0);
@@ -125,13 +182,16 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
     const start = (e) => {
       if (touch) drop(touch);
       touch = null;
-      if (run.current || e.touches.length !== 1) return;
+      if (e.touches.length !== 1) return;
+      run.current?.finishNow?.(); // the last swipe lands at once
+      setGhost((g) => (g?.landed ? null : g));
       const { pathname: path } = live.current;
       if (tabIndexOf(path) === -1 || document.body.style.overflow === "hidden") return;
       const el = e.target instanceof Element ? e.target : null;
       const wrap = wrapperRef.current;
       if (!el || !wrap || el.closest(NO_SWIPE)) return;
-      const zone = el.closest(".mx-route, .arena-stage, .arena-peek");
+      // <main> itself: what is under the finger while the last page is still leaving.
+      const zone = el.closest("main, .arena-stage, .arena-peek");
       if (!zone || document.querySelector(".arena-stage[data-zoom]")) return;
       const t = e.touches[0];
       if (t.clientX < EDGE_PX || t.clientX > window.innerWidth - EDGE_PX) return;
@@ -152,9 +212,15 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
       }
       const dx = t.clientX - touch.x0;
       const dy = t.clientY - touch.y0;
+      touch.dx = dx;
+      touch.dy = dy;
       if (!touch.on) {
-        if (Math.hypot(dx, dy) < SLOP_PX) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.3 || e.defaultPrevented) {
+        const far = Math.hypot(dx, dy);
+        if (far < SLOP_PX || run.current) return;
+        const across = Math.abs(dx) >= Math.abs(dy) * 1.3;
+        const down = Math.abs(dy) >= Math.abs(dx) * 1.3;
+        if (!across && !down && far < UNDECIDED_PX && !e.defaultPrevented) return;
+        if (!across || e.defaultPrevented) {
           drop(touch);
           touch = null;
           return;
@@ -203,6 +269,9 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
       if (!t) return;
       drop(t);
       const r = run.current;
+      if (!t.on && r && e.type === "touchend" && Math.abs(t.dx) > 48 && Math.abs(t.dx) > Math.abs(t.dy) * 1.3) {
+        flicked.current = Math.sign(t.dx);
+      }
       if (!t.on || !r) return;
       const [t0, x0] = t.trail[0] || [0, 0];
       const [t1, x1] = t.trail[t.trail.length - 1] || [0, 0];
@@ -211,6 +280,9 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
       const side = e.type === "touchcancel" ? 0 : decideTabSwipe({ q, v, next: r.next, prev: r.prev });
       const go = () => {
         const nb = side < 0 ? r.next : r.prev;
+        keepTabPicture(live.current.pathname, wrapperRef.current);
+        r.landing = !r.still && !r.bare;
+        setPictureArriving(r.landing && Boolean(tabPicture(nb.to)));
         markTabSwipeNav(!r.still);
         live.current.navigate(nb.to);
       };
@@ -223,8 +295,19 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
       const from = r.q;
       const to = side;
       const px = Math.abs(to - from) * r.w;
-      const ms = Math.max(140, Math.min(340, px / Math.max(Math.abs(v), 1.4)));
+      const ms = Math.max(140, Math.min(280, px / Math.max(Math.abs(v), 1.7)));
       const began = performance.now();
+      const land = () => {
+        r.finishNow = null;
+        if (side) go();
+        else finish();
+      };
+      r.finishNow = () => {
+        window.cancelAnimationFrame(r.raf);
+        r.q = to;
+        placeRun(r, wrapperRef.current, ghostRef.current);
+        land();
+      };
       const step = (now) => {
         if (run.current !== r) return;
         const p = Math.min(1, (now - began) / ms);
@@ -238,8 +321,7 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
           r.raf = window.requestAnimationFrame(step);
           return;
         }
-        if (side) go();
-        else finish();
+        land();
       };
       r.raf = window.requestAnimationFrame(step);
     };

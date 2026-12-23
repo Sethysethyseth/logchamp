@@ -54,3 +54,9 @@ export function analyticsQuiet() {
 export function setAnalyticsQuiet(next) {
   quiet = Boolean(next);
 }
+
+export function clearAnalyticsCache() {
+  byKey.clear();
+  runs = null;
+  auto = null;
+}

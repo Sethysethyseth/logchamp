@@ -98,6 +98,11 @@ Where things live under `client/src/`, for anyone changing the arena.
   the top of the page's scroll (`bindSwipe`): scroll up past the top opens it,
   scrolling down closes it. A tap or a hold never does (Seth, Dec 22). A tap on
   the gear does a rep, a sideways drag turns it, a pinch looks closer.
+- **Changing tab** (Dec 23): `motion/useTabSwipe.js` (drag), `motion/RouteTransition.jsx`
+  (tap), `lib/arenaFold.js` (the page's top edge stays put, so every tab's open room is the
+  same height), `lib/tabPictures.js` + `motion/TabWarm.jsx` (the real page in the drag;
+  dropped on sign-out and on Profile's settings pages). A tab page must show `.skeleton`
+  while it loads: that is how the picture knows to stay up.
 - **Drawing loop:** `components/arena/arenaEngine.js`. Home and Analytics are
   one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
 - **History / Library / Profile:** `room/halls.js`, each its own part of the
