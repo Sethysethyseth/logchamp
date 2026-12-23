@@ -10,7 +10,10 @@ import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
 import { LayoutMap } from "../components/board/LayoutMap.jsx";
 import { useLayout } from "../lib/layoutPref.js";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
-import { countCompleted, countThisWeek, weekStreak } from "../lib/profileStats.js";
+import { countCompleted, countThisWeek } from "../lib/profileStats.js";
+import { nextMilestone } from "../lib/glanceFacts.js";
+import { GlancePage } from "../components/glance/GlancePage.jsx";
+import { ProfileGlance } from "../components/glance/ProfileGlance.jsx";
 
 function getInitials(user) {
   const name = user?.displayName?.trim();
@@ -50,7 +53,9 @@ function SettingsRow({ to, title, note, extra }) {
   return (
     <Link className="settings-row settings-row--link" to={to}>
       <span className="settings-row__main">
-        <span className="settings-row__value">{title}</span>
+        <span className="settings-row__value" data-f={to}>
+          {title}
+        </span>
         {note ? <span className="muted small">{note}</span> : null}
       </span>
       {extra}
@@ -78,7 +83,7 @@ export function ProfilePage() {
   const statsPending = sessionsLoading && sessions.length === 0;
   const workoutCount = countCompleted(sessions);
   const thisWeekCount = countThisWeek(sessions);
-  const streak = weekStreak(sessions);
+  const milestone = nextMilestone(workoutCount);
 
   async function onLogout() {
     setLoggingOut(true);
@@ -95,7 +100,13 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="settings-page profile-page profile-hub stack">
+    <GlancePage
+      className="settings-page profile-page profile-hub stack"
+      label="Profile at a glance"
+      glance={
+        error ? null : <ProfileGlance workouts={formatStatValue(statsPending, workoutCount)} milestone={statsPending ? null : milestone} />
+      }
+    >
       <header className="profile-hub-header">
         <div className="profile-hub-avatar" aria-hidden="true">
           {getInitials(currentUser)}
@@ -116,7 +127,9 @@ export function ProfilePage() {
       <div className="profile-hub-stats" aria-label="Workout stats">
         <div className="card stat-tile">
           <span className="stat-tile-label muted small">Workouts</span>
-          <span className="stat-tile-value">{formatStatValue(statsPending, workoutCount)}</span>
+          <span className="stat-tile-value" data-f="workouts">
+            {formatStatValue(statsPending, workoutCount)}
+          </span>
           <span className="stat-tile-sub muted small">finished, all time</span>
         </div>
         <div className="card stat-tile">
@@ -125,9 +138,13 @@ export function ProfilePage() {
           <span className="stat-tile-sub muted small">since Monday</span>
         </div>
         <div className="card stat-tile">
-          <span className="stat-tile-label muted small">Week streak</span>
-          <span className="stat-tile-value">{statsPending ? "\u2014" : `${streak} wk`}</span>
-          <span className="stat-tile-sub muted small">consecutive weeks trained</span>
+          <span className="stat-tile-label muted small">{milestone ? "To go" : "Milestones"}</span>
+          <span className="stat-tile-value">
+            {statsPending ? "\u2014" : milestone ? milestone.left : "3 of 3"}
+          </span>
+          <span className="stat-tile-sub muted small">
+            {!milestone ? "all hung" : milestone.at === 1 ? "first workout" : `to the ${milestone.at} banner`}
+          </span>
         </div>
       </div>
 
@@ -171,6 +188,6 @@ export function ProfilePage() {
           {loggingOut ? "Signing out…" : "Log out"}
         </button>
       </footer>
-    </div>
+    </GlancePage>
   );
 }

@@ -6,8 +6,10 @@ import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { routeDirection } from "./navOrder.js";
 import { flipSourcePending, takeRouteFade } from "./useFlip.js";
 import { arenaArrivalScroll } from "../../lib/arenaFold.js";
+import { glanceShown, paintGlance, syncGlance } from "../../lib/glance.js";
 import { tabIndexOf, takeTabSwipeNav } from "../../lib/tabSwipe.js";
 import { dropTabPictures, keepTabPicture, trailRows, TRAIL } from "../../lib/tabPictures.js";
+import { GlanceSkeleton } from "../glance/GlancePage.jsx";
 import { LoadingState } from "../LoadingState.jsx";
 import { TabWarm } from "./TabWarm.jsx";
 import { useTabSwipe } from "./useTabSwipe.js";
@@ -69,12 +71,27 @@ const GHOST_SKELETON = {
 
 function TabGhost({ ghost, ghostRef }) {
   const { picture } = ghost;
-  const hang = useCallback((el) => el?.replaceChildren(...(picture ? [picture] : [])), [picture]);
+  const hang = useCallback(
+    (el) => {
+      el?.replaceChildren(...(picture ? [picture] : []));
+      paintGlance(el, true); // it was taken at another scroll
+    },
+    [picture]
+  );
+  const glance = ghost.key !== "home" && document.documentElement.hasAttribute("data-arena") && glanceShown();
   const skeleton = GHOST_SKELETON[ghost.key] || { variant: "list" };
   return (
     <div ref={ghostRef} className="mx-tab-ghost" style={{ top: ghost.top }} aria-hidden="true" inert>
       {picture ? (
         <div className="container main" data-tab-page="" ref={hang} />
+      ) : glance ? (
+        <div className="container main" data-tab-page="">
+          <div className="glance-anchor">
+            <div className="glance">
+              <GlanceSkeleton />
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="container main stack" data-tab-page="">
           {ghost.key === "home" ? null : <h1 className="page-title">{ghost.label}</h1>}
@@ -168,6 +185,7 @@ export function RouteTransition() {
           uncut();
         } else window.scrollTo(0, 0);
       }
+      if (arenaOn) syncGlance();
     };
 
     /* A pending FLIP fades the live page instead of snapshotting it, so the

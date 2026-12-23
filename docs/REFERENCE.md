@@ -103,12 +103,28 @@ Where things live under `client/src/`, for anyone changing the arena.
   same height), `lib/tabPictures.js` + `motion/TabWarm.jsx` (the real page in the drag;
   dropped on sign-out and on Profile's settings pages). A tab page must show `.skeleton`
   while it loads: that is how the picture knows to stay up.
+- **Glances** (Dec 23): phone + Arena only. `components/glance/` (one per tab, wrapped by
+  `GlancePage.jsx`), `lib/glance.js` (follows the scroll, paints, no React per frame),
+  `lib/glanceFacts.js` (what they say). `data-g="x"` in the glance travels to `data-f="x"`
+  on the page; `data-x` fades. While the glance shows, the page is invisible and `inert`:
+  a page must pass `glance={null}` when it has something to say (an error, edit mode).
+  The page never scrolls by itself (Seth: the arena must not pull you back).
+- **A workout's day** (Dec 23): `lib/workoutDay.js`, `performedAt`, as Analytics always did.
+  Streak, stands, week strip, Home and History all use it. Never `completedAt`: that is when
+  Finish was tapped, and reopening an old workout stamps it again.
 - **Drawing loop:** `components/arena/arenaEngine.js`. Home and Analytics are
   one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
 - **History / Library / Profile:** `room/halls.js`, each its own part of the
-  arena, not the bowl again: the stands (a row per week, a section per day), the
+  arena, not the bowl again: the stands (a row per week, a section per day; the dim house around them grows with
+  all-time workouts, most of it by 40, full at 1,000), the
   weight room under them, the locker room. The `tabs-3d` mock is outdated on
   purpose.
+- **Easter egg in History** (Seth, Dec 23): `room/keepsakes.js`. The longest streak adds
+  one thing a week for ten weeks (pennants, cat, more lights, open roof, moon, city, blimp,
+  shooting star, planet, star crown + fireworks) and a giant at 52; they stay. At 1,000
+  workouts everyone wears a crown. The cat (`room/cat.js`,
+  `bindCat` in ArenaStage): tap it for a backflip, or pick it up and drop it on someone. Placed to fit the arena over a page. Not announced
+  anywhere, on purpose.
 - **Gear:** `room/gear.js`. Plates always add up to the board's weight (tested).
   Name -> gear and board name: `lib/liftGear.js`. `gearShow.js` is the small
   stage used by Home's New best and the rep targets in Exercises.

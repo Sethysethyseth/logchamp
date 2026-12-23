@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { captureFlip, peekFlip, playCapturedSurface } from "../components/motion/useFlip.js";
-import { peekHistorySessions, putHistorySessions } from "../lib/historySessionCache.js";
+import { historyOwner, peekHistorySessions, putHistorySessions } from "../lib/historySessionCache.js";
 import * as sessionApi from "../api/sessionApi.js";
 import { ErrorMessage } from "../components/ErrorMessage.jsx";
 import { LoadingState } from "../components/LoadingState.jsx";
 import { GearIcon } from "../components/analytics/GearIcon.jsx";
+import { GlancePage } from "../components/glance/GlancePage.jsx";
+import { HistoryGlance, WeekLine } from "../components/glance/HistoryGlance.jsx";
+import { glanceShown } from "../lib/glance.js";
+import { lastSevenDays } from "../lib/glanceFacts.js";
+import { weekStreak } from "../lib/profileStats.js";
 import { formatRepsValue } from "../lib/repsDisplay.js";
 import {
   compareSessionsByRecentActivity,
@@ -38,6 +43,38 @@ function monthKey(value) {
   return d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
+/* What a finished workout's row says; its page grows out of the same words (mxRow). */
+function rowFacts(s, unit) {
+  const when = dateParts(sessionActivityTimestamp(s));
+  const top = sessionTopSet(s);
+  const exercises = s._count?.sessionExercises;
+  const sets = s._count?.sets;
+  const facts = {
+    title: sessionDisplayTitle(s),
+    weekday: when.weekday,
+    day: when.day,
+    top: top ? `${formatWeight(top.weight, unit)}${top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}` : null,
+    volume: formatTonnage(sessionTonnage(s), unit),
+    meta: [
+      exercises != null ? `${exercises} ${exercises === 1 ? "exercise" : "exercises"}` : null,
+      sets != null ? `${sets} ${sets === 1 ? "set" : "sets"}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  };
+  return {
+    ...facts,
+    state: {
+      id: s.id,
+      title: facts.title,
+      when: `${when.weekday} ${when.day}`.trim(),
+      time: when.time,
+      top: facts.top,
+      volume: facts.volume || null,
+    },
+  };
+}
+
 export function SessionsPage() {
   const cached = peekHistorySessions();
   const [sessions, setSessions] = useState(cached || []);
@@ -49,11 +86,13 @@ export function SessionsPage() {
      before this layout effect. The row is already on screen when the list
      was cached, so the shrink starts in the same commit as the route fade. */
   const rowEls = useRef(new Map());
+  const glanceEl = useRef(null);
   useLayoutEffect(() => {
     if (!loadedOnce) return;
     const key = peekFlip();
     if (key == null) return;
-    const el = rowEls.current.get(String(key));
+    // Under the open arena only the last workout is on screen, as its glance.
+    const el = (glanceShown() && glanceEl.current?.dataset.id === String(key) && glanceEl.current) || rowEls.current.get(String(key));
     if (!el) return;
     if (!sessions.some((s) => String(s.id) === String(key) && s.completedAt)) return;
     playCapturedSurface(key, el);
@@ -62,10 +101,11 @@ export function SessionsPage() {
   async function load() {
     setLoading(true);
     setError(null);
+    const owner = historyOwner();
     try {
       const data = await sessionApi.getMySessions();
       const list = data.sessions || [];
-      putHistorySessions(list);
+      putHistorySessions(list, owner);
       setSessions(list);
       setLoadedOnce(true);
     } catch (err) {
@@ -96,9 +136,31 @@ export function SessionsPage() {
 
   const completedCount = sessions.filter((s) => s?.completedAt).length;
   const totalSets = sessions.reduce((sum, s) => sum + (s?._count?.sets ?? 0), 0);
+  const week = useMemo(() => lastSevenDays(sessions), [sessions]);
+  const streak = useMemo(() => weekStreak(sessions), [sessions]);
+  const newest = useMemo(
+    () => groups.flatMap((group) => group.items).find((s) => s.completedAt) ?? null,
+    [groups]
+  );
 
   return (
-    <div className="stack sessions-page">
+    <GlancePage
+      className="stack sessions-page"
+      label="History at a glance"
+      loading={loading && sessions.length === 0}
+      glance={
+        newest && !error ? (
+          <HistoryGlance
+            week={week}
+            streak={streak}
+            session={newest}
+            row={rowFacts(newest, unit)}
+            unit={unit}
+            linkRef={glanceEl}
+          />
+        ) : null
+      }
+    >
       <div className="row page-head">
         <div>
           <h1 className="page-title">History</h1>
@@ -128,6 +190,12 @@ export function SessionsPage() {
         </div>
       ) : null}
 
+      {completedCount > 0 ? (
+        <section className="card history-week week-line" aria-label="Your last seven days">
+          <WeekLine week={week} streak={streak} />
+        </section>
+      ) : null}
+
       {groups.map((group) => (
         <section key={group.key} className="history-group" aria-label={group.key}>
           <h2 className="history-group__label">
@@ -140,15 +208,13 @@ export function SessionsPage() {
             {group.items.map((s) => {
               const title = sessionDisplayTitle(s);
               const live = !s.completedAt;
+              const travels = s === newest; // out of the glance, into this row
               const sets = s._count?.sets ?? null;
               const exercises = s._count?.sessionExercises ?? null;
               const when = dateParts(sessionActivityTimestamp(s));
               const duration = live ? null : sessionDurationLabel(s);
               const tonnage = formatTonnage(sessionTonnage(s), unit);
               const top = sessionTopSet(s);
-              const topLabel = top
-                ? `${formatWeight(top.weight, unit)}${top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}`
-                : null;
               return (
                 <Link
                   key={s.id}
@@ -165,16 +231,7 @@ export function SessionsPage() {
                   state={
                     live
                       ? undefined
-                      : {
-                          mxRow: {
-                            id: s.id,
-                            title,
-                            when: `${when.weekday} ${when.day}`.trim(),
-                            time: when.time,
-                            top: topLabel,
-                            volume: tonnage || null,
-                          },
-                        }
+                      : { mxRow: rowFacts(s, unit).state }
                   }
                   className={`history-row${live ? " history-row--live" : ""}`}
                   onClick={(e) => {
@@ -182,12 +239,14 @@ export function SessionsPage() {
                     captureFlip(String(s.id), { head: e.currentTarget });
                   }}
                 >
-                  <span className="history-row__date" aria-hidden="true">
+                  <span className="history-row__date" data-f={travels ? "date" : undefined} aria-hidden="true">
                     <span className="history-row__weekday">{when.weekday}</span>
                     <span className="history-row__day">{when.day}</span>
                   </span>
                   <span className="history-row__main">
-                    <span className="history-row__title">{title}</span>
+                    <span className="history-row__title" data-f={travels ? "title" : undefined}>
+                      {title}
+                    </span>
                     <span className="history-row__meta muted small">
                       {when.time}
                       {exercises != null ? (
@@ -217,7 +276,7 @@ export function SessionsPage() {
                       {top?.name ? <GearIcon name={top.name} weight={top.weight} /> : null}
                       <span className="history-row__facts" aria-label="Workout totals">
                         <span className="history-row__fact">
-                          <span className="history-row__fact-value">
+                          <span className="history-row__fact-value" data-f={travels ? "load" : undefined}>
                             {top ? (
                               <>
                                 {formatWeight(top.weight, unit)}
@@ -230,7 +289,9 @@ export function SessionsPage() {
                           <span className="history-row__fact-label">top set</span>
                         </span>
                         <span className="history-row__fact">
-                          <span className="history-row__fact-value">{tonnage || "—"}</span>
+                          <span className="history-row__fact-value" data-f={travels ? "volume" : undefined}>
+                            {tonnage || "—"}
+                          </span>
                           <span className="history-row__fact-label">volume</span>
                         </span>
                         <span className="history-row__fact history-row__fact--duration">
@@ -247,6 +308,6 @@ export function SessionsPage() {
           </div>
         </section>
       ))}
-    </div>
+    </GlancePage>
   );
 }

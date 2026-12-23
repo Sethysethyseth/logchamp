@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { LoadingState } from "../LoadingState.jsx";
-import { sessionDisplayBlockName, sessionDisplayTitle } from "../../lib/sessionDisplay.js";
+import { sessionActivityTimestamp, sessionDisplayBlockName, sessionDisplayTitle } from "../../lib/sessionDisplay.js";
 import { formatTonnage, sessionDurationLabel, sessionTonnage } from "../../lib/sessionFacts.js";
 
 function formatLoggedWhen(value) {
@@ -48,7 +48,7 @@ export function HomeRecentSection({ sessions, loading, unit }) {
       ) : (
         <div className="card recent-list">
           {sessions.map((s) => {
-            const when = formatLoggedWhen(s.completedAt);
+            const when = formatLoggedWhen(sessionActivityTimestamp(s));
             const title = sessionDisplayTitle(s);
             const blockName = sessionDisplayBlockName(s);
             const exercises = s._count?.sessionExercises ?? null;
@@ -63,7 +63,7 @@ export function HomeRecentSection({ sessions, loading, unit }) {
                     <span className="recent-row__block muted small">{blockName}</span>
                   ) : null}
                   {/* Half-width card only (home-board.css). */}
-                  <span className="recent-row__short muted small">{formatShortDay(s.completedAt)}</span>
+                  <span className="recent-row__short muted small">{formatShortDay(sessionActivityTimestamp(s))}</span>
                   <span className="recent-row__when muted small">
                     {when}
                     {exercises != null ? (

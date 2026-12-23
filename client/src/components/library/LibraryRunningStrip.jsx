@@ -16,7 +16,9 @@ export function LibraryRunningStrip({ name, currentWeek, totalWeeks }) {
     <Link className="bk-lib-running" to="/blocks/current">
       <div className="bk-lib-running__text">
         <p className="bk-lib-running__label">Running</p>
-        <p className="bk-lib-running__name">{name?.trim() || "Block"}</p>
+        <p className="bk-lib-running__name">
+          <span data-f="block">{name?.trim() || "Block"}</span>
+        </p>
         {weekLabel ? <p className="bk-lib-running__week">{weekLabel}</p> : null}
       </div>
       <span className="bk-lib-running__go">Go</span>

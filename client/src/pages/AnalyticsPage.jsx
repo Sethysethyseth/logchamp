@@ -34,6 +34,8 @@ import {
   StrengthEmptyGhost,
 } from "../components/analytics/EmptyStateGhosts.jsx";
 import { ScopeNote, ScopeSwitch } from "../components/analytics/block/ScopeSwitch.jsx";
+import { AnalyticsGlance, BlockGlance } from "../components/glance/AnalyticsGlance.jsx";
+import { GlancePage } from "../components/glance/GlancePage.jsx";
 import { BlockScopeView } from "../components/analytics/block/BlockScopeView.jsx";
 import { localDayRange } from "../lib/dateRange.js";
 import { formatEffort } from "../lib/effortDisplay.js";
@@ -49,6 +51,8 @@ import { formatEstimate, formatWeight } from "../lib/weightDisplay.js";
 import { buildExecutionVerdict, formatPlanActual, formatPlannedSummary, formatActualSummary } from "../lib/executionVerdict.js";
 import { resetLayoutScreen, setAnalyticsLayout, useLayout } from "../lib/layoutPref.js";
 import { EditBoard } from "../components/board/EditBoard.jsx";
+import { keepPageUp } from "../lib/glance.js";
+import { hasGlance } from "../lib/glanceFacts.js";
 import { EditButton, EditDock } from "../components/board/EditDock.jsx";
 import { useLayoutEdit } from "../components/board/useLayoutEdit.js";
 import {
@@ -1141,8 +1145,24 @@ export function AnalyticsPage() {
   const showSkeleton =
     !error && (undecided || (inBlockScope ? !blockSummary : loading && !summary));
 
+  /* Under the open arena (components/glance): what stands on the platform. */
+  let glance = null;
+  if (!error && !editing) {
+    if (inBlockScope) glance = blockSummary ? <BlockGlance summary={blockSummary} /> : null;
+    else if (summary && !isEmpty && !undecided && hasGlance(summary)) {
+      glance = <AnalyticsGlance summary={summary} view={view} scope={summaryScope} weeks={summaryWeeks} />;
+    }
+  }
+
   return (
-    <div ref={pageRef} className={`stack analytics-page${quiet ? " mx-quiet" : ""}`}>
+    <GlancePage
+      pageRef={pageRef}
+      className={`stack analytics-page${quiet ? " mx-quiet" : ""}`}
+      glance={glance}
+      loading={showSkeleton && !edit.editing}
+      elsewhere={view !== "strength" || searchParams.get("show") === "days" || searchParams.has("exercise")}
+      label="Analytics at a glance"
+    >
       <div>
         <h1 className="page-title">Analytics</h1>
         <p className="muted analytics-intro">
@@ -1304,7 +1324,13 @@ export function AnalyticsPage() {
               </EditButton>
             )}
             <EditDock
-              edit={edit}
+              edit={{
+                ...edit,
+                leave() {
+                  edit.leave();
+                  keepPageUp();
+                },
+              }}
               label="Edit Analytics"
               onReset={() => {
                 edit.flipAll();
@@ -1315,6 +1341,6 @@ export function AnalyticsPage() {
           </Cascade>
         )
       ) : null}
-    </div>
+    </GlancePage>
   );
 }

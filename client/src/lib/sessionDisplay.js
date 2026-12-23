@@ -1,6 +1,7 @@
 import { defaultWorkoutSessionName, displayWorkoutAutoName } from "./defaultWorkoutSessionName.js";
 import { getAdHocSessionTitle } from "./adHocSessionTitle.js";
 import { isBlankSessionExerciseName } from "./sessionExerciseName.js";
+import { workoutDay } from "./workoutDay.js";
 
 /**
  * Parse stored block-day name `"<block> · W<n> · <day>"`.
@@ -77,10 +78,11 @@ export function sessionDisplayTitle(session) {
   return defaultWorkoutSessionName(when);
 }
 
-/** Best timestamp for “when this session mattered” (completed > performed > started). */
+/** When this session happened: the day a finished one was done (workoutDay), else when it was started. */
 export function sessionActivityTimestamp(session) {
   if (!session) return null;
-  return session.completedAt || session.performedAt || session.startedAt;
+  const day = workoutDay(session);
+  return day == null ? session.performedAt || session.startedAt : new Date(day).toISOString();
 }
 
 export function compareSessionsByRecentActivity(a, b) {

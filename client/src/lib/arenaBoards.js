@@ -7,15 +7,12 @@
  */
 
 import { ledFit } from "./arenaSheet.js";
+import { workoutDay } from "./workoutDay.js";
 
 const BLOCK_WEEKS = 8;
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const list = (value) => (Array.isArray(value) ? value : []);
-const finishedAt = (session) => {
-  const t = new Date(session?.completedAt || NaN).getTime();
-  return Number.isNaN(t) ? null : t;
-};
 
 /** Home's week, one face at a time: sets, workouts, then records. Top set and Top gain live on Analytics only (Seth, Dec 21). */
 export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}) {
@@ -31,10 +28,9 @@ export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}) {
 
 /** A hall's hung board, `[line1, line2]`: History, Library or Profile. Library with a block shows its weeks under line 1. */
 export function hallLines(place, { workouts = 0, block = null, streak = 0 } = {}) {
-  if (place === "library") return block ? [block.label, ""] : ["PROGRAMS", "NONE YET"];
-  if (place === "profile") {
-    return streak >= 1 ? ["STREAK", count(streak, "WEEK", "WEEKS")] : ["WORKOUTS", String(workouts)];
-  }
+  if (place === "library") return block ? [block.label, ""] : ["NO BLOCK", "RUNNING"];
+  if (place === "profile") return ["WORKOUTS", String(workouts)];
+  if (streak >= 1) return ["STREAK", count(streak, "WEEK", "WEEKS")]; // the stands under it have a row per week
   return [String(workouts), workouts === 1 ? "WORKOUT" : "WORKOUTS"];
 }
 
@@ -77,8 +73,8 @@ export function blockBoard(block) {
  */
 export function seatIndex(sessions, selectedId) {
   const done = list(sessions)
-    .filter((session) => finishedAt(session) != null)
-    .sort((a, b) => finishedAt(a) - finishedAt(b));
+    .filter((session) => workoutDay(session) != null)
+    .sort((a, b) => workoutDay(a) - workoutDay(b));
   if (!done.length) return -1;
   const i = selectedId == null ? -1 : done.findIndex((session) => String(session?.id) === String(selectedId));
   return i >= 0 ? i : done.length - 1;
@@ -96,16 +92,16 @@ export const STAND_WEEKS = 11;
  */
 export function seatSpot(sessions, selectedId, midnight) {
   const done = list(sessions)
-    .filter((session) => finishedAt(session) != null)
-    .sort((a, b) => finishedAt(a) - finishedAt(b));
+    .filter((session) => workoutDay(session) != null)
+    .sort((a, b) => workoutDay(a) - workoutDay(b));
   if (!done.length) return null;
-  const daysAgo = (session) => Math.floor((midnight - finishedAt(session)) / 86400000);
+  const daysAgo = (session) => Math.floor((midnight - workoutDay(session)) / 86400000);
   const pick =
     (selectedId == null ? null : done.find((session) => String(session?.id) === String(selectedId))) ||
     done[done.length - 1];
   const ago = daysAgo(pick);
   if (ago < 0 || ago >= STAND_WEEKS * 7) return null;
-  const nth = done.filter((session) => daysAgo(session) === ago && finishedAt(session) < finishedAt(pick)).length;
+  const nth = done.filter((session) => daysAgo(session) === ago && workoutDay(session) < workoutDay(pick)).length;
   return { week: STAND_WEEKS - 1 - Math.floor(ago / 7), day: 6 - (ago % 7), nth };
 }
 

@@ -1,0 +1,530 @@
+/* A tab's glance (GlancePage.jsx, lib/glance.js): what a phone shows under the
+   open arena. It lies over the top of its page, exactly as tall as the sheet
+   shows between the arena and the bottom nav. Tokens only. */
+
+.glance-anchor {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  overflow-x: clip; /* a long name never widens the page */
+  overflow-clip-margin: 14px;
+}
+
+.glance {
+  /* 42svh = what the open room leaves (OPEN_SVH, lib/arenaSheet.js); 28px =
+     the sheet's edge and paddings above it, 10px of air under it. */
+  position: absolute;
+  inset: 0 0 auto;
+  height: max(
+    var(--glance-min, 150px),
+    calc(42svh - 38px - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px) - var(--glance-bar, 0px))
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  container: glance / size;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.35;
+  /* The Analytics page's chart hues (index.css, analytics-motion.css), which are its own. */
+  --chart-accent: var(--color-interactive);
+  --chart-line: color-mix(in srgb, var(--chart-accent) 70%, var(--color-surface-1));
+  --chart-up: var(--color-success-accent);
+  --chart-up-text: var(--chart-up);
+  --chart-down: var(--color-warn-accent);
+}
+
+/* The in-progress bar sits over the bottom nav. */
+.app:has(.persistent-workout-bar) .glance {
+  --glance-bar: 72px;
+  --glance-min: 84px; /* it may shrink: the bar never covers it */
+}
+
+.glance b {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.glance button:not(.btn),
+.glance a:not(.btn) {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.glance button:not(.btn):focus-visible,
+.glance a:not(.btn):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-interactive) 55%, transparent);
+  outline-offset: 2px;
+}
+
+[data-g] {
+  display: inline-block;
+  transform-origin: 0 50%;
+}
+
+.glance .history-row__date {
+  flex: none;
+  display: grid;
+}
+
+[data-f-off] {
+  visibility: hidden;
+}
+
+.glance__line {
+  flex: none;
+  min-height: 28px;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.glance__line.skeleton__block,
+.glance__box.skeleton__block {
+  height: auto;
+}
+
+.glance__line b {
+  color: var(--color-text);
+}
+
+.glance__num {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.glance button.glance__view {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.glance__view::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.glance__view b {
+  color: var(--color-text);
+}
+
+.glance__chev {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+
+.glance .glance__box {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 10px 12px;
+}
+
+/* The frame is its own layer so it can fade while the numbers travel. */
+.glance__edge {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-border);
+  border-top: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
+  pointer-events: none;
+}
+
+.glance__name {
+  font: 700 14px/1.3 var(--font-display);
+}
+
+.glance__head {
+  font: 700 21px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Cut off on the text itself: its box would hide it as it travels. */
+.glance__name > span,
+.glance__head > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.glance__spark .st-sparkline-area {
+  fill: color-mix(in srgb, var(--chart-accent) 10%, transparent);
+}
+
+.glance__label {
+  color: var(--color-interactive-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.glance__note {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.glance__split {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.glance__big {
+  font: 700 28px/1.1 var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.glance__gain {
+  font: 700 24px/1.1 var(--font-display);
+  white-space: nowrap;
+}
+
+.glance__gain.is-up,
+.glance__gain .is-up {
+  color: var(--chart-up-text);
+}
+
+.glance__gain.is-down,
+.glance__gain .is-down {
+  color: var(--chart-down);
+}
+
+/* The lift's line takes whatever height is left. */
+.glance__spark {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 84px;
+}
+
+.glance__spark .st-sparkline {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+}
+
+.glance__spark .st-sparkline-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.glance__muscle {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.glance__muscle b {
+  text-align: right;
+}
+
+.glance__bar {
+  height: 10px;
+  background: color-mix(in srgb, var(--color-border) 45%, transparent);
+}
+
+.glance__bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-interactive);
+  transform-origin: 0 50%;
+  animation: glance-fill 620ms var(--mx-ease-out-expo) calc(120ms + var(--row, 0) * 70ms) both;
+}
+
+@keyframes glance-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.glance__weeks {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.glance__weeks i {
+  flex: 1;
+  height: 7px;
+  border: 1px solid var(--color-border);
+}
+
+.glance__weeks .is-done {
+  border-color: var(--color-interactive);
+  background: var(--color-interactive);
+}
+
+.glance__weeks .is-now {
+  border-color: var(--color-interactive);
+}
+
+/* ---------- History ---------- */
+
+.week-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.week-line b {
+  color: var(--color-text);
+  font: 700 16px/1.2 var(--font-display);
+}
+
+.week-line__streak {
+  margin-left: auto;
+}
+
+.week-line__streak b {
+  color: var(--color-interactive-ink);
+}
+
+.week-line .week-line__days {
+  display: flex;
+  gap: 3px;
+}
+
+.week-line__days i {
+  width: 12px;
+  height: 14px;
+  border: 1px solid var(--color-border);
+}
+
+.week-line__days .is-on {
+  border-color: var(--color-interactive);
+  background: var(--color-interactive);
+}
+
+.history-week {
+  padding: 11px 12px;
+}
+
+@media (max-width: 379px) {
+  .week-line {
+    gap: 7px;
+  }
+
+  .week-line__days i {
+    width: 9px;
+  }
+
+  .week-line__word {
+    display: none;
+  }
+}
+
+.glance__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.glance__main {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.glance__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.glance__facts {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.glance__facts b {
+  font-size: 15px;
+}
+
+.glance__facts span {
+  color: var(--color-text-secondary);
+  font: 600 12px/1.3 var(--font-display);
+}
+
+.glance__lifts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+.glance__lifts > span:not(.glance__note) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.glance__lifts > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glance__lifts b {
+  flex: none;
+}
+
+/* ---------- Library ---------- */
+
+.glance__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.glance__actions .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.glance__actions .btn:first-child {
+  flex: 1;
+}
+
+.glance__links {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 4cqw, 18px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.glance .glance__links a,
+.glance .glance__links button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+}
+
+.glance .glance__links a:first-child {
+  color: var(--color-interactive-ink);
+}
+
+.glance__links button {
+  margin-left: auto !important;
+}
+
+/* ---------- Profile ---------- */
+
+.glance__tiles {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.glance .glance__tiles .glance__box {
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 12px;
+}
+
+.glance__tiles b {
+  font-size: 15px;
+}
+
+/* ---------- short phones: details go, never the answer ---------- */
+
+@container glance (max-height: 215px) {
+  .glance__opt,
+  .glance__opt2,
+  .glance__spark {
+    display: none !important;
+  }
+
+  .glance .glance__box {
+    padding-block: 6px;
+  }
+
+  .glance__muscle:nth-last-child(1) {
+    display: none;
+  }
+}
+
+@container glance (max-height: 172px) {
+  .glance__lifts {
+    display: none;
+  }
+
+  .glance__muscle:nth-last-child(2) {
+    display: none;
+  }
+
+  .glance__box > .glance__note:not(.glance__split) {
+    display: none;
+  }
+}
+
+/* a workout is running on a short phone: the box alone */
+@container glance (max-height: 142px) {
+  .glance__links,
+  .glance > .glance__line {
+    display: none;
+  }
+
+  .glance__muscle:nth-last-child(3) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glance__bar i {
+    animation: none;
+  }
+}

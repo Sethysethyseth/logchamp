@@ -5,15 +5,23 @@
  */
 
 let sessions = null;
+let owner = 0;
 
 export function peekHistorySessions() {
   return sessions;
 }
 
-export function putHistorySessions(list) {
+/** Ask before a request, hand it to putHistorySessions after: a sign-out in between drops the answer. */
+export function historyOwner() {
+  return owner;
+}
+
+export function putHistorySessions(list, from = owner) {
+  if (from !== owner) return;
   sessions = Array.isArray(list) ? list : [];
 }
 
 export function forgetHistorySessions() {
+  owner += 1;
   sessions = null;
 }

@@ -15,6 +15,9 @@ import {
   LibraryRunningStrip,
   LibraryWorkoutCard,
 } from "../components/library/index.js";
+import { GlancePage } from "../components/glance/GlancePage.jsx";
+import { LibraryGlance } from "../components/glance/LibraryGlance.jsx";
+import { libraryPick } from "../lib/glanceFacts.js";
 import { pickLatestActiveSession } from "../lib/activeSession.js";
 import { readCurrentProgram, writeCurrentProgram } from "../lib/currentProgramStorage.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
@@ -61,6 +64,18 @@ function sortLibraryBlocks(list, activeRun, leftOffByBlockId) {
     .map((row) => row.block);
 }
 
+/** Days done, of how many, and the next one's name. */
+function runDays(progress) {
+  const days = (progress?.weeks ?? []).flatMap((w) => (w.days ?? []).map((d) => ({ ...d, week: w.order })));
+  const next = progress?.nextDay;
+  const day = next && days.find((d) => d.week === next.weekOrder && d.order === next.workoutOrder);
+  return {
+    doneDays: days.filter((d) => d.status === "done").length,
+    totalDays: days.length,
+    nextName: day ? day.name || `Day ${day.order}` : null,
+  };
+}
+
 export function MyTemplatesPage() {
   const navigate = useNavigate();
   const arenaView = useArenaView();
@@ -83,6 +98,7 @@ export function MyTemplatesPage() {
   const [exercisesStatus, setExercisesStatus] = useState("loading");
   const [activeRun, setActiveRun] = useState(null);
   const [runsReady, setRunsReady] = useState(false);
+  const [runsFailed, setRunsFailed] = useState(false); // not the same as no block running
   const [leftOffByBlockId, setLeftOffByBlockId] = useState({});
   const [confirmStartBlock, setConfirmStartBlock] = useState(null);
 
@@ -131,9 +147,12 @@ export function MyTemplatesPage() {
   }
 
   function applyRunPayload(runData, leftOffData) {
-    publishArenaFacts({
-      block: runData?.run ? { name: runData.block?.name || "", progress: runData.progress ?? null } : null,
-    });
+    setRunsFailed(!runData || !leftOffData);
+    if (runData) {
+      publishArenaFacts({
+        block: runData.run ? { name: runData.block?.name || "", progress: runData.progress ?? null } : null,
+      });
+    }
     if (runData?.run) {
       const progressWeeks = Array.isArray(runData.progress?.weeks)
         ? runData.progress.weeks.length
@@ -150,6 +169,7 @@ export function MyTemplatesPage() {
             ? Number(runData.progress.currentWeekOrder)
             : null,
         totalWeeks: progressWeeks || duration || blockWeeks || null,
+        ...runDays(runData.progress),
       });
     } else {
       setActiveRun(null);
@@ -197,8 +217,8 @@ export function MyTemplatesPage() {
     if (includeRuns) {
       jobs.push(
         Promise.all([
-          blockRunApi.getActiveBlockRun().catch(() => ({ run: null })),
-          blockRunApi.getLeftOffRuns().catch(() => ({ runs: [] })),
+          blockRunApi.getActiveBlockRun().catch(() => null),
+          blockRunApi.getLeftOffRuns().catch(() => null),
         ]).then(([runData, leftOffData]) => applyRunPayload(runData, leftOffData))
       );
     }
@@ -256,8 +276,8 @@ export function MyTemplatesPage() {
     let cancelled = false;
     setRunsReady(false);
     Promise.all([
-      blockRunApi.getActiveBlockRun().catch(() => ({ run: null })),
-      blockRunApi.getLeftOffRuns().catch(() => ({ runs: [] })),
+      blockRunApi.getActiveBlockRun().catch(() => null),
+      blockRunApi.getLeftOffRuns().catch(() => null),
     ]).then(([runData, leftOffData]) => {
       if (cancelled) return;
       applyRunPayload(runData, leftOffData);
@@ -470,17 +490,69 @@ export function MyTemplatesPage() {
 
       <div className="bk-lib__actions">
         <Link className="bk-lib-btn bk-lib-btn--primary" to="/create-template?type=block">
-          New block
+          <span data-f="new">New block</span>
         </Link>
         <Link className="bk-lib-btn bk-lib-btn--secondary" to="/blocks/import">
-          Import
+          <span data-f="import">Import</span>
         </Link>
       </div>
     </>
   );
 
+  /* Under the open arena: one block and what to do with it. An error needs the page to say so,
+     and starting a block without knowing what runs could pause the one that does. */
+  const one = libraryPick({ activeRun, blocks, leftOff: leftOffByBlockId });
+  const glanceLoading = area !== "community" && !error && (!runsReady || blocksStatus === "loading");
+  let glanceBlock = null;
+  if (one.kind === "running") {
+    const { doneDays, totalDays, nextName, currentWeek, totalWeeks } = activeRun;
+    glanceBlock = {
+      label: currentWeek && totalWeeks ? `Running · week ${currentWeek} of ${totalWeeks}` : "Running",
+      name: activeRun.name?.trim() || "Block",
+      line: `${nextName ? `Next: ${nextName}. ` : ""}${doneDays} of ${totalDays} days done.`,
+      go: "Open block",
+      to: "/blocks/current",
+    };
+  } else if (one.kind === "paused") {
+    const { leftOff, block } = one;
+    const starting = actingKey === keyFor("block", block.id);
+    const day = leftOff.nextDay
+      ? `Next: W${leftOff.nextDay.weekOrder} · ${leftOff.dayName || `Day ${leftOff.nextDay.workoutOrder}`}. `
+      : "";
+    glanceBlock = {
+      label: "No block running",
+      name: block.name,
+      line: `${day}${leftOff.doneDays != null && leftOff.totalDays != null ? `${leftOff.doneDays} of ${leftOff.totalDays} days done.` : ""}`,
+      go: starting ? "Resuming…" : "Resume",
+      onGo: () => void doStartBlock(block, { resumeRunId: leftOff.runId }),
+    };
+  } else if (one.kind === "ready") {
+    glanceBlock = {
+      label: "No block running",
+      name: one.block.name,
+      line: one.block.durationWeeks ? `${countLabel(Number(one.block.durationWeeks), "week")}, not started yet.` : "Not started yet.",
+      go: actingKey === keyFor("block", one.block.id) ? "Starting…" : "Start block",
+      onGo: () => void onStartBlock(one.block),
+    };
+  }
+  const travelsId = one.block?.id ?? null;
+
   return (
-    <div className="bk bk-lib">
+    <GlancePage
+      className="bk bk-lib"
+      label="Library at a glance"
+      loading={glanceLoading}
+      elsewhere={tab !== "blocks"}
+      glance={
+        area === "community" || error || runsFailed ? null : (
+          <LibraryGlance
+            block={glanceBlock}
+            busy={busy}
+            count={`${countLabel(blocks.length, "block")}${workoutsStatus === "ready" ? `, ${countLabel(workouts.length, "workout")}` : ""}`}
+          />
+        )
+      }
+    >
       {arenaView ? <div className="lib-head">{header}</div> : header}
 
       {area !== "community" && !runsReady && readRunHint() ? (
@@ -744,6 +816,7 @@ export function MyTemplatesPage() {
                         key={k}
                         block={t}
                         isActive={activeRun != null && activeRun.blockTemplateId === t.id}
+                        travels={t.id === travelsId}
                         leftOff={leftOffByBlockId[t.id] || null}
                         busy={busy}
                         isActing={actingKey === k}
@@ -771,6 +844,6 @@ export function MyTemplatesPage() {
           </div>
         </>
       )}
-    </div>
+    </GlancePage>
   );
 }

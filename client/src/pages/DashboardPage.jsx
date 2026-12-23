@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import * as sessionApi from "../api/sessionApi.js";
+import { workoutDay } from "../lib/workoutDay.js";
 import * as templateApi from "../api/templateApi.js";
 import * as blockRunApi from "../api/blockRunApi.js";
 import { ErrorMessage } from "../components/ErrorMessage.jsx";
@@ -118,8 +119,8 @@ export function DashboardPage() {
   const pickerTemplates = useMemo(() => quickPickTemplates.slice(0, 5), [quickPickTemplates]);
 
   const completedRecent = useMemo(() => {
-    const list = Array.isArray(sessions) ? sessions.filter((s) => s?.completedAt) : [];
-    list.sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+    const list = Array.isArray(sessions) ? sessions.filter((s) => workoutDay(s) != null) : [];
+    list.sort((a, b) => workoutDay(b) - workoutDay(a));
     return list.slice(0, 5);
   }, [sessions]);
 
@@ -357,7 +358,7 @@ export function DashboardPage() {
               startingEmpty: quickStarting,
               saved: workoutSavedFlash,
               lastSessionLabel: completedRecent[0]
-                ? `${sessionDisplayTitle(completedRecent[0])}, ${formatRelativeDay(completedRecent[0].completedAt)}`
+                ? `${sessionDisplayTitle(completedRecent[0])}, ${formatRelativeDay(new Date(workoutDay(completedRecent[0])).toISOString())}`
                 : null,
             }}
           />
