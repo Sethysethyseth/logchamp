@@ -2,7 +2,9 @@ import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import * as exerciseApi from "../../api/exerciseApi.js";
 import { loadCustomGear } from "../../lib/customGear.js";
+import { customGearFor } from "../../lib/liftGear.js";
 import { ErrorMessage } from "../ErrorMessage.jsx";
+import { GearPick } from "./GearPick.jsx";
 
 /** Display-only grouping for the 17-muscle vocabulary from GET /exercises/muscles. */
 const MUSCLE_GROUPS = [
@@ -157,10 +159,16 @@ function Sheet({
   const [startName] = useState(() => String((isEdit ? exercise?.name : initialName) ?? "").trim());
   const [startRoles] = useState(() => (isEdit ? rolesFromStored(exercise?.muscles) : {}));
   const [name, setName] = useState(startName);
-  const [roles, setRoles] = useState(startRoles);
+  const [chosen, setChosen] = useState(startRoles);
   // Once the lifter picks muscles, a new guess never replaces them.
   const [picked, setPicked] = useState(isEdit);
-  const [filledFrom, setFilledFrom] = useState(null);
+  const [copiedFrom, setCopiedFrom] = useState(null);
+  // The known lift this name is most like: it fills in the muscles and the gear.
+  const [similar, setSimilar] = useState(null);
+  const roles = picked ? chosen : rolesFromLift(similar ?? {});
+  const filledFrom = picked ? copiedFrom : similar?.name;
+  const startGear = (isEdit && exercise?.gear) || null;
+  const [gear, setGear] = useState(startGear);
   const [copyOpen, setCopyOpen] = useState(false);
 
   const [matches, setMatches] = useState({ rows: [], fuzzy: false });
@@ -229,9 +237,7 @@ function Sheet({
     };
   }, [trimmedName, startName, canUseExisting, isEdit, exerciseId]);
 
-  // Fill the muscles in from the lift this name is most like.
   useEffect(() => {
-    if (picked) return undefined;
     let cancelled = false;
     const timer = setTimeout(
       async () => {
@@ -239,9 +245,7 @@ function Sheet({
           ? await exerciseApi.getSimilarExercise(trimmedName).catch(() => null)
           : null;
         if (cancelled) return;
-        const lift = data?.similar ?? null;
-        setRoles(lift ? rolesFromLift(lift) : {});
-        setFilledFrom(lift?.name ?? null);
+        setSimilar(data?.similar ?? null);
       },
       trimmedName === startName ? 0 : LOOKUP_DELAY_MS
     );
@@ -249,23 +253,21 @@ function Sheet({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [trimmedName, startName, picked]);
+  }, [trimmedName, startName]);
 
   function tapMuscle(muscle) {
     setPicked(true);
-    setFilledFrom(null);
+    setCopiedFrom(null);
     setError(null);
-    setRoles((prev) => {
-      const { [muscle]: role = "off", ...rest } = prev;
-      const next = NEXT_ROLE[role];
-      return next === "off" ? rest : { ...rest, [muscle]: next };
-    });
+    const { [muscle]: role = "off", ...rest } = roles;
+    const next = NEXT_ROLE[role];
+    setChosen(next === "off" ? rest : { ...rest, [muscle]: next });
   }
 
   function copyFrom(row) {
     setPicked(true);
-    setRoles(rolesFromLift(row));
-    setFilledFrom(row.name);
+    setChosen(rolesFromLift(row));
+    setCopiedFrom(row.name);
     setCopyOpen(false);
   }
 
@@ -302,7 +304,7 @@ function Sheet({
     !tracked &&
     !busy &&
     ready &&
-    (!isEdit || nameDiffers || rolesDiffer);
+    (!isEdit || nameDiffers || rolesDiffer || gear !== startGear);
 
   function submit() {
     if (!canSubmit) return undefined;
@@ -311,12 +313,13 @@ function Sheet({
         const patch = {};
         if (nameDiffers) patch.name = trimmedName;
         if (rolesDiffer) patch.muscles = roles;
+        if (gear !== startGear) patch.gear = gear;
         const data = await exerciseApi.updateCustomExercise(exerciseId, patch);
         if (data?.userExercise) onSaved?.(data.userExercise);
         void loadCustomGear();
         return;
       }
-      const data = await exerciseApi.createCustomExercise({ name: trimmedName, muscles: roles });
+      const data = await exerciseApi.createCustomExercise({ name: trimmedName, muscles: roles, gear });
       void loadCustomGear();
       try {
         await onCreateCommitted?.({
@@ -469,6 +472,11 @@ function Sheet({
                   >
                     Copy from another exercise
                   </button>
+                  <GearPick
+                    value={gear}
+                    auto={customGearFor({ name: trimmedName, like: similar?.name })}
+                    onChange={setGear}
+                  />
                 </>
               )}
             </section>

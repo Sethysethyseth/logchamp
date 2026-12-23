@@ -2,6 +2,7 @@ const prisma = require("../lib/prisma");
 const { loadCatalog, resolveExercise, normalizeExerciseName, searchCatalog } = require("../analytics");
 const { buildUserExerciseIndex } = require("../analytics/userExercises");
 const { selectRowsToAdopt } = require("../lib/customExerciseRename");
+const { GEAR_KINDS } = require("../lib/gearKinds");
 
 const { similarLift, similarName } = require("../analytics/similarLift");
 const MAX_NAMES = 100;
@@ -203,6 +204,11 @@ async function assertCustomExerciseFields(userId, fields, { excludeId = null } =
     result.muscles = muscleCheck.value;
   }
 
+  // Optional: null or left out means the app picks.
+  if (fields.gear != null && !GEAR_KINDS.includes(fields.gear)) {
+    return { ok: false, error: "gear is not one the app can draw" };
+  }
+
   return { ok: true, ...result };
 }
 
@@ -216,8 +222,8 @@ async function createCustomExercise(req, res, next) {
       });
     }
 
-    const { name, muscles } = req.body || {};
-    const check = await assertCustomExerciseFields(userId, { name, muscles });
+    const { name, muscles, gear = null } = req.body || {};
+    const check = await assertCustomExerciseFields(userId, { name, muscles, gear });
     if (!check.ok) {
       return res.status(400).json({ error: check.error });
     }
@@ -228,6 +234,7 @@ async function createCustomExercise(req, res, next) {
         name: check.trimmedName,
         normalizedName: check.normalizedName,
         muscles: check.muscles,
+        gear,
       },
     });
 
@@ -332,9 +339,10 @@ async function updateCustomExercise(req, res, next) {
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const hasName = Object.prototype.hasOwnProperty.call(body, "name");
     const hasMuscles = Object.prototype.hasOwnProperty.call(body, "muscles");
-    if (!hasName && !hasMuscles) {
+    const hasGear = Object.prototype.hasOwnProperty.call(body, "gear");
+    if (!hasName && !hasMuscles && !hasGear) {
       return res.status(400).json({
-        error: "name or muscles is required",
+        error: "name, muscles or gear is required",
       });
     }
 
@@ -350,6 +358,7 @@ async function updateCustomExercise(req, res, next) {
     const fields = {};
     if (hasName) fields.name = body.name;
     if (hasMuscles) fields.muscles = body.muscles;
+    if (hasGear) fields.gear = body.gear;
     const check = await assertCustomExerciseFields(userId, fields, { excludeId: id });
     if (!check.ok) {
       return res.status(400).json({ error: check.error });
@@ -365,6 +374,7 @@ async function updateCustomExercise(req, res, next) {
     if (hasMuscles) {
       data.muscles = check.muscles;
     }
+    if (hasGear) data.gear = body.gear ?? null;
 
     const nameChanged = nextName !== existing.name || nextNormalized !== existing.normalizedName;
 

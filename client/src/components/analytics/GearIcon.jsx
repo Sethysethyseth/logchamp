@@ -128,10 +128,11 @@ function mount(canvas, icon) {
   };
 }
 
-/** The lift's equipment as a small pixel picture. Decorative. */
-export function GearIcon({ name, weight }) {
+/** The lift's equipment as a small pixel picture, or a given `kind` of gear. Decorative. */
+export function GearIcon({ name, weight, kind: given }) {
   const ref = useRef(null);
-  const kind = useGear(name);
+  const named = useGear(name);
+  const kind = given ?? named;
   const load = Number(weight) || 0;
   const unit = loadWeightUnit();
 

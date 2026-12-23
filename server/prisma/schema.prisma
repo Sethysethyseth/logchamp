@@ -280,6 +280,8 @@ model UserExercise {
   name                  String
   normalizedName        String
   muscles               Json
+  /// The gear it is drawn with (lib/gearKinds.js); null = the app picks from the name.
+  gear                  String?
   createdAt             DateTime               @default(now())
   templateExercises     TemplateExercise[]
   sessionExercises      SessionExercise[]

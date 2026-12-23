@@ -3,7 +3,7 @@
  *
  * `gearFor` only reads the name, which is all a catalog lift needs. For your own
  * exercises the server also says which known lift each is most like, so
- * "eagle row" stands on a cable row. Loaded once per sign-in and after a change;
+ * "eagle row" stands on a cable row, and a gear you picked yourself wins. Loaded once per sign-in and after a change;
  * until then, or if it fails, the name decides.
  */
 import { useSyncExternalStore } from "react";
@@ -25,7 +25,7 @@ export async function loadCustomGear() {
   const mine = ++asked;
   try {
     const { userExercises } = await listCustomExercises();
-    if (mine === asked) set(new Map((userExercises ?? []).map((x) => [keyOf(x.name), customGearFor(x)])));
+    if (mine === asked) set(new Map((userExercises ?? []).map((x) => [keyOf(x.name), x.gear ?? customGearFor(x)])));
   } catch {
     // Only the picture depends on it.
   }

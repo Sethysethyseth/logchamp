@@ -6091,6 +6091,56 @@ html[data-theme="dark"] .start-workout-picker__sheet {
   text-underline-offset: 3px;
 }
 
+/* The gear it is drawn with: one line to ignore, a grid when opened. */
+.gear-pick__line,
+.gear-pick__tile {
+  border: none;
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.gear-pick__line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.gear-pick__line > :last-child {
+  margin-left: auto;
+}
+
+.gear-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+.gear-pick__tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.gear-pick__tile[aria-pressed="true"] {
+  border-color: var(--color-interactive);
+  background: color-mix(in srgb, var(--color-interactive) 12%, var(--color-surface-2));
+}
+
+.gear-pick__line:focus-visible,
+.gear-pick__tile:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+}
+
 .add-exercise-library-sheet__footer {
   display: grid;
   gap: 8px;

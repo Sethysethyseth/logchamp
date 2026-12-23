@@ -125,6 +125,16 @@ describe("customGearFor", () => {
   ])("%s -> %s", (name, kind) => expect(gear(name)).toBe(kind));
 });
 
+describe("gear kinds", () => {
+  const client = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/gearKinds.js"), "utf8");
+  const offered = new Function(`${client.replace(/^export /gm, "")}\nreturn GEAR_KINDS;`)().map(([kind]) => kind);
+
+  it("are the same in the picker, the server and the arena", () => {
+    expect(offered).toEqual(require("../../src/lib/gearKinds").GEAR_KINDS);
+    expect([...offered].sort()).toEqual(Object.keys(KINDS).sort());
+  });
+});
+
 describe("boardName", () => {
   it.each([
     ["Barbell Bench Press", "BENCH"],
