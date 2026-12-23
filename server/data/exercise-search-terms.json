@@ -31,5 +31,13 @@
   "Knee_Hip_Raise_On_Parallel_Bars": ["captains chair", "captains chair leg raise"],
   "Side_Bridge": ["side plank"],
   "Standing_Cable_Wood_Chop": ["woodchopper", "cable woodchopper"],
-  "Farmers_Walk": ["farmers carry"]
+  "Farmers_Walk": ["farmers carry"],
+  "Bulgarian_Split_Squat": ["rear foot elevated split squat", "rfess"],
+  "Single-Leg_Curl": ["one leg hamstring curl", "one leg ham curl"],
+  "Single-Leg_Back_Extension": ["one leg hyperextension", "one leg hyper extension"],
+  "Chest_Supported_Row": ["seal row", "machine row"],
+  "Plate-Loaded_Lat_Pulldown": ["hammer strength lat pulldown"],
+  "Lat_Pullover": ["machine pullover", "cable pullover"],
+  "Assisted_Dip": ["assisted dip machine"],
+  "Bayesian_Curl": ["behind the back cable curl"]
 }

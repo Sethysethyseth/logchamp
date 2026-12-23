@@ -6,7 +6,7 @@ const main = (name) => similarLift(catalog, name)?.primaryMuscles[0] ?? null;
 
 describe("similarLift", () => {
   test.each([
-    ["belt squat", "quadriceps"],
+    ["reverse belt squat", "quadriceps"],
     ["bulgarian split", "quadriceps"],
     ["assisted dips", "triceps"],
     ["dumbbell bayesian curls", "biceps"],
@@ -21,7 +21,7 @@ describe("similarLift", () => {
   });
 
   test("a name that could be anything gets no guess", () => {
-    for (const name of ["landmine press", "eagle row", "fart press", "machine", "cable", "zzz", ""]) {
+    for (const name of ["cimerian horizontal press", "iso press", "fart press", "machine", "cable", "zzz", ""]) {
       expect([name, main(name)]).toEqual([name, null]);
     }
   });

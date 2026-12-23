@@ -6,10 +6,11 @@
 > resolver), [se5] the custom exercise sheet is one screen that opens filled in:
 > `similarLift.js` guesses the muscles from the name and stays quiet when unsure
 > (`GET /exercises/similar`). Details of se1 + se2: HANDOFF-ARCHIVE.
-> [se4] missing lifts = its own PR, **HELD for a migration** (Open branches).
+> [se4] 18 missing lifts = **PR 17, draft, built and tested, needs a migration**.
+> Seth moves to the desktop here (Dec 22): steps in PICK UP HERE 1.
 
-**Next action (Seth):** smoke search, left/right sets and the custom exercise
-sheet on staging; say "migrate staging" when ready for the new lifts.
+**Next action (Seth, desktop):** say "migrate staging" for PR 17. Any time: smoke
+search, left/right sets and the custom exercise sheet on staging.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -29,16 +30,30 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 ## PICK UP HERE (next session)
 
 1. **Exercises wave, what is left** (Seth, Dec 22).
-   - **[se4] missing lifts:** chosen from the 53 custom exercises on prod (names
-     only, Seth's export). Merge = staging migration (Render's build runs
-     `migrate deploy`), so it waits for "migrate staging". Prod: "migrate prod",
-     from the desktop, BEFORE `push-to-main`.
+   - **[se4] missing lifts, FIRST. Desktop, on "migrate staging", one approved
+     command at a time.** Migration `20261222210000_add_missing_exercises`: 18
+     inserts into `Exercise`, no table change, existing rows left alone. If
+     `git log origin/dev` already shows se4, skip to the prod line.
+     1. Worktree on `origin/claude/fervent-edison-4ikq8z`, with `server/.env`
+        (staging) and `npm install` in `server/`.
+     2. From `server/`: `npx prisma migrate status`. Expect only this one pending;
+        stop if anything else is.
+     3. `npx prisma migrate deploy`, then `migrate status` again.
+     4. PR 17: "Ready for review", merge into `dev`. (Staging's Render build also
+        runs `migrate deploy`; it then finds nothing to do.)
+     5. Smoke: log "Bulgarian split squat" and "assisted dips", both say Tracked.
+     **Prod:** same migration under "migrate prod", RUNBOOK section 3, BEFORE
+     `push-to-main`. Prod's build does not migrate by itself. See item 3 (drift).
+   - How se4 works: lifts live in `server/data/exercises-added.json` (rules in
+     `server/data/README.md`). A custom exercise of the same name wins over an
+     added lift (`resolve.js`), so nobody's history moves. Checked: 904 unit
+     tests, migration on a throwaway local DB. Integration suite NOT run.
    - **Gear models.** 276 of 675 lifts fall back to the plain weight peg
      (`liftGear.js` "peg"): 56 machine, 49 cable, 66 bodyweight. Biggest gaps:
      leg press, hack squat, leg extension / curl, Smith, chest press, cable
      station, calf raise.
-   - **Gear for custom exercises.** `gearFor(name)` guesses with no confidence:
-     "Belt Squat" stands in a squat rack. Plan: use the gear of the lift
+   - **Gear for custom exercises.** `gearFor(name)` guesses with no confidence
+     ("eagle row" gets a barbell on the floor). Plan: use the gear of the lift
      `similarLift` finds, "not sure, pick one" otherwise, on the new sheet. A
      saved correction needs a column on `UserExercise` = migration.
    - Open question: shorten names like "Barbell Bench Press - Medium Grip"?
@@ -97,7 +112,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2. No migration. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `claude/fervent-edison-4ikq8z` | [se4] missing lifts: catalog + migration. Open PR into `dev`. | HELD: merge only after Seth says "migrate staging". |
+| `claude/fervent-edison-4ikq8z` | [se4] missing lifts: catalog + migration. Open PR into `dev`. | PR 17 (draft): migrate staging from the desktop, then merge. Steps: PICK UP HERE 1. |
 | `claude/sweet-meitner-wx80ze` | Merged. | Prune from the desktop once idle. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 

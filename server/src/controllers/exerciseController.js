@@ -165,8 +165,12 @@ async function assertCustomExerciseFields(userId, fields, { excludeId = null } =
       };
     }
 
+    const own = excludeId == null
+      ? null
+      : await prisma.userExercise.findFirst({ where: { id: excludeId, userId } });
+    // Respelling your own exercise is fine even if the catalog has since gained the name.
     const catalogResolution = resolveExercise({ exerciseName: trimmedName });
-    if (catalogResolution.resolved) {
+    if (catalogResolution.resolved && own?.normalizedName !== normalizedName) {
       return {
         ok: false,
         error: `already tracked as ${catalogResolution.catalogEntry.name}`,

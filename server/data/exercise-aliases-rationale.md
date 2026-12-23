@@ -78,3 +78,10 @@ tracked-exercise indicator read "Not tracked" for most real-world logging.
   nearest-neighbor entry would misattribute; they are the motivating
   examples for L3 user-defined exercises. "split squat" resolves to the
   catalog's "Split Squats" via the plural fold.
+
+## Aliases for the lifts we added (Dec 22, 2026)
+
+"db rdl", "dumbbell rdl", "nordic hamstring curl", "single arm (tricep)
+pushdown" and "lateral raise machine" are other spellings of one lift in
+`exercises-added.json`; none has a second reading. Like the added names, they
+give way to a custom exercise of the same name (see `data/README.md`).

@@ -4,6 +4,21 @@ const {
   foldExerciseNamePlural,
 } = require("./normalize");
 
+/** Exact name, then alias, then plural fold. */
+function findByName(normalized, catalog) {
+  // catalog.byAlias is optional so hand-built catalogs in tests still work.
+  const { byNormalizedName, byAlias = new Map() } = catalog;
+  if (byNormalizedName.has(normalized)) {
+    return { source: "exerciseName", catalogEntry: byNormalizedName.get(normalized) };
+  }
+
+  // Curated colloquial names + plural folds, both directions (folded catalog
+  // names live in byAlias; the query is folded here).
+  const folded = foldExerciseNamePlural(normalized);
+  const entry = byAlias.get(normalized) || byNormalizedName.get(folded) || byAlias.get(folded);
+  return entry ? { source: "alias", catalogEntry: entry } : null;
+}
+
 function resolveExercise(input, catalog = loadCatalog(), userIndex = new Map()) {
   const { exerciseName, exerciseId, userExerciseId } = input || {};
   const byId = userIndex.byId || new Map();
@@ -27,50 +42,20 @@ function resolveExercise(input, catalog = loadCatalog(), userIndex = new Map()) 
 
   const normalized = normalizeExerciseName(exerciseName);
   if (normalized) {
-    if (catalog.byNormalizedName.has(normalized)) {
-      return {
-        resolved: true,
-        source: "exerciseName",
-        catalogEntry: catalog.byNormalizedName.get(normalized),
-      };
-    }
+    const found = findByName(normalized, catalog);
+    const own = userIndex.get(normalized);
 
-    // Alias layer: curated colloquial names + plural folds, both directions
-    // (folded catalog names live in byAlias; the query is folded here).
-    // catalog.byAlias is optional so hand-built catalogs in tests still work.
-    const byAlias = catalog.byAlias;
-    if (byAlias && byAlias.has(normalized)) {
-      return {
-        resolved: true,
-        source: "alias",
-        catalogEntry: byAlias.get(normalized),
-      };
+    // A catalog lift wins over a custom exercise of the same name, except one
+    // added after people could have made their own: theirs keeps its history.
+    if (found && !(found.catalogEntry.added && own)) {
+      return { resolved: true, ...found };
     }
-
-    const folded = foldExerciseNamePlural(normalized);
-    if (folded !== normalized) {
-      if (catalog.byNormalizedName.has(folded)) {
-        return {
-          resolved: true,
-          source: "alias",
-          catalogEntry: catalog.byNormalizedName.get(folded),
-        };
-      }
-      if (byAlias && byAlias.has(folded)) {
-        return {
-          resolved: true,
-          source: "alias",
-          catalogEntry: byAlias.get(folded),
-        };
-      }
-    }
-
-    if (userIndex && userIndex.has(normalized)) {
+    if (own) {
       return {
         resolved: true,
         source: "userExercise",
         catalogEntry: null,
-        userExercise: userIndex.get(normalized),
+        userExercise: own,
       };
     }
   }

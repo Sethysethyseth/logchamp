@@ -59,10 +59,15 @@ const PRESS_OVERHEAD = /\b(military|overhead|shoulder|push|strict|bradford)\b.*\
 const BENCH = /bench press|floor press|board press|pin press|\bjm press|\bneck press|^((flat|incline|decline|close[- ]grip|paused) )*bench$/;
 const FROM_FLOOR = /deadlift|\brdl\b|\brows?\b|curl|shrug|hip thrust|glute bridge|rack pull|barbell|ez[- ]?bar|long bar|t-bar|landmine|pullover|stiff[- ]leg|bench pull|straight bar|jammer|rack delivery|car drivers/;
 
+/* Names that point at gear the lift does not use: no rack, bar or dip belt here. */
+const OWN_MACHINE = /belt squat|pendulum|chest[- ]supported|nordic|bayesian|assisted dips?\b|plate[- ]loaded (?!lat pull)|^lat pullover/;
+
 /** The gear a lift is done on: db, bench, incline, decline, rack, stand, belt, pulldown, row, floor or peg. */
 export function gearFor(name) {
   const n = String(name ?? "").toLowerCase();
   if (/dumbbell|kettlebell|\b(db|kb)\b/.test(n)) return "db";
+  if (/bulgarian split/.test(n)) return "db";
+  if (OWN_MACHINE.test(n)) return "peg";
   if (/machine|smith|leverage|^band\b|- with bands/.test(n)) return PULLDOWN.test(n) ? "pulldown" : "peg";
   if (PULLUP.test(n) && !/\bto chin\b|chin to\b/.test(n)) return "belt";
   if (PULLDOWN.test(n) || (CROSSOVER.test(n) && !/\blow\b/.test(n))) return "pulldown";

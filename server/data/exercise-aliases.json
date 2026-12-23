@@ -90,5 +90,11 @@
   "crunch": "Crunches",
   "situp": "Sit-Up",
   "ab wheel": "Ab_Roller",
-  "ab rollout": "Ab_Roller"
+  "ab rollout": "Ab_Roller",
+  "db rdl": "Dumbbell_Romanian_Deadlift",
+  "dumbbell rdl": "Dumbbell_Romanian_Deadlift",
+  "nordic hamstring curl": "Nordic_Curl",
+  "single arm pushdown": "Single-Arm_Triceps_Pushdown",
+  "single arm tricep pushdown": "Single-Arm_Triceps_Pushdown",
+  "lateral raise machine": "Machine_Lateral_Raise"
 }

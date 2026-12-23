@@ -34,5 +34,13 @@
   "Close-Grip_Front_Lat_Pulldown": { "lats": 0.45, "biceps": 0.25, "middle back": 0.2, "traps": 0.1 },
 
   "Dips_-_Chest_Version": { "chest": 0.55, "triceps": 0.3, "shoulders": 0.15 },
-  "Dips_-_Triceps_Version": { "triceps": 0.55, "chest": 0.3, "shoulders": 0.15 }
+  "Dips_-_Triceps_Version": { "triceps": 0.55, "chest": 0.3, "shoulders": 0.15 },
+
+  "Dumbbell_Romanian_Deadlift": { "hamstrings": 0.5, "glutes": 0.3, "lower back": 0.2 },
+  "Bulgarian_Split_Squat": { "quadriceps": 0.55, "glutes": 0.35, "hamstrings": 0.1 },
+  "Belt_Squat": { "quadriceps": 0.65, "glutes": 0.25, "hamstrings": 0.1 },
+  "Pendulum_Squat": { "quadriceps": 0.75, "glutes": 0.2, "hamstrings": 0.05 },
+  "Pendlay_Row": { "lats": 0.4, "middle back": 0.25, "biceps": 0.15, "lower back": 0.1, "traps": 0.1 },
+  "Plate-Loaded_Lat_Pulldown": { "lats": 0.55, "middle back": 0.2, "biceps": 0.15, "traps": 0.1 },
+  "Assisted_Dip": { "triceps": 0.55, "chest": 0.3, "shoulders": 0.15 }
 }
