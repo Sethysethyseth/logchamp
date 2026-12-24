@@ -1,5 +1,12 @@
 # HANDOFF - current state
 
+> **Dec 24, 2026 (cloud): What's New is a tap-through with a slop score.** The pop-up is now hello, six
+> cards (flow, analytics, blocks, search, arrange, AI), a score 1 to 10 on each ("How AI slop is this?"), the end.
+> Words are Seth's, near enough. A release with a `tour` in `whatsNew.js` gets it; the bullets and details
+> stay on Profile > What's new, which has a "Tap through it" button. One feedback row per person, category
+> `Slop` (new on the server, NO migration); `/dev/feedback` shows the averages on top. How: `WhatsNewTour.jsx`,
+> `lib/slopCheck.js`, `lib/slopDraft.js` (scores wait on the device until sent). **Try it on staging:** add `/profile/whats-new?preview=1` to the staging link, then Tap through it.
+
 > **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: PASS. The four
 > migrations are on prod. Fixed: a second finger could freeze a tab swipe or an arena
 > pull; blocks read "Behind" before the week's heavy day; "Sets done" counted days a stopped block never
@@ -106,7 +113,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   crown can be grabbed on the first try, a tap elsewhere skips, then login
   (installed Android app especially). This was Seth's bug on his Pixel; tested
   only on an emulated phone and the staging link.
-- What's New pops up once (prod only). Arena is the look on a fresh device.
+- What's New pops up once (prod only): tap through it, score a few, check `/dev/feedback`. Arena is the look on a fresh device.
 - Dec 2 security pass: change password on one device -> the other is signed out.
 
 ## Open branches (work NOT on main) - verified Dec 23 from git
@@ -195,7 +202,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 23, 2026 (cloud session, tab changes and glances).
+**Updated:** December 24, 2026 (cloud session, What's New tap-through).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

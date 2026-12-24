@@ -1,6 +1,7 @@
 const prisma = require("../lib/prisma");
 
-const CATEGORIES = new Set(["Bug", "Confusing", "Idea"]);
+/* "Slop" comes from the What's New tour (client/src/lib/slopCheck.js), not the form. */
+const CATEGORIES = new Set(["Bug", "Confusing", "Idea", "Slop"]);
 const MESSAGE_MAX = 10000;
 const PAGE_PATH_MAX = 512;
 const THEME_MAX = 32;
@@ -26,7 +27,7 @@ async function createFeedback(req, res, next) {
 
     if (!CATEGORIES.has(categoryRaw)) {
       return res.status(400).json({
-        error: "Category must be Bug, Confusing, or Idea",
+        error: "Category must be Bug, Confusing, Idea, or Slop",
       });
     }
 

@@ -1,0 +1,36 @@
+/* The slop check's averages on the feedback review page. Tokens only. */
+
+.slop-board__title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.slop-board__sub {
+  margin: 4px 0 12px;
+}
+
+.slop-board__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slop-board__row {
+  display: grid;
+  grid-template-columns: 1fr auto 2.2rem;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.slop-board__row strong {
+  text-align: right;
+}
+
+.slop-board__bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  background: linear-gradient(var(--color-interactive), var(--color-interactive)) left / calc(var(--at) * 100%) 100% no-repeat
+    color-mix(in srgb, var(--color-text) 12%, transparent);
+}

@@ -51,12 +51,12 @@ function WhatsNewReleaseSections({ release }) {
   );
 }
 
-function WhatsNewDetails({ release }) {
+function WhatsNewDetails({ release, open = false }) {
   const details = Array.isArray(release?.details) ? release.details : [];
   if (details.length === 0) return null;
 
   return (
-    <details className="whats-new-details">
+    <details className="whats-new-details" open={open}>
       <summary className="whats-new-details__summary">See the details</summary>
       <div className="whats-new-details__body">
         {details.map((detail) => (
@@ -83,7 +83,7 @@ function WhatsNewDetails({ release }) {
  * archive's latest release: a large title with the date beside it.
  * Shared pieces also feed the modal, which stays concise-only.
  */
-export function WhatsNewContent({ release, headingId, layout = "default", id }) {
+export function WhatsNewContent({ release, headingId, layout = "default", id, detailsOpen = false }) {
   if (!release) return null;
   return (
     <div
@@ -101,7 +101,7 @@ export function WhatsNewContent({ release, headingId, layout = "default", id }) 
           {release.action.label}
         </Link>
       ) : null}
-      <WhatsNewDetails release={release} />
+      <WhatsNewDetails release={release} open={detailsOpen} />
     </div>
   );
 }

@@ -1,0 +1,924 @@
+/* What's New tour pictures (components/whatsnew/TourPicture.jsx). Tokens
+   only. The plain rules draw the resting frame, the one that explains the
+   feature; the motion block at the end only says where each piece comes from,
+   so reduced motion is the same picture without the trip. */
+
+.wn-pic {
+  --wn-accent: var(--color-chart-mark, var(--color-interactive));
+  --wn-line: color-mix(in srgb, var(--color-interactive) 40%, var(--color-border));
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 168px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-interactive) 9%, var(--color-surface-2)),
+    var(--color-surface-2)
+  );
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--color-text);
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wn-pic b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wn-pic__small {
+  display: block;
+  font-size: 11px;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.wn-pic__touch {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 28%, transparent);
+}
+
+/* ---------- flow: rooms behind a phone, the page pulled up over one ---------- */
+
+.wn-pic--flow {
+  --wn-room: 118px;
+}
+
+.wn-pic__rooms {
+  position: absolute;
+  inset: 0 auto 0 calc(50% - var(--wn-room) / 2);
+  display: flex;
+  transform: translateX(calc(var(--wn-room) * -2));
+}
+
+/* Wall, then floor from 92px down; the gear stands on the line. */
+.wn-pic__room {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: var(--wn-room);
+  padding-top: 15px;
+  border-right: 1px solid var(--wn-line);
+  background:
+    linear-gradient(var(--wn-line), var(--wn-line)) 0 92px / 100% 2px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--color-interactive) 20%, transparent), transparent) 0 94px / 100% 74px no-repeat,
+    color-mix(in srgb, var(--color-interactive) 6%, var(--color-surface-1));
+}
+
+.wn-pic__room b {
+  font-size: 14px;
+}
+
+.wn-pic__room .gear-icon {
+  margin-top: 4px;
+}
+
+/* The frame's shadow is the dimmer: every room but this one steps back. */
+.wn-pic__phone {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - var(--wn-room) / 2 - 1px);
+  width: calc(var(--wn-room) + 2px);
+  height: 150px;
+  overflow: hidden;
+  border: 2px solid var(--color-text);
+  box-shadow: 0 0 0 400px color-mix(in srgb, var(--color-surface-2) 60%, transparent);
+}
+
+/* Pulled up to the floor line, so its edge is what the gear stands on. */
+.wn-pic__sheet {
+  position: absolute;
+  inset: 82px 0 18px;
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  padding: 13px 8px 0;
+  border-top: 2px solid var(--color-interactive);
+  background: var(--color-surface-2);
+}
+
+.wn-pic__sheet::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 2px;
+  background: var(--color-text-secondary);
+}
+
+.wn-pic__sheet i {
+  height: 9px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+
+.wn-pic__nav {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+
+.wn-pic__nav i {
+  width: 6px;
+  height: 6px;
+  background: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+}
+
+/* Sits on the middle dot: the third room. */
+.wn-pic__nav b {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--color-interactive);
+}
+
+.wn-pic--flow > .wn-pic__touch {
+  top: 104px;
+  left: calc(50% + 28px);
+}
+
+/* ---------- charts: analytics and blocks ---------- */
+
+.wn-pic__chart {
+  position: absolute;
+}
+
+.wn-pic__plot {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wn-pic__plot path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.wn-pic__draw,
+.wn-pic__ahead {
+  position: absolute;
+  inset: 0;
+}
+
+.wn-pic__plot .wn-pic__grid {
+  stroke: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+.wn-pic__plot .wn-pic__line {
+  stroke: var(--wn-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.wn-pic__plot .wn-pic__area,
+.wn-pic__plot .wn-pic__band {
+  fill: color-mix(in srgb, var(--wn-accent) 18%, transparent);
+}
+
+.wn-pic__dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--color-surface-2);
+  border-radius: 50%;
+  background: var(--wn-accent);
+}
+
+.wn-pic--analytics .wn-pic__chart {
+  inset: 40px 20px 14px;
+}
+
+.wn-pic__dot--end::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 1.5px solid var(--wn-accent);
+  border-radius: 50%;
+}
+
+.wn-pic__ax {
+  position: absolute;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wn-pic__ax--from {
+  top: calc(88% - 24px);
+  left: -5px;
+}
+
+.wn-pic__ax--to {
+  top: calc(12% - 27px);
+  right: -7px;
+}
+
+.wn-pic__gain,
+.wn-pic__lift {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* The gear canvas has air on its right; the words close up to the picture. */
+.wn-pic__gain div,
+.wn-pic__lift div {
+  margin-left: -6px;
+}
+
+.wn-pic__gain b {
+  display: block;
+  font-size: 28px;
+  line-height: 1.05;
+  transform-origin: left center;
+  color: var(--color-success-text);
+}
+
+/* The block page's graph paper and condensed type. */
+.wn-pic--blocks {
+  --wn-paper: color-mix(in srgb, var(--wn-accent) 11%, transparent);
+  background:
+    linear-gradient(var(--wn-paper) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, var(--wn-paper) 1px, transparent 1px) 0 0 / 18px 18px,
+    var(--color-surface-1);
+}
+
+.wn-pic--blocks .wn-pic__chart {
+  inset: 16px 18px 36px;
+}
+
+.wn-pic--blocks .wn-pic__dot {
+  border-color: var(--color-surface-1);
+}
+
+.wn-pic__plot .wn-pic__plan {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+}
+
+.wn-pic__plot .wn-pic__mid {
+  stroke: var(--wn-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 5;
+}
+
+.wn-pic--blocks .wn-pic__dot--guess {
+  border-color: var(--wn-accent);
+  background: var(--color-surface-1);
+}
+
+.wn-pic__lift b {
+  display: block;
+  font: 700 22px/1 var(--font-block);
+  text-transform: uppercase;
+}
+
+.wn-pic__key {
+  position: absolute;
+  inset: auto 14px 9px;
+  display: flex;
+  gap: 16px;
+}
+
+.wn-pic__key span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wn-pic__key i {
+  width: 18px;
+  border-top: 2px solid var(--wn-accent);
+}
+
+.wn-pic__key span:first-child i {
+  border-top: 2px dashed var(--color-text-secondary);
+}
+
+.wn-pic__key span:last-child i {
+  height: 9px;
+  border-top-style: dotted;
+  background: color-mix(in srgb, var(--wn-accent) 18%, transparent);
+}
+
+/* ---------- search ---------- */
+
+.wn-pic--search {
+  padding: 12px;
+}
+
+.wn-pic__field,
+.wn-pic__hit,
+.wn-pic__miss {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+
+.wn-pic__field {
+  height: 42px;
+  padding: 0 12px;
+  border-color: var(--color-interactive);
+}
+
+.wn-pic__field svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--color-interactive-ink);
+  stroke-width: 2;
+}
+
+.wn-pic__typed {
+  font-size: 16px;
+  white-space: pre;
+}
+
+.wn-pic__typo,
+.wn-pic__char {
+  position: relative;
+}
+
+/* The misspelled words, marked the way a phone keyboard marks them. */
+.wn-pic__typo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  border-bottom: 2px dotted var(--color-error-text);
+}
+
+.wn-pic__char::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 2px;
+  height: 100%;
+  background: var(--color-interactive);
+  opacity: 0;
+}
+
+.wn-pic__typed > :last-child .wn-pic__char:last-child::after {
+  opacity: 1;
+}
+
+.wn-pic__hit {
+  gap: 4px;
+  height: 62px;
+  margin-top: 12px;
+  padding: 0 8px 0 4px;
+  border-color: var(--wn-line);
+  background: color-mix(in srgb, var(--color-interactive) 12%, var(--color-surface-1));
+}
+
+.wn-pic__hit .gear-icon {
+  width: 75px;
+  height: 58px;
+}
+
+.wn-pic__hit b {
+  font-size: 15px;
+}
+
+.wn-pic__miss {
+  height: 40px;
+  margin-top: 8px;
+  padding: 0 14px;
+  opacity: 0.55;
+}
+
+.wn-pic__miss i {
+  width: 45%;
+  height: 6px;
+  background: var(--color-border);
+}
+
+/* ---------- arrange: rows of 44px, 8px apart ---------- */
+
+.wn-pic__board {
+  position: absolute;
+  inset: 10px 14px;
+}
+
+.wn-pic__slot,
+.wn-pic__tile {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 44px;
+}
+
+.wn-pic__slot {
+  top: 0;
+  border: 2px dashed var(--color-interactive);
+  background: color-mix(in srgb, var(--color-interactive) 10%, transparent);
+}
+
+.wn-pic__tile {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+
+.wn-pic__tile--start {
+  top: 52px;
+}
+
+.wn-pic__tile--start::after {
+  content: "";
+  border: solid transparent;
+  border-width: 6px 0 6px 10px;
+  border-left-color: var(--color-interactive);
+}
+
+.wn-pic__tile--week,
+.wn-pic__tile--recent {
+  top: 104px;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.wn-pic__tile--week {
+  right: calc(50% + 4px);
+}
+
+.wn-pic__tile--recent {
+  left: calc(50% + 4px);
+}
+
+.wn-pic__tile--recent i {
+  width: 70%;
+  height: 6px;
+  background: var(--color-border);
+}
+
+.wn-pic__days {
+  display: flex;
+  gap: 4px;
+}
+
+.wn-pic__days i {
+  width: 8px;
+  height: 8px;
+  background: var(--color-border);
+}
+
+.wn-pic__days .is-on {
+  background: var(--color-interactive);
+}
+
+/* Held over its new place, not dropped: that is the frame it rests on. */
+.wn-pic__tile--held {
+  top: 0;
+  justify-content: flex-start;
+  height: 50px;
+  padding: 0 8px;
+  border: 2px solid var(--color-interactive);
+  background: var(--color-surface-3);
+  box-shadow: 0 14px 22px -10px color-mix(in srgb, black 60%, transparent);
+  transform: translate(5px, 8px) rotate(-2deg) scale(0.96);
+}
+
+.wn-pic__tile--held b {
+  font-size: 15px;
+}
+
+.wn-pic__tile--held .wn-pic__touch {
+  right: 14px;
+}
+
+/* ---------- ai ---------- */
+
+.wn-pic--ai {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 14px;
+}
+
+.wn-pic__ask {
+  align-self: flex-end;
+  padding: 8px 11px;
+  background: var(--color-accent-fill);
+  font-size: 14px;
+  color: var(--color-on-interactive);
+}
+
+.wn-pic__who {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0 6px;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.wn-pic__who svg {
+  width: 12px;
+  height: 12px;
+  fill: var(--color-interactive);
+}
+
+.wn-pic__answer {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 11px;
+  border: 1px solid var(--wn-line);
+  background: var(--color-surface-1);
+}
+
+.wn-pic__fix b {
+  display: block;
+  margin-top: 3px;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.wn-pic__fix s {
+  color: var(--color-text-secondary);
+}
+
+.wn-pic__fix em {
+  display: inline-block;
+  font-style: normal;
+  color: var(--color-success-text);
+}
+
+.wn-pic__fix small {
+  font-size: 13px;
+}
+
+.wn-pic__undo {
+  padding: 6px 10px;
+  border: 1px solid var(--color-interactive);
+  font-weight: 600;
+  color: var(--color-interactive-ink);
+}
+
+.wn-pic__wait {
+  position: absolute;
+  left: 12px;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+}
+
+.wn-pic__wait i {
+  width: 7px;
+  height: 7px;
+  background: var(--color-interactive);
+}
+
+/* ---------- motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Two swipes, then the page comes up. Four pieces on one clock. */
+  .wn-pic--flow {
+    --wn-clock: 3400ms;
+  }
+
+  .wn-pic__rooms {
+    animation: wn-pic-rooms var(--wn-clock) var(--mx-ease-out-expo) both;
+  }
+
+  .wn-pic__nav b {
+    animation: wn-pic-lit var(--wn-clock) var(--mx-ease-out-expo) both;
+  }
+
+  .wn-pic__sheet {
+    animation: wn-pic-sheet var(--wn-clock) var(--mx-ease-out-expo) both;
+  }
+
+  .wn-pic--flow > .wn-pic__touch {
+    animation: wn-pic-finger var(--wn-clock) var(--mx-ease-out-expo) both;
+  }
+
+  .wn-pic__draw {
+    animation: wn-pic-wipe calc(var(--mx-draw) * 1.4) var(--mx-ease-draw) 200ms both;
+  }
+
+  .wn-pic__area {
+    animation: wn-pic-fade var(--mx-reveal) ease-out 1500ms both;
+  }
+
+  .wn-pic__dot--end,
+  .wn-pic__ax--to {
+    animation: wn-pic-pop var(--mx-reveal) var(--mx-ease-spring) 1500ms both;
+  }
+
+  .wn-pic__dot--end::after {
+    animation: wn-pic-ping 700ms ease-out 1700ms 2 both;
+  }
+
+  .wn-pic__gain b {
+    animation: wn-pic-pop 520ms var(--mx-ease-spring) 1650ms both;
+  }
+
+  .wn-pic__gain b + .wn-pic__small {
+    animation: wn-pic-fade var(--mx-reveal) ease-out 1900ms both;
+  }
+
+  .wn-pic__ahead {
+    animation: wn-pic-wipe var(--mx-draw) var(--mx-ease-out-expo) 1550ms both;
+  }
+
+  /* --n is the letter's place in the text, so the caret walks with it. */
+  .wn-pic--search {
+    --wn-key: 80ms;
+    --wn-typed: calc(300ms + 19 * var(--wn-key));
+  }
+
+  .wn-pic__char,
+  .wn-pic__typo::after {
+    animation: wn-pic-fade 1ms linear calc(300ms + var(--n) * var(--wn-key)) both;
+  }
+
+  .wn-pic__char::after {
+    animation: wn-pic-caret var(--wn-key) linear calc(300ms + var(--n) * var(--wn-key));
+  }
+
+  .wn-pic__typed > :last-child .wn-pic__char:last-child::after {
+    animation: wn-pic-blink 700ms step-end var(--wn-typed) 2;
+  }
+
+  .wn-pic__hit {
+    animation: wn-pic-drop 480ms var(--mx-ease-spring) calc(var(--wn-typed) + 180ms) both;
+  }
+
+  .wn-pic__miss {
+    animation: wn-pic-fade var(--mx-reveal) ease-out calc(var(--wn-typed) + 420ms) both;
+  }
+
+  .wn-pic--arrange {
+    --wn-clock: 2600ms;
+  }
+
+  .wn-pic__tile--held {
+    animation: wn-pic-carry var(--wn-clock) var(--mx-ease-draw) both;
+  }
+
+  .wn-pic__tile--held .wn-pic__touch {
+    animation: wn-pic-pop 260ms var(--mx-ease-spring) 300ms both;
+  }
+
+  .wn-pic__tile--start,
+  .wn-pic__tile--week,
+  .wn-pic__tile--recent {
+    animation: wn-pic-room var(--mx-reveal) var(--mx-ease-out-expo) 1150ms both;
+  }
+
+  .wn-pic__tile--start {
+    animation-delay: 1450ms;
+  }
+
+  .wn-pic__slot {
+    animation: wn-pic-fade 300ms ease-out 1600ms both;
+  }
+
+  .wn-pic__ask {
+    animation: wn-pic-drop 420ms var(--mx-ease-spring) 100ms both;
+  }
+
+  .wn-pic__who,
+  .wn-pic__answer {
+    animation: wn-pic-fade 200ms ease-out 800ms both;
+  }
+
+  .wn-pic__wait {
+    animation: wn-pic-gone 150ms linear 1700ms backwards;
+  }
+
+  .wn-pic__wait i {
+    animation: wn-pic-think 440ms ease-in-out calc(800ms + var(--n, 0) * 120ms) 2;
+  }
+
+  .wn-pic__wait i:nth-child(2) {
+    --n: 1;
+  }
+
+  .wn-pic__wait i:nth-child(3) {
+    --n: 2;
+  }
+
+  .wn-pic__fix {
+    animation: wn-pic-fade 200ms ease-out 1800ms both;
+  }
+
+  .wn-pic__fix em {
+    animation: wn-pic-pop 480ms var(--mx-ease-spring) 2200ms both;
+  }
+
+  .wn-pic__undo {
+    animation: wn-pic-pop 360ms var(--mx-ease-spring) 2600ms both;
+  }
+}
+
+@keyframes wn-pic-rooms {
+  0%,
+  12% {
+    transform: none;
+  }
+  36%,
+  42% {
+    transform: translateX(calc(var(--wn-room) * -1));
+  }
+  66%,
+  100% {
+    transform: translateX(calc(var(--wn-room) * -2));
+  }
+}
+
+@keyframes wn-pic-lit {
+  0%,
+  12% {
+    transform: translateX(-32px);
+  }
+  36%,
+  42% {
+    transform: translateX(-16px);
+  }
+  66%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes wn-pic-sheet {
+  0%,
+  72% {
+    transform: translateY(38px);
+  }
+}
+
+@keyframes wn-pic-finger {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translate(0, -38px);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(0, -38px);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-64px, -38px);
+  }
+  34%,
+  36% {
+    opacity: 0;
+    transform: translate(-64px, -38px);
+  }
+  37% {
+    opacity: 0;
+    transform: translate(0, -38px);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(0, -38px);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-64px, -38px);
+  }
+  64% {
+    opacity: 0;
+    transform: translate(-64px, -38px);
+  }
+  65% {
+    opacity: 0;
+    transform: translateY(38px);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(38px);
+  }
+}
+
+@keyframes wn-pic-wipe {
+  from {
+    clip-path: inset(-20px 100% -20px -8px);
+  }
+  to {
+    clip-path: inset(-20px -8px -20px -8px);
+  }
+}
+
+@keyframes wn-pic-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes wn-pic-gone {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes wn-pic-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes wn-pic-ping {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  71% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes wn-pic-caret {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wn-pic-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes wn-pic-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.94);
+  }
+}
+
+@keyframes wn-pic-carry {
+  0%,
+  12% {
+    transform: translateY(101px) scale(1);
+  }
+  28% {
+    transform: translate(5px, 97px) rotate(-2deg) scale(0.96);
+  }
+  78%,
+  100% {
+    transform: translate(5px, 8px) rotate(-2deg) scale(0.96);
+  }
+}
+
+/* The other cards start one row up, where they sat before. */
+@keyframes wn-pic-room {
+  from {
+    transform: translateY(-52px);
+  }
+}
+
+@keyframes wn-pic-think {
+  50% {
+    transform: translateY(-5px);
+  }
+}
