@@ -180,6 +180,8 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
     };
 
     const start = (e) => {
+      // A second finger ends a drag that had begun: the page glides back to rest.
+      if (touch?.on) end({ type: "touchcancel", timeStamp: e.timeStamp });
       if (touch) drop(touch);
       touch = null;
       if (e.touches.length !== 1) return;

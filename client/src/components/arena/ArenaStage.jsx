@@ -409,6 +409,8 @@ function bindSwipe(st, stage) {
   };
   const busy = (el) => !el || st.arena.zoomed() || el.closest(NO_PULL) || document.body.style.overflow === "hidden";
   const start = (e) => {
+    // A second finger lets go of a pull that had begun: it settles where that finger left it.
+    if (g?.on) end(e);
     if (g) drop(g);
     g = null;
     if (e.touches.length !== 1) return;

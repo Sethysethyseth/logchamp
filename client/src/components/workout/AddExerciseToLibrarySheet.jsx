@@ -165,6 +165,8 @@ function Sheet({
   const [copiedFrom, setCopiedFrom] = useState(null);
   // The known lift this name is most like: it fills in the muscles and the gear.
   const [similar, setSimilar] = useState(null);
+  // The name that guess was made for: one still on its way must not be saved under a new name.
+  const [similarFor, setSimilarFor] = useState(null);
   const roles = picked ? chosen : rolesFromLift(similar ?? {});
   const filledFrom = picked ? copiedFrom : similar?.name;
   const startGear = (isEdit && exercise?.gear) || null;
@@ -246,6 +248,7 @@ function Sheet({
           : null;
         if (cancelled) return;
         setSimilar(data?.similar ?? null);
+        setSimilarFor(trimmedName);
       },
       trimmedName === startName ? 0 : LOOKUP_DELAY_MS
     );
@@ -301,6 +304,7 @@ function Sheet({
   const canSubmit =
     Boolean(trimmedName) &&
     hasMain &&
+    (picked || similarFor === trimmedName) &&
     !tracked &&
     !busy &&
     ready &&
@@ -377,6 +381,12 @@ function Sheet({
               onChange={(e) => {
                 setName(e.target.value);
                 setError(null);
+              }}
+              onKeyDown={(e) => {
+                // "Done" puts the keyboard away. Only the button saves.
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                e.currentTarget.blur();
               }}
               autoComplete="off"
               enterKeyHint="done"

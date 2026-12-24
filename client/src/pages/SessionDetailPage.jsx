@@ -44,6 +44,7 @@ import {
   buildCanonicalQuickSlots,
   cloneQuickRows,
   pairBySide,
+  pairStartOrder,
   quickHoldIsStale,
 } from "../lib/quickSetSlots.js";
 import { keyboardLooksOpen, restLeaveDecision } from "../lib/restLeave.js";
@@ -427,7 +428,8 @@ async function createSetPairForExercise(sessionId, sessionExerciseId, getLatestS
     const setsList = (Array.isArray(latest.sets) ? latest.sets : [])
       .filter((s) => s.sessionExerciseId === sessionExerciseId)
       .sort((a, b) => a.order - b.order);
-    const order = nextSetOrder(latest);
+    const next = nextSetOrder(latest);
+    const order = side === "L" ? pairStartOrder(setsList, next) : next;
     const lastSameSide = [...setsList].reverse().find((s) => s.side === side) ?? null;
     const body = buildCreateSetBodyFromLast(lastSameSide, sessionExerciseId, order, side);
     await sessionApi.createSet(sessionId, body);

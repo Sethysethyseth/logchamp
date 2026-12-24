@@ -54,6 +54,13 @@ export const RELEASES = [
         ],
       },
       {
+        heading: "Home",
+        items: [
+          "Beat last time names your next lifts and the one-more-rep target for each.",
+          "Hold a card on Home or Analytics to move it or hide it.",
+        ],
+      },
+      {
         heading: "Also changed",
         items: [
           "Exercise search puts the everyday lift first, learns the ones you log, forgives typos, and knows gym names and muscles (try \"abs\").",
@@ -81,10 +88,32 @@ export const RELEASES = [
         where: "The top of each tab, with Arena on. Scroll up past the top for the full view",
       },
       {
+        heading: "This week and Beat last time",
+        body: [
+          "This week is your last seven days: a strip, Workouts, and PRs, with a link to Analytics. Beat last time shows up to three lifts: last time's top set and the one-more-rep target. On a block day it follows what is up next; otherwise it uses your top lifts.",
+        ],
+        where: "Home",
+      },
+      {
+        heading: "Arrange Home and Analytics",
+        body: [
+          "Press and hold a card on Home, or tap Edit Home at the bottom, then drag it anywhere. Drop it on the left or right half of another card to put them side by side. Drag a card to the bar at the bottom, or tap its minus, to hide it. It leaves a thin strip in its place; tap that to bring it back. Undo and Reset are in the same bar.",
+          "Analytics works the same way: hold a card's title, or tap Edit Analytics at the bottom. Both layouts are saved on this device.",
+        ],
+        where: "Home or Analytics, then Edit at the bottom",
+      },
+      {
+        heading: "Left and right sets",
+        body: [
+          "The X on a left or right set now deletes only that side, not both. The side that stays keeps its place.",
+        ],
+        where: "Any lift you log with L/R on",
+      },
+      {
         heading: "One answer first, the rest when you pull up",
         body: [
           "With the arena open, each tab starts with what you came for: the lift on the platform and what it gained, your last workout, the block you are on, or the settings you change most. Pull the page up and it opens into everything else.",
-          "Swipe between tabs and the page stays where you left it. Your week streak is in History now, and a workout counts for the day you did it, even if you finish or fix it later.",
+          "Swipe between tabs and the page stays where you left it. Your week streak is in History too, and a workout counts for the day you did it, even if you finish or fix it later.",
         ],
         where: "Any tab on a phone, with Arena on",
       },
@@ -137,9 +166,9 @@ export const RELEASES = [
       {
         heading: "Use your own AI",
         body: [
-          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training, check how a block is going against its plan, and draft a block you review here. Three messages are ready to copy.",
+          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training, check how a block is going against its plan, and draft a block you review here. Messages you can send it are ready to copy.",
           "It can also correct a set you typed wrong, if you turn that on. It shows you the change first, and AI access keeps a list with an Undo for each one.",
-          "The coach chat has left the app. Have AI fix this file is still here when you import a block.",
+          "The coach chat has left the app, and so have its saved chats in History. If you have any, you can delete them at the bottom of AI access. Have AI fix this file is still here when you import a block.",
         ],
         where: "Profile, then AI access",
       },
@@ -156,73 +185,6 @@ export const RELEASES = [
           "Your latest record from the last seven days, with its gear on the arena floor. Drag it to turn it. The card is hidden until you add it.",
         ],
         where: "Home, then Edit Home, then New best, then Show",
-      },
-    ],
-  },
-  {
-    id: "2026-12-block-lens",
-    date: "2026-11-20",
-    title: "Block progress, Beat last time, your layout",
-    tagline: "Follow a block on Analytics, and arrange Home your way.",
-    action: { label: "Arrange Home and Analytics", to: "/profile/layout" },
-    sections: [
-      {
-        heading: "Blocks on Analytics",
-        items: [
-          "Tap Blocks on Analytics to see how far in you are and each lift against its plan.",
-        ],
-      },
-      {
-        heading: "Home",
-        items: [
-          "This week shows Workouts and PRs. Beat last time names the next lift and the one-more-rep target.",
-          "Top set and Top gain live on Analytics now, not Home.",
-        ],
-      },
-      {
-        heading: "Your layout",
-        items: [
-          "Hold a card on Home or Analytics to move it. On Home, two cards can sit side by side.",
-          "The Arena walks Home, Analytics, History, Library, Profile.",
-        ],
-      },
-    ],
-    details: [
-      {
-        heading: "One block on Analytics",
-        body: [
-          "Tap Blocks at the top of Analytics to open a block: the week you are in, the sets you have done, and each lift against its plan. One-sided lifts show left and right. The block page has a link to the same view.",
-        ],
-        where: "Analytics, then Blocks - or the block page, Analytics",
-      },
-      {
-        heading: "This week and Beat last time",
-        body: [
-          "This week is your last seven days: a strip, Workouts, and PRs, with a link to Analytics. Beat last time shows up to three lifts - last time's top set and the one-more-rep target. On a block day it follows what is up next; otherwise it uses your top lifts.",
-        ],
-        where: "Home",
-      },
-      {
-        heading: "Customize Home and Analytics",
-        body: [
-          "Home is arranged on Home itself. Press and hold a card, or tap Edit Home at the bottom, then drag it anywhere. Drop it on the left or right half of another card to put them side by side. Drag a card to the bar at the bottom, or tap its minus, to hide it. It leaves a thin strip in its place; tap that to bring it back. Start a workout always stays. Undo and Reset are in the same bar.",
-          "Analytics works the same way: hold a card's title, or tap Edit Analytics at the bottom. The cards fold small so you can see them all. The date range, the tabs and each tab's main card always stay. Both layouts are saved on this device.",
-        ],
-        where: "Home or Analytics, then Edit at the bottom - or Profile, then Layout",
-      },
-      {
-        heading: "Look: Arena or Classic",
-        body: [
-          "Under Look, pick Arena or Classic. Theme (Light, Dark, or System) sits under Classic only. Accent color is still there.",
-        ],
-        where: "Profile, then Appearance",
-      },
-      {
-        heading: "The Arena in tab order",
-        body: [
-          "With Arena on, the room walks the same order as the tabs: Home, Analytics, History, Library, Profile. Analytics has its own standing scoreboard.",
-        ],
-        where: "Any tab with Arena on",
       },
     ],
   },

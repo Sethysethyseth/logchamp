@@ -10,7 +10,7 @@ import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
 import { LayoutMap } from "../components/board/LayoutMap.jsx";
 import { useLayout } from "../lib/layoutPref.js";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
-import { countCompleted, countThisWeek } from "../lib/profileStats.js";
+import { countCompleted, countThisWeek, weekStreak } from "../lib/profileStats.js";
 import { nextMilestone } from "../lib/glanceFacts.js";
 import { GlancePage } from "../components/glance/GlancePage.jsx";
 import { ProfileGlance } from "../components/glance/ProfileGlance.jsx";
@@ -83,6 +83,7 @@ export function ProfilePage() {
   const statsPending = sessionsLoading && sessions.length === 0;
   const workoutCount = countCompleted(sessions);
   const thisWeekCount = countThisWeek(sessions);
+  const streak = weekStreak(sessions);
   const milestone = nextMilestone(workoutCount);
 
   async function onLogout() {
@@ -138,13 +139,9 @@ export function ProfilePage() {
           <span className="stat-tile-sub muted small">since Monday</span>
         </div>
         <div className="card stat-tile">
-          <span className="stat-tile-label muted small">{milestone ? "To go" : "Milestones"}</span>
-          <span className="stat-tile-value">
-            {statsPending ? "\u2014" : milestone ? milestone.left : "3 of 3"}
-          </span>
-          <span className="stat-tile-sub muted small">
-            {!milestone ? "all hung" : milestone.at === 1 ? "first workout" : `to the ${milestone.at} banner`}
-          </span>
+          <span className="stat-tile-label muted small">Week streak</span>
+          <span className="stat-tile-value">{statsPending ? "\u2014" : `${streak} wk`}</span>
+          <span className="stat-tile-sub muted small">consecutive weeks trained</span>
         </div>
       </div>
 

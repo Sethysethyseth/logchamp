@@ -140,6 +140,20 @@ export function pairBySide(sortedSets) {
 }
 
 /**
+ * The order a new left/right pair starts at. After a side that lost its partner
+ * the pair leaves a gap, or its right would be read as that side's (pairBySide).
+ *
+ * @param {{side?: string|null, order: number}[]} sortedSets this exercise's sets, by order
+ * @param {number} nextOrder the first free order in the workout
+ */
+export function pairStartOrder(sortedSets, nextOrder) {
+  const last = pairBySide(sortedSets).find(
+    ({ left, right }) => Boolean(left) !== Boolean(right) && (left ?? right).order === nextOrder - 1
+  );
+  return last ? nextOrder + 1 : nextOrder;
+}
+
+/**
  * @param {object} input
  * @param {number|string} input.seId
  * @param {{id: number, side?: string}[]} input.sortedSets already ordered

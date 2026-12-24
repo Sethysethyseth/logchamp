@@ -4,8 +4,8 @@ const path = require("path");
 /* The client file is an ES module that imports nothing: dropping `export` is
    enough to run it here (same approach as liftGear.test.js). */
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/quickSetSlots.js"), "utf8");
-const { pairBySide, buildCanonicalQuickSlots, applyQuickHold, quickHoldIsStale } = new Function(
-  `${src.replace(/^export /gm, "")}\nreturn { pairBySide, buildCanonicalQuickSlots, applyQuickHold, quickHoldIsStale };`
+const { pairBySide, pairStartOrder, buildCanonicalQuickSlots, applyQuickHold, quickHoldIsStale } = new Function(
+  `${src.replace(/^export /gm, "")}\nreturn { pairBySide, pairStartOrder, buildCanonicalQuickSlots, applyQuickHold, quickHoldIsStale };`
 )();
 
 /* "L1 R2 _ R4": side + order, which is also the id. A plain set is "S3". */
@@ -34,6 +34,18 @@ describe("pairBySide", () => {
     ["one set", "R1", ["R1"]],
   ])("%s", (_, text, expected) => {
     expect(show(text)).toEqual(expected);
+  });
+
+  test("a pair added after a deleted right starts its own set", () => {
+    // L3 lost its right (4); the next free order is 4 again.
+    const start = pairStartOrder(sets("L3"), 4);
+    expect(start).toBe(5);
+    expect(show(`L3 L${start} R${start + 1}`)).toEqual(["L3", "L5+R6"]);
+    // Nothing to keep apart: whole pairs, plain sets, or a gap already there.
+    expect(pairStartOrder(sets("L1 R2"), 3)).toBe(3);
+    expect(pairStartOrder(sets("S1"), 2)).toBe(2);
+    expect(pairStartOrder(sets("L1"), 5)).toBe(5);
+    expect(pairStartOrder([], 1)).toBe(1);
   });
 
   test("never two of the same side together, never a set lost", () => {
