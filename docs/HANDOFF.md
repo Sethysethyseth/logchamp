@@ -1,15 +1,29 @@
 # HANDOFF - current state
 
+**START HERE (next agent): go over two things with Seth, then ship.** He asked for this on Dec 24: he will
+look at What's New later and wants you ready to go through it and the Analytics tabs with him. Both are done,
+reviewed and on staging; he has looked at neither. Open with this, one at a time, and fix what he says in-seat.
+Desktop: also open the app in the side pane from the rig ("Desktop test rig" below; login `test`).
+1. **Analytics tabs:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app/analytics - scroll down, tap the
+   four tabs from there. Ask: is this what he meant by "like Mississippi Muscle" (that app is not on his PC; it
+   was built from his words)? Do the tabs also need to START higher (four number tiles sit above them)? Where
+   should Regular / Blocks / Everything and the week buttons go? The last one is his "another problem": agree a
+   design before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
+2. **What's New:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app/profile/whats-new?preview=1 then "Tap
+   through it". Ask: do the words sound like him? Have him try the note box with the real keyboard up, closing half
+   way and then Profile > Dev feedback (the scores are there), and a card with the phone sideways. It pops up for
+   everyone on prod, so get his OK. Words: `tour` in `client/src/data/whatsNew.js` (its `date` = the day it ships).
+3. **Then he says "push to main"** (the smoke list below is worth a pass first). The review is a PASS up to `ab5e311`;
+   review only what you change after it. Prod's database is ready (`node scripts/prod-db.mjs status`: nothing
+   waiting). Never open the files in `C:\dev\secrets`; the script reads them.
+
 > **Dec 24, 2026 (cloud): What's New is a tap-through with a slop score.** The pop-up is now hello, six
 > cards (flow, analytics, blocks, search, arrange, AI), a score 1 to 10 on each ("How AI slop is this?"), the end.
 > Words are Seth's, near enough. A release with a `tour` in `whatsNew.js` gets it; the bullets and details
 > stay on Profile > What's new, which has a "Tap through it" button. One feedback row per person, category
 > `Slop` (new on the server, NO migration); `/dev/feedback` shows the averages on top. How: `WhatsNewTour.jsx`,
 > `lib/slopCheck.js`, `lib/slopDraft.js` (scores wait on the device until sent). Merged and live on staging (PR 26).
-> **Seth has NOT looked at it yet** ("I'm gonna sift through this later", Dec 24). Open with this if he asks what is
-> waiting: https://workout-db-git-dev-sethysethyseths-projects.vercel.app/profile/whats-new?preview=1 then "Tap through it".
-> Checked in a phone-size browser only. For him to try: the note box at the end with the real keyboard up; closing half
-> way, then Profile > Dev feedback (scores still there); a card with the phone sideways; do the words sound like him.
+> Checked in a phone-size browser only.
 > If Dev feedback is missing on prod, the reviewer email is not set there (`VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel,
 > `FEEDBACK_REVIEWER_EMAILS` on Render).
 
@@ -23,12 +37,8 @@
 > Checked: 1153 unit, 60 integration, 10 palette/mode pairs, phone and desktop sizes. NOT checked: a real phone.
 > If custom exercises fail with a 500 locally, run `npx prisma generate` in `server/`: that client was stale here.
 
-**Next action (Seth):** tap through the new What's New on staging (top note) and the smoke list below, then say
-"push to main". He has not smoked staging yet (Dec 24). Prod's database is ready for it (`node scripts/prod-db.mjs status`:
-nothing waiting). Never open the files in `C:\dev\secrets`; the script reads them.
-
-**New to try, on a phone:** scroll down Analytics and tap through its four tabs from there; put a second finger down half way through a tab swipe and an arena pull; type
-a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
+**New to try, on a phone:** scroll down Analytics and tap through its four tabs from there; put a second finger down half
+way through a tab swipe and an arena pull; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
 
 **Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
 these he tried. Not blockers for the review; worth a pass before "push to main":
@@ -67,7 +77,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Ship it** (item 2). The review is done (top note). No word yet = item 4, or the ~30 rarer lifts
+1. **START HERE at the top, then ship it** (item 2). No word yet = item 4, or the ~30 rarer lifts
    (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks). Known and left alone: an assistant's
    on-plan number counts differently from "Sets done"; wrong muscle guesses for some made-up names.
    The Exercises wave (se1-se10) is all on `dev` and staging; how each part works:
