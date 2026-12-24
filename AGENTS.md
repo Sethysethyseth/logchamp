@@ -224,9 +224,9 @@ ASK BEFORE RUNNING (the short gate):
      command at a time, and Seth approves each one at the permission
      prompt - never batch, never auto-run. Item 2 stacks on top of this.
      The builder never touches prod. The prod connection string lives OUTSIDE
-     the repo and OneDrive (`C:\dev\secrets\prod-db.env`, Seth's file); it
-     is read only at run time, never printed, never copied into the repo or
-     `server/.env`. Method is the RUNBOOK "Schema-change deploy" ritual
+     the repo and OneDrive (any file in `C:\dev\secrets\`, Seth's folder); only
+     `node scripts/prod-db.mjs` reads it (check / status / apply). Never open,
+     print or copy that file, into the repo or `server/.env` or anywhere else. Method is the RUNBOOK "Schema-change deploy" ritual
      (SQL + a `_prisma_migrations` row with staging's checksum), NOT
      `prisma migrate deploy` - prod's history has known checksum drift
      (HANDOFF, Housekeeping). Report what applied (migration name, prod host, the

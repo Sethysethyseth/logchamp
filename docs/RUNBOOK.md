@@ -73,6 +73,10 @@ git push
 
 DB first, code second. Code-ahead-of-DB crashes prod login (June 08 incident).
 
+Prod, under "migrate prod": `node scripts/prod-db.mjs status`, then `apply <name>` for each
+waiting one, oldest first (each approved by Seth). It does steps 2 and 3 below in one
+transaction, with the checksum staging records. By hand instead:
+
 ```
 # 1. Open Neon SQL editor for the TARGET DB. Confirm host in URL bar:
 #       prod = snowy-resonance / ep-solitary-sea-an56mioq
@@ -205,7 +209,7 @@ git worktree remove C:\dev\worktrees\<unit-id>
 ## 9. Safety invariants (never violate)
 
 - `server/.env` → staging or localhost only. Never prod.
-- Prod connection strings live ONLY in `C:\dev\secrets\prod-db.env` (outside the repo and OneDrive) - never in the repo, `server/.env`, or a transcript. Prod SQL = the Neon SQL editor (Seth), or Claude Code under "migrate prod" reading that file at run time (AGENTS.md gate 3, changed Oct 9, 2026).
+- Prod connection strings live ONLY in `C:\dev\secrets\` (Seth pastes the string into `prod-db.txt`; outside the repo and OneDrive) - never in the repo, `server/.env`, or a transcript. Prod SQL = the Neon SQL editor (Seth), or Claude Code under "migrate prod" running `node scripts/prod-db.mjs`, which never prints it (AGENTS.md gate 3, changed Oct 9, 2026).
 - Never disable `dbHostGuard` to make a test pass. New DB-connecting scripts call `assertSafeForReset(process.env.DATABASE_URL)` at top of `main()`.
 - All main merges: behind Seth's trigger ("push to main" / `/push-to-main`), one approval for the whole `push-to-main` skill run. All prod DB ops: behind "migrate prod", every command approved by him. Never the builder.
 

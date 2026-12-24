@@ -10,7 +10,9 @@
 > Checked: unit and integration suites, and old build against new in a phone-size browser. NOT checked: a real phone.
 > **Build the client with `VITE_API_URL` set:** without it (CI too) the whole app drops out of the bundle.
 
-**Next action (Seth):** put the prod secrets file back, say "migrate prod", then "push to main".
+**Next action (Seth):** paste the prod connection string from Neon into `C:\dev\secrets\prod-db.txt`, say
+"migrate prod", then "push to main". Agent: `node scripts/prod-db.mjs check`, `status`, then `apply` one at a
+time (tested on a local copy, not on prod yet). Never open the file itself.
 
 **New to try, on a phone:** put a second finger down half way through a tab swipe and an arena pull; type
 a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
