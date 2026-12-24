@@ -35,6 +35,15 @@ export function undoSetChange(id) {
   return http(`/ai/set-changes/${id}/undo`, { method: "POST" });
 }
 
+/** { count }: chats saved with the coach before it left the app. */
+export function getOldChatCount() {
+  return http("/coach/old-chats");
+}
+
+export function deleteOldChats() {
+  return http("/coach/old-chats", { method: "DELETE" });
+}
+
 export function authorizeConnector(externalAuthId) {
   return http("/ai/connector/authorize", {
     method: "POST",

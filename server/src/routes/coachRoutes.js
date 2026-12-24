@@ -11,6 +11,8 @@ const {
   deleteCoachKey,
 } = require("../controllers/coachController");
 
+const { countOldChats, deleteOldChats } = require("../controllers/oldChatsController");
+
 const router = express.Router();
 
 // Key writes are tighter than the coach call budget in app.js: 10 per 15
@@ -30,6 +32,8 @@ const coachKeyWriteLimit = rateLimit({
 router.put("/key", authRequired, coachKeyWriteLimit, putCoachKey);
 router.delete("/key", authRequired, coachKeyWriteLimit, deleteCoachKey);
 router.get("/status", authRequired, getCoachStatus);
+router.get("/old-chats", authRequired, countOldChats);
+router.delete("/old-chats", authRequired, deleteOldChats);
 router.post("/palette", authRequired, generatePalette);
 router.post("/import-map", authRequired, importMap);
 router.post("/import-fix", authRequired, importFix);

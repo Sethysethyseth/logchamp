@@ -6,6 +6,7 @@ import { deleteCoachKey, getCoachStatus, saveCoachKey as storeCoachKey } from ".
 import { AiConsentFacts } from "../../components/ai/AiConsentFacts.jsx";
 import { AssistantSetChanges } from "../../components/ai/AssistantSetChanges.jsx";
 import { ConnectorSetupAccordion } from "../../components/ai/ConnectorSetupAccordion.jsx";
+import { OldCoachChats } from "../../components/ai/OldCoachChats.jsx";
 import { ConfirmPanel } from "../../components/ConfirmPanel.jsx";
 import { ErrorMessage } from "../../components/ErrorMessage.jsx";
 import { LoadingState } from "../../components/LoadingState.jsx";
@@ -701,6 +702,7 @@ export function AiConnectorPage() {
           </div>
         </section>
       ) : null}
+      <OldCoachChats />
       <ConfirmPanel
         open={confirmRemoveKey}
         tone="danger"
