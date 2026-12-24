@@ -30,6 +30,20 @@ describe("buildLiftForecast", () => {
     });
   });
 
+  test("a week still being trained is judged on the days behind you", () => {
+    // Week 2's light day is done as planned (80 of 80); its heavy day (102) is to come.
+    const weeks = series([100, 102, 104], [100, 80, null]);
+    const partial = buildLiftForecast({ weeks, currentWeek: 2 });
+    expect(partial.status).toBe("behind");
+    weeks[1].soFar = { actual: 80, planned: 80 };
+    const out = buildLiftForecast({ weeks, currentWeek: 2 });
+    expect(out).toMatchObject({ pace: 0, status: "on", accuracy: null, predicted: {} });
+    expect(out.forecast.weeks).toMatchObject([{ week: 3, value: 104 }]);
+    // Nothing finished in it yet: no opinion from that week.
+    weeks[1].soFar = { actual: null, planned: null };
+    expect(buildLiftForecast({ weeks, currentWeek: 2 })).toMatchObject({ pace: 0, status: "on" });
+  });
+
   test("deload: the peak is the heavy week, not the last", () => {
     const out = forecast([100, 105, 110, 80], [100, 105], 2);
     expect(out.forecast.weeks[1]).toMatchObject({ week: 4, value: 80 });

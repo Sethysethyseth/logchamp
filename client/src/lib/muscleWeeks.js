@@ -4,10 +4,17 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LABEL_ALL_MAX = 6;
 
-/* UTC fields, as in MuscleVolumeHeatmap.jsx: buckets are anchored at the range
-   end, so the covered calendar day is stable in UTC. */
-function monthDay(ms) {
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/**
+ * "Dec 21": the lifter's own day a period stands for. A daily one is that day,
+ * a weekly one its first. Periods run from midnight to midnight where the
+ * lifter is, so the day is read from its middle: noon stays on the right date
+ * in every time zone and across a clock change.
+ */
+export function periodLabel(period, daily) {
+  const noon = daily
+    ? Date.parse(period.periodEnd) - DAY_MS / 2
+    : Date.parse(period.periodStart) + DAY_MS / 2;
+  return new Date(noon).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 /** The series carries no granularity: a period about one day long is a day. */
@@ -17,8 +24,7 @@ function isDaily(series) {
   return Date.parse(first.periodEnd) - Date.parse(first.periodStart) < 1.5 * DAY_MS;
 }
 
-/** { daily, title, columns }. Bar fractions share one scale per muscle; a
-    day is dated by its end, a week by the day after its start boundary. */
+/** { daily, title, columns }. Bar fractions share one scale per muscle. */
 export function muscleWeeks(series) {
   const periods = Array.isArray(series) ? series : [];
   const daily = isDaily(periods);
@@ -33,7 +39,7 @@ export function muscleWeeks(series) {
     const stimulating = p.stimulatingSets ?? null;
     return {
       key: p.periodStart,
-      label: monthDay(daily ? Date.parse(p.periodEnd) : Date.parse(p.periodStart) + 1),
+      label: periodLabel(p, daily),
       showLabel: !thin || i % 2 === 0,
       effective,
       stimulating,

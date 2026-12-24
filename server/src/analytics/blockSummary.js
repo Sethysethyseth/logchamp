@@ -289,6 +289,10 @@ function buildBlockSummary({
     }
   }
 
+  const ended = run.endedAt != null;
+  const days = buildDays(weeksIn, runSessions, ended);
+  markOpenWeeks({ weeksIn, days, lifts, userIndex });
+
   // --- walk logged sets once: weekly logged counts, lift tops, fidelity input
   const loggedByWeek = new Map();
   const enriched = [];
@@ -336,6 +340,7 @@ function buildBlockSummary({
       const cell = liftWeek(lift, s.blockWeekOrder);
       const entry = { weight: set.weight, reps: set.reps };
       cell.top = heavier(entry, cell.top);
+      if (cell.soFar && s.completedAt != null) cell.soFar.top = heavier(entry, cell.soFar.top);
       if (side === "L") cell.left = heavier(entry, cell.left);
       if (side === "R") cell.right = heavier(entry, cell.right);
     }
@@ -365,8 +370,6 @@ function buildBlockSummary({
   const onPlanPct =
     plannedToDate === 0 ? null : Math.round((loggedToDate / plannedToDate) * 100);
 
-  const ended = run.endedAt != null;
-  const days = buildDays(weeksIn, runSessions, ended);
   const finished = Array.from(lifts.values()).map((lift) =>
     finishLift(lift, weeksIn, currentWeek, ended)
   );
@@ -400,10 +403,47 @@ function buildBlockSummary({
 function liftWeek(lift, weekOrder) {
   let cell = lift.weeks.get(weekOrder);
   if (!cell) {
-    cell = { top: null, left: null, right: null, planned: null, plannedTop: null };
+    cell = { top: null, left: null, right: null, planned: null, plannedTop: null, soFar: null };
     lift.weeks.set(weekOrder, cell);
   }
   return cell;
+}
+
+/**
+ * A week is open for a lift while a day that plans it is still to be finished,
+ * or was never reached because the block was stopped. Such a week gets soFar: the plan of the days already behind, and (filled in
+ * by the walk over the sets) the top set of its finished workouts.
+ */
+function markOpenWeeks({ weeksIn, days, lifts, userIndex }) {
+  const lastDone = days.map((d) => d.status).lastIndexOf("done");
+  const behindDays = new Set(
+    days
+      .filter((d, i) => d.status === "done" || (d.status === "skipped" && i < lastDone))
+      .map((d) => `${d.week}:${d.day}`)
+  );
+  for (const week of weeksIn) {
+    const open = new Set();
+    const behind = new Map();
+    for (const workout of sortedByOrder(week.workouts)) {
+      const isBehind = behindDays.has(`${week.order}:${workout.order}`);
+      for (const ex of workout.exercises || []) {
+        const id = liftIdentity(ex, userIndex);
+        if (!id) continue;
+        if (!isBehind) {
+          open.add(id.key);
+          continue;
+        }
+        for (const ps of ex.blockWorkoutSets || []) {
+          if (ps.durationSec != null || !(ps.weight > 0)) continue;
+          const entry = { weight: ps.weight, reps: ps.reps ?? null };
+          behind.set(id.key, plannedHeavier(entry, behind.get(id.key)));
+        }
+      }
+    }
+    for (const key of open) {
+      liftWeek(lifts.get(key), week.order).soFar = { top: null, plannedTop: behind.get(key) ?? null };
+    }
+  }
 }
 
 function epleyOf(set) {
@@ -428,9 +468,12 @@ function finishLift(lift, weeksIn, currentWeek, ended) {
       plannedTop: cell.plannedTop,
     };
   });
+  const soFarOf = (w) => lift.weeks.get(w.week)?.soFar ?? null;
 
   // e1rm only when every top and planned top there is can be estimated.
-  const tops = weeks.flatMap((w) => [w.top, w.plannedTop]).filter(Boolean);
+  const tops = weeks
+    .flatMap((w) => [w.top, w.plannedTop, soFarOf(w)?.top, soFarOf(w)?.plannedTop])
+    .filter(Boolean);
   const metric =
     tops.length > 0 && tops.every((t) => epleyOf(t) > 0) ? "e1rm" : "weight";
   const valueOf = (set) => {
@@ -438,11 +481,15 @@ function finishLift(lift, weeksIn, currentWeek, ended) {
     const value = metric === "e1rm" ? epleyOf(set) : set.weight;
     return value > 0 ? value : null;
   };
-  const series = weeks.map((w) => ({
-    week: w.week,
-    actual: valueOf(w.top),
-    planned: valueOf(w.plannedTop),
-  }));
+  const series = weeks.map((w) => {
+    const soFar = soFarOf(w);
+    return {
+      week: w.week,
+      actual: valueOf(w.top),
+      planned: valueOf(w.plannedTop),
+      soFar: soFar && { actual: valueOf(soFar.top), planned: valueOf(soFar.plannedTop) },
+    };
+  });
   const { result, errorSumPct } = analyzeLiftForecast({
     weeks: series,
     currentWeek,

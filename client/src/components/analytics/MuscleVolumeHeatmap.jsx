@@ -1,3 +1,4 @@
+import { periodLabel as dayLabel } from "../../lib/muscleWeeks.js";
 import { EFFORT_COVERAGE_HEADLINE_THRESHOLD } from "./StatTiles.jsx";
 
 /**
@@ -18,24 +19,8 @@ function fmt1(n) {
   return s.endsWith(".0") ? s.slice(0, -2) : s;
 }
 
-/* Period labels use UTC fields: buckets are anchored at the range end
-   (end-of-day boundaries), so the covered calendar day/week is stable in
-   UTC where local conversion could shift it by a day. */
-function fmtUtcMonthDay(date) {
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-/** The calendar day a day-cell covers is its periodEnd's date; a week cell
-    starts the day after its periodStart boundary. */
 function periodLabel(period, granularity) {
-  if (granularity === "day") {
-    return fmtUtcMonthDay(new Date(period.periodEnd));
-  }
-  return `wk of ${fmtUtcMonthDay(new Date(new Date(period.periodStart).getTime() + 1))}`;
+  return granularity === "day" ? dayLabel(period, true) : `wk of ${dayLabel(period, false)}`;
 }
 
 function cellTip(muscle, period, granularity, stimulatingLeads) {

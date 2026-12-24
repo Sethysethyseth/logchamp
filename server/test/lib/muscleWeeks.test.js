@@ -4,8 +4,8 @@ const path = require("path");
 /* The client file is an ES module that imports nothing: dropping `export` is
    enough to run it here (same approach as arenaPick.test.js). */
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/muscleWeeks.js"), "utf8");
-const { muscleWeeks, trainedAgo } = new Function(
-  `${src.replace(/^export /gm, "")}\nreturn { muscleWeeks, trainedAgo };`
+const { muscleWeeks, periodLabel, trainedAgo } = new Function(
+  `${src.replace(/^export /gm, "")}\nreturn { muscleWeeks, periodLabel, trainedAgo };`
 )();
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -39,6 +39,14 @@ describe("muscleWeeks", () => {
     expect(out.daily).toBe(true);
     expect(out.title).toBe("Day by day");
     expect(out.columns.map((c) => c.label)).toEqual(["Dec 19", "Dec 20", "Dec 21"]);
+  });
+
+  it("names the lifter's own day, not the UTC one", () => {
+    // Midnight to midnight where this runs (the desktop is west of UTC, CI is on it).
+    const from = new Date(2026, 11, 23).getTime() - 1;
+    const day = { periodStart: new Date(from).toISOString(), periodEnd: new Date(from + DAY).toISOString() };
+    expect(periodLabel(day, true)).toBe("Dec 23");
+    expect(periodLabel(day, false)).toBe("Dec 23");
   });
 
   it("keeps a null stimulating value null", () => {

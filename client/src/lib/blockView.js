@@ -61,9 +61,14 @@ export function overallPace(lifts) {
   };
 }
 
-/** Share of planned sets logged, over the days that are behind you: a day still to come never counts against you. */
+/**
+ * Share of planned sets logged, over the days that are behind you: a day still
+ * to come never counts against you, nor does one a stopped block never got to.
+ */
 export function setsDonePct(days) {
-  const past = list(days).filter((d) => d.status === "done" || d.status === "skipped");
+  const all = list(days);
+  const reached = all.slice(0, all.map((d) => d.status).lastIndexOf("done") + 1);
+  const past = reached.filter((d) => d.status === "done" || d.status === "skipped");
   const planned = past.reduce((n, d) => n + (d.plannedSets || 0), 0);
   if (planned === 0) return null;
   return Math.round((past.reduce((n, d) => n + (d.loggedSets || 0), 0) / planned) * 100);

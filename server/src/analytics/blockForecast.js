@@ -4,6 +4,10 @@
 // Input weeks: [{ week, actual, planned }], both values in the lift's metric.
 // Zero, negative and non-finite values count as null. Numbers are kept
 // unrounded until they are output.
+//
+// A week still being trained carries soFar: { actual, planned }, both over the
+// days already behind the lifter. Its own actual is only part of a week, so it
+// is compared like for like and never scored or trended until the week is in.
 
 const RECENT_PAIRS = 3;
 const MIN_PLAN_PAIRS = 2;
@@ -35,7 +39,7 @@ function median(values) {
 }
 
 function pairsOf(weeks) {
-  return weeks.filter((w) => w.actual != null && w.planned != null);
+  return weeks.map((w) => w.soFar ?? w).filter((w) => w.actual != null && w.planned != null);
 }
 
 function recentRatio(pairs) {
@@ -54,7 +58,7 @@ function planModel(history) {
 
 // Theil-Sen line over all actuals by week number, slope clamped.
 function trendModel(history) {
-  const points = history.filter((w) => w.actual != null);
+  const points = history.filter((w) => w.actual != null && !w.soFar);
   if (points.length < MIN_TREND_ACTUALS) return null;
 
   const slopes = [];
@@ -101,7 +105,7 @@ function backtest(weeks) {
 
   for (let i = 0; i < weeks.length; i += 1) {
     const week = weeks[i];
-    if (week.actual == null) continue;
+    if (week.actual == null || week.soFar) continue;
     const earlier = weeks.slice(0, i);
     const earlierActuals = earlier.filter((w) => w.actual != null);
     if (earlierActuals.length === 0) continue;
@@ -167,6 +171,9 @@ function analyzeLiftForecast({ weeks, currentWeek = 1, ended = false } = {}) {
       week: w.week,
       actual: positiveOrNull(w.actual),
       planned: positiveOrNull(w.planned),
+      soFar: w.soFar
+        ? { actual: positiveOrNull(w.soFar.actual), planned: positiveOrNull(w.soFar.planned) }
+        : null,
     }))
     .sort((a, b) => a.week - b.week);
 

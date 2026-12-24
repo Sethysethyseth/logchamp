@@ -515,3 +515,68 @@ describe("buildBlockSummary - days, metric, forecast and outlook", () => {
     assertFinite(build({ sessions: [] }));
   });
 });
+
+describe("a heavy and a light day in one week", () => {
+  const bench = (order, weight) => ({
+    order,
+    name: `Day ${order}`,
+    exercises: [
+      {
+        order: 1,
+        exerciseName: "Barbell Bench Press - Medium Grip",
+        exerciseId: BENCH_ID,
+        userExerciseId: null,
+        targetSets: 1,
+        perSide: null,
+        blockWorkoutSets: plannedSets(1, weight),
+      },
+    ],
+  });
+  const template = {
+    id: 2,
+    name: "Light / heavy",
+    weeks: [1, 2].map((order) => ({ order, workouts: [bench(1, 185), bench(2, 225)] })),
+  };
+  let id = 900;
+  const session = (week, day, weight, done = true) => {
+    id += 1;
+    const at = new Date(Date.UTC(2026, 10, 2 + (week - 1) * 7 + day));
+    return {
+      id,
+      blockRunId: RUN.id,
+      blockWeekOrder: week,
+      blockWorkoutOrder: day,
+      performedAt: at,
+      completedAt: done ? at : null,
+      sets: [
+        {
+          order: 1, weight, reps: 5, rir: null, rpe: null, durationSec: null, side: null,
+          sessionExercise: sessionExercise("Barbell Bench Press - Medium Grip", BENCH_ID, null, null),
+        },
+      ],
+    };
+  };
+  const lift = (sessions, run = RUN) =>
+    buildBlockSummary({ run, template, sessions, userIndex, now: NOW }).lifts[0];
+
+  test("light day done as planned, heavy day to come: on plan, not behind", () => {
+    expect(lift([session(1, 1, 185)])).toMatchObject({ pace: 0, status: "on" });
+  });
+
+  test("a light day that was missed by a lot still reads behind", () => {
+    expect(lift([session(1, 1, 165)]).status).toBe("behind");
+  });
+
+  test("heavy day started but not finished does not read ahead", () => {
+    expect(lift([session(1, 1, 185), session(1, 2, 225, false)])).toMatchObject({ pace: 0, status: "on" });
+  });
+
+  test("the whole week counts once it is in, and a skipped heavy day counts too", () => {
+    expect(lift([session(1, 1, 185), session(1, 2, 205)]).status).toBe("behind");
+    expect(lift([session(1, 1, 185), session(2, 1, 185)]).status).toBe("behind");
+  });
+
+  test("a block stopped after the light day is not behind on the heavy one", () => {
+    expect(lift([session(1, 1, 185)], { ...RUN, endedAt: NOW })).toMatchObject({ pace: 0, status: "on" });
+  });
+});

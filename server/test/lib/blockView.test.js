@@ -53,7 +53,9 @@ describe("what it says", () => {
   });
   test("sets done looks only at days behind you", () => {
     const d = (status, loggedSets, plannedSets = 10) => ({ status, loggedSets, plannedSets });
-    expect(V.setsDonePct([d("done", 10), d("skipped", 0), d("open", 1), d("upcoming", 0)])).toBe(50);
+    expect(V.setsDonePct([d("skipped", 0), d("done", 10), d("open", 1), d("upcoming", 0)])).toBe(50);
+    // Stopped after two days: the days never reached do not count against it.
+    expect(V.setsDonePct([d("done", 10), d("done", 10), d("skipped", 0), d("skipped", 0)])).toBe(100);
     expect(V.setsDonePct([d("next", 0)])).toBe(null);
   });
   test("finish against the calendar", () => {
