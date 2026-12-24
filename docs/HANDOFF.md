@@ -1,16 +1,19 @@
 # HANDOFF - current state
 
-> **Dec 23, 2026 (cloud): the arena between tabs, and one answer first.** Client only, no
-> migration. Going between tabs dips the arena's lights and brings them up on the next place
-> while the camera pushes in (Seth's pick, "Lights"); Home to Analytics still flies. On a
-> phone each tab opens on a short version that gives way to the page as you pull it up.
-> Streaks go by the day a workout was done, and History's stands grow (with a cat).
-> How it works: REFERENCE "Arena map". Earlier today: archive, top entries.
-> **NOT checked by an agent:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
-> frames a second instead of 60, plus the old pause while a page opens.
+> **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: pass once the four
+> migrations are on prod. No new migration. Fixed: a second finger could freeze a tab swipe or an arena
+> pull; blocks read "Behind" before the week's heavy day; "Sets done" counted days a stopped block never
+> reached; the keyboard's Done saved a new exercise early; daily labels under Muscles were a day late in
+> the US; a pair added after deleting a right side was mismatched. Also: a button to delete old coach chats
+> (Profile > AI access, `/coach/old-chats`), the week streak tile is back on Profile, What's New is one
+> entry, and `push-to-main` stops while prod lacks a migration.
+> Checked: unit and integration suites, and old build against new in a phone-size browser. NOT checked: a real phone.
+> **Build the client with `VITE_API_URL` set:** without it (CI too) the whole app drops out of the bundle.
 
-**Next action (agent): the pre-main review.** Seth tried the preview on Dec 23 and said
-"looks good", so it can start now: "PICK UP HERE" item 1.
+**Next action (Seth):** put the prod secrets file back, say "migrate prod", then "push to main".
+
+**New to try, on a phone:** put a second finger down half way through a tab swipe and an arena pull; type
+a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
 
 **Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
 these he tried. Not blockers for the review; worth a pass before "push to main":
@@ -49,25 +52,9 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Start here: the pre-main review** (Seth asked for it Dec 23; Opus seat, skill
-   `pre-main-review`). His sign-off is in (Dec 23, "looks good"): start, no need to ask.
-   The verdict goes to him; fixes land on `dev`.
-   - **What:** `origin/main` (`bb77683`, Dec 5) to `origin/dev`: about 140 commits, 430
-     files. Seven waves, each with its notes in the archive's December entries: Block Lens
-     and the on-page editors, UI refresh 1 + 2 (arena, coach chat removed), Exercises
-     (se1-se10), Block analytics, assistant set fixes, tab changes, stands and streaks.
-   - **Read these yourself first:** the four migrations and `schema.prisma`;
-     `ai/setChangeAccess.js` + `aiController.js` (an assistant changing sets: one account's
-     data only, off by default, undo); `sessionController.js`; `coachController.js` and
-     `coachRoutes.js` after the chat came out; `previewOrigin.js` (login from preview
-     links); the public templates lists (no author emails).
-   - **Then the seams:** `workoutDay.js` (streaks, stands, Home, History must agree);
-     Regular / Blocks / Everything counts; `arenaEngine.js` + `ArenaStage.jsx` + `glance.js`
-     (many changes in few days); `hallWorker.js` is the app's first web worker.
-   - **No agent has reviewed yet:** the stands, the cat, workout days, the tab lights
-     (own tests only).
-   - "push to main" = item 2, after "Waiting for prod". No word yet = item 4, or the ~30
-     rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks).
+1. **Ship it** (item 2). The review is done (top note). No word yet = item 4, or the ~30 rarer lifts
+   (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks). Known and left alone: an assistant's
+   on-plan number counts differently from "Sets done"; wrong muscle guesses for some made-up names.
    The Exercises wave (se1-se10) is all on `dev` and staging; how each part works:
    archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
    `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
@@ -77,10 +64,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
-   - real dates on the two unreleased What's New entries (`whatsNew.js`:
-     `2026-12-arena-floor`, `2026-12-block-lens`); new user-visible work goes
-     into the first one;
-   - the pre-main review (item 1).
+   - a real date on the unreleased What's New entry (`whatsNew.js`:
+     `2026-12-arena-floor`); new user-visible work goes into it.
    What prod gains besides the looks: `/templates/public` and
    `/block-templates/public` stop sending authors' emails to anyone without a
    login, and the opening crown can be thrown.
@@ -144,8 +129,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
 - **Waiting for prod, in this order, BEFORE `push-to-main`** ("migrate prod", RUNBOOK
   section 3): `20261222210000_add_missing_exercises` (18 rows),
-  `20261223010000_user_exercise_gear` (one nullable column; custom exercises break
-  without it), `20261223020000_add_everyday_lifts` (48 rows),
+  `20261223010000_user_exercise_gear` (one nullable column; Analytics and custom
+  exercises break without it), `20261223020000_add_everyday_lifts` (48 rows),
   `20261223030000_ai_set_changes` (AI access breaks without it).
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".

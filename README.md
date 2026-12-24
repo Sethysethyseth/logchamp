@@ -19,14 +19,14 @@ Agent and contributor context lives in `AGENTS.md` (conventions, command gate) a
 - **Analytics**: weekly volume per muscle, strength trends, an exercise explorer, planned vs done, and a single-block view
 - **Your layout**: Home and Analytics cards are moved and hidden on the page itself, saved per device
 - **Looks**: the Arena (default, a pixel gym behind every screen) or Classic (light / dark), five accent palettes or a custom one
-- **AI coach**: answers questions from your own numbers, plus a connector for outside AI apps
+- **AI access**: a connector for Claude, ChatGPT and other assistants, which can read your numbers, draft blocks and fix a mistyped set
 
 ## Repo structure
 
 - `client/`: frontend app
 - `server/`: API, auth, Prisma schema/migrations
 - `server/src/analytics/`: the analytics engine
-- `server/data/`: exercise catalog, muscle weights, and the app guide the coach reads
+- `server/data/`: exercise catalog, muscle weights and search terms
 - `docs/`: current state, runbook, specs, design references, task queue
 - `scripts/`: repo tools (open work, branch pruning, color check, smoke rig)
 

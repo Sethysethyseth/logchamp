@@ -196,10 +196,11 @@ ASK BEFORE RUNNING (the short gate):
    whole sequence, including the prod-deploying push (item 2): Claude Code
    runs the `push-to-main` skill end to end without per-command approval,
    halting only on its hard stops (unpushed or dirty branch, not a
-   fast-forward, red lanes, push rejected). Since Dec 5, 2026 (Seth) it
-   no longer requires a gate PASS or stops on schema / dependency
-   changes - it flags them in the report. It never covers a migration
-   (item 3), so a schema change still needs "migrate prod" for prod. After the push lands, report exactly what was
+   fast-forward, red lanes, push rejected, and since Dec 23, 2026 (Seth)
+   any migration prod does not have yet: "migrate prod" comes first).
+   Since Dec 5, 2026 (Seth) it no longer requires a gate PASS or stops on
+   dependency changes - it flags them in the report. It never covers a
+   migration (item 3). After the push lands, report exactly what was
    merged (commits, SHAs, confirmed `origin/main` HEAD) before considering
    the task done. The builder never runs it.
 2. PRODUCTION touches - prod Neon (`ep-solitary-sea-an56mioq`), prod Render

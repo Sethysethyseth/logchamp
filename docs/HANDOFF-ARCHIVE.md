@@ -1,3 +1,38 @@
+## ARCHIVED December 23, 2026 (desktop, pre-main review) -
+## the top note and "PICK UP HERE" item 1, moved verbatim.
+
+> **Dec 23, 2026 (cloud): the arena between tabs, and one answer first.** Client only, no
+> migration. Going between tabs dips the arena's lights and brings them up on the next place
+> while the camera pushes in (Seth's pick, "Lights"); Home to Analytics still flies. On a
+> phone each tab opens on a short version that gives way to the page as you pull it up.
+> Streaks go by the day a workout was done, and History's stands grow (with a cat).
+> How it works: REFERENCE "Arena map". Earlier today: archive, top entries.
+> **NOT checked by an agent:** a real phone or Safari. With the CPU slowed 4x some moves ran at about 30
+> frames a second instead of 60, plus the old pause while a page opens.
+
+**Next action (agent): the pre-main review.** Seth tried the preview on Dec 23 and said
+"looks good", so it can start now: "PICK UP HERE" item 1.
+
+1. **Start here: the pre-main review** (Seth asked for it Dec 23; Opus seat, skill
+   `pre-main-review`). His sign-off is in (Dec 23, "looks good"): start, no need to ask.
+   The verdict goes to him; fixes land on `dev`.
+   - **What:** `origin/main` (`bb77683`, Dec 5) to `origin/dev`: about 140 commits, 430
+     files. Seven waves, each with its notes in the archive's December entries: Block Lens
+     and the on-page editors, UI refresh 1 + 2 (arena, coach chat removed), Exercises
+     (se1-se10), Block analytics, assistant set fixes, tab changes, stands and streaks.
+   - **Read these yourself first:** the four migrations and `schema.prisma`;
+     `ai/setChangeAccess.js` + `aiController.js` (an assistant changing sets: one account's
+     data only, off by default, undo); `sessionController.js`; `coachController.js` and
+     `coachRoutes.js` after the chat came out; `previewOrigin.js` (login from preview
+     links); the public templates lists (no author emails).
+   - **Then the seams:** `workoutDay.js` (streaks, stands, Home, History must agree);
+     Regular / Blocks / Everything counts; `arenaEngine.js` + `ArenaStage.jsx` + `glance.js`
+     (many changes in few days); `hallWorker.js` is the app's first web worker.
+   - **No agent has reviewed yet:** the stands, the cat, workout days, the tab lights
+     (own tests only).
+   - "push to main" = item 2, after "Waiting for prod". No word yet = item 4, or the ~30
+     rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks).
+
 ## ARCHIVED December 23, 2026 (cloud session, tab lights) -
 ## the top note, moved verbatim.
 

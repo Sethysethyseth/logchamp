@@ -81,7 +81,7 @@
 - Project skills (`.claude/skills/`): `land-unit`, `author-task-block`,
   `dispatch-unit`, `pre-main-review` (optional since Dec 5), `push-to-main`
   (one trigger, then straight through; halts only on dirty / unpushed,
-  non-fast-forward, red lanes, rejected push). The Sonnet builder is
+  non-fast-forward, migrations prod lacks, red lanes, rejected push). The Sonnet builder is
   defined in `.claude/agents/builder.md`. Schema deploy is deliberately
   NOT a skill - the RUNBOOK ritual's friction is a feature.
 - `scripts/check-hex.mjs` is the tokens-only tripwire for UI changes.

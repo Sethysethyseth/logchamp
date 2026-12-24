@@ -7,8 +7,9 @@ description: Fast-forward a branch into main and deploy it to prod end to end - 
 
 Seth, Dec 5, 2026 (replaces the Nov 17 version): invoking this skill IS
 the approval, and he wants it fast - "just push it to main". No gate
-review, no schema / dependency / prod-config stops. Do not stop between
-steps to ask. The only halts are the ones that protect `main` itself.
+review, no dependency / prod-config stops. Do not stop between steps to
+ask. The only halts are the ones that protect `main` itself, plus one that
+protects prod: migrations that prod does not have yet (Dec 23, 2026).
 
 Argument: the branch to merge - `dev` (the integration branch, Dec 5).
 Ship anything else only if Seth names it in so many words, and NEVER from
@@ -22,6 +23,12 @@ Never `main` itself. Main must never get a commit `dev` lacks.
   (`git log origin/<branch> -1` differs from local).
 - Not a fast-forward: `origin/main` is not an ancestor of
   `origin/<branch>`. Never merge-commit, rebase or force main.
+- **Migrations waiting for prod.** List what this push adds:
+  `git diff --diff-filter=A --name-only origin/main origin/<branch> -- server/prisma/migrations`.
+  Every one must be recorded as applied on prod in HANDOFF, from a "migrate
+  prod" run's own verify output. Any that is not: stop, name them, and tell
+  Seth to say "migrate prod" first. Prod's build does not migrate, and
+  without them logging, search, analytics and AI access fail for everyone.
 - A lane is red (step 2) - it is ~10 seconds and keeps a broken build
   off prod.
 - The push is rejected (someone moved main). Do not force.
@@ -41,14 +48,12 @@ git diff origin/main origin/<branch> --name-only
 
 Empty commit list = nothing to merge: say so and end.
 
-Not stops, but say them in the report: a SCHEMA change in the diff
-(`server/prisma/schema.prisma` or migrations - prod's Render build does
-NOT migrate, so prod needs "migrate prod" or login can break), and any
-package.json / lockfile change.
+Not a stop, but say it in the report: any package.json / lockfile change.
 
 ## 2. Fresh lanes
 
-From `client/`: `npm run build`. From `server/`: `npm run test:unit`.
+From `client/`: `npm run build` with `VITE_API_URL` set (any URL): without
+it the bundler drops the whole app and a green build proves nothing. From `server/`: `npm run test:unit`.
 Install from lockfiles first only if `node_modules` is missing (`npm
 ci` - never `npm install`, which can rewrite the lockfile).
 
