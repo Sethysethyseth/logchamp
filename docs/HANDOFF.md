@@ -1,7 +1,7 @@
 # HANDOFF - current state
 
-> **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: pass once the four
-> migrations are on prod. No new migration. Fixed: a second finger could freeze a tab swipe or an arena
+> **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: PASS. The four
+> migrations are on prod. Fixed: a second finger could freeze a tab swipe or an arena
 > pull; blocks read "Behind" before the week's heavy day; "Sets done" counted days a stopped block never
 > reached; the keyboard's Done saved a new exercise early; daily labels under Muscles were a day late in
 > the US; a pair added after deleting a right side was mismatched. Also: a button to delete old coach chats
@@ -10,9 +10,8 @@
 > Checked: unit and integration suites, and old build against new in a phone-size browser. NOT checked: a real phone.
 > **Build the client with `VITE_API_URL` set:** without it (CI too) the whole app drops out of the bundle.
 
-**Next action (Seth):** paste the prod connection string from Neon into `C:\dev\secrets\prod-db.txt`, say
-"migrate prod", then "push to main". Agent: `node scripts/prod-db.mjs check`, `status`, then `apply` one at a
-time (tested on a local copy, not on prod yet). Never open the file itself.
+**Next action (Seth):** say "push to main". Prod's database is ready for it (`node scripts/prod-db.mjs status`:
+nothing waiting). Never open the files in `C:\dev\secrets`; the script reads them.
 
 **New to try, on a phone:** put a second finger down half way through a tab swipe and an arena pull; type
 a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
@@ -61,8 +60,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
    `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
    though the number is help; told Seth Dec 22, not asked for.
-   **This desktop:** checkout `C:\Users\Sethj\logchamp`, no `server/.env`, no
-   `C:\dev\secrets`: "migrate prod" needs Seth's secrets file back first.
+   **This desktop:** checkout `C:\Users\Sethj\logchamp`, no `server/.env`. The
+   prod string is back in `C:\dev\secrets` (Dec 23).
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
@@ -114,7 +113,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging, NOT on prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging and prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
@@ -129,11 +128,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
   is a staging migration). If staging looks stale, check Settings -> Branch.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
-- **Waiting for prod, in this order, BEFORE `push-to-main`** ("migrate prod", RUNBOOK
-  section 3): `20261222210000_add_missing_exercises` (18 rows),
-  `20261223010000_user_exercise_gear` (one nullable column; Analytics and custom
-  exercises break without it), `20261223020000_add_everyday_lifts` (48 rows),
-  `20261223030000_ai_set_changes` (AI access breaks without it).
+- **Prod migrations: nothing waiting.** Applied and verified Dec 23 ("migrate prod", `scripts/prod-db.mjs`):
+  `20261222210000_add_missing_exercises`, `20261223010000_user_exercise_gear`,
+  `20261223020000_add_everyday_lifts` (66 of 66 lifts there, 939 in all),
+  `20261223030000_ai_set_changes` (column, table, cascade key there).
 - Stable topology (env, WorkOS, verify-from-services): REFERENCE ->
   "Deploy topology".
 
