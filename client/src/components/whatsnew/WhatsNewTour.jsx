@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { readArenaView } from "../../lib/arenaPref.js";
 import { averageSlop, SLOP_MAX, SLOP_NOTE_MAX, slopReaction, slopVerdict } from "../../lib/slopCheck.js";
-import { loadSlopDraft, saveSlopDraft, sendSlop } from "../../lib/slopDraft.js";
+import { dropSlopDraft, loadSlopDraft, saveSlopDraft, sendSlop } from "../../lib/slopDraft.js";
 import { usePhone } from "../../lib/usePhone.js";
 import { GlyphIcon } from "../GlyphIcon.jsx";
 import { TourPicture } from "./TourPicture.jsx";
@@ -73,6 +73,7 @@ export function WhatsNewTour({ release, onClose }) {
   const something = average !== null || note.trim() !== "";
   useEffect(() => {
     if (something) saveSlopDraft(userId, { releaseId: release.id, scores, note });
+    else dropSlopDraft(userId, release.id);
   }, [something, userId, release.id, scores, note]);
 
   const post = () => sendSlop(userId, { releaseId: release.id, scores, note }, theme);

@@ -20,9 +20,11 @@ function stuckBottom(el) {
 }
 
 const pinTop = (tabs) => parseFloat(getComputedStyle(tabs).top) || 0;
+/* Not while the page is being arranged, or on a phone held sideways. */
+const canStick = (tabs) => getComputedStyle(tabs).position === "sticky";
 const isPinned = (tabs) =>
   window.scrollY > 0 &&
-  getComputedStyle(tabs).position === "sticky" &&
+  canStick(tabs) &&
   tabs.getBoundingClientRect().top <= pinTop(tabs) + SLACK;
 
 /** Keep `ref`'s tabs under the desktop nav and the in-progress bar, and marked while stuck. */
@@ -63,7 +65,7 @@ export function usePinnedTabs(ref) {
 /** Where the page starts to show under the stuck tabs, in px from the top of the screen. 0 without tabs. */
 export function pinnedTabsBottom() {
   const tabs = document.querySelector(SELECTOR);
-  return tabs ? pinTop(tabs) + tabs.offsetHeight : 0;
+  return tabs ? pinTop(tabs) + (canStick(tabs) ? tabs.offsetHeight : 0) : 0;
 }
 
 /** True while the tabs are stuck, so a tap on one comes from somewhere down its page. */

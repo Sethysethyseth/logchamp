@@ -32,6 +32,11 @@ export function saveSlopDraft(userId, draft) {
   }
 }
 
+/** They took it all back: a deleted note must not go out later. */
+export function dropSlopDraft(userId, releaseId) {
+  if (loadSlopDraft(userId, releaseId)) localStorage.removeItem(keyFor(userId));
+}
+
 let sending = false;
 
 /** Send a draft; throws when it did not arrive, and then it stays for next time. */

@@ -116,9 +116,16 @@ html[data-arena] .analytics-tabs[data-pinned] {
   position: static;
 }
 
+/* A phone on its side has no height to spare for them. */
+@media (max-height: 519.98px) {
+  .analytics-tabs {
+    position: static;
+  }
+}
+
 /* A view that is still loading is a screen tall, and what follows it is no
    scroll anchor: the page stays put when the real list replaces the skeleton. */
-.analytics-view:has(.skeleton) {
+.analytics-view:has(.hb-content > .skeleton, .hb-content > * > .skeleton) {
   min-height: 100svh;
 }
 
