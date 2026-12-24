@@ -24,11 +24,19 @@
  * - `action` is optional: `{ label: string, to: string }` - an in-app
  *   route shown as a link under the concise sections (modal and archive).
  *   Releases without it render exactly as they did before.
+ * - `tour` is optional: `{ title, lines, stops: [{ id, title, line,
+ *   picture, arenaOnly?, wideLine? }] }`. With it, the pop-up is a tap-through with a
+ *   slop score per stop (WhatsNewTour.jsx) instead of the bullets. Seven
+ *   stops at most, big things only, never an easter egg. `id` names the
+ *   score in saved feedback, so never reuse one for something else.
+ *   `picture` is a name in TourPicture.jsx. `arenaOnly` stops are left out
+ *   for someone on Classic; `wideLine` replaces `line` off a phone.
  *
  * The modal + archive page are PROD-ONLY (gated via isProdEnv); publishing
  * a release still just means prepend an entry here and merge to main.
  * Staging can preview the page and the Profile card with ?preview=1
- * (see isWhatsNewPreview). The modal has no preview path.
+ * (see isWhatsNewPreview), and start the tour from there. The pop-up never
+ * opens by itself off prod.
  */
 export const RELEASES = [
   {
@@ -37,6 +45,53 @@ export const RELEASES = [
     title: "Your lifts, on the arena floor",
     tagline: "Every tab is a room in the arena now, starting at the login screen.",
     action: { label: "See it on Analytics", to: "/analytics" },
+    tour: {
+      title: "Hey. We got new stuff.",
+      lines: [
+        "We're gonna make it quick and easy. Just tap through this.",
+        "And some of it, not gonna lie, might be slop. So give each one a slop score out of 10.",
+      ],
+      stops: [
+        {
+          id: "flow",
+          title: "Every tab is a room now",
+          line: "Swipe between them. You see the thing you came for first. Pull the page up for the rest.",
+          wideLine: "The platform, the stands, the weight room, your locker. Each tab is its own part of the arena.",
+          picture: "flow",
+          arenaOnly: true,
+        },
+        {
+          id: "analytics",
+          title: "Analytics got a glow-up",
+          line: "Strength comes first. Tap a lift for one big graph and one green number: what you actually gained.",
+          picture: "analytics",
+        },
+        {
+          id: "blocks",
+          title: "Blocks moved out",
+          line: "They have their own page under Analytics. A deload can't wreck your regular trends, and every lift is up against its plan.",
+          picture: "blocks",
+        },
+        {
+          id: "search",
+          title: "Search can't be stopped",
+          line: "Butcher the spelling, use the gym name, type a muscle. It usually finds the lift anyway. Plus 66 new exercises.",
+          picture: "search",
+        },
+        {
+          id: "arrange",
+          title: "Move your stuff around",
+          line: "Hold a card on Home or Analytics, then drag it or hide it. It's your page. Go nuts.",
+          picture: "arrange",
+        },
+        {
+          id: "ai",
+          title: "Bring your own AI",
+          line: "Coach chat is gone. Connect Claude or ChatGPT to read your training, draft blocks, and fix a set you typed wrong, if you let it.",
+          picture: "ai",
+        },
+      ],
+    },
     sections: [
       {
         heading: "The Arena",

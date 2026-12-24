@@ -1,15 +1,8 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef } from "react";
 import "./glance.css";
 import { useArenaView } from "../../lib/arenaPref.js";
 import { paintGlance, releaseGlancePage } from "../../lib/glance.js";
-
-const PHONE = "(max-width: 719.98px) and (min-height: 520px)"; // not a phone on its side: no room under the arena
-const subscribePhone = (onChange) => {
-  const mq = window.matchMedia(PHONE);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-};
-const isPhone = () => window.matchMedia(PHONE).matches;
+import { usePhone } from "../../lib/usePhone.js";
 
 /** The glance's shape while its tab loads. */
 export function GlanceSkeleton() {
@@ -30,7 +23,7 @@ export function GlanceSkeleton() {
  */
 export function GlancePage({ glance, loading = false, elsewhere = false, className, pageRef, label, children }) {
   const arena = useArenaView();
-  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const phone = usePhone();
   const on = arena && phone && (loading || Boolean(glance));
   const glanceRef = useRef(null);
   const ownRef = useRef(null);

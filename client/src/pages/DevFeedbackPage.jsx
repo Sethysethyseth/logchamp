@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import * as feedbackApi from "../api/feedbackApi.js";
 import { ApiError } from "../api/http.js";
 import { LoadingState } from "../components/LoadingState.jsx";
+import { RELEASES } from "../data/whatsNew.js";
+import { SLOP_MAX, summarizeSlop } from "../lib/slopCheck.js";
+import "../styles/slop-board.css";
 
 function formatWhen(iso) {
   if (!iso) return "—";
@@ -13,6 +16,34 @@ function formatWhen(iso) {
   } catch {
     return iso;
   }
+}
+
+/** The What's New scores, sloppiest first. The rows they come from stay in the list below. */
+function SlopBoard({ items }) {
+  return summarizeSlop(items).map(({ releaseId, people, average, stops }) => {
+    const release = RELEASES.find((r) => r.id === releaseId);
+    const titles = Object.fromEntries((release?.tour?.stops || []).map((s) => [s.id, s.title]));
+    return (
+      <section key={releaseId} className="dev-feedback-card slop-board">
+        <h2 className="slop-board__title">
+          Slop check: {average} / {SLOP_MAX}
+        </h2>
+        <p className="muted small slop-board__sub">
+          {release?.title || releaseId} · {people} {people === 1 ? "person" : "people"} · 1 is good, 10 is slop
+        </p>
+        <ul className="slop-board__list">
+          {stops.map((stop) => (
+            <li key={stop.id} className="slop-board__row">
+              <span>{titles[stop.id] || stop.id}</span>
+              <span className="muted small">{stop.count} scored</span>
+              <strong>{stop.average}</strong>
+              <span className="slop-board__bar" style={{ "--at": stop.average / SLOP_MAX }} aria-hidden="true" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
 }
 
 export function DevFeedbackPage() {
@@ -74,6 +105,8 @@ export function DevFeedbackPage() {
       {items && items.length === 0 ? (
         <p className="muted small">No submissions yet.</p>
       ) : null}
+
+      {items ? <SlopBoard items={items} /> : null}
 
       {items && items.length > 0 ? (
         <ul className="dev-feedback-list">
