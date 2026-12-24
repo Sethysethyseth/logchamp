@@ -81,6 +81,57 @@
   --mx-ind-radius: 9px;
 }
 
+/* -- The view tabs follow you down the page (lib/pinnedTabs.js). They stick
+   under the folded arena, or under the desktop nav and the in-progress bar
+   (--tabs-clear, measured), and get a solid ground once they are stuck. The
+   padding is taken back by the margin, so nothing moves in the page. -- */
+
+.analytics-tabs {
+  position: sticky;
+  top: max(
+    env(safe-area-inset-top, 0px),
+    calc(var(--arena-top, 0px) + var(--arena-strip-h, 0px)),
+    var(--tabs-clear, 0px)
+  );
+  z-index: 2;
+  margin-block: -6px;
+  padding-block: 6px;
+}
+
+/* The second shadow fills the gap under the desktop's in-progress bar. */
+.analytics-tabs[data-pinned] {
+  --tabs-ground: var(--color-bg);
+  background: var(--tabs-ground);
+  box-shadow:
+    0 1px 0 var(--color-border),
+    0 -10px 0 var(--tabs-ground);
+}
+
+html[data-arena] .analytics-tabs[data-pinned] {
+  --tabs-ground: var(--color-surface-1);
+}
+
+/* While the page is being arranged they stay in the page, clear of the card in hand. */
+.analytics-content:has(.hb[data-edit]) .analytics-tabs {
+  position: static;
+}
+
+/* A view that is still loading is a screen tall, and what follows it is no
+   scroll anchor: the page stays put when the real list replaces the skeleton. */
+.analytics-view:has(.skeleton) {
+  min-height: 100svh;
+}
+
+.analytics-view ~ * {
+  overflow-anchor: none;
+}
+
+/* A tab's picture is of the top of its page: nothing is stuck there. */
+.mx-tab-ghost .analytics-tabs[data-pinned] {
+  background: none;
+  box-shadow: none;
+}
+
 .analytics-view-tab.is-active {
   background: transparent;
   border-color: transparent;

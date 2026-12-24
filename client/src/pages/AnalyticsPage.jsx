@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "../styles/analytics-motion.css";
 import * as analyticsApi from "../api/analyticsApi.js";
@@ -52,6 +52,7 @@ import { buildExecutionVerdict, formatPlanActual, formatPlannedSummary, formatAc
 import { resetLayoutScreen, setAnalyticsLayout, useLayout } from "../lib/layoutPref.js";
 import { EditBoard } from "../components/board/EditBoard.jsx";
 import { keepPageUp } from "../lib/glance.js";
+import { startUnderTabs, tabsPinned, usePinnedTabs } from "../lib/pinnedTabs.js";
 import { hasGlance } from "../lib/glanceFacts.js";
 import { EditButton, EditDock } from "../components/board/EditDock.jsx";
 import { useLayoutEdit } from "../components/board/useLayoutEdit.js";
@@ -81,28 +82,32 @@ function parseAnalyticsView(searchParams) {
   return ANALYTICS_VIEW_KEYS.includes(raw) ? raw : "strength";
 }
 
-/** View tabs filtered by the Customize layout (hidden views drop out). */
+/** The view tabs. They follow you down the page (lib/pinnedTabs.js). */
 function LayoutViewTabs({ value, onChange }) {
+  const pinRef = useRef(null);
   const hostRef = useRef(null);
+  usePinnedTabs(pinRef);
   return (
-    <div
-      ref={hostRef}
-      className="analytics-view-tabs mx-slide-host"
-      role="group"
-      aria-label="Analytics view"
-    >
-      <SlidingIndicator containerRef={hostRef} activeKey={value} />
-      {ANALYTICS_VIEW_KEYS.map((key) => (
-        <button
-          key={key}
-          type="button"
-          className={`analytics-view-tab${value === key ? " is-active" : ""}`}
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-        >
-          {ANALYTICS_VIEW_LABELS[key] || key}
-        </button>
-      ))}
+    <div ref={pinRef} className="analytics-tabs" data-pinned-tabs="">
+      <div
+        ref={hostRef}
+        className="analytics-view-tabs mx-slide-host"
+        role="group"
+        aria-label="Analytics view"
+      >
+        <SlidingIndicator containerRef={hostRef} activeKey={value} />
+        {ANALYTICS_VIEW_KEYS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`analytics-view-tab${value === key ? " is-active" : ""}`}
+            aria-pressed={value === key}
+            onClick={() => onChange(key)}
+          >
+            {ANALYTICS_VIEW_LABELS[key] || key}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -845,6 +850,15 @@ export function AnalyticsPage() {
     prevViewRef.current = view;
   }, [view]);
 
+  /* A tab tapped while the tabs are stuck opens its view at the top, not as
+     far down as the last one was read. */
+  const fromPinnedRef = useRef(false);
+  const viewRef = useRef(null);
+  useLayoutEffect(() => {
+    if (fromPinnedRef.current && viewRef.current) startUnderTabs(viewRef.current);
+    fromPinnedRef.current = false;
+  }, [view]);
+
   function selectWeeks(nextWeeks) {
     setWeeks(nextWeeks);
     saveAnalyticsWeeks(nextWeeks);
@@ -891,6 +905,7 @@ export function AnalyticsPage() {
 
   function setView(nextView) {
     if (!ANALYTICS_VIEW_KEYS.includes(nextView)) return;
+    fromPinnedRef.current = nextView !== view && tabsPinned();
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -1299,7 +1314,7 @@ export function AnalyticsPage() {
             {/* Re-keyed per view: the incoming view slides in along the tab
                 order (shared axis) and its cards cascade, then each chart
                 runs its own data draw. */}
-            <div key={view} className="analytics-view">
+            <div key={view} ref={viewRef} className="analytics-view">
               <EditBoard
                 edit={edit}
                 rows={viewRows}

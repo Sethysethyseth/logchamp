@@ -12,6 +12,7 @@ import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { formatEstimate, formatWeight, roundToPlate } from "../../lib/weightDisplay.js";
 import { useReducedMotion } from "../../lib/useReducedMotion.js";
 import { setArenaPick } from "../../lib/arenaPick.js";
+import { pinnedTabsBottom } from "../../lib/pinnedTabs.js";
 import { targetLines } from "../../lib/arenaPlatform.js";
 import { useGear } from "../../lib/customGear.js";
 import { createShow, showRows } from "../arena/gearShow.js";
@@ -20,20 +21,6 @@ import { ExercisesEmptyGhost } from "./EmptyStateGhosts.jsx";
 import { GearIcon } from "./GearIcon.jsx";
 import { LineHistoryChart } from "./LineHistoryChart.jsx";
 import { GainNumber, SparklinePlot } from "./StrengthTrendChart.jsx";
-
-/** Bottom edge of the sticky top chrome the Analytics page sits under
-    (desktop `.nav`; phone bottom-nav hides it so this returns 0). */
-function stickyHeaderBottom() {
-  if (typeof document === "undefined") return 0;
-  const nav = document.querySelector(".nav");
-  if (!nav) return 0;
-  const style = window.getComputedStyle(nav);
-  if (style.display === "none" || style.visibility === "hidden") return 0;
-  if (style.position !== "sticky" && style.position !== "fixed") return 0;
-  const rect = nav.getBoundingClientRect();
-  if (rect.height <= 0 || rect.bottom <= 0) return 0;
-  return rect.bottom;
-}
 
 function panelDomId(identityKey) {
   return `ex-detail-${String(identityKey).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
@@ -715,8 +702,8 @@ export function ExercisesView({ weeks, scope, range, perExercise = [], exerciseP
     );
   }, [ordered, exerciseParam]);
 
-  /* Keep the open row's top below sticky chrome. Scroll only when the row
-     would sit above the sticky header or low enough that its panel would
+  /* Keep the open row's top below the stuck tabs (lib/pinnedTabs.js). Scroll only when the row
+     would sit behind them or low enough that its panel would
      open mostly off-screen (below ~45% of the viewport - the fixed workout
      bar and bottom nav eat the rest on a phone). Double rAF waits for a
      panel ABOVE to unmount so the list shift settles first. Closing is a
@@ -731,7 +718,7 @@ export function ExercisesView({ weeks, scope, range, perExercise = [], exerciseP
         if (cancelled) return;
         const el = selectedRowRef.current;
         if (!el) return;
-        const stickyBottom = stickyHeaderBottom();
+        const stickyBottom = pinnedTabsBottom();
         const pad = 8;
         const top = el.getBoundingClientRect().top;
         const minTop = stickyBottom + pad;

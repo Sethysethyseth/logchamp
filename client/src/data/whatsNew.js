@@ -105,6 +105,7 @@ export const RELEASES = [
         heading: "Analytics",
         items: [
           "Strength comes first. Tap a lift for its graph, with one green number: what you gained at the same effort.",
+          "Strength, Exercises, Muscles and Execution stay at the top as you scroll, so the other three are always one tap away.",
           "Blocks have their own page. Switch between Regular, Blocks and Everything at the top, and see each lift against its plan with a forecast for the weeks ahead.",
         ],
       },
