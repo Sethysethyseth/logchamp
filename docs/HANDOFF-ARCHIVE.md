@@ -1,3 +1,16 @@
+## ARCHIVED December 24, 2026 (desktop, Analytics tabs) -
+## the Dec 23 review note, moved verbatim.
+
+> **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: PASS. The four
+> migrations are on prod. Fixed: a second finger could freeze a tab swipe or an arena
+> pull; blocks read "Behind" before the week's heavy day; "Sets done" counted days a stopped block never
+> reached; the keyboard's Done saved a new exercise early; daily labels under Muscles were a day late in
+> the US; a pair added after deleting a right side was mismatched. Also: a button to delete old coach chats
+> (Profile > AI access, `/coach/old-chats`), the week streak tile is back on Profile, What's New is one
+> entry, and `push-to-main` stops while prod lacks a migration.
+> Checked: unit and integration suites, and old build against new in a phone-size browser. NOT checked: a real phone.
+> **Build the client with `VITE_API_URL` set:** without it (CI too) the whole app drops out of the bundle.
+
 ## ARCHIVED December 23, 2026 (desktop, pre-main review) -
 ## the top note and "PICK UP HERE" item 1, moved verbatim.
 

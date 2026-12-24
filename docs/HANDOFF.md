@@ -13,21 +13,21 @@
 > If Dev feedback is missing on prod, the reviewer email is not set there (`VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel,
 > `FEEDBACK_REVIEWER_EMAILS` on Render).
 
-> **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: PASS. The four
-> migrations are on prod. Fixed: a second finger could freeze a tab swipe or an arena
-> pull; blocks read "Behind" before the week's heavy day; "Sets done" counted days a stopped block never
-> reached; the keyboard's Done saved a new exercise early; daily labels under Muscles were a day late in
-> the US; a pair added after deleting a right side was mismatched. Also: a button to delete old coach chats
-> (Profile > AI access, `/coach/old-chats`), the week streak tile is back on Profile, What's New is one
-> entry, and `push-to-main` stops while prod lacks a migration.
-> Checked: unit and integration suites, and old build against new in a phone-size browser. NOT checked: a real phone.
-> **Build the client with `VITE_API_URL` set:** without it (CI too) the whole app drops out of the bundle.
+> **Dec 24, 2026 (desktop): Analytics tabs follow you down the page, and the pre-main review is up to date. PASS.**
+> Strength / Exercises / Muscles / Execution stick under the folded arena on a phone, under the nav and the
+> in-progress bar on a computer (`lib/pinnedTabs.js`, `.analytics-tabs`). Tapped while stuck, a view opens at its
+> top. Not stuck while arranging cards or on a phone held sideways. Regular / Blocks / Everything and the week
+> buttons did NOT move: Seth said that is a separate problem, not designed yet.
+> The review covered what landed after the Dec 23 PASS (`4039269`): the tour, `prod-db.mjs`, these tabs. One bug
+> found and fixed: a note typed in the tour and then deleted was still sent on the next open (`slopDraft.js`).
+> Checked: 1153 unit, 60 integration, 10 palette/mode pairs, phone and desktop sizes. NOT checked: a real phone.
+> If custom exercises fail with a 500 locally, run `npx prisma generate` in `server/`: that client was stale here.
 
 **Next action (Seth):** tap through the new What's New on staging (top note) and the smoke list below, then say
 "push to main". He has not smoked staging yet (Dec 24). Prod's database is ready for it (`node scripts/prod-db.mjs status`:
 nothing waiting). Never open the files in `C:\dev\secrets`; the script reads them.
 
-**New to try, on a phone:** put a second finger down half way through a tab swipe and an arena pull; type
+**New to try, on a phone:** scroll down Analytics and tap through its four tabs from there; put a second finger down half way through a tab swipe and an arena pull; type
 a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
 
 **Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
@@ -209,7 +209,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 24, 2026 (cloud session, What's New tap-through).
+**Updated:** December 24, 2026 (desktop, Analytics tabs + pre-main review).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
