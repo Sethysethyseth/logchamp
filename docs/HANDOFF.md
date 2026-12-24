@@ -5,7 +5,13 @@
 > Words are Seth's, near enough. A release with a `tour` in `whatsNew.js` gets it; the bullets and details
 > stay on Profile > What's new, which has a "Tap through it" button. One feedback row per person, category
 > `Slop` (new on the server, NO migration); `/dev/feedback` shows the averages on top. How: `WhatsNewTour.jsx`,
-> `lib/slopCheck.js`, `lib/slopDraft.js` (scores wait on the device until sent). **Try it on staging:** add `/profile/whats-new?preview=1` to the staging link, then Tap through it.
+> `lib/slopCheck.js`, `lib/slopDraft.js` (scores wait on the device until sent). Merged and live on staging (PR 26).
+> **Seth has NOT looked at it yet** ("I'm gonna sift through this later", Dec 24). Open with this if he asks what is
+> waiting: https://workout-db-git-dev-sethysethyseths-projects.vercel.app/profile/whats-new?preview=1 then "Tap through it".
+> Checked in a phone-size browser only. For him to try: the note box at the end with the real keyboard up; closing half
+> way, then Profile > Dev feedback (scores still there); a card with the phone sideways; do the words sound like him.
+> If Dev feedback is missing on prod, the reviewer email is not set there (`VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel,
+> `FEEDBACK_REVIEWER_EMAILS` on Render).
 
 > **Dec 23, 2026 (desktop): pre-main review done, its fixes are on `dev`.** Verdict: PASS. The four
 > migrations are on prod. Fixed: a second finger could freeze a tab swipe or an arena
@@ -17,7 +23,8 @@
 > Checked: unit and integration suites, and old build against new in a phone-size browser. NOT checked: a real phone.
 > **Build the client with `VITE_API_URL` set:** without it (CI too) the whole app drops out of the bundle.
 
-**Next action (Seth):** say "push to main". Prod's database is ready for it (`node scripts/prod-db.mjs status`:
+**Next action (Seth):** tap through the new What's New on staging (top note) and the smoke list below, then say
+"push to main". He has not smoked staging yet (Dec 24). Prod's database is ready for it (`node scripts/prod-db.mjs status`:
 nothing waiting). Never open the files in `C:\dev\secrets`; the script reads them.
 
 **New to try, on a phone:** put a second finger down half way through a tab swipe and an arena pull; type
@@ -122,7 +129,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging and prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
+| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9`, `claude/vibrant-planck-wb5y3c` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
 ## Repo / deploy state (`main` checked Dec 23 from git; prod Render last checked Dec 5)
