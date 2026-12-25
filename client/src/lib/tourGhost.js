@@ -55,3 +55,13 @@ export function recordTourClosed(userId, releaseId, helped, isProd) {
   }
   listeners.forEach((fn) => fn());
 }
+
+/** As if the tour had never been opened here (staging's restart button). */
+export function forgetTour(userId) {
+  try {
+    localStorage.removeItem(keyFor(userId));
+  } catch {
+    /* private mode: nothing was kept */
+  }
+  listeners.forEach((fn) => fn());
+}

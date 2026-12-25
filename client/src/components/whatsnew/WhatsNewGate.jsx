@@ -11,6 +11,7 @@ import { useTourHaunted } from "../../lib/useTourHaunted.js";
 import { setWhatsNewTour, useWhatsNewTour } from "../../lib/whatsNewTour.js";
 import { useCrownInPlay } from "../motion/crownIntroStore.js";
 import { TourGhost } from "./TourGhost.jsx";
+import { TourRestart } from "./TourRestart.jsx";
 import { WhatsNewModal } from "./WhatsNewModal.jsx";
 import { WhatsNewTour } from "./WhatsNewTour.jsx";
 
@@ -27,6 +28,7 @@ const LOGGING = /^\/(log-workout|sessions\/.+)/;
  * when something else asks for it (lib/whatsNewTour.js), on any environment.
  * Bail on the tour without helping and a ghost stays in the corner, the way
  * back in (TourGhost.jsx).
+ * Off prod a "Restart tour" button follows any close (TourRestart.jsx).
  * Scores an earlier tour could not send go out from here, unless the tour is
  * about to open and pick them up itself.
  */
@@ -66,7 +68,14 @@ export function WhatsNewGate() {
 
   if (hasTour) {
     if (touring) return <WhatsNewTour release={LATEST_RELEASE} onClose={dismiss} />;
-    return haunted && !popUp && !crownInPlay ? <TourGhost onOpen={() => setWhatsNewTour(true)} /> : null;
+    if (popUp || crownInPlay) return null;
+    const open = () => setWhatsNewTour(true);
+    return (
+      <>
+        {haunted ? <TourGhost onOpen={open} /> : null}
+        {isProdEnv() ? null : <TourRestart userId={userId} releaseId={LATEST_RELEASE.id} onRestart={open} />}
+      </>
+    );
   }
   return popUp ? <WhatsNewModal release={LATEST_RELEASE} onDismiss={dismiss} /> : null;
 }
