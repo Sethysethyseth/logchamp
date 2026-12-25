@@ -1,6 +1,6 @@
 # TASK wn1-tour-ghost: a ghost haunts the corner until you take the What's New tour
 
-STATUS: QUEUED
+STATUS: LANDED b2d3aaa
 MODEL: sonnet            <!-- the builder -->
 
 CONTEXT:

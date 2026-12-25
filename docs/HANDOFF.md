@@ -1,41 +1,35 @@
 # HANDOFF - current state
 
-**START HERE (next agent): go over two things with Seth, then ship.** He asked for this on Dec 24: he will
-look at What's New later and wants you ready to go through it and the Analytics tabs with him. Both are done,
-reviewed and on staging; he has looked at neither. Open with this, one at a time, and fix what he says in-seat.
-Desktop: also open the app in the side pane from the rig ("Desktop test rig" below; login `test`).
-1. **Analytics tabs:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app/analytics - scroll down, tap the
-   four tabs from there. Ask: is this what he meant by "like Mississippi Muscle" (that app is not on his PC; it
-   was built from his words)? Do the tabs also need to START higher (four number tiles sit above them)? Where
-   should Regular / Blocks / Everything and the week buttons go? The last one is his "another problem": agree a
-   design before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
-2. **What's New:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app/profile/whats-new?preview=1 then "Tap
-   through it". Ask: do the words sound like him? Have him try the note box with the real keyboard up, closing half
-   way and then Profile > Dev feedback (the scores are there), and a card with the phone sideways. It pops up for
-   everyone on prod, so get his OK. Words: `tour` in `client/src/data/whatsNew.js` (its `date` = the day it ships).
-3. **Then he says "push to main"** (the smoke list below is worth a pass first). The review is a PASS up to `ab5e311`;
-   review only what you change after it. Prod's database is ready (`node scripts/prod-db.mjs status`: nothing
-   waiting). Never open the files in `C:\dev\secrets`; the script reads them.
+**START HERE (next agent): run the What's New tour with Seth, stop by stop.** He will have a critique for
+every stop and wants to go through it with you (Dec 25). Open it in the side pane at phone size: start the rig
+("Desktop test rig" below; login `test`), go to `/profile/whats-new?preview=1`, tap "Walk me through it".
+Take one stop at a time and fix what he says in-seat while he moves on.
+1. **How he wants the words:** few and plain. Padding is slop in itself, and never explain the joke ("How AI slop
+   is this?" is gone; the row just says good / slop). The first card is his text, word for word. The words of the
+   other stops are mine and he has not seen them. All of them: `tour` in `client/src/data/whatsNew.js`.
+2. **His calls still open:** which corner the ghost haunts (`TOUR_GHOST_CORNER` in `TourGhost.jsx`, now bottom
+   right); whether "Nah, I'm good", "Let's go" and "Try it" sound like him.
+3. **Then the Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by
+   "like Mississippi Muscle"? Do the tabs need to START higher (four number tiles sit above them)? Where should
+   Regular / Blocks / Everything and the week buttons go? That last one is his "another problem": agree a design
+   before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
+4. **Then he says "push to main".** Before it: set the release `date` in `whatsNew.js` to the day it ships; he adds
+   `VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel (Production; confirmed missing Dec 25, so Dev feedback is hidden there)
+   and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS up to
+   `ab5e311`; the tour below landed after it and has NOT had that review. Prod's database is ready (checked Dec 25).
+   Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
 
-> **Dec 24, 2026 (cloud): What's New is a tap-through with a slop score.** The pop-up is now hello, six
-> cards (flow, analytics, blocks, search, arrange, AI), a score 1 to 10 on each ("How AI slop is this?"), the end.
-> Words are Seth's, near enough. A release with a `tour` in `whatsNew.js` gets it; the bullets and details
-> stay on Profile > What's new, which has a "Tap through it" button. One feedback row per person, category
-> `Slop` (new on the server, NO migration); `/dev/feedback` shows the averages on top. How: `WhatsNewTour.jsx`,
-> `lib/slopCheck.js`, `lib/slopDraft.js` (scores wait on the device until sent). Merged and live on staging (PR 26).
-> Checked in a phone-size browser only.
-> If Dev feedback is missing on prod, the reviewer email is not set there (`VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel,
-> `FEEDBACK_REVIEWER_EMAILS` on Render).
-
-> **Dec 24, 2026 (desktop): Analytics tabs follow you down the page, and the pre-main review is up to date. PASS.**
-> Strength / Exercises / Muscles / Execution stick under the folded arena on a phone, under the nav and the
-> in-progress bar on a computer (`lib/pinnedTabs.js`, `.analytics-tabs`). Tapped while stuck, a view opens at its
-> top. Not stuck while arranging cards or on a phone held sideways. Regular / Blocks / Everything and the week
-> buttons did NOT move: Seth said that is a separate problem, not designed yet.
-> The review covered what landed after the Dec 23 PASS (`4039269`): the tour, `prod-db.mjs`, these tabs. One bug
-> found and fixed: a note typed in the tour and then deleted was still sent on the next open (`slopDraft.js`).
-> Checked: 1153 unit, 60 integration, 10 palette/mode pairs, phone and desktop sizes. NOT checked: a real phone.
-> If custom exercises fail with a 500 locally, run `npx prisma generate` in `server/`: that client was stale here.
+> **Dec 25, 2026 (desktop): the What's New tour walks through the real app (wn2), and a ghost stays if you
+> bail (wn1).** Client only, no migration. Hello and the end are a dialog; the six stops (nine screens) are a small
+> card above the nav while the real page behind it scrolls and takes taps. Order: arena, analytics, blocks (only if
+> you ever ran one), search ("Try it" opens the real search), AI, edit your screens. A score moves you to the next
+> stop. It ends on the page you started from and leaves your saved Analytics view alone.
+> How: `WhatsNewGate.jsx` is the one host, `lib/whatsNewTour.js` opens it, `lib/tourSteps.js` has the order.
+> `/analytics?scope=regular|blocks|all` shows a view without saving it; `{ state: { editLayout: false } }` ends edit mode.
+> The ghost is out only for someone who left with no score, no note and before the last card (`lib/tourGhost.js`).
+> Checked: 1163 unit, build, every stop at phone size (dark), Analytics and edit stops at desktop size (light). NOT checked: a real
+> phone, Classic, the four other palettes, the ghost next to a live workout bar.
+> Earlier Dec 24 notes: archive, top entry.
 
 **New to try, on a phone:** scroll down Analytics and tap through its four tabs from there; put a second finger down half
 way through a tab swipe and an arena pull; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
@@ -128,7 +122,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   crown can be grabbed on the first try, a tap elsewhere skips, then login
   (installed Android app especially). This was Seth's bug on his Pixel; tested
   only on an emulated phone and the staging link.
-- What's New pops up once (prod only): tap through it, score a few, check `/dev/feedback`. Arena is the look on a fresh device.
+- What's New pops up once (prod only): walk it, score a few, check `/dev/feedback`; on a second device tap "Nah" and find the ghost. Arena is the look on a fresh device.
 - Dec 2 security pass: change password on one device -> the other is signed out.
 
 ## Open branches (work NOT on main) - verified Dec 23 from git
@@ -137,7 +131,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 |---|---|---|
 | `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging and prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9`, `claude/vibrant-planck-wb5y3c` | Merged. | Prune from the desktop once idle, with the two `worktree-agent-*` worktrees. |
+| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9`, `claude/vibrant-planck-wb5y3c` | Merged. | Prune from the desktop once idle, with the `worktree-agent-*` worktrees (wn1's delivery is on `dev`). |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
 ## Repo / deploy state (`main` checked Dec 23 from git; prod Render last checked Dec 5)

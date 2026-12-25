@@ -1,6 +1,6 @@
 # TASK wn2-tour-walks-the-app: the What's New tour walks you through the real app
 
-STATUS: QUEUED
+STATUS: LANDED b2d3aaa
 MODEL: sonnet            <!-- the builder -->
 
 CONTEXT:

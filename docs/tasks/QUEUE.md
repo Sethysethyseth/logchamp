@@ -9,8 +9,8 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 **What's New walkthrough (WN), opened December 25, 2026 (Opus seat, desktop).** Seth
 goes through the tour card by card; words are changed in-seat, builds go to the builder.
 
-DISPATCHED | wn1-tour-ghost.md | bail out of the tour and a small ghost keeps it one tap away | builder, sonnet. Corner: Seth picks later
-QUEUED | wn2-tour-walks-the-app.md | the tour opens the real screens instead of pictures | builder, sonnet. After wn1 lands (same files)
+LANDED b2d3aaa | wn1-tour-ghost.md | bail out of the tour and a small ghost keeps it one tap away | builder, sonnet. Corner: Seth picks later
+LANDED b2d3aaa | wn2-tour-walks-the-app.md | the tour opens the real screens instead of pictures | opus, in-seat. Copy trimmed after the block was written: whatsNew.js wins
 
 **Block analytics (BA), opened December 22, 2026 (Opus seat, desktop).** Blocks
 stop cluttering regular analytics, get their own look, and forecast against

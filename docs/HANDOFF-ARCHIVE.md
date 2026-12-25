@@ -1,3 +1,43 @@
+## ARCHIVED December 25, 2026 (desktop, the tour walks the app) -
+## the Dec 24 START HERE and top notes, moved verbatim.
+
+**START HERE (next agent): go over two things with Seth, then ship.** He asked for this on Dec 24: he will
+look at What's New later and wants you ready to go through it and the Analytics tabs with him. Both are done,
+reviewed and on staging; he has looked at neither. Open with this, one at a time, and fix what he says in-seat.
+Desktop: also open the app in the side pane from the rig ("Desktop test rig" below; login `test`).
+1. **Analytics tabs:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app/analytics - scroll down, tap the
+   four tabs from there. Ask: is this what he meant by "like Mississippi Muscle" (that app is not on his PC; it
+   was built from his words)? Do the tabs also need to START higher (four number tiles sit above them)? Where
+   should Regular / Blocks / Everything and the week buttons go? The last one is his "another problem": agree a
+   design before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
+2. **What's New:** https://workout-db-git-dev-sethysethyseths-projects.vercel.app/profile/whats-new?preview=1 then "Tap
+   through it". Ask: do the words sound like him? Have him try the note box with the real keyboard up, closing half
+   way and then Profile > Dev feedback (the scores are there), and a card with the phone sideways. It pops up for
+   everyone on prod, so get his OK. Words: `tour` in `client/src/data/whatsNew.js` (its `date` = the day it ships).
+3. **Then he says "push to main"** (the smoke list below is worth a pass first). The review is a PASS up to `ab5e311`;
+   review only what you change after it. Prod's database is ready (`node scripts/prod-db.mjs status`: nothing
+   waiting). Never open the files in `C:\dev\secrets`; the script reads them.
+
+> **Dec 24, 2026 (cloud): What's New is a tap-through with a slop score.** The pop-up is now hello, six
+> cards (flow, analytics, blocks, search, arrange, AI), a score 1 to 10 on each ("How AI slop is this?"), the end.
+> Words are Seth's, near enough. A release with a `tour` in `whatsNew.js` gets it; the bullets and details
+> stay on Profile > What's new, which has a "Tap through it" button. One feedback row per person, category
+> `Slop` (new on the server, NO migration); `/dev/feedback` shows the averages on top. How: `WhatsNewTour.jsx`,
+> `lib/slopCheck.js`, `lib/slopDraft.js` (scores wait on the device until sent). Merged and live on staging (PR 26).
+> Checked in a phone-size browser only.
+> If Dev feedback is missing on prod, the reviewer email is not set there (`VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel,
+> `FEEDBACK_REVIEWER_EMAILS` on Render).
+
+> **Dec 24, 2026 (desktop): Analytics tabs follow you down the page, and the pre-main review is up to date. PASS.**
+> Strength / Exercises / Muscles / Execution stick under the folded arena on a phone, under the nav and the
+> in-progress bar on a computer (`lib/pinnedTabs.js`, `.analytics-tabs`). Tapped while stuck, a view opens at its
+> top. Not stuck while arranging cards or on a phone held sideways. Regular / Blocks / Everything and the week
+> buttons did NOT move: Seth said that is a separate problem, not designed yet.
+> The review covered what landed after the Dec 23 PASS (`4039269`): the tour, `prod-db.mjs`, these tabs. One bug
+> found and fixed: a note typed in the tour and then deleted was still sent on the next open (`slopDraft.js`).
+> Checked: 1153 unit, 60 integration, 10 palette/mode pairs, phone and desktop sizes. NOT checked: a real phone.
+> If custom exercises fail with a 500 locally, run `npx prisma generate` in `server/`: that client was stale here.
+
 ## ARCHIVED December 24, 2026 (desktop, Analytics tabs) -
 ## the Dec 23 review note, moved verbatim.
 
