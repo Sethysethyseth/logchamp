@@ -171,7 +171,7 @@
   }
 }
 
-/* ---------- staging only: take the tour again (TourRestart.jsx) ---------- */
+/* ---------- staging only: take the tour from the top (TourRestart.jsx) ---------- */
 
 .tour-restart {
   position: fixed;

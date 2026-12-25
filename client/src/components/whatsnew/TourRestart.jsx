@@ -5,14 +5,15 @@ import { forgetTour, isGhostRoute, loadGhostState, subscribeGhost } from "../../
 import "../../styles/tour-ghost.css";
 
 /**
- * Off prod only: once the tour has been closed, a button to take it again from
- * the top as if it had never been opened, so it can be critiqued on a phone.
+ * Off prod only, where the tour never opens by itself: a button on every page
+ * to take it from the top as if it had never been opened, so it can be
+ * critiqued on a phone from the plain preview link.
  * The caller renders it (WhatsNewGate.jsx) and never does on prod.
  */
 export function TourRestart({ userId, releaseId, onRestart }) {
   const { pathname } = useLocation();
   const closedOnce = useSyncExternalStore(subscribeGhost, () => loadGhostState(userId, releaseId) !== null);
-  if (!closedOnce || !isGhostRoute(pathname)) return null;
+  if (!isGhostRoute(pathname)) return null;
 
   function restart() {
     dropSlopDraft(userId, releaseId);
@@ -22,7 +23,7 @@ export function TourRestart({ userId, releaseId, onRestart }) {
 
   return (
     <button type="button" className="tour-restart" onClick={restart}>
-      Restart tour
+      {closedOnce ? "Restart tour" : "Start tour"}
     </button>
   );
 }
