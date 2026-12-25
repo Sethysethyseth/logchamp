@@ -28,7 +28,7 @@ import { ANALYTICS_VIEW_KEYS, ANALYTICS_VIEW_LABELS } from "../../lib/screenLayo
 import { noteArenaEdge, setArenaFoldRoom } from "../../lib/arenaFold.js";
 import { followGlance, setGlanceRoom } from "../../lib/glance.js";
 import { useTrainingPrefs } from "../../lib/trainingPrefs.js";
-import { setArenaTour, useArenaTour } from "../../lib/arenaTour.js";
+import { arenaTourHeld, setArenaTour, useArenaTour } from "../../lib/arenaTour.js";
 import { REST_TIMER_EVENT, readRestRun } from "../../lib/restTimer.js";
 import { TAB_SWIPE_EVENT } from "../../lib/tabSwipe.js";
 import { SCENE_SIGNAL_EVENT } from "../../lib/sceneSignal.js";
@@ -407,7 +407,7 @@ function bindSwipe(st, stage) {
     st.probe.style.height = "";
     return px;
   };
-  const busy = (el) => !el || st.arena.zoomed() || el.closest(NO_PULL) || document.body.style.overflow === "hidden";
+  const busy = (el) => !el || arenaTourHeld() || st.arena.zoomed() || el.closest(NO_PULL) || document.body.style.overflow === "hidden";
   const start = (e) => {
     // A second finger lets go of a pull that had begun: it settles where that finger left it.
     if (g?.on) end(e);

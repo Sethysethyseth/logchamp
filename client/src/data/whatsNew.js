@@ -59,7 +59,7 @@ export const RELEASES = [
           title: "New arena",
           arenaOnly: true,
           beats: [
-            { to: "/", arena: true, line: "Every tab is a room. Swipe." },
+            { to: "/", arena: true, line: "Every tab is a room. Tap through them." },
             { to: "/sessions", arena: true, line: "Every workout adds to the crowd." },
           ],
         },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import * as analyticsApi from "../../api/analyticsApi.js";
@@ -6,7 +6,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { peekRuns } from "../../lib/analyticsSessionCache.js";
 import { useArenaView } from "../../lib/arenaPref.js";
-import { setArenaTour } from "../../lib/arenaTour.js";
+import { holdArenaTour } from "../../lib/arenaTour.js";
 import { averageSlop, SLOP_MAX, SLOP_NOTE_MAX } from "../../lib/slopCheck.js";
 import { dropSlopDraft, loadSlopDraft, saveSlopDraft, sendSlop } from "../../lib/slopDraft.js";
 import { nextPlace, nextStop, prevPlace, stopsFor } from "../../lib/tourSteps.js";
@@ -109,7 +109,7 @@ export function WhatsNewTour({ release, onClose }) {
 
   /** Back where they were, unless they have left the tour's page themselves. */
   function goHome() {
-    setArenaTour(false);
+    holdArenaTour(false);
     if (here.pathname !== sentTo.current) return;
     // Naming the page again with this state ends its edit mode.
     if (beat?.edit) visit(home, { editLayout: false });
@@ -127,7 +127,7 @@ export function WhatsNewTour({ release, onClose }) {
       return;
     }
     visit(next.to, next.edit ? { editLayout: true } : null);
-    setArenaTour(Boolean(next.arena));
+    holdArenaTour(Boolean(next.arena));
   }
   const goRef = useRef(go);
   useEffect(() => {
@@ -204,14 +204,31 @@ export function WhatsNewTour({ release, onClose }) {
       if (before instanceof HTMLElement && document.contains(before)) before.focus({ preventScroll: true });
     };
   }, [docked]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      holdArenaTour(false);
+    },
+    []
+  );
 
-  // Room under the page, so its last card scrolls clear of ours.
-  useEffect(() => {
+  // Room for our card: the page's last card scrolls clear of it, and the arena stands on top of it.
+  const inArena = Boolean(beat?.arena);
+  useLayoutEffect(() => {
+    if (!docked) return undefined;
     const root = document.documentElement;
-    root.toggleAttribute("data-wn-walk", docked);
-    return () => root.removeAttribute("data-wn-walk");
-  }, [docked]);
+    const card = cardRef.current;
+    const measure = () => root.style.setProperty("--wn-card-h", `${card.offsetHeight}px`);
+    root.dataset.wnWalk = inArena ? "arena" : "";
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(card);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--wn-card-h");
+      delete root.dataset.wnWalk;
+    };
+  }, [docked, inArena]);
 
   // The card covers the bottom of the screen, so the page comes up to meet it. Never against a finger.
   useEffect(() => {
@@ -281,8 +298,14 @@ export function WhatsNewTour({ release, onClose }) {
           data-no-arena-pull=""
           ref={cardRef}
         >
+          <Dashes stops={stops} place={place} />
           <header className="wn-walk__top">
-            <Dashes stops={stops} place={place} />
+            <button type="button" className="wn-tour__x" aria-label="Back" onClick={back}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" />
+              </svg>
+            </button>
+            {title(stop.title)}
             <span className="visually-hidden">
               {stops.indexOf(stop) + 1} of {stops.length}
             </span>
@@ -301,44 +324,36 @@ export function WhatsNewTour({ release, onClose }) {
               <GlyphIcon name="close" size={22} />
             </button>
           </header>
-          <div className="wn-walk__words" key={`${stop.id}-${place.beat}`}>
-            {title(stop.title)}
-            {folded ? null : <p className="wn-tour__line">{beat.line}</p>}
-          </div>
           {folded ? null : (
             <div className="wn-walk__foot" onClickCapture={ignoreLateTap}>
-              <div className="wn-slop" role="group" aria-label="Score, 1 good to 10 slop">
-                <p className="wn-walk__ends" aria-hidden="true">
-                  <span>good</span>
-                  <span>slop</span>
+              <div className="wn-walk__say">
+                <p className="wn-tour__line" key={`${stop.id}-${place.beat}`}>
+                  {beat.line}
                 </p>
-                <div className="wn-slop__row">
-                  {SCORES.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`wn-slop__n${score >= n ? " wn-slop__n--on" : ""}`}
-                      style={{ "--slop": `${((n - 1) / (SLOP_MAX - 1)) * 100}%` }}
-                      aria-pressed={score === n}
-                      onClick={() => rate(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="wn-tour__actions">
-                <button type="button" className="btn btn-secondary" onClick={back}>
-                  Back
-                </button>
                 {beat.tryIt === "search" ? (
-                  <button type="button" className="btn btn-secondary wn-tour__main" onClick={() => setTrying(true)}>
+                  <button type="button" className="btn btn-secondary" onClick={() => setTrying(true)}>
                     Try it
                   </button>
                 ) : null}
-                <button type="button" className="btn wn-tour__main" onClick={next}>
+                <button type="button" className="btn" onClick={next}>
                   {lastBeat && !score ? "Skip" : "Next"}
                 </button>
+              </div>
+              <div className="wn-slop__row" role="group" aria-label="Score, 1 good to 10 slop">
+                {SCORES.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`wn-slop__n${score >= n ? " wn-slop__n--on" : ""}`}
+                    style={{ "--slop": `${((n - 1) / (SLOP_MAX - 1)) * 100}%` }}
+                    aria-label={String(n)}
+                    aria-pressed={score === n}
+                    onClick={() => rate(n)}
+                  >
+                    {n}
+                    {n === 1 || n === SLOP_MAX ? <small>{n === 1 ? "good" : "slop"}</small> : null}
+                  </button>
+                ))}
               </div>
             </div>
           )}

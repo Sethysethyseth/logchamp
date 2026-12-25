@@ -114,23 +114,18 @@
 
 /* ---------- the slop score ---------- */
 
-.wn-slop {
-  display: grid;
-  gap: 6px;
-}
-
 .wn-slop__row {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 2px;
-  margin-inline: -10px; /* ten in a row on a phone: every pixel is thumb room */
+  margin-inline: -6px; /* ten in a row on a phone: every pixel is thumb room */
 }
 
 /* --slop: how far along the row a number is. Lit, it goes from the accent to
    the warning colour. */
 .wn-slop__n {
   --lit: color-mix(in srgb, var(--color-warn-accent) var(--slop), var(--color-interactive));
-  min-height: 48px;
+  min-height: 44px;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 0;
@@ -139,8 +134,17 @@
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 700;
+  line-height: 1.1;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* What the two ends mean, said on the ends. */
+.wn-slop__n small {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .wn-slop__n--on {
@@ -262,11 +266,6 @@
     padding-bottom: 8px;
   }
 
-  .wn-slop {
-    gap: 4px;
-  }
-
-  .wn-slop__n,
   .wn-tour__actions .btn {
     min-height: 44px;
   }
@@ -284,8 +283,8 @@
   left: 0;
   z-index: 25;
   display: grid;
-  gap: 8px;
-  padding: 0 var(--wn-pad) 12px;
+  gap: 4px;
+  padding: 8px var(--wn-pad) 10px;
   border-top: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
   background: var(--color-surface-1);
   box-shadow: var(--shadow-card);
@@ -303,7 +302,7 @@
 .wn-walk--top {
   top: 0;
   bottom: auto;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
   border-top: 0;
   border-bottom: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
 }
@@ -311,13 +310,7 @@
 .wn-walk__top {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-right: calc(var(--wn-pad) * -1 + 4px);
-  margin-bottom: -8px;
-}
-
-.wn-walk__top .wn-tour__dots {
-  margin-right: 6px;
+  margin-inline: calc(var(--wn-pad) * -1);
 }
 
 .wn-walk__top .wn-tour__x {
@@ -340,19 +333,10 @@
   transform: none;
 }
 
-.wn-walk__words {
-  display: grid;
-  gap: 3px;
-  animation: wn-tour-in var(--mx-reveal) var(--mx-ease-out-expo);
-}
-
 .wn-walk .wn-tour__title {
-  font-size: 1.25rem;
-}
-
-.wn-walk .wn-tour__line {
-  font-size: 0.95rem;
-  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.2rem;
 }
 
 .wn-walk__foot {
@@ -360,30 +344,25 @@
   gap: 8px;
 }
 
-.wn-walk .wn-slop {
-  gap: 4px;
-}
-
-.wn-walk__ends {
+/* The line and the way on share a row, so the card stays low. */
+.wn-walk__say {
   display: flex;
-  justify-content: space-between;
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
+  align-items: center;
+  gap: 8px;
 }
 
-.wn-walk .wn-slop__row {
-  margin-inline: -6px;
+.wn-walk .wn-tour__line {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  animation: wn-tour-in var(--mx-reveal) var(--mx-ease-out-expo);
 }
 
-.wn-walk .wn-slop__n,
-.wn-walk .wn-tour__actions .btn {
+.wn-walk__say .btn {
+  flex: none;
   min-height: 44px;
-  padding-block: 0;
-}
-
-.wn-walk .wn-tour__actions .btn {
-  padding-inline: 8px;
+  padding: 0 18px;
   white-space: nowrap;
 }
 
@@ -400,12 +379,26 @@ body:has([role="dialog"][aria-modal="true"]) .wn-walk {
 
 @media (max-width: 719px) {
   html[data-wn-walk] .main {
-    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 270px);
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + var(--wn-card-h, 170px) + 24px);
+  }
+
+  /* The room ends where the card begins, so its floor is not hidden behind it. */
+  html[data-arena][data-wn-walk="arena"] {
+    --arena-tour-gap: calc(var(--wn-card-h, 170px) + var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
   }
 
   /* The phone keyboard is up for something on the page. */
   body:has(#root :is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):focus) .wn-walk {
     visibility: hidden;
+  }
+}
+
+/* Wider than a phone, still on the phone layout: a card, not a wall. */
+@media (min-width: 480px) and (max-width: 719px) {
+  .wn-walk {
+    max-width: 26rem;
+    margin-inline: auto;
+    border-inline: 1px solid var(--color-border);
   }
 }
 
@@ -422,7 +415,7 @@ body:has([role="dialog"][aria-modal="true"]) .wn-walk {
   .wn-walk--top {
     top: auto;
     bottom: 96px;
-    padding-top: 0;
+    padding-top: 8px;
   }
 
   .wn-walk--top .wn-walk__fold svg {
@@ -442,7 +435,7 @@ body:has([role="dialog"][aria-modal="true"]) .wn-walk {
 
 @media (prefers-reduced-motion: reduce) {
   .wn-walk,
-  .wn-walk__words {
+  .wn-walk .wn-tour__line {
     animation: none;
   }
 
