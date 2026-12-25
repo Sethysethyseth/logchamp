@@ -34,14 +34,9 @@
   position: absolute;
   inset: 0;
   background: var(--color-interactive);
-  transform: scaleX(0);
+  transform: scaleX(var(--part, 0));
   transform-origin: left;
   transition: transform var(--mx-reveal) var(--mx-ease-out-expo);
-}
-
-.wn-tour__dot--past::after,
-.wn-tour__dot--on::after {
-  transform: none;
 }
 
 .wn-tour__x {
@@ -124,16 +119,6 @@
   gap: 6px;
 }
 
-.wn-slop__ask,
-.wn-slop__ends {
-  margin: 0;
-}
-
-.wn-slop__ask {
-  font-weight: 700;
-  color: var(--color-text);
-}
-
 .wn-slop__row {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -181,13 +166,6 @@
   z-index: 1;
   outline: 2px solid var(--color-interactive);
   outline-offset: 2px;
-}
-
-.wn-slop__ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
 }
 
 /* ---------- the end ---------- */
@@ -273,13 +251,8 @@
   opacity: 0.55;
 }
 
-/* A phone on its side: the words and the scores, no room for the picture. */
+/* A phone on its side. */
 @media (max-height: 480px) {
-  .wn-tour .wn-pic,
-  .wn-tour .wn-slop__ends {
-    display: none;
-  }
-
   .wn-tour__foot {
     gap: 6px;
     padding-block: 8px;
@@ -299,6 +272,185 @@
   }
 }
 
+/* ---------- the card that rides along on the real page ---------- */
+
+/* On <body>, over the page and the edit bar (z 30), under every sheet: those
+   live in #root, so it steps aside for them below. */
+.wn-walk {
+  --wn-pad: 14px;
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  z-index: 25;
+  display: grid;
+  gap: 8px;
+  padding: 0 var(--wn-pad) 12px;
+  border-top: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-card);
+  animation: wn-walk-in var(--mx-reveal) var(--mx-ease-out-expo);
+}
+
+@keyframes wn-walk-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The edit bar owns the bottom while a page is being arranged. */
+.wn-walk--top {
+  top: 0;
+  bottom: auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-top: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
+}
+
+.wn-walk__top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: calc(var(--wn-pad) * -1 + 4px);
+  margin-bottom: -8px;
+}
+
+.wn-walk__top .wn-tour__dots {
+  margin-right: 6px;
+}
+
+.wn-walk__top .wn-tour__x {
+  height: 40px;
+}
+
+.wn-walk__fold svg {
+  transition: transform var(--mx-reveal) var(--mx-ease-out-expo);
+}
+
+.wn-walk--folded .wn-walk__fold svg {
+  transform: rotate(180deg);
+}
+
+.wn-walk--top .wn-walk__fold svg {
+  transform: rotate(180deg);
+}
+
+.wn-walk--top.wn-walk--folded .wn-walk__fold svg {
+  transform: none;
+}
+
+.wn-walk__words {
+  display: grid;
+  gap: 3px;
+  animation: wn-tour-in var(--mx-reveal) var(--mx-ease-out-expo);
+}
+
+.wn-walk .wn-tour__title {
+  font-size: 1.25rem;
+}
+
+.wn-walk .wn-tour__line {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.wn-walk__foot {
+  display: grid;
+  gap: 8px;
+}
+
+.wn-walk .wn-slop {
+  gap: 4px;
+}
+
+.wn-walk__ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.wn-walk .wn-slop__row {
+  margin-inline: -6px;
+}
+
+.wn-walk .wn-slop__n,
+.wn-walk .wn-tour__actions .btn {
+  min-height: 44px;
+  padding-block: 0;
+}
+
+.wn-walk .wn-tour__actions .btn {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+/* The real search, opened from <body>: over the nav like any sheet. */
+.wn-walk__try {
+  position: relative;
+  z-index: 26;
+}
+
+/* Out of the way of any sheet or dialog. */
+body:has([role="dialog"][aria-modal="true"]) .wn-walk {
+  visibility: hidden;
+}
+
+@media (max-width: 719px) {
+  html[data-wn-walk] .main {
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 270px);
+  }
+
+  /* The phone keyboard is up for something on the page. */
+  body:has(#root :is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):focus) .wn-walk {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 720px) {
+  .wn-walk {
+    right: 20px;
+    bottom: 20px;
+    left: auto;
+    width: 24rem;
+    border: 1px solid var(--color-border);
+    border-top: 2px solid color-mix(in srgb, var(--color-interactive) 60%, var(--color-border));
+  }
+
+  .wn-walk--top {
+    top: auto;
+    bottom: 96px;
+    padding-top: 0;
+  }
+
+  .wn-walk--top .wn-walk__fold svg {
+    transform: none;
+  }
+
+  .wn-walk--top.wn-walk--folded .wn-walk__fold svg {
+    transform: rotate(180deg);
+  }
+}
+
+@media (max-height: 480px) {
+  .wn-walk .wn-tour__line {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wn-walk,
+  .wn-walk__words {
+    animation: none;
+  }
+
+  .wn-walk__fold svg {
+    transition: none;
+  }
+}
+
 /* ---------- under the Arena ---------- */
 
 /* The tour hangs on <body>, outside #root, where arena-skin.css does not
@@ -309,12 +461,16 @@ html[data-arena] .wn-tour__card {
   background: var(--color-bg);
 }
 
-html[data-arena] .wn-tour .btn {
+html[data-arena] .wn-walk {
+  background: var(--color-bg);
+}
+
+html[data-arena] :is(.wn-tour, .wn-walk) .btn {
   border-radius: 8px;
   box-shadow: none;
 }
 
-html[data-arena] .wn-tour .btn.btn-secondary {
+html[data-arena] :is(.wn-tour, .wn-walk) .btn.btn-secondary {
   border: 1px solid var(--color-border);
   border-radius: 0;
   background-color: var(--color-surface-2);

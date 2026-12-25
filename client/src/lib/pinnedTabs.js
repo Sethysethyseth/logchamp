@@ -82,7 +82,7 @@ function pageTop(el) {
 }
 
 /** Put the top of `view` right under the stuck tabs. */
-export function startUnderTabs(view) {
+export function startUnderTabs(view, behavior = "instant") {
   const gap = 3; // one less than at rest, so the tabs are stuck
-  window.scrollTo({ top: Math.max(0, pageTop(view) - pinnedTabsBottom() - gap), behavior: "instant" });
+  window.scrollTo({ top: Math.max(0, pageTop(view) - pinnedTabsBottom() - gap), behavior });
 }

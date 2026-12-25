@@ -9,6 +9,9 @@ server/.env
 server/.env.*
 !server/.env.example
 
+# Builder worktrees
+.claude/worktrees/
+
 # Dependencies
 node_modules/
 client/node_modules/

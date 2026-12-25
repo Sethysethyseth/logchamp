@@ -6,13 +6,13 @@ import { readLayout, writeLayout } from "../../lib/layoutPref.js";
  * One editing session on a page: on/off, undo, what the dock says. A page
  * can hold several EditBoards (Analytics: the top, and the open view); they
  * share this and one EditDock. Arriving with `{ state: { editLayout: true } }`
- * starts it.
+ * starts it, `false` ends it.
  */
 export function useLayoutEdit() {
   const location = useLocation();
   const navigate = useNavigate();
-  const asked = Boolean(location.state?.editLayout);
-  const [editing, setEditing] = useState(asked);
+  const asked = location.state?.editLayout;
+  const [editing, setEditing] = useState(asked === true);
   const [undo, setUndo] = useState([]);
   const [said, setSaid] = useState("");
   const [back, setBack] = useState(null);
@@ -22,7 +22,11 @@ export function useLayoutEdit() {
   const boards = useRef(new Set());
 
   useEffect(() => {
-    if (asked) navigate(location.pathname + location.search, { replace: true, state: {} });
+    if (asked === undefined) return;
+    if (!asked) boards.current.forEach((b) => b.cancel());
+    // Also when the page was already open.
+    setEditing(asked); // eslint-disable-line react-hooks/set-state-in-effect -- the route asks
+    navigate(location.pathname + location.search, { replace: true, state: {} });
   }, [asked, location.pathname, location.search, navigate]);
 
   const setCarry = useCallback((kind) => {

@@ -7,9 +7,9 @@ export function useGuardedNav() {
   const location = useLocation();
   const { isActive: liveSessionGuard } = useSessionLiveLoggingGuard();
 
-  function tryNavigate(to, { replace = false } = {}) {
+  function tryNavigate(to, { replace = false, state } = {}) {
     if (liveSessionGuard) flushLiveSessionDrafts();
-    navigate(to, { replace });
+    navigate(to, { replace, state });
   }
 
   function guardedClick(to, { end = false } = {}) {

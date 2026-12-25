@@ -4,8 +4,8 @@ const path = require("path");
 /* The client file is an ES module that imports nothing: dropping `export` is
    enough to run it here (same approach as liftGear.test.js). */
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/slopCheck.js"), "utf8");
-const { SLOP_CATEGORY, buildSlopMessage, parseSlopMessage, summarizeSlop, slopReaction, slopVerdict } = new Function(
-  `${src.replace(/^export /gm, "")}\nreturn { SLOP_CATEGORY, buildSlopMessage, parseSlopMessage, summarizeSlop, slopReaction, slopVerdict };`
+const { SLOP_CATEGORY, buildSlopMessage, parseSlopMessage, summarizeSlop } = new Function(
+  `${src.replace(/^export /gm, "")}\nreturn { SLOP_CATEGORY, buildSlopMessage, parseSlopMessage, summarizeSlop };`
 )();
 
 const row = (userId, message, category = SLOP_CATEGORY) => ({ userId, category, message });
@@ -54,11 +54,6 @@ describe("slop check", () => {
       { releaseId: "r1", people: 1, average: 1, stops: [{ id: "search", average: 1, count: 1 }] },
     ]);
     expect(summarizeSlop([])).toEqual([]);
-  });
-
-  test("every score and every average gets a line", () => {
-    for (let n = 1; n <= 10; n += 1) expect(slopReaction(n)).toBeTruthy();
-    for (const a of [null, 1, 2.6, 5, 7, 10]) expect(slopVerdict(a)).toBeTruthy();
   });
 
   test("the server takes the category the tour sends", () => {

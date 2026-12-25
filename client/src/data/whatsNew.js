@@ -24,13 +24,15 @@
  * - `action` is optional: `{ label: string, to: string }` - an in-app
  *   route shown as a link under the concise sections (modal and archive).
  *   Releases without it render exactly as they did before.
- * - `tour` is optional: `{ title, lines, stops: [{ id, title, line,
- *   picture, arenaOnly?, wideLine? }] }`. With it, the pop-up is a tap-through with a
- *   slop score per stop (WhatsNewTour.jsx) instead of the bullets. Seven
- *   stops at most, big things only, never an easter egg. `id` names the
- *   score in saved feedback, so never reuse one for something else.
- *   `picture` is a name in TourPicture.jsx. `arenaOnly` stops are left out
- *   for someone on Classic; `wideLine` replaces `line` off a phone.
+ * - `tour` is optional: `{ title, lines, stops: [{ id, title, beats,
+ *   arenaOnly?, blocksOnly? }] }`. With it, the pop-up is a walk through the
+ *   real app with a slop score per stop (WhatsNewTour.jsx) instead of the
+ *   bullets. Seven stops at most, big things only, never an easter egg. `id`
+ *   names the score in saved feedback, so never reuse one for something else.
+ *   A beat is one screen: `{ to, line, arena?, view?, edit?, tryIt? }` - the route,
+ *   one short line, and whether it opens the arena's full view, the Analytics view under its tabs, the page's
+ *   edit mode, or offers a "Try" button. `arenaOnly` stops are left out on
+ *   Classic, `blocksOnly` ones for someone who never ran a block.
  *
  * The modal + archive page are PROD-ONLY (gated via isProdEnv); publishing
  * a release still just means prepend an entry here and merge to main.
@@ -54,41 +56,54 @@ export const RELEASES = [
       stops: [
         {
           id: "flow",
-          title: "Every tab is a room now",
-          line: "Swipe between them. You see the thing you came for first. Pull the page up for the rest.",
-          wideLine: "The platform, the stands, the weight room, your locker. Each tab is its own part of the arena.",
-          picture: "flow",
+          title: "New arena",
           arenaOnly: true,
+          beats: [
+            { to: "/", arena: true, line: "Every tab is a room. Swipe." },
+            { to: "/sessions", arena: true, line: "Every workout adds to the crowd." },
+          ],
         },
         {
           id: "analytics",
-          title: "Analytics got a glow-up",
-          line: "Strength comes first. Tap a lift for one big graph and one green number: what you actually gained.",
-          picture: "analytics",
+          title: "New analytics",
+          beats: [
+            { to: "/analytics?view=strength&scope=regular", view: true, line: "What you gained on each lift." },
+            { to: "/analytics?view=exercises&scope=regular", view: true, line: "Every lift, best gains first." },
+            { to: "/analytics?view=muscles&scope=regular", view: true, line: "What you hit, what you skipped." },
+          ],
         },
         {
           id: "blocks",
-          title: "Blocks moved out",
-          line: "They have their own page under Analytics. A deload can't wreck your regular trends, and every lift is up against its plan.",
-          picture: "blocks",
+          title: "Blocks page",
+          blocksOnly: true,
+          beats: [
+            {
+              to: "/analytics?scope=blocks",
+              line: "You vs the plan.",
+            },
+          ],
         },
         {
           id: "search",
-          title: "Search can't be stopped",
-          line: "Butcher the spelling, use the gym name, type a muscle. It usually finds the lift anyway. Plus 66 new exercises.",
-          picture: "search",
-        },
-        {
-          id: "arrange",
-          title: "Move your stuff around",
-          line: "Hold a card on Home or Analytics, then drag it or hide it. It's your page. Go nuts.",
-          picture: "arrange",
+          title: "Better search",
+          beats: [
+            { to: "/templates", tryIt: "search", line: "Typos work. 66 new lifts." },
+          ],
         },
         {
           id: "ai",
           title: "Bring your own AI",
-          line: "Coach chat is gone. Connect Claude or ChatGPT to read your training, draft blocks, and fix a set you typed wrong, if you let it.",
-          picture: "ai",
+          beats: [
+            {
+              to: "/profile/ai",
+              line: "Coach chat is out. Claude or ChatGPT is in.",
+            },
+          ],
+        },
+        {
+          id: "arrange",
+          title: "Edit your screens",
+          beats: [{ to: "/", edit: true, line: "Drag it, hide it." }],
         },
       ],
     },

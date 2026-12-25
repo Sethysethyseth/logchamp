@@ -5,9 +5,9 @@ import {
   WhatsNewDetails,
   WhatsNewReleaseSections,
 } from "../../components/whatsnew/WhatsNewContent.jsx";
-import { WhatsNewTour } from "../../components/whatsnew/WhatsNewTour.jsx";
 import { formatReleaseDate, LATEST_RELEASE, RELEASES } from "../../data/whatsNew.js";
 import { saveLastSeenRelease } from "../../lib/whatsNewStorage.js";
+import { setWhatsNewTour } from "../../lib/whatsNewTour.js";
 import { isProdEnv, isWhatsNewPreview } from "../../lib/appEnv.js";
 import "../../styles/whats-new.css";
 
@@ -15,7 +15,7 @@ import "../../styles/whats-new.css";
  * Profile > What's new. The latest release reads as a short note; older
  * releases are collapsed rows. Prod-only, plus an off-prod ?preview=1
  * path that never writes the seen id. A latest release with a `tour` can be
- * tapped through again from here, which is also how staging sees the tour:
+ * walked through again from here, which is also how staging sees the tour:
  * the pop-up opens by itself only on prod.
  */
 export function WhatsNewPage() {
@@ -24,7 +24,6 @@ export function WhatsNewPage() {
   /* Read once: on the way to another page this one is still mounted for a
      moment without ?preview=1, and must not redirect over that navigation. */
   const [preview] = useState(() => isWhatsNewPreview(searchParams.toString()));
-  const [touring, setTouring] = useState(false);
   const targetId = hash.startsWith("#") ? decodeURIComponent(hash.slice(1)) : "";
 
   useEffect(() => {
@@ -50,11 +49,10 @@ export function WhatsNewPage() {
       </Link>
       {preview ? <p className="whats-new-preview-note">Preview. Only visible on staging.</p> : null}
       {latest?.tour ? (
-        <button type="button" className="btn" onClick={() => setTouring(true)}>
-          Tap through it
+        <button type="button" className="btn" onClick={() => setWhatsNewTour(true)}>
+          Walk me through it
         </button>
       ) : null}
-      {touring ? <WhatsNewTour release={latest} onClose={() => setTouring(false)} /> : null}
       {latest ? (
         <WhatsNewContent
           release={latest}

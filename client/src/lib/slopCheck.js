@@ -88,22 +88,3 @@ export function summarizeSlop(rows) {
         .sort((a, b) => b.average - a.average),
     }));
 }
-
-/** What the app says back to one score. */
-export function slopReaction(score) {
-  if (score <= 2) return "Okay, we cooked.";
-  if (score <= 4) return "Barely any slop. We'll take it.";
-  if (score <= 6) return "Medium slop. Fair.";
-  if (score <= 8) return "Ouch. Noted.";
-  return "Pure slop. We're so sorry.";
-}
-
-/** The last card's line, from the average of what they scored (null = none). */
-export function slopVerdict(average) {
-  if (average === null) return "Zero scores. Mysterious. Respect.";
-  if (average <= 2.5) return "Basically slop-free. Tell your friends.";
-  if (average <= 4.5) return "A light drizzle of slop.";
-  if (average <= 6.5) return "Half cooked, half slop.";
-  if (average <= 8.5) return "That's a lot of slop. Back to work for us.";
-  return "It's all slop. We'll go sit in the corner.";
-}

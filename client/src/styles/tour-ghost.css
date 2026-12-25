@@ -1,0 +1,172 @@
+/* The What's New ghost (components/whatsnew/TourGhost.jsx). Tokens only.
+   The button sits flush with the screen edge and clips the art, so the ghost
+   peeks in from outside without anything ever reaching past the page. */
+
+/* z 6: over the page, the nav and the workout bar; under the edit dock (30),
+   every sheet (80+) and the tour (1000). */
+.tour-ghost {
+  position: fixed;
+  z-index: 6;
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tour-ghost:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: -2px;
+}
+
+.tour-ghost--bottom-right,
+.tour-ghost--top-right {
+  right: 0;
+}
+
+.tour-ghost--bottom-left,
+.tour-ghost--top-left {
+  left: 0;
+}
+
+.tour-ghost--bottom-right,
+.tour-ghost--bottom-left {
+  bottom: 16px;
+}
+
+.tour-ghost--top-right,
+.tour-ghost--top-left {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+}
+
+@media (min-width: 720px) {
+  /* Clear of the masthead. */
+  .tour-ghost--top-right,
+  .tour-ghost--top-left {
+    top: 72px;
+  }
+}
+
+@media (max-width: 719px) {
+  .tour-ghost--bottom-right,
+  .tour-ghost--bottom-left {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 8px);
+  }
+
+  /* A live workout's bar sits on the nav: go above it. */
+  .app:has(.persistent-workout-bar) .tour-ghost--bottom-right,
+  .app:has(.persistent-workout-bar) .tour-ghost--bottom-left {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 68px);
+  }
+}
+
+/* Arena's full view has its own line above the nav. */
+.app:has(.arena-peek) .tour-ghost--bottom-right,
+.app:has(.arena-peek) .tour-ghost--bottom-left {
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + var(--arena-peek-h, 40px) + 8px);
+}
+
+/* 32px of ghost, a bit under half of it off the edge. */
+.tour-ghost__lean,
+.tour-ghost__bob {
+  position: absolute;
+  inset: 0;
+}
+
+.tour-ghost__lean {
+  transition: transform 180ms var(--ease-standard);
+}
+
+.tour-ghost__bob {
+  animation: tour-ghost-bob 3.2s ease-in-out infinite;
+}
+
+.tour-ghost__art {
+  position: absolute;
+  top: 5px;
+  right: -14px;
+  width: 32px;
+  height: 35px;
+}
+
+.tour-ghost--bottom-left .tour-ghost__art,
+.tour-ghost--top-left .tour-ghost__art {
+  right: auto;
+  left: -14px;
+  transform: scaleX(-1);
+}
+
+/* An outline in the page colour keeps it readable over scenes and cards. */
+.tour-ghost__edge {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-width: 1;
+}
+
+.tour-ghost__body {
+  fill: var(--color-text);
+}
+
+.tour-ghost__eyes {
+  fill: var(--color-bg);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tour-ghost-blink 4.7s linear infinite;
+}
+
+.tour-ghost:focus-visible .tour-ghost__lean {
+  transform: translateX(-10px);
+}
+
+.tour-ghost--bottom-left:focus-visible .tour-ghost__lean,
+.tour-ghost--top-left:focus-visible .tour-ghost__lean {
+  transform: translateX(10px);
+}
+
+@media (hover: hover) {
+  .tour-ghost:hover .tour-ghost__lean {
+    transform: translateX(-10px);
+  }
+
+  .tour-ghost--bottom-left:hover .tour-ghost__lean,
+  .tour-ghost--top-left:hover .tour-ghost__lean {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes tour-ghost-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tour-ghost-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ghost__lean {
+    transition: none;
+  }
+
+  .tour-ghost__bob,
+  .tour-ghost__eyes {
+    animation: none;
+  }
+}

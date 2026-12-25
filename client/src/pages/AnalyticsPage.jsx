@@ -780,9 +780,12 @@ export function AnalyticsPage() {
   const [runsReady, setRunsReady] = useState(() => peekRuns() != null);
   const [savedScope, setSavedScope] = useState(() => loadAnalyticsScope());
   const [firstScope, setFirstScope] = useState(() => peekAutoScope());
+  /* ?scope= shows a view without saving it as the choice (What's New tour). */
+  const scopeParam = searchParams.get("scope");
+  const askedScope = ["regular", "blocks", "all"].includes(scopeParam) ? scopeParam : null;
   const scopeView = scopeInView({
     linkedBlock,
-    saved: savedScope,
+    saved: askedScope ?? savedScope,
     auto: firstScope,
     runsReady,
     runCount: blockRuns.length,
@@ -868,6 +871,7 @@ export function AnalyticsPage() {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        next.delete("scope");
         if (nextId == null) next.delete("block");
         else next.set("block", String(nextId));
         return next;
@@ -895,7 +899,7 @@ export function AnalyticsPage() {
     setOpenLift(null);
     setSavedScope(next);
     saveAnalyticsScope(next);
-    if (linkedBlock != null) setBlockParam(null);
+    if (linkedBlock != null || askedScope) setBlockParam(null);
   }
 
   function selectRun(id) {
