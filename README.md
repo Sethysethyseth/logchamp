@@ -38,6 +38,8 @@ Agent and contributor context lives in `AGENTS.md` (conventions, command gate) a
 
 ## Local development
 
+Quick way: `node scripts/sync.mjs` pulls `dev`, installs both sides and lists what is missing. By hand:
+
 You need Node 22 (22.13 or later, not 23) and a Postgres database. You run **two** processes (server + client).
 
 ### 1) Server

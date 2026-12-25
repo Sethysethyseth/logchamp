@@ -259,9 +259,8 @@ still UNVIEWED.
 integration-suite isolation on shared staging (Neon copy-on-write branches would
 kill the FK-pollution flake); user-defined exercise support; favicon/PWA icon
 swap; migration automation vs manual discipline; schema sentinel
-(`docs/specs/schema-sentinel.md`); **repo lives inside OneDrive** (already caused
-a `git stash` hang - decision for Seth: move to `C:\dev\workout-db` or exclude
-from sync; everything is pushed, so the move is low-risk).
+(`docs/specs/schema-sentinel.md`); ~~repo lives inside OneDrive~~ (moved to
+`~\logchamp` on both computers, Dec 25, 2026).
 
 **Known tech debt (queued, not blocking):** `DraftSessionSetRow` /
 `SessionSetRow` unification; Prisma 6->7 bump; Jest open handle; pg SSL

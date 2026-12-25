@@ -35,8 +35,8 @@ CSS class prefixes, internal identifiers, migration content, API messages.
 Rebrand text lives in: rendered UI, `<title>`, PWA manifest name fields.
 One deliberate exception (Seth, Nov 10, 2026): the GitHub repo itself was
 renamed `workout-db` -> `logchamp` so work can run from GitHub off the
-laptop. GitHub redirects the old URL. The local folder name stays
-`workout-db`.
+laptop. GitHub redirects the old URL. Since Dec 25, 2026 the local folder is
+`logchamp` too; the old `workout-db` folder under OneDrive is retired.
 
 ## Stack
 
@@ -178,7 +178,7 @@ reviews, a Sonnet agent builds.
   the DESKTOP, since cloud sessions can push only their own branch).
   Anything with commits main lacks is tagged `archive/<name>` first.
 - Two environments: DESKTOP = Windows + PowerShell (chain with `;` not
-  `&&`), repo under OneDrive; CLOUD (Claude Code cloud sessions) = Linux +
+  `&&`), clone at `~\logchamp`, outside OneDrive; CLOUD (Claude Code cloud sessions) = Linux +
   bash, fresh clone, one `claude/*` branch per session. Rules marked
   "desktop" below don't apply in the cloud.
 
@@ -270,9 +270,9 @@ pre-main review and big-picture work).
   this reason. If two agents ever share a tree, check `git status --untracked-files=all` immediately before
   every commit (untracked directories collapse to one line and hide new
   files), let writes settle, and let only ONE agent commit at a time.
-- Desktop: the repo lives under OneDrive: expect sync lag on file writes (a
-  stale-looking file is usually that) and occasional file-lock hangs
-  (`git stash` once hung; use `git worktree` for merge mechanics).
+- Desktop: never put a checkout under OneDrive (sync lag on writes, file-lock
+  hangs; `git stash` once hung). Two computers share this repo through GitHub
+  only: `node scripts/sync.mjs` when you sit down, `--check` before you leave.
 - Never commit `.env` or hardcode secrets. `server/.env` only ever points at
   staging or localhost, never prod. `dbHostGuard` enforces this two ways:
   `assertSafeForBoot()` runs automatically at server boot (`server.js`);

@@ -28,9 +28,7 @@ precedent, wave units) or fold it into the HANDOFF session log
   "DELIVERY.md" below means the builder's final report.
 - Two-agents check: `git status --untracked-files=all` immediately before
   any commit, in whichever tree the commit happens - untracked DIRECTORIES
-  collapse to one line and hide new files. Desktop only: OneDrive lags
-  (main tree only; the lane worktree lives outside OneDrive): a stale-looking file is
-  usually sync lag; let writes settle.
+  collapse to one line and hide new files.
 
 ## 1. Re-run the cheap lanes FRESH
 

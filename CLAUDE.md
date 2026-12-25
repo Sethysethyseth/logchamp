@@ -12,16 +12,32 @@
 
 ## Start of every session (desktop or cloud)
 
-1. `node scripts/open-work.mjs` - lists branches with work not on `main`
+1. **Desktop: `node scripts/sync.mjs` first** - pulls `dev`, refreshes
+   installs, and names anything stuck on this computer. Then
+   `node scripts/open-work.mjs` - lists branches with work not on `main`
    and their HANDOFF top notes. `main`'s HANDOFF only knows what merged;
    if a branch is listed that HANDOFF's "Open branches" table does not
    name, that branch's HANDOFF is the newer truth.
 2. Read `docs/HANDOFF.md` on your branch.
 3. Know where you run: **cloud** = Linux, bash, `/home/user/logchamp`, a
    fresh `claude/*` branch, cannot open vercel.app pages (the Render API
-   and the staging API do work). **Desktop** = Windows, PowerShell, OneDrive
-   checkout, `C:\dev\worktrees\` lanes. AGENTS.md marks rules that only
+   and the staging API do work). **Desktop** = Windows, PowerShell, a
+   clone at `~\logchamp` on either of Seth's two computers (below). AGENTS.md marks rules that only
    apply to one of them.
+
+## Two computers, one GitHub (Seth, Dec 25, 2026)
+
+- Seth works from two Windows computers. Both use a plain clone at
+  `~\logchamp`, on `dev`, OUTSIDE OneDrive. GitHub is the only thing that
+  carries work between them. Which has what: HANDOFF "Lanes + verification".
+- **End of every desktop session:** commit and push, then
+  `node scripts/sync.mjs --check` must show nothing stuck here. Unfinished
+  work goes to a pushed `wip/<topic>` branch with a row in HANDOFF "Open
+  branches". Never leave it uncommitted or in a stash.
+- Env files and `C:\dev\secrets` never travel by git (the repo is PUBLIC).
+  Seth moves them himself.
+- `OneDrive\Desktop\Cursor\workout-db` is the RETIRED checkout (Nov 10).
+  Never work or commit there.
 
 ## How we work (Seth, Dec 21, 2026: Cursor is retired)
 

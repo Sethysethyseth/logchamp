@@ -12,15 +12,24 @@ Conventions:
 ## 1. Session start
 
 ```powershell
-git status
-git log main -1 --oneline
-git branch -vv
-git stash list
+node scripts/sync.mjs
+node scripts/open-work.mjs
 ```
+
+New computer (once): install Git, Node 22 and the GitHub CLI, then
+
+```powershell
+gh auth login
+git clone https://github.com/Sethysethyseth/logchamp.git $HOME\logchamp
+cd $HOME\logchamp
+node scripts/sync.mjs
+```
+
+It lists what is still missing, such as the git name or `server/.env` (copy that from the other computer, never by git).
 
 Manual checks (browser):
 ```
-# Render → workout-db-staging → Settings → Branch  == the intended branch (normally main)
+# Render → workout-db-staging → Settings → Branch  == the intended branch (normally dev)
 # Render → workout-db-staging → Events → latest deploy SHA == expected
 # Render → workout-db-l3gc (prod) → Events → latest deploy SHA == main HEAD
 ```

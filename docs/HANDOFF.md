@@ -84,8 +84,6 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
    `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
    though the number is help; told Seth Dec 22, not asked for.
-   **This desktop:** checkout `C:\Users\Sethj\logchamp`, no `server/.env`. The
-   prod string is back in `C:\dev\secrets` (Dec 23).
 2. **The big update** (only when Seth says "push to main"). Before it:
    - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
      December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
@@ -194,12 +192,13 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   Builder" ended; 15 week streak); `test123` /
   `password` (Seth's, READ-ONLY for agents); `demo.critic@example.com` /
   `CriticDemo!2026` (writable; no custom exercises, leave it that way).
-- **Desktop (last known Nov 9 - verify before use):** lanes under
-  `C:\dev\worktrees\`; lane 2 `server` has its own install with
-  `@cursor/sdk`; lane 3 `node_modules` are junctions into lane 1 and it
-  holds three untracked mock PNGs - never stage them. Local real-app
-  recipe: REFERENCE. `client/.env` = PROD - never use it for testing.
-- **Desktop test rig (Dec 21), `C:\dev\logchamp-rig` (outside the repo):**
+- **Two computers (Dec 25; rules in CLAUDE.md):** run `node scripts/sync.mjs` on either.
+  - **`Sethy` (host MSI):** `C:\Users\Sethy\logchamp`, set up Dec 25. Has `server/.env`
+    (staging) and `C:\dev\secrets`, so it can migrate. `client/.env` no longer points at
+    prod. The old Cursor lanes in `C:\dev\worktrees` belong to the retired checkout.
+  - **`Sethj`:** `C:\Users\Sethj\logchamp`. As of Dec 23: no `server/.env`; prod string in
+    `C:\dev\secrets`. Has the test rig below.
+- **Desktop test rig (Dec 21, `Sethj` computer), `C:\dev\logchamp-rig` (outside the repo):**
   throwaway local Postgres + Playwright, never staging or prod. In Git Bash:
   `. ./env.sh`, `node db.mjs`; then the API from `server/`
   (`node src/server.js`, `PORT=3001`, `CLIENT_ORIGIN_MOBILE=http://<lan-ip>:5173`);
@@ -219,7 +218,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 24, 2026 (desktop, Analytics tabs + pre-main review).
+**Updated:** December 25, 2026 (`Sethy` computer set up, `scripts/sync.mjs`; no app change).
+Before that: December 24 (desktop, Analytics tabs + pre-main review).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
