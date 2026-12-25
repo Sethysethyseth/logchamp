@@ -149,9 +149,6 @@ export function WhatsNewTour({ release, onClose }) {
             {line}
           </p>
         ))}
-        <p className="wn-tour__small">
-          1 = actually good. 10 = pure AI slop. Your scores come to us with your account on them. Be honest anyway.
-        </p>
       </div>
     );
     actions = (
@@ -250,6 +247,7 @@ export function WhatsNewTour({ release, onClose }) {
             autoComplete="off"
           />
         </label>
+        <p className="wn-tour__small">Your scores come to us with your account on them.</p>
         <Link className="wn-tour__more" to={`/profile/whats-new#${release.id}`} onClick={close}>
           Read all the details
         </Link>

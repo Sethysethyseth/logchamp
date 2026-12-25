@@ -46,10 +46,10 @@ export const RELEASES = [
     tagline: "Every tab is a room in the arena now, starting at the login screen.",
     action: { label: "See it on Analytics", to: "/analytics" },
     tour: {
-      title: "Hey. We got new stuff.",
+      title: "Ayo new update",
       lines: [
-        "We're gonna make it quick and easy. Just tap through this.",
-        "And some of it, not gonna lie, might be slop. So give each one a slop score out of 10.",
+        "New stuff and I want your help. Gimme like a min of your time and tell me if any of this new shit is over the top slop.",
+        "(If you don't help me this will disappear, but it will haunt the corner of your screen somewhere, probably, maybe.)",
       ],
       stops: [
         {

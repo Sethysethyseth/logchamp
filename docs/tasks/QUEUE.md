@@ -6,6 +6,11 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 
 ## Waves (newest first)
 
+**What's New walkthrough (WN), opened December 25, 2026 (Opus seat, desktop).** Seth
+goes through the tour card by card; words are changed in-seat, builds go to the builder.
+
+DISPATCHED | wn1-tour-ghost.md | bail out of the tour and a small ghost keeps it one tap away | builder, sonnet. Corner: Seth picks later
+
 **Block analytics (BA), opened December 22, 2026 (Opus seat, desktop).** Blocks
 stop cluttering regular analytics, get their own look, and forecast against
 the plan. N = 3; What's New folds into the unreleased `2026-12-arena-floor`.
