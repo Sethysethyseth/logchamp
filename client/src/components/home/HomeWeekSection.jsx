@@ -1,6 +1,7 @@
 import {
   ReportStat,
   deltaTone,
+  formatCount,
   formatCountDelta,
   readWeeklyMode,
   weeklyFacts,
@@ -8,7 +9,7 @@ import {
 } from "../analytics/WeeklyReport.jsx";
 import { HomeSectionCard } from "./HomeSectionCard.jsx";
 
-/** "This week": week strip, Workouts and PRs. `report` is useWeeklyReport's state. */
+/** "This week": week strip, Workouts, Sets and PRs. `report` is useWeeklyReport's state. */
 export function HomeWeekSection({ report, weekStrip = null }) {
   if (report.status === "loading") {
     const withStrip = Boolean(weekStrip);
@@ -29,7 +30,8 @@ export function HomeWeekSection({ report, weekStrip = null }) {
           {compact ? (
             <div className="skeleton__block skeleton__block--short" />
           ) : (
-            <div className="skeleton__tiles home-section__skel-pair">
+            <div className="skeleton__tiles home-section__skel-stats">
+              <div className="skeleton__tile" />
               <div className="skeleton__tile" />
               <div className="skeleton__tile" />
             </div>
@@ -62,12 +64,18 @@ export function HomeWeekSection({ report, weekStrip = null }) {
   return (
     <HomeSectionCard id="week" title="This week" aside="Analytics →" linkTo="/analytics">
       {weekStrip ? <div className="weekly-report__strip">{weekStrip}</div> : null}
-      <div className="weekly-report__stats home-section__stat-pair">
+      <div className="weekly-report__stats home-section__stats">
         <ReportStat
           label="Workouts"
           value={String(facts.currentWorkouts)}
           delta={formatCountDelta(facts.currentWorkouts, facts.priorWorkouts, facts.priorEmpty)}
           deltaTone={deltaTone(facts.currentWorkouts - facts.priorWorkouts, facts.priorEmpty)}
+        />
+        <ReportStat
+          label="Sets"
+          value={formatCount(facts.currentSets)}
+          delta={formatCountDelta(facts.currentSets, facts.priorSets, facts.priorEmpty)}
+          deltaTone={deltaTone(Number((facts.currentSets - facts.priorSets).toFixed(1)), facts.priorEmpty)}
         />
         <ReportStat label="PRs" value={String(facts.prCount)} delta="this week" deltaTone={null} />
       </div>

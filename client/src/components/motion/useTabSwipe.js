@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import {
   keepTabPicture,
-  setPictureArriving,
   settleEntrance,
   tabPicture,
   trailRows,
@@ -139,7 +138,6 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("wheel", wheel);
-      setPictureArriving(false);
     };
   }, [landed, pictured, wrapperRef]);
 
@@ -284,7 +282,6 @@ export function useTabSwipe({ wrapperRef, pathname, navigate }) {
         const nb = side < 0 ? r.next : r.prev;
         keepTabPicture(live.current.pathname, wrapperRef.current);
         r.landing = !r.still && !r.bare;
-        setPictureArriving(r.landing && Boolean(tabPicture(nb.to)));
         markTabSwipeNav(!r.still);
         live.current.navigate(nb.to);
       };

@@ -42,6 +42,22 @@ const MUSCLE_LED = {
 };
 const muscleLed = (name) => MUSCLE_LED[figureName(name)] || ledFit(name, 9);
 
+/* A muscle is "due" once it has waited this many days. */
+const DUE_DAYS = 5;
+const BOARD_CHARS = 9;
+
+/** The board's other face on Muscles: who has waited longest (ties: the one with less work). Null when nobody has. */
+function dueLines(rows) {
+  const waiting = rows
+    .filter((m) => Number.isFinite(m?.daysSinceLast) && m.daysSinceLast >= DUE_DAYS)
+    .sort((a, b) => b.daysSinceLast - a.daysSinceLast || (Number(a.effectiveSets) || 0) - (Number(b.effectiveSets) || 0))[0];
+  if (!waiting) return null;
+  const name = muscleLed(waiting.muscle);
+  const days = Math.round(waiting.daysSinceLast);
+  const lead = `DUE ${name}`;
+  return lead.length <= BOARD_CHARS ? [lead, `${days} DAYS`] : [name, `DUE ${days} D`];
+}
+
 /** The board's two lines for a rep target: "BENCH", "3RM 245". */
 export function targetLines({ name, reps, weight }) {
   return [boardName(name), `${reps}RM ${short(weight)}`];
@@ -76,10 +92,13 @@ function muscleStand(summary, muscle) {
   for (const m of rows) heat[figureName(m.muscle)] = sets(m) / sets(top);
   const shown = muscle == null ? top : rows.find((m) => figureName(m.muscle) === figureName(muscle));
   const n = short(sets(shown));
+  const lines = [muscleLed(muscle ?? top.muscle), `${n} ${n === "1" ? "SET" : "SETS"}`];
+  const due = muscle == null ? dueLines(rows) : null;
   return {
     // The same figure however many muscles get tapped: only the range brings a new one.
     key: `body ${rows.map((m) => `${m.muscle}${sets(m)}`).join()}`,
-    lines: [muscleLed(muscle ?? top.muscle), `${n} ${n === "1" ? "SET" : "SETS"}`],
+    lines,
+    ...(due ? { faces: [lines, due] } : {}),
     bodies: { heat, selected: muscle == null ? null : figureName(muscle) },
     name: muscle ?? top.muscle,
   };
@@ -109,7 +128,8 @@ export function emptyStand(view, loading = false) {
 /**
  * The platform for one Analytics view.
  * `pick` is lib/arenaPick.js's { lift, target, muscle }.
- * @returns {{ key: string, lines: [string, string], name?: string,
+ * `faces`: the board turns between these; without it the board stays on `lines`.
+ * @returns {{ key: string, lines: [string, string], faces?: [string, string][], name?: string,
  *   gear?: string, weight?: number,
  *   bodies?: { heat: Record<string, number>, selected: string | null },
  *   plan?: { done: number, ok: boolean }[] }}

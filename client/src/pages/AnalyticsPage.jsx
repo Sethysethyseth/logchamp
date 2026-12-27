@@ -616,7 +616,8 @@ function AdherenceMetric({ label, value, compact = false, delay = 0 }) {
   );
 }
 
-export function ExecutionSection({ execution }) {
+/** `leftOut`: block workouts the Regular view skips; `onCountAll` opens the view that has them. */
+export function ExecutionSection({ execution, leftOut = 0, onCountAll }) {
   const [view, setView] = useState("chart");
   return (
     <section className="card analytics-table-card">
@@ -638,14 +639,29 @@ export function ExecutionSection({ execution }) {
               <ExecutionEmptyGhost />
             </div>
             <div className="analytics-empty-state__body">
-              <p className="analytics-empty-state__title">Nothing to compare yet</p>
-              <p className="muted small analytics-empty-state__copy">
-                Execution compares what a workout planned with what you logged. It fills in once
-                you log a workout from a saved template with planned sets.
-              </p>
-              <Link className="btn btn-secondary btn--compact" to="/templates">
-                Browse saved workouts
-              </Link>
+              {leftOut > 0 ? (
+                <>
+                  <p className="analytics-empty-state__title">Your block isn&apos;t counted here</p>
+                  <p className="muted small analytics-empty-state__copy">
+                    Regular leaves out {leftOut} block {leftOut === 1 ? "workout" : "workouts"}, and nothing else in this
+                    range had a plan.
+                  </p>
+                  <button type="button" className="btn btn-secondary btn--compact" onClick={onCountAll}>
+                    Count everything
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="analytics-empty-state__title">Nothing to compare yet</p>
+                  <p className="muted small analytics-empty-state__copy">
+                    Execution compares what a workout planned with what you logged. It fills in once
+                    you log a workout from a saved template with planned sets.
+                  </p>
+                  <Link className="btn btn-secondary btn--compact" to="/templates">
+                    Browse saved workouts
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -1149,7 +1165,13 @@ export function AnalyticsPage() {
           />
         );
       case "execution":
-        return <ExecutionSection execution={summary.execution ?? []} />;
+        return (
+          <ExecutionSection
+            execution={summary.execution ?? []}
+            leftOut={summaryScope === "regular" ? blockWorkouts : 0}
+            onCountAll={() => selectScope("all")}
+          />
+        );
       case "quality":
         return <DataQualitySection meta={summary.meta} />;
       default:

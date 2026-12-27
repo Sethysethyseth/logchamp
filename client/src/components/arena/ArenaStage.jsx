@@ -291,7 +291,10 @@ function bindCrownTouch(st, places) {
   };
 }
 
-/* Look closer. Pinch out to zoom in there (it turns the full view on first);
+/* A mouse has no second finger to pinch with: it holds this long instead. */
+const HOLD_MS = 480;
+
+/* Look closer. Pinch out, or hold with a mouse, to zoom in there (it turns the full view on first);
    drag to look around; pinch in or tap to step back to where you were, unless
    the tap lands on the Log or on the platform's gear. On Analytics a sideways
    drag at 1x turns the platform (`st.turns`). A tap at 1x is left to the
@@ -300,6 +303,7 @@ function bindLook(st, stage, canvas) {
   const ptrs = new Map();
   let press = null;
   let pinch = null;
+  let hold = 0;
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     return st.arena.toWorld((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
@@ -318,6 +322,7 @@ function bindLook(st, stage, canvas) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (ptrs.size === 0 && st.crownUnder(e)) return; // a finger on a crown takes the crown
     ptrs.set(e.pointerId, e);
+    window.clearTimeout(hold);
     if (ptrs.size === 1) st.swallow = false;
     if (ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
@@ -326,13 +331,20 @@ function bindLook(st, stage, canvas) {
       st.swallow = true;
       return;
     }
-    press = { x0: e.clientX, y0: e.clientY, from: st.arena.focus(), yaw: st.arena.yaw(), turning: false, moved: 0, point: at(e) };
+    press = { x0: e.clientX, y0: e.clientY, from: st.arena.focus(), yaw: st.arena.yaw(), turning: false, held: false, moved: 0, point: at(e) };
     if (st.arena.zoomed()) {
       try {
         stage.setPointerCapture(e.pointerId);
       } catch {
         /* already released */
       }
+    } else if (e.pointerType === "mouse") {
+      hold = window.setTimeout(() => {
+        if (!press || press.moved >= TAP_PX) return;
+        press.held = true;
+        st.swallow = true; // the click after it is not a tap on the stage
+        zoomIn(press.point);
+      }, HOLD_MS);
     }
   };
   const move = (e) => {
@@ -355,6 +367,7 @@ function bindLook(st, stage, canvas) {
     const dx = e.clientX - press.x0;
     const dy = e.clientY - press.y0;
     press.moved = Math.max(press.moved, Math.hypot(dx, dy));
+    if (press.held) return;
     if (st.turns && !st.arena.zoomed()) {
       if (!press.turning && Math.abs(dx) >= TAP_PX && Math.abs(dx) > Math.abs(dy) * 1.3) {
         press.turning = true;
@@ -374,6 +387,7 @@ function bindLook(st, stage, canvas) {
   };
   const up = (e) => {
     const had = ptrs.delete(e.pointerId);
+    window.clearTimeout(hold);
     if (pinch) {
       if (ptrs.size === 0) pinch = null;
       press = null;
@@ -381,7 +395,7 @@ function bindLook(st, stage, canvas) {
     }
     const p = press;
     press = null;
-    if (!had || !p || !st.arena.zoomed()) return;
+    if (!had || !p || p.held || !st.arena.zoomed()) return;
     // The Log or the gear answers a tap up close, anything else steps back.
     st.swallow = true;
     if (e.type === "pointerup" && p.moved < TAP_PX) {
@@ -397,6 +411,7 @@ function bindLook(st, stage, canvas) {
   stage.addEventListener("contextmenu", block);
   stage.addEventListener("selectstart", block);
   return () => {
+    window.clearTimeout(hold);
     stage.removeEventListener("pointerdown", down);
     stage.removeEventListener("pointermove", move);
     stage.removeEventListener("pointerup", up);

@@ -9,7 +9,6 @@
 
 const pictures = new Map();
 let drops = 0;
-let arriving = false;
 
 /** Keep a copy of `el`'s children as the picture of the tab at `path`. False when it is not fit to show. */
 export function keepTabPicture(path, el) {
@@ -22,6 +21,10 @@ export function keepTabPicture(path, el) {
   copy.querySelectorAll("canvas").forEach((canvas, i) => {
     if (!from[i].width || !from[i].height) return;
     canvas.getContext("2d")?.drawImage(from[i], 0, 0); // a cloned canvas is blank
+  });
+  // Its numbers wait at zero: they roll when the live page takes over (Seth, Dec 26).
+  copy.querySelectorAll("[data-count-from]").forEach((el) => {
+    el.textContent = el.dataset.countFrom;
   });
   pictures.set(path, copy);
   return true;
@@ -38,14 +41,6 @@ export function dropTabPictures() {
 }
 /** Goes up with every drop, so TabWarm knows to draw them again. */
 export const tabPictureDrops = () => drops;
-
-/** True while a page takes over from its picture: its numbers are already on screen, so they do not roll. */
-export function pictureArriving() {
-  return arriving;
-}
-export function setPictureArriving(next) {
-  arriving = Boolean(next);
-}
 
 /* How far the lowest row on screen trails, as a share of the width. */
 export const TRAIL = 0.45;

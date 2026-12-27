@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { analyticsQuiet } from "../../lib/analyticsSessionCache.js";
 import { COUNT_UP_MS, useCountUp } from "../../lib/useCountUp.js";
-import { pictureArriving } from "../../lib/tabPictures.js";
 import { formatRolling, splitLeadingNumber } from "../../lib/motionFormat.js";
 
 /* A return to Analytics in the same session replays faster: matches the
@@ -22,10 +21,7 @@ export function CountUp({ text, delay = 0, enabled = true, className = "" }) {
   const [scale] = useState(() => (analyticsQuiet() ? RETURN_SCALE : 1));
   const parts = splitLeadingNumber(text);
   const target = parts ? parts.value : NaN;
-  /* Swiped in: the number was already on the picture, so it does not start over. */
-  const [arrived] = useState(pictureArriving);
   const { value, rolling } = useCountUp(target, {
-    from: arrived && Number.isFinite(target) ? target : 0,
     delay: Math.round(delay * scale),
     duration: Math.round(COUNT_UP_MS * scale),
     enabled: enabled && parts != null,
@@ -39,7 +35,11 @@ export function CountUp({ text, delay = 0, enabled = true, className = "" }) {
   const shown = formatRolling(value, parts.decimals, parts.grouped);
   const cls = `${className}${rolling ? " mx-rolling" : ""}`.trim();
   return (
-    <span className={cls || undefined}>
+    /* data-count-from: what a swipe's picture of this page shows, so the roll starts where the picture left off (tabPictures.js). */
+    <span
+      className={cls || undefined}
+      data-count-from={enabled ? `${parts.prefix}${formatRolling(0, parts.decimals, parts.grouped)}${parts.rest}` : undefined}
+    >
       {parts.prefix}
       {shown}
       {parts.rest}

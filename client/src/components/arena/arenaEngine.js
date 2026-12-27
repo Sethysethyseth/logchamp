@@ -172,6 +172,7 @@ export function createArena(canvas, strip) {
     rainTop: 0, // canvas rows above the screen when the rain started
     holding: false, // a Start button is held on Home
     towerAt: [0, 0], // a workout start lights the towers one at a time
+    stoodAt: 0, // when s.stand last changed
     homeFaces: null, // [[line1, line2], ...] Home's week faces (arenaBoards.weekFaces); null = sets / workouts
     stand: null, // the Analytics view's { key, lines, gear | bodies | plan } (arenaPlatform.js); null = an empty platform
     unit: "lb",
@@ -241,6 +242,12 @@ export function createArena(canvas, strip) {
     const faces = weekFacesNow();
     return faces[prefersReducedMotion() ? 0 : Math.floor(now / FACE_MS) % faces.length];
   };
+  /* A stand with more to say turns the same way, from its first face each time it changes. */
+  const standFace = (now) => {
+    const faces = stood?.faces;
+    if (!faces || prefersReducedMotion()) return stood?.lines || ["ANALYTICS", ""];
+    return faces[Math.floor(Math.max(0, now - s.stoodAt) / FACE_MS) % faces.length];
+  };
 
   const logging = () => Boolean(s.live) && s.place === "home";
   const wantWide = (now) => (restLeft(now) > 0 || logging() ? 1 : 0);
@@ -262,7 +269,7 @@ export function createArena(canvas, strip) {
         : null,
       place: fly.f < 0.5 ? "home" : "analytics", // the board hangs in the bowl, whatever page the hall is showing
       week: weekFace(now),
-      analytics: stood?.lines || ["ANALYTICS", ""],
+      analytics: standFace(now),
     };
   }
 
@@ -945,7 +952,7 @@ export function createArena(canvas, strip) {
   }
 
   /* The clock, the rest countdown and the SAVED face change once a second;
-     Home's board (room or strip) turns to its next week face every FACE_MS while
+     Home's board (room or strip), and an Analytics stand with faces, turns to its next face every FACE_MS while
      it is showing - one direct redraw from a timer, never a frame loop. */
   function syncClock() {
     const now = Date.now();
@@ -959,13 +966,14 @@ export function createArena(canvas, strip) {
       window.clearInterval(clock);
       clock = 0;
     }
-    const turn = (s.strip || !s.covered) && !need && s.facet === "home" && !prefersReducedMotion();
+    const standing = s.place === "analytics" && s.stand?.faces;
+    const turn = (s.strip || !s.covered) && !need && (s.facet === "home" || standing) && !prefersReducedMotion();
     if (turn && !cycle) {
       cycle = window.setTimeout(() => {
         cycle = 0;
         if (!raf && !dead) frame(performance.now());
         syncClock();
-      }, FACE_MS - (now % FACE_MS) + 20);
+      }, FACE_MS - ((now - (standing ? s.stoodAt : 0)) % FACE_MS) + 20);
     } else if (!turn && cycle) {
       window.clearTimeout(cycle);
       cycle = 0;
@@ -1040,6 +1048,11 @@ export function createArena(canvas, strip) {
              rail (11) while CSS is 18svh, and the strip blows up (B1). */
           resize();
         }
+      }
+      if (patch.stand && patch.stand !== s.stand) {
+        s.stoodAt = Date.now();
+        window.clearTimeout(cycle);
+        cycle = 0;
       }
       Object.assign(s, patch);
       syncClock();

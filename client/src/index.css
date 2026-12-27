@@ -7199,9 +7199,10 @@ html[data-palette="forest"] .analytics-page {
   color: var(--color-text-secondary);
 }
 
-.weekly-report__stats.home-section__stat-pair,
-.home-section__skel-pair {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.weekly-report__stats.home-section__stats,
+.home-section__skel-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
 }
 
 .home-beat__list,

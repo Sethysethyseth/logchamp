@@ -36,6 +36,13 @@
 > New rule in AGENTS.md: wherever there is a crown, you can throw it.
 > The Dec 25 tour notes: archive, top entry.
 
+> **Dec 26, 2026 (desktop): five things back from `main` (Seth: "Do all five").** No migration. Execution under Regular says
+> the block is left out and offers "Count everything"; a mouse held on the arena looks closer (touch still pinches);
+> Analytics numbers roll after a swipe too (the swipe picture shows them at zero, `data-count-from`); the Muscles board
+> turns between the top muscle and who is due (5+ days, `dueLines`; reduced motion keeps the first; it counts what the
+> view counts, so Regular ignores block workouts); Home's week card has Sets again. Checked in phone, 320px and
+> desktop browsers. NOT checked: a real phone.
+
 > **Dec 26, 2026 (desktop): crowns.** No migration. Login wears the same crown as Home's board (`PixelCrown art="board"`,
 > one grid in `room/pix.js`). Every crown can be picked up and thrown: boards on all five tabs, the logger strip, Profile's
 > shelf, Home's title, the desktop nav, Classic's wordmark, the saved stamp, the AI wait. Anything that can be thrown

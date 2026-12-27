@@ -70,6 +70,21 @@ describe("Muscles", () => {
     expect(at.lines).toEqual(["MID BACK", "6 SETS"]);
     expect(at.bodies).toEqual({ heat: { chest: 0.5, "middle back": 1, quadriceps: 1 / 6 }, selected: null });
   });
+  test("the board turns to whoever has waited longest, from five days on", () => {
+    const rows = (abs, biceps) => ({
+      perMuscle: [
+        { muscle: "Quadriceps", effectiveSets: 4.4, daysSinceLast: 1 },
+        { muscle: "Abdominals", effectiveSets: 1, daysSinceLast: abs },
+        { muscle: "Biceps", effectiveSets: 2, daysSinceLast: biceps },
+      ],
+    });
+    const top = ["QUADS", "4.4 SETS"];
+    expect(platformFor("muscles", rows(26, 9)).faces).toEqual([top, ["DUE ABS", "26 DAYS"]]);
+    expect(platformFor("muscles", rows(9, 26)).faces).toEqual([top, ["BICEPS", "DUE 26 D"]]);
+    expect(platformFor("muscles", rows(9, 9)).faces[1][0]).toBe("DUE ABS"); // a tie: the one with less work
+    expect(platformFor("muscles", rows(4, null)).faces).toBeUndefined();
+    expect(platformFor("muscles", rows(26, 9), { muscle: "Biceps" }).faces).toBeUndefined();
+  });
   test("a tapped muscle takes the board and never lands the figure again", () => {
     const at = platformFor("muscles", summary, { muscle: "Quadriceps" });
     expect(at.lines).toEqual(["QUADS", "1 SET"]);

@@ -628,8 +628,8 @@ html[data-arena] .hb-dock button {
     font-size: 14px;
   }
 
-  .hb-content .weekly-report__stats.home-section__stat-pair,
-  .hb-content .home-section__skel-pair {
+  .hb-content .weekly-report__stats.home-section__stats,
+  .hb-content .home-section__skel-stats {
     grid-template-columns: minmax(0, 1fr);
   }
 

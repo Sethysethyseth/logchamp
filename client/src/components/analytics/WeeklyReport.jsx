@@ -91,6 +91,8 @@ export function weeklyFacts(current, prior) {
   return {
     currentWorkouts,
     priorWorkouts,
+    currentSets: sumEffectiveSets(current),
+    priorSets: sumEffectiveSets(prior),
     currentHasData,
     priorHasData,
     priorEmpty: !priorHasData,
@@ -98,9 +100,12 @@ export function weeklyFacts(current, prior) {
   };
 }
 
+/** One decimal at most, `.0` dropped: a set can count for part of one. */
+export const formatCount = (n) => String(Number(Number(n).toFixed(1)));
+
 export function formatCountDelta(current, prior, priorEmpty) {
   if (priorEmpty) return "first 7 days tracked";
-  const delta = current - prior;
+  const delta = Number((current - prior).toFixed(1));
   if (delta > 0) return `+${delta} vs the 7 days before`;
   if (delta < 0) return `${delta} vs the 7 days before`;
   return "same as the 7 days before";
