@@ -1,14 +1,13 @@
 # HANDOFF - current state
 
-**START HERE (next agent): run the What's New tour with Seth, stop by stop.** He will have a critique for
-every stop and wants to go through it with you (Dec 25). Open it in the side pane at phone size: start the rig
-("Desktop test rig" below; login `test`), go to `/profile/whats-new?preview=1`, tap "Walk me through it".
-Take one stop at a time and fix what he says in-seat while he moves on.
-1. **How he wants the words:** few and plain. Padding is slop in itself, and never explain the joke ("How AI slop
-   is this?" is gone; the row just says good / slop). The first card is his text, word for word. The words of the
-   other stops are mine and he has not seen them. All of them: `tour` in `client/src/data/whatsNew.js`.
-2. **His calls still open:** which corner the ghost haunts (`TOUR_GHOST_CORNER` in `TourGhost.jsx`, now bottom
-   right); whether "Nah, I'm good", "Let's go" and "Try it" sound like him.
+**START HERE (next agent): finish the Dec 26 wave with Seth, then ship.**
+1. **The sunshine replaced the What's New tour** (Seth, Dec 26). Built and checked locally; he looks at it in the
+   side pane. Ask before the first push: the picture is an edited photo of LeBron James and this repo is PUBLIC.
+   He calls it temporary. The tour's files are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`,
+   `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`, the `tour` block in `whatsNew.js`): delete on his OK.
+2. **Out with agents (worktrees under `.claude/worktrees/`):** crowns (login crown = in-app crown, every crown
+   throwable, the finish-workout crown animation) and a report on basics that work on `main` but got lost on
+   `dev`. Seth wants that report as an itemized list with screenshots or videos; new `dev` features do not belong in it.
 3. **Then the Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by
    "like Mississippi Muscle"? Do the tabs need to START higher (four number tiles sit above them)? Where should
    Regular / Blocks / Everything and the week buttons go? That last one is his "another problem": agree a design
@@ -16,20 +15,19 @@ Take one stop at a time and fix what he says in-seat while he moves on.
 4. **Then he says "push to main".** Before it: set the release `date` in `whatsNew.js` to the day it ships; he adds
    `VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel (Production; confirmed missing Dec 25, so Dev feedback is hidden there)
    and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS up to
-   `ab5e311`; the tour below landed after it and has NOT had that review. Prod's database is ready (checked Dec 25).
+   `ab5e311`; everything after it has NOT had that review. Prod's database is ready (checked Dec 25).
    Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
 
-> **Dec 25, 2026 (desktop): the What's New tour walks through the real app (wn2), and a ghost stays if you
-> bail (wn1).** Client only, no migration. Hello and the end are a dialog; the six stops (nine screens) are a small
-> card above the nav while the real page behind it scrolls and takes taps. Order: arena, analytics, blocks (only if
-> you ever ran one), search ("Try it" opens the real search), AI, edit your screens. A score moves you to the next
-> stop. It ends on the page you started from and leaves your saved Analytics view alone.
-> How: `WhatsNewGate.jsx` is the one host, `lib/whatsNewTour.js` opens it, `lib/tourSteps.js` has the order.
-> `/analytics?scope=regular|blocks|all` shows a view without saving it; `{ state: { editLayout: false } }` ends edit mode.
-> The ghost is out only for someone who left with no score, no note and before the last card (`lib/tourGhost.js`).
-> Checked: 1163 unit, build, every stop at phone size (dark), Analytics and edit stops at desktop size (light). NOT checked: a real
-> phone, Classic, the four other palettes, the ghost next to a live workout bar.
-> Earlier Dec 24 notes: archive, top entry.
+> **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page except the
+> logging ones (`SlopSun.jsx`, `styles/slop-sun.css`, `assets/sunshine.webp`): press it, rate the page you are on
+> 1 (straight slop) to 10 (wicked), type a note, send. THE SCALE TURNED ROUND: 10 used to be the slop end, so rows
+> now start "Rating " and old "Slop check " test rows are left out of the `/dev/feedback` averages (`lib/slopCheck.js`).
+> The pop-up (`UpdateHello.jsx`) is his message word for word (`hello` in `whatsNew.js`), then the bullets. By
+> itself only on prod; on staging `/profile/whats-new?preview=1`, "Show me the card".
+> Checked in a phone-size browser: rating sent and stored, Classic, light, dark, two other palettes, desktop.
+> NOT checked: a real phone, the phone keyboard over the note box, a failed send.
+> New rule in AGENTS.md: wherever there is a crown, you can throw it.
+> The Dec 25 tour notes: archive, top entry.
 
 **New to try, on a phone:** scroll down Analytics and tap through its four tabs from there; put a second finger down half
 way through a tab swipe and an arena pull; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
@@ -122,7 +120,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   crown can be grabbed on the first try, a tap elsewhere skips, then login
   (installed Android app especially). This was Seth's bug on his Pixel; tested
   only on an emulated phone and the staging link.
-- What's New pops up once (prod only): walk it, score a few, check `/dev/feedback`; on a second device tap "Nah" and find the ghost. Arena is the look on a fresh device.
+- What's New pops up once (prod only): read it, close it, press the sunshine, rate a page, check `/dev/feedback`. Arena is the look on a fresh device.
 - Dec 2 security pass: change password on one device -> the other is signed out.
 
 ## Open branches (work NOT on main) - verified Dec 23 from git
@@ -212,8 +210,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 25, 2026 (`Sethy` computer set up, `scripts/sync.mjs`; no app change).
-Before that: December 24 (desktop, Analytics tabs + pre-main review).
+**Updated:** December 26, 2026 (desktop `Sethy`, the sunshine).
+Before that: December 25 (`Sethy` computer set up; the tour).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

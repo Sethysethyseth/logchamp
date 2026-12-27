@@ -1,13 +1,16 @@
 /**
- * The slop check: the What's New tour asks for a score per feature, 1 (good)
- * to 10 (pure AI slop). One person's scores travel as one ordinary feedback
+ * The slop meter: a rating per page, 1 (straight slop) to 10 (wicked), from
+ * the sunshine in the corner (SlopSun.jsx). One person's scores travel as one ordinary feedback
  * row in category "Slop", so the message is both readable as it stands and
  * exact enough to read back:
  *
- *   Slop check 2026-12-arena-floor
- *   flow: 3/10
- *   blocks: 7/10
+ *   Rating 2026-12-arena-floor
+ *   home: 3/10
+ *   analytics: 7/10
  *   Note: the forecast is cool
+ *
+ * Rows that start "Slop check" are staging tests from when 10 was the slop
+ * end; they are left out of the averages.
  *
  * No imports: server/test/lib/slopCheck.test.js runs this file as it is.
  */
@@ -15,7 +18,7 @@ export const SLOP_CATEGORY = "Slop";
 export const SLOP_MAX = 10;
 export const SLOP_NOTE_MAX = 2000;
 
-const HEAD = "Slop check ";
+const HEAD = "Rating ";
 const NOTE = "Note: ";
 
 const isScore = (n) => Number.isInteger(n) && n >= 1 && n <= SLOP_MAX;
@@ -59,7 +62,7 @@ export function averageSlop(numbers) {
 /**
  * Feedback rows (newest first) to one entry per release, newest release
  * first: `{ releaseId, people, average, stops: [{ id, average, count }] }`,
- * sloppiest stop first. Taking the tour twice counts once: a person's newest
+ * sloppiest stop first. Rating a page twice counts once: a person's newest
  * score for a stop is the one that stands.
  */
 export function summarizeSlop(rows) {
@@ -85,6 +88,6 @@ export function summarizeSlop(rows) {
       average: averageSlop([...release.stops.values()].flatMap((byPerson) => [...byPerson.values()])),
       stops: [...release.stops]
         .map(([id, byPerson]) => ({ id, average: averageSlop([...byPerson.values()]), count: byPerson.size }))
-        .sort((a, b) => b.average - a.average),
+        .sort((a, b) => a.average - b.average),
     }));
 }

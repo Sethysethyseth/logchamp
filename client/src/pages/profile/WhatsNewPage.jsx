@@ -14,9 +14,9 @@ import "../../styles/whats-new.css";
 /**
  * Profile > What's new. The latest release reads as a short note; older
  * releases are collapsed rows. Prod-only, plus an off-prod ?preview=1
- * path that never writes the seen id. A latest release with a `tour` can be
- * walked through again from here, which is also how staging sees the tour:
- * the pop-up opens by itself only on prod.
+ * path that never writes the seen id. The card of a latest release with a
+ * `hello` can be opened again from here, which is also how staging sees it: it
+ * opens by itself only on prod.
  */
 export function WhatsNewPage() {
   const [searchParams] = useSearchParams();
@@ -48,9 +48,9 @@ export function WhatsNewPage() {
         &larr; Profile
       </Link>
       {preview ? <p className="whats-new-preview-note">Preview. Only visible on staging.</p> : null}
-      {latest?.tour ? (
+      {latest?.hello ? (
         <button type="button" className="btn" onClick={() => setWhatsNewTour(true)}>
-          Walk me through it
+          Show me the card
         </button>
       ) : null}
       {latest ? (

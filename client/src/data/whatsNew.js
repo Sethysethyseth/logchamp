@@ -24,20 +24,14 @@
  * - `action` is optional: `{ label: string, to: string }` - an in-app
  *   route shown as a link under the concise sections (modal and archive).
  *   Releases without it render exactly as they did before.
- * - `tour` is optional: `{ title, lines, stops: [{ id, title, beats,
- *   arenaOnly?, blocksOnly? }] }`. With it, the pop-up is a walk through the
- *   real app with a slop score per stop (WhatsNewTour.jsx) instead of the
- *   bullets. Seven stops at most, big things only, never an easter egg. `id`
- *   names the score in saved feedback, so never reuse one for something else.
- *   A beat is one screen: `{ to, line, arena?, view?, edit?, tryIt? }` - the route,
- *   one short line, and whether it opens the arena's full view, the Analytics view under its tabs, the page's
- *   edit mode, or offers a "Try" button. `arenaOnly` stops are left out on
- *   Classic, `blocksOnly` ones for someone who never ran a block.
+ * - `hello` is optional: a message that goes above the bullets in the pop-up
+ *   (UpdateHello.jsx). With it, the sunshine is in the top left of every page
+ *   and opens the rating (SlopSun.jsx).
  *
  * The modal + archive page are PROD-ONLY (gated via isProdEnv); publishing
  * a release still just means prepend an entry here and merge to main.
  * Staging can preview the page and the Profile card with ?preview=1
- * (see isWhatsNewPreview), and start the tour from there. The pop-up never
+ * (see isWhatsNewPreview), and open the card from there. The pop-up never
  * opens by itself off prod.
  */
 export const RELEASES = [
@@ -47,6 +41,10 @@ export const RELEASES = [
     title: "Your lifts, on the arena floor",
     tagline: "Every tab is a room in the arena now, starting at the login screen.",
     action: { label: "See it on Analytics", to: "/analytics" },
+    // Seth's own words, exactly as he typed them. Don't tidy.
+    hello:
+      "new update brothaa, got some stuff and would love your critiques, ive temporarily placed a lebron james in the top left of the screen, please press this guy, and you can leave a rating 1-10 where 1 is straight slop, and 10 is fucking wicked. Feel free to leave any critiques, or if you have any ideas brother let it rip. Thanks beast 8)",
+    // Not shown any more: the sunshine took over from the tour (Dec 26). Goes when the tour's files go.
     tour: {
       title: "Ayo new update",
       lines: [

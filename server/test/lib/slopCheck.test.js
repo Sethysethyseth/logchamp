@@ -18,7 +18,7 @@ describe("slop check", () => {
 
   test("a message reads back as it was written", () => {
     const message = buildSlopMessage("r1", { flow: 1, blocks: 10 }, " nice\nflow: 9/10 ");
-    expect(message).toBe("Slop check r1\nflow: 1/10\nblocks: 10/10\nNote: nice\nflow: 9/10");
+    expect(message).toBe("Rating r1\nflow: 1/10\nblocks: 10/10\nNote: nice\nflow: 9/10");
     expect(parseSlopMessage(message)).toEqual({
       releaseId: "r1",
       scores: { flow: 1, blocks: 10 },
@@ -29,6 +29,8 @@ describe("slop check", () => {
   test("a note on its own is worth sending, and ordinary feedback is not a slop check", () => {
     expect(parseSlopMessage(buildSlopMessage("r1", {}, "hi"))).toEqual({ releaseId: "r1", scores: {}, note: "hi" });
     expect(parseSlopMessage("The timer is broken")).toBeNull();
+    // From before the meter was turned round: 10 was slop then.
+    expect(parseSlopMessage("Slop check r1\nflow: 9/10")).toBeNull();
     expect(parseSlopMessage(null)).toBeNull();
   });
 
@@ -47,8 +49,8 @@ describe("slop check", () => {
         people: 2,
         average: 5.3,
         stops: [
-          { id: "blocks", average: 9, count: 1 },
           { id: "flow", average: 3.5, count: 2 },
+          { id: "blocks", average: 9, count: 1 },
         ],
       },
       { releaseId: "r1", people: 1, average: 1, stops: [{ id: "search", average: 1, count: 1 }] },
@@ -56,7 +58,7 @@ describe("slop check", () => {
     expect(summarizeSlop([])).toEqual([]);
   });
 
-  test("the server takes the category the tour sends", () => {
+  test("the server takes the category the rating sends", () => {
     const controller = fs.readFileSync(path.join(__dirname, "../../src/controllers/feedbackController.js"), "utf8");
     expect(controller).toMatch(new RegExp(`CATEGORIES = new Set\\(.*"${SLOP_CATEGORY}"`));
   });

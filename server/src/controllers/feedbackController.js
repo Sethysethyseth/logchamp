@@ -1,6 +1,6 @@
 const prisma = require("../lib/prisma");
 
-/* "Slop" comes from the What's New tour (client/src/lib/slopCheck.js), not the form. */
+/* "Slop" comes from the sunshine rating (client/src/lib/slopCheck.js), not the form. */
 const CATEGORIES = new Set(["Bug", "Confusing", "Idea", "Slop"]);
 const MESSAGE_MAX = 10000;
 const PAGE_PATH_MAX = 512;

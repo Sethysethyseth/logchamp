@@ -1,3 +1,37 @@
+## ARCHIVED December 26, 2026 (desktop, the sunshine replaced the tour) -
+## the Dec 25 START HERE and top note, moved verbatim.
+
+**START HERE (next agent): run the What's New tour with Seth, stop by stop.** He will have a critique for
+every stop and wants to go through it with you (Dec 25). Open it in the side pane at phone size: start the rig
+("Desktop test rig" below; login `test`), go to `/profile/whats-new?preview=1`, tap "Walk me through it".
+Take one stop at a time and fix what he says in-seat while he moves on.
+1. **How he wants the words:** few and plain. Padding is slop in itself, and never explain the joke ("How AI slop
+   is this?" is gone; the row just says good / slop). The first card is his text, word for word. The words of the
+   other stops are mine and he has not seen them. All of them: `tour` in `client/src/data/whatsNew.js`.
+2. **His calls still open:** which corner the ghost haunts (`TOUR_GHOST_CORNER` in `TourGhost.jsx`, now bottom
+   right); whether "Nah, I'm good", "Let's go" and "Try it" sound like him.
+3. **Then the Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by
+   "like Mississippi Muscle"? Do the tabs need to START higher (four number tiles sit above them)? Where should
+   Regular / Blocks / Everything and the week buttons go? That last one is his "another problem": agree a design
+   before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
+4. **Then he says "push to main".** Before it: set the release `date` in `whatsNew.js` to the day it ships; he adds
+   `VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel (Production; confirmed missing Dec 25, so Dev feedback is hidden there)
+   and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS up to
+   `ab5e311`; the tour below landed after it and has NOT had that review. Prod's database is ready (checked Dec 25).
+   Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
+
+> **Dec 25, 2026 (desktop): the What's New tour walks through the real app (wn2), and a ghost stays if you
+> bail (wn1).** Client only, no migration. Hello and the end are a dialog; the six stops (nine screens) are a small
+> card above the nav while the real page behind it scrolls and takes taps. Order: arena, analytics, blocks (only if
+> you ever ran one), search ("Try it" opens the real search), AI, edit your screens. A score moves you to the next
+> stop. It ends on the page you started from and leaves your saved Analytics view alone.
+> How: `WhatsNewGate.jsx` is the one host, `lib/whatsNewTour.js` opens it, `lib/tourSteps.js` has the order.
+> `/analytics?scope=regular|blocks|all` shows a view without saving it; `{ state: { editLayout: false } }` ends edit mode.
+> The ghost is out only for someone who left with no score, no note and before the last card (`lib/tourGhost.js`).
+> Checked: 1163 unit, build, every stop at phone size (dark), Analytics and edit stops at desktop size (light). NOT checked: a real
+> phone, Classic, the four other palettes, the ghost next to a live workout bar.
+> Earlier Dec 24 notes: archive, top entry.
+
 ## ARCHIVED December 25, 2026 (desktop, the tour walks the app) -
 ## the Dec 24 START HERE and top notes, moved verbatim.
 

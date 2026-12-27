@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import * as feedbackApi from "../api/feedbackApi.js";
 import { ApiError } from "../api/http.js";
 import { LoadingState } from "../components/LoadingState.jsx";
+import { NAV_SECTIONS } from "../components/motion/navOrder.js";
 import { RELEASES } from "../data/whatsNew.js";
 import { SLOP_MAX, summarizeSlop } from "../lib/slopCheck.js";
 import "../styles/slop-board.css";
@@ -18,18 +19,18 @@ function formatWhen(iso) {
   }
 }
 
-/** The What's New scores, sloppiest first. The rows they come from stay in the list below. */
+/** The ratings by page, sloppiest first. The rows they come from stay in the list below. */
 function SlopBoard({ items }) {
   return summarizeSlop(items).map(({ releaseId, people, average, stops }) => {
     const release = RELEASES.find((r) => r.id === releaseId);
-    const titles = Object.fromEntries((release?.tour?.stops || []).map((s) => [s.id, s.title]));
+    const titles = Object.fromEntries(NAV_SECTIONS.map((s) => [s.key, s.label])); // SlopSun.jsx scores by page
     return (
       <section key={releaseId} className="dev-feedback-card slop-board">
         <h2 className="slop-board__title">
-          Slop check: {average} / {SLOP_MAX}
+          Rating: {average} / {SLOP_MAX}
         </h2>
         <p className="muted small slop-board__sub">
-          {release?.title || releaseId} · {people} {people === 1 ? "person" : "people"} · 1 is good, 10 is slop
+          {release?.title || releaseId} · {people} {people === 1 ? "person" : "people"} · 1 is slop, 10 is wicked
         </p>
         <ul className="slop-board__list">
           {stops.map((stop) => (

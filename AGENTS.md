@@ -128,6 +128,10 @@ laptop. GitHub redirects the old URL. Since Dec 25, 2026 the local folder is
   it," not a distinct environment).
 - `card--live` (accent L-bar) means exactly one thing: a live in-progress
   workout. Don't reuse it for other emphasis - the semantics are the point.
+- **Wherever there is a crown, you can pick it up and throw it** (Seth, Dec
+  26, 2026). Any crown a user can see, on any screen, uses the one shared
+  drawing (`PixelCrown.jsx`) and the one shared throw (`useCrownThrow.js`).
+  A new crown ships throwable, or it does not ship.
 - Page layouts (Home, Analytics) are edited on the page through one shared
   editor, `client/src/components/board/`. What exists and what can never be
   hidden (`locked`) is the registry in `client/src/lib/screenLayout.js`;
