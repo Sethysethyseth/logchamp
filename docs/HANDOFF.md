@@ -5,9 +5,9 @@
    trash it, then changed his mind the same night. The picture is an edited photo of LeBron James and this repo is
    PUBLIC; he calls it temporary. The tour's files are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`,
    `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`, the `tour` block in `whatsNew.js`): delete on his OK.
-2. **Out with agents (worktrees under `.claude/worktrees/`):** crowns (login crown = in-app crown, every crown
-   throwable, the finish-workout crown animation) and a report on basics that work on `main` but got lost on
-   `dev`. Seth wants that report as an itemized list with screenshots or videos; new `dev` features do not belong in it.
+2. **Out with agents (three, report-only):** basics that work on `main` but got lost on `dev`. Seth wants an itemized
+   list with screenshots or videos; new `dev` features do not belong in it. The crown work has LANDED (note below).
+   Ask him: had he moved the Start card down Home when the finish crown went missing?
 3. **Then the Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by
    "like Mississippi Muscle"? Do the tabs need to START higher (four number tiles sit above them)? Where should
    Regular / Blocks / Everything and the week buttons go? That last one is his "another problem": agree a design
@@ -36,7 +36,16 @@
 > New rule in AGENTS.md: wherever there is a crown, you can throw it.
 > The Dec 25 tour notes: archive, top entry.
 
-**New to try, on a phone:** scroll down Analytics and tap through its four tabs from there; put a second finger down half
+> **Dec 26, 2026 (desktop): crowns.** No migration. Login wears the same crown as Home's board (`PixelCrown art="board"`,
+> one grid in `room/pix.js`). Every crown can be picked up and thrown: boards on all five tabs, the logger strip, Profile's
+> shelf, Home's title, the desktop nav, Classic's wordmark, the saved stamp, the AI wait. Anything that can be thrown
+> carries `data-throw`, which tab swipe, arena pull and card drag leave alone. Crowns painted in a room: `arena.crowns()`.
+> NOT throwable, his call: the 5px crowned fans, the constellation, crown rain, the login-to-Home walk, Classic's backdrop.
+> The finish crown was never lost in code: it landed off screen when Home's Start card sits low (only `dev` can move it).
+> Now it lands on the arena board, and Classic scrolls to the card. NOT checked: a real phone, Safari, finishing a
+> block's workout, the History cat, hold-to-drag on Home cards.
+
+**New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half
 way through a tab swipe and an arena pull; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
 
 **Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
@@ -218,7 +227,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 26, 2026 (desktop `Sethy`, the sunshine).
+**Updated:** December 26, 2026 (desktop `Sethy`, the sunshine and the crowns).
 Before that: December 25 (`Sethy` computer set up; the tour).
 Older logs: archive, top entry.
 
