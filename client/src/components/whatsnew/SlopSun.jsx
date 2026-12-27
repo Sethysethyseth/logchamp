@@ -122,7 +122,7 @@ export function SlopSun({ userId, releaseId, calling }) {
   if (hidden && gone && isGhostRoute(pathname)) {
     return (
       <div className="slop-gone" role="status">
-        <p className="slop-gone__line">LeBron is gone. Got a critique? He&apos;s in your Profile.</p>
+        <p className="slop-gone__line">you just fucking killed him! nah just go to your profile and he&apos;ll be there.</p>
         <button
           type="button"
           className="btn btn-secondary"
