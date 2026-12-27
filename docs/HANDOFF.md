@@ -1,9 +1,9 @@
 # HANDOFF - current state
 
 **START HERE (next agent): finish the Dec 26 wave with Seth, then ship.**
-1. **The sunshine replaced the What's New tour** (Seth, Dec 26). Built and checked locally; he looks at it in the
-   side pane. Ask before the first push: the picture is an edited photo of LeBron James and this repo is PUBLIC.
-   He calls it temporary. The tour's files are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`,
+1. **The sunshine replaced the What's New tour** (Seth, Dec 26). On `dev`, and it STAYS: he said
+   trash it, then changed his mind the same night. The picture is an edited photo of LeBron James and this repo is
+   PUBLIC; he calls it temporary. The tour's files are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`,
    `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`, the `tour` block in `whatsNew.js`): delete on his OK.
 2. **Out with agents (worktrees under `.claude/worktrees/`):** crowns (login crown = in-app crown, every crown
    throwable, the finish-workout crown animation) and a report on basics that work on `main` but got lost on
@@ -20,7 +20,7 @@
 5. **For the pre-main review (Seth's ask, Dec 26):** check that this wave's code is dynamic, not hardcoded, and does
    not break at the edges: no data, long names, slow or failed requests, small screens, a second release after this one.
 
-> **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page except the
+> **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page (it scrolls away with the page) except the
 > logging ones (`SlopSun.jsx`, `styles/slop-sun.css`, `assets/sunshine.webp`): press it, rate the page you are on
 > 1 (straight slop) to 10 (wicked), type a note, send. THE SCALE TURNED ROUND: 10 used to be the slop end, so rows
 > now start "Rating " and old "Slop check " test rows are left out of the `/dev/feedback` averages (`lib/slopCheck.js`).
@@ -29,7 +29,7 @@
 > His head can be thrown (`useCrownThrow` with `threshold`, so a tap still opens the meter). Swipe the open meter and it
 > breaks into his colours and flies back into his head (`scatterBar` `picture` / `into`) to a soft tune
 > (`lib/sunshineTune.js`; an original, because "You Are My Sunshine" is under copyright). "Hide LeBron" sends him down
-> the drain into Profile (`suckIntoProfile.js`); Profile > Help > "Bring LeBron back" (`lib/sunshine.js`, per device and release).
+> the drain into Profile (`suckIntoProfile.js`); Profile > Help then shows his picture; tap it and he is back (`lib/sunshine.js`, per device and release).
 > Critiques are rows in the `Feedback` table, category `Slop`, read on `/dev/feedback` by reviewers only.
 > Checked in a phone-size browser: rating sent and stored, open, swipe, throw, hide, bring back, Classic, light, dark, two other palettes, desktop.
 > NOT checked: a real phone, how the tune sounds, the phone keyboard over the note box, a failed send.

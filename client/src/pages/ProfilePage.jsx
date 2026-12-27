@@ -8,6 +8,7 @@ import { canReviewFeedback } from "../lib/reviewerEmails.js";
 import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
 import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
 import { LayoutMap } from "../components/board/LayoutMap.jsx";
+import sunshine from "../assets/sunshine.webp";
 import { LATEST_RELEASE } from "../data/whatsNew.js";
 import { useLayout } from "../lib/layoutPref.js";
 import { setSunshineHidden, useSunshineHidden } from "../lib/sunshine.js";
@@ -175,13 +176,11 @@ export function ProfilePage() {
           {sunshineHidden ? (
             <button
               type="button"
-              className="settings-row settings-row--link settings-row--button"
+              className="settings-row settings-row--link settings-row--picture"
+              aria-label="Bring LeBron back"
               onClick={() => setSunshineHidden(LATEST_RELEASE.id, false)}
             >
-              <span className="settings-row__main">
-                <span className="settings-row__value">Bring LeBron back</span>
-                <span className="muted small">Rate a page, leave a critique</span>
-              </span>
+              <img src={sunshine} alt="" width={164} height={240} draggable={false} />
             </button>
           ) : null}
           {showDevFeedback ? <SettingsRow to="/dev/feedback" title="Dev feedback" /> : null}

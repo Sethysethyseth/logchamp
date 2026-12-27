@@ -4,9 +4,10 @@
    edges, so it fades into whatever theme is behind it. */
 
 /* z 35: over the page, the nav and the edit dock (30); under every sheet (80+)
-   and the update card (1000). Only the sun and the open panel take taps. */
+   and the update card (1000). Only the sun and the open panel take taps.
+   Part of the page, not the screen: scroll down and he is gone. */
 .slop-sun {
-  position: fixed;
+  position: absolute;
   top: env(safe-area-inset-top, 0px);
   left: 0;
   z-index: 35;
@@ -18,6 +19,11 @@
   .slop-sun {
     top: 66px;
     left: 8px;
+  }
+
+  /* Scrolls away under the masthead (5), not over it. */
+  .slop-sun:not(.slop-sun--open) {
+    z-index: 4;
   }
 }
 
@@ -42,7 +48,7 @@
 }
 
 /* In the air: over the nav and the meter, and no pose of his own. */
-.slop-sun:has([data-thrown]) {
+.slop-sun.slop-sun:has([data-thrown]) {
   z-index: 60;
 }
 

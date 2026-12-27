@@ -1974,10 +1974,16 @@ html[data-theme="dark"] .profile-hub-stat-tile {
   transition: background var(--motion-fast) var(--ease-standard);
 }
 
-/* The same row when it does something in place instead of going somewhere. */
-.settings-row--button {
+/* The same row as one picture to press (the hidden sunshine, SlopSun.jsx). */
+.settings-row--picture {
   width: 100%;
-  text-align: left;
+  justify-content: center;
+}
+
+.settings-row--picture img {
+  width: auto;
+  height: 96px;
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--color-warn-accent) 50%, transparent));
 }
 
 .settings-group > .settings-row--link:first-child {
