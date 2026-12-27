@@ -26,8 +26,10 @@ export function weekFaces({ sets = 0, workouts = 0, summary = null } = {}) {
   return faces;
 }
 
-/** A hall's hung board, `[line1, line2]`: History, Library or Profile. Library with a block shows its weeks under line 1. */
-export function hallLines(place, { workouts = 0, block = null, streak = 0 } = {}) {
+/** A hall's hung board, `[line1, line2]`: History, Library or Profile. Library with a block shows its weeks under line 1.
+ * Not `known` yet (loading, or it failed): the place's name, never a count of nothing. */
+export function hallLines(place, { workouts = 0, block = null, streak = 0, known = true } = {}) {
+  if (!known) return [place.toUpperCase(), "--"];
   if (place === "library") return block ? [block.label, ""] : ["NO BLOCK", "RUNNING"];
   if (place === "profile") return ["WORKOUTS", String(workouts)];
   if (streak >= 1) return ["STREAK", count(streak, "WEEK", "WEEKS")]; // the stands under it have a row per week

@@ -6,6 +6,8 @@ import { PasswordInput } from "../components/auth/PasswordInput.jsx";
 import { safeNextPath } from "../lib/safeNext.js";
 import { playCrownIntro } from "../components/motion/crownIntroStore.js";
 
+const SLOW_LOGIN_MS = 4000;
+
 export function LoginPage() {
   const { login: signIn, currentUser } = useAuth();
   const navigate = useNavigate();
@@ -24,6 +26,17 @@ export function LoginPage() {
     if (submitting || !currentUser) return;
     navigate(nextUrl, { replace: true });
   }, [currentUser, submitting, navigate, nextUrl]);
+
+  /* A sleeping server takes a while to wake: say so instead of just waiting. */
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_LOGIN_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [submitting]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -79,6 +92,9 @@ export function LoginPage() {
           Need an account? Register
         </Link>
       </div>
+      <p className="muted small auth-wait" role="status">
+        {slow ? "Waking the server. This can take a minute." : ""}
+      </p>
     </form>
   );
 }

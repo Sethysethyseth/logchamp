@@ -3,12 +3,22 @@ import "./glance.css";
 import { useArenaView } from "../../lib/arenaPref.js";
 import { paintGlance, releaseGlancePage } from "../../lib/glance.js";
 import { usePhone } from "../../lib/usePhone.js";
+import { useSkeletonWords } from "../../lib/useSkeletonWords.js";
+import { Barbell } from "../LoadingState.jsx";
 
 /** The glance's shape while its tab loads. */
 export function GlanceSkeleton() {
+  const words = useSkeletonWords();
   return (
     <>
-      <div className="glance__line skeleton__block" />
+      <div className={`glance__line${words ? " glance__wait" : " skeleton__block"}`} role="status" aria-label={words || "Loading"}>
+        {words ? (
+          <>
+            <Barbell plates={2} inline />
+            <span>{words}</span>
+          </>
+        ) : null}
+      </div>
       <div className="glance__box skeleton__block" />
       <div className="glance__line skeleton__block" />
     </>

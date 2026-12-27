@@ -2861,9 +2861,10 @@ export function SessionDetailPage() {
     });
   }, [session?.sessionExercises, setsByExercise]);
 
-  const load = useCallback(async () => {
+  /* `keepError`: reloading because something failed must not wipe the message about it. */
+  const load = useCallback(async ({ keepError = false } = {}) => {
     setLoading(true);
-    setError(null);
+    if (!keepError) setError(null);
     try {
       const data = await sessionApi.getSessionById(sessionId);
       setSession(data.session);
@@ -3496,6 +3497,17 @@ export function SessionDetailPage() {
 
   const pendingSetSavesRef = useRef(new Set());
   const setPatchChainsRef = useRef(new Map());
+  /* Edits that got no answer, by set: { setId: patch }. The newest one per set. */
+  const unsavedRef = useRef({});
+  const [unsavedCount, setUnsavedCount] = useState(0);
+  const [createFailed, setCreateFailed] = useState(false);
+  const noteUnsaved = useCallback((setId, patch) => {
+    const next = { ...unsavedRef.current };
+    if (patch) next[setId] = patch;
+    else delete next[setId];
+    unsavedRef.current = next;
+    setUnsavedCount(Object.keys(next).length);
+  }, []);
 
   const trackSetSave = useCallback((promise) => {
     const pending = pendingSetSavesRef.current;
@@ -3518,8 +3530,16 @@ export function SessionDetailPage() {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
-      while (pendingSetSavesRef.current.size > 0) {
-        await Promise.allSettled(Array.from(pendingSetSavesRef.current));
+      const drain = async () => {
+        while (pendingSetSavesRef.current.size > 0) {
+          await Promise.allSettled(Array.from(pendingSetSavesRef.current));
+        }
+      };
+      await drain();
+      if (Object.keys(unsavedRef.current).length > 0) {
+        sendUnsaved();
+        await drain();
+        if (Object.keys(unsavedRef.current).length > 0) return; // the notice says so; finishing now would lose them
       }
       const payload = (() => {
         // Template and block sessions already have a server name - do not rename on complete.
@@ -3661,7 +3681,7 @@ export function SessionDetailPage() {
       } catch (err) {
         if (writesFrozenRef.current) return;
         setError(err);
-        await load();
+        await load({ keepError: true });
       }
     },
     [sessionId, appendSetRow, load]
@@ -3687,6 +3707,7 @@ export function SessionDetailPage() {
 
         const data = await sessionApi.createSet(sessionId, body);
         if (writesFrozenRef.current) return null;
+        setCreateFailed(false);
         if (data?.set) {
           appendSetRow(data.set);
           return data.set;
@@ -3695,8 +3716,9 @@ export function SessionDetailPage() {
         return null;
       } catch (err) {
         if (writesFrozenRef.current) return null;
+        setCreateFailed(true);
         setError(err);
-        await load();
+        await load({ keepError: true });
         throw err;
       }
     },
@@ -3810,7 +3832,7 @@ export function SessionDetailPage() {
     } catch (err) {
       if (writesFrozenRef.current) return;
       setError(err);
-      await load();
+      await load({ keepError: true });
     } finally {
       setAdjustingSetCountExerciseId(null);
     }
@@ -3838,7 +3860,7 @@ export function SessionDetailPage() {
     } catch (err) {
       if (!writesFrozenRef.current) {
         setError(err);
-        await load();
+        await load({ keepError: true });
       }
       setSetCountConfirm(null);
     } finally {
@@ -3846,12 +3868,14 @@ export function SessionDetailPage() {
     }
   }
 
-  const applyUpdateSet = useCallback(async (setId, patch) => {
+  const applyUpdateSet = useCallback(async (setId, edit) => {
     if (writesFrozenRef.current) return;
     setError(null);
+    const patch = { ...unsavedRef.current[setId], ...edit }; // with whatever of this set never got through
     try {
       const data = await sessionApi.updateSet(setId, patch);
       if (writesFrozenRef.current) return;
+      noteUnsaved(setId, null);
       const apiSet = data?.set;
       if (apiSet && typeof apiSet === "object") {
         setSession((prev) => {
@@ -3878,10 +3902,15 @@ export function SessionDetailPage() {
       }
     } catch (err) {
       if (writesFrozenRef.current) return;
+      /* The server said no: show what it has. No answer, or it broke: what was
+         typed stays on screen, and the notice offers to send it again. */
+      const refused = err?.status >= 400 && err.status < 500 && err.status !== 429;
+      noteUnsaved(setId, refused ? null : patch);
+      if (!refused) return;
       setError(err);
-      await load();
+      await load({ keepError: true });
     }
-  }, [load]);
+  }, [load, noteUnsaved]);
 
   // Rapid entry fires PATCHes for the same set in quick succession; each one
   // carries the full row, so out-of-order arrival lets an older payload win.
@@ -3905,6 +3934,10 @@ export function SessionDetailPage() {
     [applyUpdateSet, trackSetSave]
   );
 
+  function sendUnsaved() {
+    for (const [setId, patch] of Object.entries(unsavedRef.current)) void onUpdateSet(Number(setId), patch);
+  }
+
   const onDeleteSet = useCallback(
     async (setId, { skipConfirm = false } = {}) => {
       if (writesFrozenRef.current) return;
@@ -3917,17 +3950,18 @@ export function SessionDetailPage() {
       try {
         await sessionApi.deleteSet(setId);
         if (writesFrozenRef.current) return;
+        noteUnsaved(setId, null);
         removeSetRow(setId);
         setDeleteSetId(null);
       } catch (err) {
         if (writesFrozenRef.current) return;
         setError(err);
-        await load();
+        await load({ keepError: true });
       } finally {
         setDeleteSetBusy(false);
       }
     },
-    [removeSetRow, load]
+    [removeSetRow, load, noteUnsaved]
   );
 
   const onDeleteExercise = useCallback(
@@ -4574,6 +4608,25 @@ export function SessionDetailPage() {
       ) : null}
 
       <ErrorMessage error={error} />
+
+      {!isCompleted && (unsavedCount > 0 || createFailed) ? (
+        <div className="session-unsaved" role="alert">
+          <span>
+            {unsavedCount > 0
+              ? `${unsavedCount === 1 ? "A set" : `${unsavedCount} sets`} didn't save.`
+              : "A set didn't save. Tap back into it to try again."}
+          </span>
+          {unsavedCount > 0 ? (
+            <button type="button" className="btn btn-secondary btn--compact" onClick={sendUnsaved}>
+              Try again
+            </button>
+          ) : (
+            <button type="button" className="btn btn-secondary btn--compact" onClick={() => setCreateFailed(false)}>
+              OK
+            </button>
+          )}
+        </div>
+      ) : null}
 
       {!isCompleted ? (
         isFromBlock ? (

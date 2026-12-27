@@ -633,7 +633,7 @@ export function ArenaStage() {
   const stageRef = useRef(null);
   const { pathname, search } = useLocation();
   const tour = useArenaTour();
-  const { sessions, activeSession } = useActiveSession();
+  const { sessions, activeSession, lastRefreshAt } = useActiveSession();
   const activeId = activeSession?.id ?? null;
   const [place, facet] = placeFor(pathname, activeId);
   const live = activeId != null;
@@ -903,6 +903,12 @@ export function ArenaStage() {
   useEffect(() => {
     arenaRef.current?.set({ block });
   }, [block]);
+
+  const workoutsKnown = lastRefreshAt > 0;
+  const blockKnown = published.block !== undefined;
+  useEffect(() => {
+    arenaRef.current?.set({ workoutsKnown, blockKnown });
+  }, [workoutsKnown, blockKnown]);
 
   /* History follows the workout you have open; with none, the newest fan. */
   const selectedId = selectedIdFor(pathname, activeId);

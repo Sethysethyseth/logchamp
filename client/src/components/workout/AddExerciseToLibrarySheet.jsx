@@ -154,6 +154,7 @@ function Sheet({
 
   const titleId = useId();
   const nameInputRef = useRef(null);
+  const sheetRef = useRef(null);
   const mountedRef = useRef(false);
 
   const [startName] = useState(() => String((isEdit ? exercise?.name : initialName) ?? "").trim());
@@ -186,7 +187,7 @@ function Sheet({
   useEffect(() => {
     mountedRef.current = true;
     // Leave the keyboard down when there is a name already: the rest is taps.
-    if (!startName) nameInputRef.current?.focus();
+    (startName ? sheetRef : nameInputRef).current?.focus();
     const timer = setTimeout(() => setReady(true), FIRST_LOOKUP_MAX_MS);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -343,7 +344,7 @@ function Sheet({
   else if (isEdit && nameDiffers) hint = "Past workouts will show the new name.";
 
   return (
-    <div className="add-exercise-library-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div ref={sheetRef} tabIndex={-1} className="add-exercise-library-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <button
         type="button"
         className="add-exercise-library-sheet__backdrop"

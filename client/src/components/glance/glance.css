@@ -87,6 +87,13 @@
   height: auto;
 }
 
+/* A slow load says so (GlanceSkeleton). */
+.glance__wait {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .glance__line b {
   color: var(--color-text);
 }

@@ -172,6 +172,8 @@ export function createArena(canvas, strip) {
     rainTop: 0, // canvas rows above the screen when the rain started
     holding: false, // a Start button is held on Home
     towerAt: [0, 0], // a workout start lights the towers one at a time
+    workoutsKnown: false, // the workouts have loaded
+    blockKnown: false, // so has whether a block is running
     stoodAt: 0, // when s.stand last changed
     homeFaces: null, // [[line1, line2], ...] Home's week faces (arenaBoards.weekFaces); null = sets / workouts
     stand: null, // the Analytics view's { key, lines, gear | bodies | plan } (arenaPlatform.js); null = an empty platform
@@ -524,7 +526,7 @@ export function createArena(canvas, strip) {
 
   /* What a hall's picture is made of. */
   function hallFacts(name) {
-    const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak });
+    const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak, known: name === "library" ? s.blockKnown : s.workoutsKnown });
     if (name === "history") return { lines, crowd: s.crowd, spot: s.spot, workouts: s.seats, weeks: keepsakeWeeks(s.bestStreak) };
     if (name === "library") return { lines, cells: s.block ? s.block.cells : null };
     return { lines, earned: banners(s.seats).map((b) => b.earned) };

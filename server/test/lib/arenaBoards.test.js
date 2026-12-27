@@ -70,6 +70,9 @@ describe("the halls' boards", () => {
 
   test("Profile counts workouts, toward its banners", () => {
     expect(hallLines("profile", { workouts: 0, streak: 0 })).toEqual(["WORKOUTS", "0"]);
+    for (const place of ["library", "history", "profile"]) {
+      expect(hallLines(place, { known: false })).toEqual([place.toUpperCase(), "--"]); // still loading
+    }
     expect(hallLines("profile", { workouts: 24, streak: 8 })).toEqual(["WORKOUTS", "24"]);
   });
 });
