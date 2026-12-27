@@ -1,7 +1,5 @@
 # HANDOFF - current state
 
-CLOUD STANDBY: OPEN (a cloud run on Dec 27, 3:30 AM does the last look at the review fixes; the desktop deletes this line if it gets there first).
-
 **START HERE (next agent): finish the Dec 26 wave with Seth, then ship.**
 1. **The sunshine replaced the What's New tour** (Seth, Dec 26). On `dev`, and it STAYS: he said
    trash it, then changed his mind the same night. The picture is an edited photo of LeBron James and this repo is
@@ -28,17 +26,28 @@ CLOUD STANDBY: OPEN (a cloud run on Dec 27, 3:30 AM does the last look at the re
 >   The finish crown lands on the arena board when its card is off screen, white while the board says SAVED, only on Home.
 > - **Back from `main`:** Execution says when a block is left out, hold the mouse to look closer, numbers roll after a swipe,
 >   the due muscle on the board, sets on the week card, arrow keys in the look picker, "Yours" on a saved palette.
-> - **A set that gets no answer** keeps what you typed and shows "A set didn't save / Try again"; Finish sends it first and will
->   not close the workout without it (`unsavedRef`, `SessionDetailPage.jsx`). Leaving the page still loses it. Was silent on `main` too.
+> - **A set that gets no answer** keeps what you typed, a changed set and a new one, and shows "A set didn't save / Try again"; Finish
+>   sends it first and will not close the workout without it (`unsavedRef`, `createFailuresRef`, `SessionDetailPage.jsx`). Leaving
+>   the page still loses it. Was silent on `main` too.
 > - **Waiting says so:** Analytics, History and Library glances (`useSkeletonWords`), login while the server wakes; a hall's
 >   board shows its name until its numbers are in (`known` in `hallLines`).
-> - **PRE-MAIN REVIEW: PASS** (three reviewers and two comparison passes over `main..dev`, ruled by Opus, Dec 26). No blockers;
->   everything they found is fixed except: `/sessions/mine` is about 3x bigger than on `main` and polled every 20 s (a lighter
->   query, later); focus is not held inside the Start picker or the exercise sheet (same on `main`).
-> - **NOT checked:** a real phone, Safari, how the tune sounds, the phone keyboard over the note box, finishing a block's workout.
+> - **PRE-MAIN REVIEW: PASS WITH FIXES** (Dec 26 review of `main..dev`, then a last look at `d183c70..239cff8` by the cloud, Dec 27).
+>   The last look read that diff and tried saves without signal in a phone-size browser on a local copy. Found and fixed:
+>   - "Try again" tapped straight from the field put the OLD number back over the one just typed.
+>   - A NEW set that did not save was wiped off the screen (quick logs and block days), and Finish closed the workout without it.
+>   **`main` vs `dev`:** no fuller write-up exists, only item 2 above, "Back from `main`" and 8bcd5ec. Compared again: all of it
+>   holds (read in the code, not on a phone). One more loss, fixed: Strength says "same effort, 8 RPE" again for sets logged in RPE.
+>   Left for Seth: item 2 only.
+>   **Efficiency:** fixed: opening the app loaded every workout twice (`TabWarm.jsx`, `SessionsPage` `warm`). Later: `/sessions/mine`
+>   3x bigger, polled every 20 s; Analytics numbers fetched on every open, then again on arrival (`prefetchAnalytics.js`); a lift in
+>   Regular reads all sets twice (`analyticsAccess.js` `loadExerciseDetail`); a summary waits for its first queries before the
+>   all-time one (`loadSummary`, same on `main`); the Library warm-up repeats calls Home made; matching own lifts is slow once per
+>   server start (`exerciseController.js:265`); app code 943 -> 1,089 kB (gzip 273 -> 336), no page loads on demand.
+>   Also left: focus is not held inside the Start picker or the exercise sheet (same on `main`).
+> - **NOT checked:** a real phone, Safari, how the tune sounds, the phone keyboard over the note box, integration tests on the Dec 27 fixes (client only).
 
 **New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half
-way through a tab swipe and an arena pull; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
+way through a tab swipe and an arena pull; airplane mode, log a set, tap Finish, signal back, Try again; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
 
 **Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
 these he tried. Not blockers for the review; worth a pass before "push to main":
@@ -219,8 +228,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 26, 2026 (desktop `Sethy`, the sunshine and the crowns).
-Before that: December 25 (`Sethy` computer set up; the tour).
+**Updated:** December 27, 2026 (cloud, last look before `main`).
+Before that: December 26 (`Sethy`, the sunshine and the crowns), December 25 (`Sethy` computer set up; the tour).
 Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes

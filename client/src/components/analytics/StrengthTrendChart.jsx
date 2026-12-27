@@ -1,6 +1,7 @@
 import "../../styles/analytics-strength.css";
 import "../../styles/analytics-lifts.css";
 import { liftGain } from "../../lib/liftGain.js";
+import { formatEffort } from "../../lib/effortDisplay.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { formatEstimate, formatWeight } from "../../lib/weightDisplay.js";
 import { StrengthEmptyGhost } from "./EmptyStateGhosts.jsx";
@@ -199,10 +200,11 @@ function LiftRow({ ex, index, pressed, onPick }) {
   );
 }
 
-/** What a gain is measured against: "same effort, 2 reps left" or "top set". */
+/** What a gain is measured against: "same effort, 2 reps left" ("same effort, 8 RPE" when it was logged in RPE) or "top set". */
 export function gainBasis(gain, ex) {
   if (gain?.kind !== "effort") return "top set";
-  const rir = ex.matchedEffortTrend?.rir;
+  const { rir, effortUnit } = ex.matchedEffortTrend ?? {};
+  if (rir != null && effortUnit === "rpe") return `same effort, ${formatEffort({ rir, effortUnit })}`;
   return rir == null ? "same effort" : `same effort, ${formatRepsValue(rir)} ${Number(rir) === 1 ? "rep" : "reps"} left`;
 }
 

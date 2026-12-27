@@ -3,6 +3,7 @@ import { NumField } from "../ui/NumField.jsx";
 import { EffortCapWarn } from "./EffortCapWarn.jsx";
 import { parseSeconds } from "./parseSeconds.js";
 import { isOverEffortCap } from "./planHelpers.js";
+import { registerLiveSetDraftFlush } from "../../../lib/confirmLeaveLiveSession.js";
 import { isRestLogTap } from "../../../lib/restLeave.js";
 import {
   doseGhostFromPlan,
@@ -137,6 +138,7 @@ export const BlockSetRow = memo(function BlockSetRow({
   const canLogRef = useRef(canLogAsPlanned);
   const promotingRef = useRef(false);
   const lastSentKeyRef = useRef(null);
+  const failedKeyRef = useRef(null); // a new set that did not save: not again by itself, only when asked or changed
   // A row that just stopped being a parent-owned draft (its set was created)
   // has a stale blank localDraft; it must adopt the saved set even while
   // focus sits inside the row (the tapped set number), or the autosave
@@ -288,6 +290,7 @@ export const BlockSetRow = memo(function BlockSetRow({
       }
     } catch {
       lastSentKeyRef.current = null;
+      failedKeyRef.current = k;
     } finally {
       promotingRef.current = false;
     }
@@ -336,9 +339,9 @@ export const BlockSetRow = memo(function BlockSetRow({
       if (!blockDraftHasDose(cur, timedMode)) return;
       if (isNonIntegerRir(cur.rir)) return;
       const k = payloadKey(promotionPayloadFromDraft(cur));
-      if (k === lastSentKeyRef.current) return;
+      if (k === lastSentKeyRef.current || k === failedKeyRef.current) return;
       const t = setTimeout(() => {
-        if (writesFrozenRef?.current) return;
+        if (writesFrozenRef?.current || k === failedKeyRef.current) return;
         if (!canLogRef.current) return;
         void tryPromote();
       }, 900);
@@ -350,6 +353,10 @@ export const BlockSetRow = memo(function BlockSetRow({
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, disabled, isDraft, tryPromote, timedMode]);
+
+  const promoteRef = useRef(null);
+  promoteRef.current = tryPromote; // does nothing for a set that exists already
+  useEffect(() => registerLiveSetDraftFlush(() => void promoteRef.current()), []);
 
   async function onChkTap() {
     if (!canLogRef.current) return;

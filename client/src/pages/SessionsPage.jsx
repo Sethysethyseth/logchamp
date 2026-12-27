@@ -75,7 +75,8 @@ function rowFacts(s, unit) {
   };
 }
 
-export function SessionsPage() {
+/** `warm`: drawn unseen for its picture (TabWarm.jsx), from the workouts the app has just loaded. */
+export function SessionsPage({ warm = false }) {
   const cached = peekHistorySessions();
   const [sessions, setSessions] = useState(cached || []);
   const [loading, setLoading] = useState(!cached);
@@ -116,8 +117,8 @@ export function SessionsPage() {
   }
 
   useEffect(() => {
-    load();
-  }, []);
+    if (!(warm && cached)) load();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
 
   /* Newest activity first, grouped by month so a long history scans by
      eye instead of by scrolling. */
