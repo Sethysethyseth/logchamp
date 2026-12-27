@@ -4,13 +4,32 @@ import sunshine from "../../assets/sunshine.webp";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { SLOP_MAX, SLOP_NOTE_MAX } from "../../lib/slopCheck.js";
 import { saveSlopDraft, sendSlop } from "../../lib/slopDraft.js";
+import { setSunshineHidden, useSunshineHidden } from "../../lib/sunshine.js";
+import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
+import { playSunshineTune, stopSunshineTune } from "../../lib/sunshineTune.js";
 import { isGhostRoute } from "../../lib/tourGhost.js";
 import { NAV_SECTIONS, sectionIndexOf } from "../motion/navOrder.js";
+import { useCrownThrow } from "../motion/useCrownThrow.js";
+import { useSwipeDismiss } from "../motion/useSwipeDismiss.js";
+import { suckIntoProfile } from "./suckIntoProfile.js";
 import "../../styles/whats-new-tour.css";
 import "../../styles/slop-sun.css";
 
 const SCORES = Array.from({ length: SLOP_MAX }, (_, i) => i + 1);
 const THANKS_MS = 1600;
+const GONE_MS = 7000;
+const nothing = () => {};
+/* The meter closes the way it opened: back into his head. */
+const FOLD = [{ clipPath: "circle(130% at 23px 23px)" }, { clipPath: "circle(12px at 23px 23px)", opacity: 0.7 }];
+const FOLD_MS = 220;
+/* The meter, or its pixels, are back in his head. */
+const GULP = [
+  { transform: "scale(1)" },
+  { transform: "scale(1.38, 1.2)", filter: "brightness(1.5)", offset: 0.3 },
+  { transform: "scale(0.92, 1.08)", offset: 0.65 },
+  { transform: "scale(1)" },
+];
+const GULP_MS = 460;
 
 /**
  * The sunshine in the top left (Seth, Dec 26): press it on any page and the
@@ -18,6 +37,10 @@ const THANKS_MS = 1600;
  * was given on; "Send it" sends every score and the note as one feedback row
  * (lib/slopCheck.js). One that did not arrive waits on the device and goes out
  * the next time the app opens (lib/slopDraft.js). Off the logging pages.
+ * Swipe the open meter any way and it breaks into his colours and goes back
+ * into his head, to a soft tune. Drag his head and it is thrown, like a crown
+ * (useCrownThrow.js). "Hide LeBron" sends him down the drain into the Profile
+ * tab, where he can be brought back (lib/sunshine.js).
  * `calling`: the update card just pointed here, so it shines for a moment.
  */
 export function SlopSun({ userId, releaseId, calling }) {
@@ -27,35 +50,100 @@ export function SlopSun({ userId, releaseId, calling }) {
   const [scores, setScores] = useState({});
   const [note, setNote] = useState("");
   const [sending, setSending] = useState("idle"); // idle | busy | sent | failed
-  const sunRef = useRef(null);
+  const [gone, setGone] = useState(false); // the "LeBron is gone" note
+  const hidden = useSunshineHidden(releaseId);
+  const faceRef = useRef(null);
+  const poseRef = useRef(null);
+  const gulp = () => poseRef.current?.animate(GULP, { duration: GULP_MS, easing: "ease-out" });
 
   const page = NAV_SECTIONS[sectionIndexOf(pathname)] || { key: "app", label: "LogChamp" };
   const score = scores[page.key];
   const something = Object.keys(scores).length > 0 || note.trim() !== "";
   const busy = sending === "busy";
-  const shown = isGhostRoute(pathname);
+  const shown = isGhostRoute(pathname) && !hidden;
+  const sunRef = useCrownThrow(shown, { threshold: 6, onPlay: nothing });
+  const { ref: panelRef, handlers: swipe } = useSwipeDismiss({
+    onDismiss: () => {
+      setOpen(false);
+      playSunshineTune();
+    },
+    resetKey: open,
+    scatter: {
+      picture: () => faceRef.current,
+      into: () => faceRef.current,
+      onLand: gulp,
+    },
+  });
+
+  function close() {
+    const panel = panelRef.current;
+    const done = () => setOpen(false);
+    if (!panel || prefersReducedMotion()) {
+      done();
+      return;
+    }
+    if (panel.dataset.folding !== undefined) return;
+    panel.dataset.folding = "";
+    panel.animate(FOLD, { duration: FOLD_MS, easing: "ease-in", fill: "forwards" }).finished.then(() => {
+      done();
+      gulp();
+    }, nothing);
+  }
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
 
   useEffect(() => {
     if (!open) return undefined;
     function onKeyDown(e) {
       if (e.key !== "Escape") return;
-      setOpen(false);
+      closeRef.current();
       sunRef.current?.focus({ preventScroll: true });
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [open, sunRef]);
+
+  useEffect(() => {
+    if (!gone) return undefined;
+    const timer = window.setTimeout(() => setGone(false), GONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [gone]);
+
+  useEffect(() => stopSunshineTune, []);
 
   useEffect(() => {
     if (sending !== "sent") return undefined;
-    const timer = window.setTimeout(() => {
-      setOpen(false);
-      setSending("idle");
-    }, THANKS_MS);
+    const timer = window.setTimeout(() => closeRef.current(), THANKS_MS);
     return () => window.clearTimeout(timer);
   }, [sending]);
 
+  if (hidden && gone && isGhostRoute(pathname)) {
+    return (
+      <div className="slop-gone" role="status">
+        <p className="slop-gone__line">LeBron is gone. Got a critique? He&apos;s in your Profile.</p>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            setGone(false);
+            setSunshineHidden(releaseId, false);
+          }}
+        >
+          Undo
+        </button>
+      </div>
+    );
+  }
   if (!shown) return null;
+
+  function hide() {
+    suckIntoProfile(faceRef.current);
+    setOpen(false);
+    setGone(true);
+    setSunshineHidden(releaseId, true);
+  }
 
   async function send(e) {
     e.preventDefault();
@@ -86,26 +174,47 @@ export function SlopSun({ userId, releaseId, calling }) {
         aria-label="Slop meter"
         aria-expanded={open}
         aria-controls="slop-sun-panel"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (open) {
+            close();
+            return;
+          }
+          if (sending === "sent") setSending("idle");
+          setOpen(true);
+        }}
       >
-        <img className="slop-sun__face" src={sunshine} alt="" width={164} height={240} draggable={false} />
+        <span ref={poseRef} className="slop-sun__pose">
+          <img ref={faceRef} data-crown="" className="slop-sun__face" src={sunshine} alt="" width={164} height={240} draggable={false} />
+        </span>
       </button>
       {open ? (
-        <form id="slop-sun-panel" className="slop-sun__panel" aria-label={`Slop meter, ${page.label}`} onSubmit={send}>
+        <form
+          id="slop-sun-panel"
+          className="slop-sun__panel"
+          aria-label={`Slop meter, ${page.label}`}
+          onSubmit={send}
+          ref={panelRef}
+          {...swipe}
+        >
           {sending === "sent" ? (
             <p className="slop-sun__title" role="status">
               Got it. Thanks.
             </p>
           ) : (
             <>
-              <p className="slop-sun__title">{page.label}</p>
+              <div className="slop-sun__top">
+                <p className="slop-sun__title">{page.label}</p>
+                <button type="button" className="slop-sun__hide" onClick={hide}>
+                  Hide LeBron
+                </button>
+              </div>
               <div className="wn-slop__row" role="group" aria-label="Rating, 1 slop to 10 wicked">
                 {SCORES.map((n) => (
                   <button
                     key={n}
                     type="button"
                     className={`wn-slop__n${score >= n ? " wn-slop__n--on" : ""}`}
-                    style={{ "--slop": `${((SLOP_MAX - n) / (SLOP_MAX - 1)) * 100}%` }}
+                    style={{ "--slop": `${((SLOP_MAX - n) / (SLOP_MAX - 1)) * 100}%`, "--n": n }}
                     aria-label={String(n)}
                     aria-pressed={score === n}
                     disabled={busy}
@@ -122,6 +231,7 @@ export function SlopSun({ userId, releaseId, calling }) {
                 maxLength={SLOP_NOTE_MAX}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
+                onPointerDown={(e) => e.stopPropagation()} // picking words here is not a swipe
                 readOnly={busy}
                 placeholder="Like it? Hate it? Want more of it?"
                 aria-label="Your note"

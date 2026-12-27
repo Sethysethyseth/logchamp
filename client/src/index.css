@@ -1974,6 +1974,12 @@ html[data-theme="dark"] .profile-hub-stat-tile {
   transition: background var(--motion-fast) var(--ease-standard);
 }
 
+/* The same row when it does something in place instead of going somewhere. */
+.settings-row--button {
+  width: 100%;
+  text-align: left;
+}
+
 .settings-group > .settings-row--link:first-child {
   border-top: none;
 }

@@ -34,6 +34,7 @@ import { createShedder, scatterBar } from "./pixelScatter.js";
  *   flick, and it breaks into pixels that leave the way it was thrown;
  *   with `toHome` its accent pixels fly to the Home tab. Otherwise it
  *   springs back. Reduced motion: same recognition, zero motion.
+ *   Its other options go straight to `scatterBar` (`picture`, `into`, `onLand`).
  *
  * @param {{ onDismiss?: () => void, resetKey?: unknown, scatter?: { toHome?: boolean, accentSelector?: string } }} opts
  *   `resetKey` - when it changes, any thrown-out / mid-gesture styling is

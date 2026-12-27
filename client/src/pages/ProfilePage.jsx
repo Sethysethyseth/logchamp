@@ -8,7 +8,9 @@ import { canReviewFeedback } from "../lib/reviewerEmails.js";
 import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
 import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
 import { LayoutMap } from "../components/board/LayoutMap.jsx";
+import { LATEST_RELEASE } from "../data/whatsNew.js";
 import { useLayout } from "../lib/layoutPref.js";
+import { setSunshineHidden, useSunshineHidden } from "../lib/sunshine.js";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
 import { countCompleted, countThisWeek, weekStreak } from "../lib/profileStats.js";
 import { nextMilestone } from "../lib/glanceFacts.js";
@@ -71,6 +73,7 @@ export function ProfilePage() {
   const { sessions, loading: sessionsLoading } = useActiveSession();
   const navigate = useNavigate();
   const layout = useLayout();
+  const sunshineHidden = useSunshineHidden(LATEST_RELEASE?.id);
   const [searchParams] = useSearchParams();
   const whatsNewPreview = isWhatsNewPreview(searchParams.toString());
   const [loggingOut, setLoggingOut] = useState(false);
@@ -169,6 +172,18 @@ export function ProfilePage() {
         </SettingsGroup>
         <SettingsGroup id="help" title="Help">
           <SettingsRow to="/profile/feedback" title="Send feedback" />
+          {sunshineHidden ? (
+            <button
+              type="button"
+              className="settings-row settings-row--link settings-row--button"
+              onClick={() => setSunshineHidden(LATEST_RELEASE.id, false)}
+            >
+              <span className="settings-row__main">
+                <span className="settings-row__value">Bring LeBron back</span>
+                <span className="muted small">Rate a page, leave a critique</span>
+              </span>
+            </button>
+          ) : null}
           {showDevFeedback ? <SettingsRow to="/dev/feedback" title="Dev feedback" /> : null}
         </SettingsGroup>
       </div>

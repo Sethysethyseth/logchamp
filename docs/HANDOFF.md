@@ -17,6 +17,8 @@
    and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS up to
    `ab5e311`; everything after it has NOT had that review. Prod's database is ready (checked Dec 25).
    Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
+5. **For the pre-main review (Seth's ask, Dec 26):** check that this wave's code is dynamic, not hardcoded, and does
+   not break at the edges: no data, long names, slow or failed requests, small screens, a second release after this one.
 
 > **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page except the
 > logging ones (`SlopSun.jsx`, `styles/slop-sun.css`, `assets/sunshine.webp`): press it, rate the page you are on
@@ -24,8 +26,13 @@
 > now start "Rating " and old "Slop check " test rows are left out of the `/dev/feedback` averages (`lib/slopCheck.js`).
 > The pop-up (`UpdateHello.jsx`) is his message word for word (`hello` in `whatsNew.js`), then the bullets. By
 > itself only on prod; on staging `/profile/whats-new?preview=1`, "Show me the card".
-> Checked in a phone-size browser: rating sent and stored, Classic, light, dark, two other palettes, desktop.
-> NOT checked: a real phone, the phone keyboard over the note box, a failed send.
+> His head can be thrown (`useCrownThrow` with `threshold`, so a tap still opens the meter). Swipe the open meter and it
+> breaks into his colours and flies back into his head (`scatterBar` `picture` / `into`) to a soft tune
+> (`lib/sunshineTune.js`; an original, because "You Are My Sunshine" is under copyright). "Hide LeBron" sends him down
+> the drain into Profile (`suckIntoProfile.js`); Profile > Help > "Bring LeBron back" (`lib/sunshine.js`, per device and release).
+> Critiques are rows in the `Feedback` table, category `Slop`, read on `/dev/feedback` by reviewers only.
+> Checked in a phone-size browser: rating sent and stored, open, swipe, throw, hide, bring back, Classic, light, dark, two other palettes, desktop.
+> NOT checked: a real phone, how the tune sounds, the phone keyboard over the note box, a failed send.
 > New rule in AGENTS.md: wherever there is a crown, you can throw it.
 > The Dec 25 tour notes: archive, top entry.
 

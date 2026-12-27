@@ -35,14 +35,17 @@ const STEP_DEG = 4; // the crown turns in pixel-art steps, not smoothly
  * - `canGrab(event)`: false refuses the press (it was not on the crown).
  * - `onPlay(on)`: the crown was picked up / has landed. The default holds the
  *   page loader open (crownIntroStore).
- * The login screen adds a third (LoginCity.jsx):
+ * - `threshold`: a press only becomes a grab once the finger has moved that many
+ *   px, so a tap stays an ordinary click; the click that ends a throw is
+ *   swallowed. For a thing that is also a button (SlopSun.jsx).
+ * The login screen adds another (LoginCity.jsx):
  * - `launch({ vx, vy, half, home })`: asked on letting go. A target `{ x, y, scale,
  *   onFly(x, y), onHit(), backMs }` takes the crown there instead of letting it
  *   fall; it is back `backMs` after the hit. With `back` (`{ ms, at(t), onFly(p),
  *   onLand() }`) it does not vanish at the hit: it flies on along `at(t)`, home
  *   again. `home` is its place at rest. Null = an ordinary throw.
  */
-export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch } = {}) {
+export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch, threshold = 0 } = {}) {
   const ref = useRef(null);
   const optsRef = useRef({ canGrab, onPlay, launch });
   useEffect(() => {
@@ -56,6 +59,8 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
 
     let raf = 0;
     let timer = 0;
+    let press = null; // a press that has not moved far enough to be a grab yet
+    let threw = false; // the click after this one belongs to a throw
     /* { id, cx0, cy0, half, k2, x, y, a, w, vx, vy,   the body: centre, angle, spin, speed
          gx, gy,                                        the grab point, in the crown's own axes
          px, py, pvx, pvy,                              the finger and its smoothed speed
@@ -175,6 +180,24 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
     const onDown = (e) => {
       if (toy || e.button > 0) return;
       if (optsRef.current.canGrab && !optsRef.current.canGrab(e)) return;
+      threw = false;
+      if (!threshold) {
+        grab(e);
+        return;
+      }
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      hold(e);
+    };
+
+    const hold = (e) => {
+      try {
+        coin.setPointerCapture(e.pointerId);
+      } catch {
+        /* the moves still arrive while the finger stays on the coin */
+      }
+    };
+
+    const grab = (e) => {
       const seen = crown.getBoundingClientRect(); // mid-toss, as drawn
       crown.style.animation = "none";
       crown.style.transform = "none";
@@ -217,17 +240,19 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
       };
       coin.dataset.thrown = "";
       optsRef.current.onPlay(true);
-      try {
-        coin.setPointerCapture(e.pointerId);
-      } catch {
-        /* the moves still arrive while the finger stays on the coin */
-      }
+      hold(e);
       paint();
       raf = requestAnimationFrame(tick);
       e.preventDefault();
     };
 
     const onMove = (e) => {
+      if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > threshold) {
+        press = null;
+        threw = true;
+        grab(e);
+        return;
+      }
       if (!toy || toy.id !== e.pointerId) return;
       const now = performance.now();
       toy.px = e.clientX;
@@ -236,7 +261,15 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
       while (toy.trail.length > 2 && now - toy.trail[0][0] > 90) toy.trail.shift();
     };
 
+    const onClick = (e) => {
+      if (!threw) return;
+      threw = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
     const onUp = (e) => {
+      press = null;
       if (!toy || toy.id !== e.pointerId) return;
       const now = performance.now();
       const [t0, x0, y0] = toy.trail[0];
@@ -258,15 +291,17 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
     coin.addEventListener("pointerup", onUp);
     coin.addEventListener("pointercancel", onUp);
     coin.addEventListener("lostpointercapture", onUp);
+    coin.addEventListener("click", onClick, true);
     return () => {
       coin.removeEventListener("pointerdown", onDown);
       coin.removeEventListener("pointermove", onMove);
       coin.removeEventListener("pointerup", onUp);
       coin.removeEventListener("pointercancel", onUp);
       coin.removeEventListener("lostpointercapture", onUp);
+      coin.removeEventListener("click", onClick, true);
       reset();
     };
-  }, [active]);
+  }, [active, threshold]);
 
   return ref;
 }

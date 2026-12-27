@@ -43,21 +43,74 @@ function inkRects(el) {
   return out;
 }
 
-function homeTarget() {
-  const icon = document.querySelector(".bottom-nav .bottom-nav__item .bottom-nav__icon");
+function targetOf(icon) {
   if (!icon) return null;
   const r = icon.getBoundingClientRect();
   if (!r.width || !r.height) return null; // desktop: the bottom nav is not shown
   return { icon, x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
+function homeTarget() {
+  return targetOf(document.querySelector(".bottom-nav .bottom-nav__item .bottom-nav__icon"));
+}
+
+/** A section's place in whichever nav is on screen (phone tab bar or desktop masthead), or null. */
+export function navTarget(path) {
+  return (
+    targetOf(document.querySelector(`.bottom-nav a[href="${path}"] .bottom-nav__icon`)) ||
+    targetOf(document.querySelector(`.nav-main-links a[href="${path}"]`))
+  );
+}
+
+/** Something landed in that tab: it pops, with a haptic tick. */
+export function pingIcon(icon) {
+  icon.classList.remove("bottom-nav__icon--pinged");
+  void icon.getBoundingClientRect(); // restart the pop
+  icon.classList.add("bottom-nav__icon--pinged");
+  try {
+    navigator.vibrate?.(12);
+  } catch {
+    /* no haptics here - fine */
+  }
+}
+
+/* A picture as pixels: `at(col, row)` is its colour there when it is laid in
+   the middle of a cols x rows grid (null outside it), `any()` one of its
+   colours. For a bar that falls apart in a picture's colours. */
+function picturePixels(img, cols, rows) {
+  if (!img?.naturalWidth) return null;
+  const h = rows;
+  const w = Math.max(1, Math.round((h * img.naturalWidth) / img.naturalHeight));
+  const small = document.createElement("canvas");
+  small.width = w;
+  small.height = h;
+  const g = small.getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+  const { data } = g.getImageData(0, 0, w, h);
+  const left = Math.round((cols - w) / 2);
+  const solid = [];
+  const colorAt = (i) => (data[i + 3] < 150 ? null : `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`);
+  for (let i = 0; i < data.length; i += 4) {
+    const c = colorAt(i);
+    if (c) solid.push(c);
+  }
+  if (!solid.length) return null;
+  return {
+    at: (c, r) => (c < left || c >= left + w ? null : colorAt((r * w + c - left) * 4)),
+    any: () => solid[Math.floor(Math.random() * solid.length)],
+  };
+}
+
 /**
  * @param {HTMLElement} el  the bar, wherever the finger left it
- * @param {{ ux?: number, speed?: number, toHome?: boolean, accentSelector?: string }} [o]
+ * @param {{ ux?: number, speed?: number, toHome?: boolean, accentSelector?: string,
+ *   picture?: () => HTMLImageElement | null, into?: () => Element | null, onLand?: () => void }} [o]
  *   `ux`, `uy` the unit direction it was thrown; `speed` px/ms; `accentSelector` marks
- *   extra accent pixels inside the bar (a crown).
+ *   extra accent pixels inside the bar (a crown). `picture`: the bar breaks up
+ *   in that picture's colours. `into`: the accent pixels (with a picture, half
+ *   of all of them) fly into that element, and `onLand` runs when they arrive.
  */
-export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, accentSelector } = {}) {
+export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, accentSelector, picture, into, onLand } = {}) {
   const R = el.getBoundingClientRect();
   if (!R.width || !R.height) return;
   const colors = tokenColors();
@@ -65,7 +118,7 @@ export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, acce
   const accentEl = accentSelector ? el.querySelector(accentSelector) : null;
   const accentRect = accentEl ? accentEl.getBoundingClientRect() : null;
   const liveEdge = el.classList.contains("card--live");
-  const home = toHome ? homeTarget() : null;
+  const home = into ? targetOf(into()) : toHome ? homeTarget() : null;
 
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -84,6 +137,7 @@ export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, acce
   const rows = Math.max(1, Math.round(R.height / CELL_PX));
   const cw = R.width / cols;
   const ch = R.height / rows;
+  const face = picturePixels(picture?.(), cols, rows);
   const mx = R.left + R.width / 2;
   const my = R.top + R.height / 2;
   const start = performance.now();
@@ -105,7 +159,10 @@ export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, acce
       }
       let color = colors.surface;
       let accent = false;
-      if (liveEdge && c === 0) {
+      if (face) {
+        color = face.at(c, r) || face.any();
+        accent = Math.random() < 0.5;
+      } else if (liveEdge && c === 0) {
         color = colors.accent;
         accent = true;
       } else if (accentRect && cx > accentRect.left && cx < accentRect.right && cy > accentRect.top && cy < accentRect.bottom) {
@@ -162,14 +219,8 @@ export function scatterBar(el, { ux = 1, uy = 0, speed = 0, toHome = false, acce
   function land() {
     if (landed || !home) return;
     landed = true;
-    home.icon.classList.remove("bottom-nav__icon--pinged");
-    void home.icon.getBoundingClientRect(); // restart the pop
-    home.icon.classList.add("bottom-nav__icon--pinged");
-    try {
-      navigator.vibrate?.(12);
-    } catch {
-      /* no haptics here - fine */
-    }
+    if (onLand) onLand();
+    else pingIcon(home.icon);
   }
 
   let last = start;
