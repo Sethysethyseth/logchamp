@@ -4,9 +4,8 @@
  */
 
 import { pickedLift } from "./arenaPick.js";
-import { workoutDay } from "./workoutDay.js";
+import { daysBefore, workoutDay } from "./workoutDay.js";
 
-const DAY_MS = 86400000;
 const MILESTONES = [1, 100, 1000];
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -18,7 +17,7 @@ export function lastSevenDays(sessions, now = new Date()) {
   for (const session of list(sessions)) {
     const at = workoutDay(session);
     if (at == null) continue;
-    const ago = Math.floor((midnight - at) / DAY_MS);
+    const ago = daysBefore(midnight, at);
     if (ago < 0 || ago > 6) continue;
     days[6 - ago] = true;
     workouts += 1;

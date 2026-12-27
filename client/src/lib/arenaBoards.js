@@ -7,7 +7,7 @@
  */
 
 import { ledFit } from "./arenaSheet.js";
-import { workoutDay } from "./workoutDay.js";
+import { daysBefore, workoutDay } from "./workoutDay.js";
 
 const BLOCK_WEEKS = 8;
 
@@ -95,7 +95,7 @@ export function seatSpot(sessions, selectedId, midnight) {
     .filter((session) => workoutDay(session) != null)
     .sort((a, b) => workoutDay(a) - workoutDay(b));
   if (!done.length) return null;
-  const daysAgo = (session) => Math.floor((midnight - workoutDay(session)) / 86400000);
+  const daysAgo = (session) => daysBefore(midnight, workoutDay(session));
   const pick =
     (selectedId == null ? null : done.find((session) => String(session?.id) === String(selectedId))) ||
     done[done.length - 1];

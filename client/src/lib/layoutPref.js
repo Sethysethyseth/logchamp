@@ -52,17 +52,21 @@ export function normalizeStoredLayout(raw) {
 }
 
 function refreshCache() {
+  /* Every way out returns the same object until something changes (useSyncExternalStore). */
+  let raw;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw === cachedRaw && cachedRaw !== undefined) return cachedLayout;
-    cachedRaw = raw;
-    cachedLayout = raw ? normalizeStoredLayout(JSON.parse(raw)) : defaultStoredLayout();
-    return cachedLayout;
+    raw = localStorage.getItem(KEY);
   } catch {
-    cachedRaw = null;
-    cachedLayout = defaultStoredLayout();
-    return cachedLayout;
+    return cachedLayout; // storage blocked: this visit's layout, or the default
   }
+  if (raw === cachedRaw) return cachedLayout;
+  cachedRaw = raw;
+  try {
+    cachedLayout = raw ? normalizeStoredLayout(JSON.parse(raw)) : SERVER_SNAPSHOT;
+  } catch {
+    cachedLayout = SERVER_SNAPSHOT; // not readable
+  }
+  return cachedLayout;
 }
 
 /** @returns {StoredLayout} */
@@ -79,8 +83,12 @@ export function writeLayout(next) {
     cachedRaw = raw;
     cachedLayout = normalized;
   } catch {
-    /* private mode: keep in-memory so this session still reacts */
-    cachedRaw = undefined;
+    /* blocked or full: keep it in memory so this visit still reacts */
+    try {
+      cachedRaw = localStorage.getItem(KEY);
+    } catch {
+      cachedRaw = undefined;
+    }
     cachedLayout = normalized;
   }
   window.dispatchEvent(new Event(EVENT));

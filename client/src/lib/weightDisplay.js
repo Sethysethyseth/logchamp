@@ -17,9 +17,13 @@ export const PLATE_INCREMENT_KG = 1.25;
  * @param {"lbs" | "kg"} [unit]
  */
 export function formatWeight(n, unit = loadWeightUnit()) {
-  const s = Number(n).toFixed(1);
-  const num = s.endsWith(".0") ? s.slice(0, -2) : s;
-  return `${num} ${unit}`;
+  return `${plainWeight(n)} ${unit}`;
+}
+
+/** The number alone. One decimal, two for a loadable quarter: 61.25 stays 61.25, 227.38 -> 227.4. */
+export function plainWeight(n) {
+  const v = Number(n);
+  return String(Number.isInteger(v * 4) ? v : Number(v.toFixed(1)));
 }
 
 /**

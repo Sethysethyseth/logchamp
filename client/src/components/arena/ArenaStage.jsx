@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
 import { loadAnalyticsWeeks } from "../../lib/analyticsRangePref.js";
 import { countCompleted, longestStreak, weekStreak } from "../../lib/profileStats.js";
-import { workoutDay } from "../../lib/workoutDay.js";
+import { daysBefore, workoutDay } from "../../lib/workoutDay.js";
 import {
   banners,
   blockBoard,
@@ -41,7 +41,6 @@ import { PixelCrown } from "../motion/PixelCrown.jsx";
 import { useCrownThrow } from "../motion/useCrownThrow.js";
 import "./arena.css";
 
-const DAY_MS = 86400000;
 /* Matches the stage's 440ms size change in arena.css. */
 const SETTLE_MS = 460;
 
@@ -91,7 +90,7 @@ function roomFacts(sessions, midnight) {
     const at = workoutDay(session);
     if (at == null) continue;
     seats += 1;
-    const dayAgo = Math.floor((midnight - at) / DAY_MS);
+    const dayAgo = daysBefore(midnight, at);
     if (dayAgo >= 0 && dayAgo < 7) {
       days[6 - dayAgo] = 1;
       weekSets += setsOf(session);

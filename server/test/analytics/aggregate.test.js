@@ -16,6 +16,13 @@ describe("computeWeeksInRange", () => {
     ).toBe(1);
   });
 
+  test("the hour the clocks give back is not another week", () => {
+    // New York, 8 weeks and 1 week of whole days over Nov 1, 2026
+    expect(computeWeeksInRange("2026-10-13T04:00:00.000Z", "2026-12-08T04:59:59.999Z")).toBe(8);
+    expect(computeWeeksInRange("2026-10-28T04:00:00.000Z", "2026-11-04T04:59:59.999Z")).toBe(1);
+    expect(seriesGranularityForRange("2026-10-21T04:00:00.000Z", "2026-11-04T04:59:59.999Z")).toBe("day");
+  });
+
   test("8 days -> 2", () => {
     expect(
       computeWeeksInRange("2026-06-01T00:00:00Z", "2026-06-09T00:00:00Z")

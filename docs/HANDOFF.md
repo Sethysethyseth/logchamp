@@ -36,6 +36,13 @@
 > New rule in AGENTS.md: wherever there is a crown, you can throw it.
 > The Dec 25 tour notes: archive, top entry.
 
+> **Dec 26, 2026 (desktop): pre-main review, data and server slice.** No blockers, no migration. Fixed, most of them on `main` too:
+> two sets saved in one round trip both save (server takes the next free place, `createSetForSession`); weekly averages no
+> longer divide by an extra week when a range crosses the fall clock change (`CLOCK_SLACK_MS`); a failed 20 s refresh keeps
+> the running workout; a blocked or broken saved layout no longer changes on every read; 61.25 stays 61.25; days are counted
+> as calendar days (`daysBefore`). LEFT: `/sessions/mine` repeats the lift name per set and is polled every 20 s (about
+> 1.2 MB at 600 workouts); worth a lighter query later.
+
 > **Dec 26, 2026 (desktop): five things back from `main` (Seth: "Do all five").** No migration. Execution under Regular says
 > the block is left out and offers "Count everything"; a mouse held on the arena looks closer (touch still pinches);
 > Analytics numbers roll after a swipe too (the swipe picture shows them at zero, `data-count-from`); the Muscles board

@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 import * as sessionApi from "../../api/sessionApi.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
+import { plainWeight } from "../../lib/weightDisplay.js";
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { HomeSectionCard } from "./HomeSectionCard.jsx";
-
-function plainWeight(n) {
-  const s = Number(n).toFixed(1);
-  return s.endsWith(".0") ? s.slice(0, -2) : s;
-}
 
 function subtitleFor(source) {
   if (source?.kind === "block") {

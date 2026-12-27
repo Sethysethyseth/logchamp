@@ -20,16 +20,20 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
+/* A range is whole local days, so one that crosses the fall clock change is an
+   hour longer than its days say. That hour is not another day, or another week. */
+const CLOCK_SLACK_MS = 2 * 60 * 60 * 1000;
+
 function computeWeeksInRange(from, to) {
   const fromDate = toDate(from);
   const toDate_ = toDate(to);
-  return Math.max(1, Math.ceil((toDate_ - fromDate) / MS_PER_WEEK));
+  return Math.max(1, Math.ceil((toDate_ - fromDate - CLOCK_SLACK_MS) / MS_PER_WEEK));
 }
 
 function computeDaysInRange(from, to) {
   const fromDate = toDate(from);
   const toDate_ = toDate(to);
-  return Math.max(1, Math.ceil((toDate_ - fromDate) / MS_PER_DAY));
+  return Math.max(1, Math.ceil((toDate_ - fromDate - CLOCK_SLACK_MS) / MS_PER_DAY));
 }
 
 // Series granularity DERIVES FROM THE RANGE - never a second knob (custom

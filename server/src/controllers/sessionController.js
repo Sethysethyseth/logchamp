@@ -1224,6 +1224,8 @@ async function getNextTargets(req, res, next) {
   }
 }
 
+const SET_ORDER_TRIES = 6;
+
 async function createSetForSession(req, res, next) {
   try {
     const userId = req.authUserId;
@@ -1316,7 +1318,10 @@ async function createSetForSession(req, res, next) {
     const durationSec =
       durationResult.value === undefined ? null : durationResult.value;
 
-    const set = await prisma.$transaction(async (tx) => {
+    /* The app picks a new set's place from the workout it last drew, so two sets
+       saved within one round trip can ask for the same one. The later one takes
+       the next free place. Each try is a whole transaction: a failed insert ends it. */
+    const save = (place) => prisma.$transaction(async (tx) => {
       const session = await tx.workoutSession.findUnique({
         where: {
           id: sessionId,
@@ -1373,7 +1378,7 @@ async function createSetForSession(req, res, next) {
         data: {
           workoutSessionId: session.id,
           sessionExerciseId,
-          order,
+          order: place,
           reps,
           weight,
           rpe,
@@ -1389,6 +1394,21 @@ async function createSetForSession(req, res, next) {
 
       return createdSet;
     });
+
+    let set = null;
+    let place = order;
+    for (let tries = 1; !set; tries += 1) {
+      try {
+        set = await save(place);
+      } catch (err) {
+        if (err?.code !== "P2002" || tries >= SET_ORDER_TRIES) throw err;
+        const last = await prisma.workoutSet.aggregate({
+          where: { workoutSessionId: sessionId },
+          _max: { order: true },
+        });
+        place = (last._max.order ?? 0) + 1;
+      }
+    }
 
     return res.status(201).json({
       set,

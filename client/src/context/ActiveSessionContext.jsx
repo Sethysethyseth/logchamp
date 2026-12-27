@@ -20,6 +20,7 @@ export function ActiveSessionProvider({ children }) {
   const userId = currentUser?.id;
   useEffect(
     () => () => {
+      setSessions([]);
       forgetHistorySessions();
       clearAnalyticsCache();
       dropTabPictures();
@@ -45,8 +46,7 @@ export function ActiveSessionProvider({ children }) {
       putHistorySessions(list, owner); // History opens on these instead of a placeholder
       lastRefreshAtRef.current = Date.now();
     } catch (err) {
-      setSessions([]);
-      setError(err);
+      setError(err); // keep the workouts we have: a dropped signal must not hide the one you are in
     } finally {
       setLoading(false);
     }
