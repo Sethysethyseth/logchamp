@@ -126,6 +126,9 @@
 .ap-swatch[aria-checked="true"] .settings-palette-swatch {
   box-shadow: 0 0 0 3px var(--color-surface-1), 0 0 0 5px var(--color-interactive);
 }
+.ap-swatch .settings-palette-option__tag {
+  margin-left: 0;
+}
 .ap-swatch--custom .settings-palette-swatch {
   background: var(--ap-custom-swatch, var(--color-interactive));
 }

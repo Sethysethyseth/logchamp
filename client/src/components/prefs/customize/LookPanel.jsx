@@ -11,6 +11,20 @@ const PALETTE_OPTIONS = [
   { value: "chill", label: "Chill" },
 ];
 
+const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+/** Arrow keys move through a radio group and pick, as real radios do. */
+function arrowPick(e) {
+  const step = STEP[e.key];
+  const radios = [...e.currentTarget.querySelectorAll('[role="radio"]')];
+  const at = radios.indexOf(e.target);
+  if (!step || at < 0) return;
+  e.preventDefault();
+  const next = radios[(at + step + radios.length) % radios.length];
+  next.focus();
+  next.click();
+}
+
 /**
  * Appearance: Arena/Classic picture cards, Theme under Classic, accent
  * swatches, device note. Prototype: phone.src.html ~285-294.
@@ -36,7 +50,7 @@ export function LookPanel({ studioSlot }) {
     <div className="ap-panel">
       <div>
         <h2 className="ap-h">Look</h2>
-        <div className="ap-looks" role="radiogroup" aria-label="Look">
+        <div className="ap-looks" role="radiogroup" aria-label="Look" onKeyDown={arrowPick}>
           <button
             type="button"
             className="ap-look"
@@ -74,7 +88,7 @@ export function LookPanel({ studioSlot }) {
       {arenaView ? null : (
         <div>
           <h2 className="ap-h">Theme</h2>
-          <div className="ap-seg" role="radiogroup" aria-label="Theme">
+          <div className="ap-seg" role="radiogroup" aria-label="Theme" onKeyDown={arrowPick}>
             {[
               ["light", "Light"],
               ["dark", "Dark"],
@@ -96,7 +110,7 @@ export function LookPanel({ studioSlot }) {
 
       <div>
         <h2 className="ap-h">Accent color</h2>
-        <div className="ap-swatches" role="radiogroup" aria-label="Accent color">
+        <div className="ap-swatches" role="radiogroup" aria-label="Accent color" onKeyDown={arrowPick}>
           {PALETTE_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -130,6 +144,7 @@ export function LookPanel({ studioSlot }) {
             >
               <span className="settings-palette-swatch" aria-hidden="true" />
               {customPalette.name}
+              <span className="settings-palette-option__tag">Yours</span>
             </button>
           ) : null}
         </div>

@@ -145,7 +145,7 @@ export function EditTemplatePage() {
       <div className="row">
         <div>
           <h1>Edit workout template</h1>
-          <p className="muted">Update exercises and visibility; changes apply to this template only.</p>
+          <p className="muted">Update exercises{PUBLIC_PROGRAMS ? " and visibility" : ""}; changes apply to this template only.</p>
         </div>
         <Link className="btn btn-secondary" to="/templates">
           Cancel
