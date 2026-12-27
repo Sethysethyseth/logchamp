@@ -37,9 +37,6 @@ html[data-arena] {
   pointer-events: none;
 }
 
-.arena-crown[data-of="shelf"] {
-  color: color-mix(in srgb, white 70%, var(--color-interactive)); /* lit through, as it is drawn there */
-}
 
 .arena-coin[data-thrown] > .arena-crown {
   visibility: visible;
@@ -51,6 +48,15 @@ html[data-arena] {
   position: absolute;
   color: var(--color-interactive);
   pointer-events: none;
+}
+
+/* Lit through, as the room draws it: Profile's shelf, and the board while it says SAVED. */
+.arena-crown[data-of="shelf"],
+.arena-crown[data-lit],
+.arena-stamp[data-lit] {
+  --crown-tip: currentColor;
+
+  color: color-mix(in srgb, white 70%, var(--color-interactive));
 }
 
 .arena-stamp[data-on] {

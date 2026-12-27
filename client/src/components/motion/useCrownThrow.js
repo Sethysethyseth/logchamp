@@ -178,7 +178,7 @@ export function useCrownThrow(active, { canGrab, onPlay = setCrownInPlay, launch
     };
 
     const onDown = (e) => {
-      if (toy || e.button > 0) return;
+      if (toy || !e.isPrimary || e.button > 0) return; // a second finger belongs to whatever the first one is doing
       if (optsRef.current.canGrab && !optsRef.current.canGrab(e)) return;
       threw = false;
       if (!threshold) {

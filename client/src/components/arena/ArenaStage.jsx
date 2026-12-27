@@ -252,7 +252,7 @@ function crownUnder(st, canvas, e) {
   if (prefersReducedMotion()) return null;
   for (const c of st.arena.crowns()) {
     const r = (c.strip ? st.strip : canvas).getBoundingClientRect();
-    const at = { id: c.id, x: r.left + c.x * r.width, y: r.top + c.y * r.height, w: c.w * r.width };
+    const at = { id: c.id, lit: c.lit, x: r.left + c.x * r.width, y: r.top + c.y * r.height, w: c.w * r.width };
     const h = (at.w * 6) / 9;
     const inX = e.clientX >= at.x - CROWN_PAD && e.clientX <= at.x + at.w + CROWN_PAD;
     if (inX && e.clientY >= at.y - CROWN_PAD && e.clientY <= at.y + h + CROWN_PAD) return at;
@@ -656,6 +656,7 @@ export function ArenaStage() {
       const toy = coinRef.current?.querySelector("[data-crown]");
       if (!at || !toy) return false;
       toy.dataset.of = at.id;
+      toy.toggleAttribute("data-lit", Boolean(at.lit));
       toy.style.left = `${at.x}px`;
       toy.style.top = `${at.y}px`;
       toy.style.width = `${at.w}px`;
@@ -1041,6 +1042,7 @@ export function ArenaStage() {
            stands still, and not at all if that takes longer than SAVED is up. */
         if (prefersReducedMotion()) return;
         const land = (triesLeft) => {
+          if (window.location.pathname !== "/") return; // you left Home: that board is not the one that says SAVED
           const at = arena.crowns().find((c) => c.id === "board" && !c.strip);
           const stamp = stampRef.current;
           if (!stamp) return;
@@ -1049,6 +1051,7 @@ export function ArenaStage() {
             return;
           }
           stamp.style.cssText = `left:${at.x * 100}%;top:${at.y * 100}%;width:${at.w * 100}%`;
+          stamp.toggleAttribute("data-lit", Boolean(at.lit));
           stamp.dataset.on = "";
           arena.crownAway("board");
         };

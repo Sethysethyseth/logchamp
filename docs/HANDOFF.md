@@ -1,70 +1,41 @@
 # HANDOFF - current state
 
+CLOUD STANDBY: OPEN (a cloud run on Dec 27, 3:30 AM does the last look at the review fixes; the desktop deletes this line if it gets there first).
+
 **START HERE (next agent): finish the Dec 26 wave with Seth, then ship.**
 1. **The sunshine replaced the What's New tour** (Seth, Dec 26). On `dev`, and it STAYS: he said
    trash it, then changed his mind the same night. The picture is an edited photo of LeBron James and this repo is
    PUBLIC; he calls it temporary. The tour's files are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`,
    `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`, the `tour` block in `whatsNew.js`): delete on his OK.
-2. **Out with agents (three, report-only):** basics that work on `main` but got lost on `dev`. Seth wants an itemized
-   list with screenshots or videos; new `dev` features do not belong in it. The crown work has LANDED (note below).
-   Ask him: had he moved the Start card down Home when the finish crown went missing?
+2. **His call, asked Dec 26:** bring back the plain summary ("Mostly chest - assists triceps") and the Upper body / Core /
+   Lower body headings on the custom exercise sheet? Both are on `main`, lost on `dev` (commit b0a4414). The comparison
+   of `main` and `dev` is finished; everything else lost by accident is back.
 3. **Then the Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by
    "like Mississippi Muscle"? Do the tabs need to START higher (four number tiles sit above them)? Where should
    Regular / Blocks / Everything and the week buttons go? That last one is his "another problem": agree a design
    before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
 4. **Then he says "push to main".** Before it: set the release `date` in `whatsNew.js` to the day it ships; he adds
    `VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel (Production; confirmed missing Dec 25, so Dev feedback is hidden there)
-   and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS up to
-   `ab5e311`; everything after it has NOT had that review. Prod's database is ready (checked Dec 25).
+   and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS (note below).
+   Prod's database is ready (checked Dec 25).
    Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
-5. **For the pre-main review (Seth's ask, Dec 26):** check that this wave's code is dynamic, not hardcoded, and does
-   not break at the edges: no data, long names, slow or failed requests, small screens, a second release after this one.
 
-> **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page (it scrolls away with the page) except the
-> logging ones (`SlopSun.jsx`, `styles/slop-sun.css`, `assets/sunshine.webp`): press it, rate the page you are on
-> 1 (straight slop) to 10 (wicked), type a note, send. THE SCALE TURNED ROUND: 10 used to be the slop end, so rows
-> now start "Rating " and old "Slop check " test rows are left out of the `/dev/feedback` averages (`lib/slopCheck.js`).
-> The pop-up (`UpdateHello.jsx`) is his message word for word (`hello` in `whatsNew.js`), then the bullets. By
-> itself only on prod; on staging `/profile/whats-new?preview=1`, "Show me the card".
-> His head can be thrown (`useCrownThrow` with `threshold`, so a tap still opens the meter). Swipe the open meter and it
-> breaks into his colours and flies back into his head (`scatterBar` `picture` / `into`) to a soft tune
-> (`lib/sunshineTune.js`; an original, because "You Are My Sunshine" is under copyright). "Hide LeBron" sends him down
-> the drain into Profile (`suckIntoProfile.js`); Profile > Help then shows his picture; tap it and he is back (`lib/sunshine.js`, per device and release).
-> Critiques are rows in the `Feedback` table, category `Slop`, read on `/dev/feedback` by reviewers only.
-> Checked in a phone-size browser: rating sent and stored, open, swipe, throw, hide, bring back, Classic, light, dark, two other palettes, desktop.
-> NOT checked: a real phone, how the tune sounds, the phone keyboard over the note box, a failed send.
-> New rule in AGENTS.md: wherever there is a crown, you can throw it.
-> The Dec 25 tour notes: archive, top entry.
-
-> **Dec 26, 2026 (desktop): pre-main review, data and server slice.** No blockers, no migration. Fixed, most of them on `main` too:
-> two sets saved in one round trip both save (server takes the next free place, `createSetForSession`); weekly averages no
-> longer divide by an extra week when a range crosses the fall clock change (`CLOCK_SLACK_MS`); a failed 20 s refresh keeps
-> the running workout; a blocked or broken saved layout no longer changes on every read; 61.25 stays 61.25; days are counted
-> as calendar days (`daysBefore`). LEFT: `/sessions/mine` repeats the lift name per set and is polled every 20 s (about
-> 1.2 MB at 600 workouts); worth a lighter query later.
-
-> **Dec 26, 2026 (desktop): pre-main review, sunshine and feedback slice.** No blockers, no migration. Fixed: what is typed in the
-> meter is kept on the device (`slop-draft`, never sent by itself); a failed one waits in a list (`slop-waiting`), so a second
-> critique cannot replace it, and changing or clearing the note withdraws it (`lib/slopDraft.js`); the meter closes when a
-> workout opens; Classic between 720 and 820 px starts the page below him; no dead picture in Profile once `hello` is gone.
-> When the tour files are deleted, keep `lib/tourGhost.js` (`isGhostRoute`) and `whats-new-tour.css` (the score row).
-
-> **Dec 26, 2026 (desktop): five things back from `main` (Seth: "Do all five").** No migration. Execution under Regular says
-> the block is left out and offers "Count everything"; a mouse held on the arena looks closer (touch still pinches);
-> Analytics numbers roll after a swipe too (the swipe picture shows them at zero, `data-count-from`); the Muscles board
-> turns between the top muscle and who is due (5+ days, `dueLines`; reduced motion keeps the first; it counts what the
-> view counts, so Regular ignores block workouts); Home's week card has Sets again. Checked in phone, 320px and
-> desktop browsers. NOT checked: a real phone.
-
-> **Dec 26, 2026 (desktop): crowns.** No migration. Login wears the same crown as Home's board (`PixelCrown art="board"`,
-> one grid in `room/pix.js`). Every crown can be picked up and thrown: boards on all five tabs, the logger strip, Profile's
-> shelf, Home's title, the desktop nav, Classic's wordmark, the saved stamp, the AI wait. Anything that can be thrown
-> carries `data-throw`, which tab swipe, arena pull and card drag leave alone. Crowns painted in a room: `arena.crowns()`.
-> NOT throwable, his call: the 5px crowned fans, the constellation, crown rain, the login-to-Home walk, Classic's backdrop.
-> The finish crown was never lost in code: it landed off screen when Home's Start card sits low (only `dev` can move it).
-> Now it lands on the arena board, and Classic scrolls to the card. Also back from `main`: while the board reads
-> SAVED the house lights go past full and its crown turns white (`SAVED_POWER`, `lit`; lost in the 3D rewrite, f27abfa). NOT checked: a real phone, Safari, finishing a
-> block's workout, the History cat, hold-to-drag on Home cards.
+> **Dec 26, 2026 (desktop): the whole wave, one note.** On `dev`, no migration. Full notes: archive, top entries.
+> - **Sunshine** (`SlopSun.jsx`): press him, rate the page 1 (slop) to 10 (wicked), note, send. Rows in `Feedback`, category
+>   `Slop`, read on `/dev/feedback` by reviewers. What is typed stays on the device (`slop-draft`, never sent by itself); a
+>   failed send waits in `slop-waiting` (`lib/slopDraft.js`).
+> - **Crowns:** every one can be thrown (AGENTS.md rule). A second finger never takes one, so a pinch on the scoreboard works.
+>   The finish crown lands on the arena board when its card is off screen, white while the board says SAVED, only on Home.
+> - **Back from `main`:** Execution says when a block is left out, hold the mouse to look closer, numbers roll after a swipe,
+>   the due muscle on the board, sets on the week card, arrow keys in the look picker, "Yours" on a saved palette.
+> - **A set that gets no answer** keeps what you typed and shows "A set didn't save / Try again"; Finish sends it first and will
+>   not close the workout without it (`unsavedRef`, `SessionDetailPage.jsx`). Leaving the page still loses it. Was silent on `main` too.
+> - **Waiting says so:** Analytics, History and Library glances (`useSkeletonWords`), login while the server wakes; a hall's
+>   board shows its name until its numbers are in (`known` in `hallLines`).
+> - **PRE-MAIN REVIEW: PASS** (three reviewers and two comparison passes over `main..dev`, ruled by Opus, Dec 26). No blockers;
+>   everything they found is fixed except: `/sessions/mine` is about 3x bigger than on `main` and polled every 20 s (a lighter
+>   query, later); focus is not held inside the Start picker or the exercise sheet (same on `main`).
+> - **NOT checked:** a real phone, Safari, how the tune sounds, the phone keyboard over the note box, finishing a block's workout.
 
 **New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half
 way through a tab swipe and an arena pull; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.

@@ -33,7 +33,14 @@ export function CrownEgg() {
   const [rain, setRain] = useState(null);
   const taps = useRef([]);
   const coin = useRef(null); // what flips; the crown in it stays mounted, or the throw loses it
-  const eggRef = useCrownThrow(true, { threshold: TAP_PX, onPlay: nothing });
+  const eggRef = useCrownThrow(true, {
+    threshold: TAP_PX,
+    onPlay: nothing,
+    canGrab: () => {
+      coin.current.getAnimations().forEach((a) => a.finish()); // picked up mid-flip it would hang squashed, away from the finger
+      return true;
+    },
+  });
 
   /* The first flip starts with its class; the next ones start it over. */
   useEffect(() => {

@@ -10,7 +10,7 @@ const ART = {
   board: { w: BOARD[0].length, h: BOARD.length, runs: runsOf(BOARD), tip: true },
 };
 /* The brightest of the arena's nine colours (room/pix.js rampFor). */
-const TIP = "color-mix(in srgb, white 70%, currentColor)";
+const TIP = "var(--crown-tip, color-mix(in srgb, white 70%, currentColor))";
 
 /**
  * The crown as crisp square pixels. Colour follows `currentColor`. Two sizes of

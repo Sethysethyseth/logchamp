@@ -1084,8 +1084,8 @@ export function createArena(canvas, strip) {
       return { x: (Math.round(W / 2) + 0.5) / W, y: (row + 3) / H, w: 9 / W };
     },
     /**
-     * The crowns that can be picked up right now, as { id, strip, x, y, w }: top left and width as
-     * fractions of the canvas they are on. None while the camera moves or looks closer.
+     * The crowns that can be picked up right now, as { id, strip, x, y, w, lit }: top left and width as
+     * fractions of the canvas they are on, `lit` = shining through (a workout was just saved). None while the camera moves or looks closer.
      */
     crowns() {
       if (s.crownAway || !cam.ready || zoom.z > 1 || zoom.to > 1 || dip.phase || s.scrub || (inBowl(s.place) && fly.dur)) return [];
@@ -1094,7 +1094,7 @@ export function createArena(canvas, strip) {
         if (!s.covered || foldMode === "rail") return []; // the balcony has no crown
         return [{ id: "board", strip: true, x, y: (SH - 24 - CROWN_UP) / SH, w: 9 / W }];
       }
-      if (inBowl(s.place)) return [{ id: "board", x, y: (boardY(seatNow()) - CROWN_UP) / H, w: 9 / W }];
+      if (inBowl(s.place)) return [{ id: "board", x, y: (boardY(seatNow()) - CROWN_UP) / H, w: 9 / W, lit: Date.now() < s.savedUntil }];
       const spots = hallPic(s.place, true).pic.crowns;
       return Object.entries(spots).map(([id, c]) => ({ id, x: c.x / (W * GS), y: c.y / (H * GS), w: c.w / (W * GS) }));
     },

@@ -1,3 +1,51 @@
+## ARCHIVED December 26, 2026 (desktop: sunshine, crowns, back from main, pre-main review slices)
+
+> **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page (it scrolls away with the page) except the
+> logging ones (`SlopSun.jsx`, `styles/slop-sun.css`, `assets/sunshine.webp`): press it, rate the page you are on
+> 1 (straight slop) to 10 (wicked), type a note, send. THE SCALE TURNED ROUND: 10 used to be the slop end, so rows
+> now start "Rating " and old "Slop check " test rows are left out of the `/dev/feedback` averages (`lib/slopCheck.js`).
+> The pop-up (`UpdateHello.jsx`) is his message word for word (`hello` in `whatsNew.js`), then the bullets. By
+> itself only on prod; on staging `/profile/whats-new?preview=1`, "Show me the card".
+> His head can be thrown (`useCrownThrow` with `threshold`, so a tap still opens the meter). Swipe the open meter and it
+> breaks into his colours and flies back into his head (`scatterBar` `picture` / `into`) to a soft tune
+> (`lib/sunshineTune.js`; an original, because "You Are My Sunshine" is under copyright). "Hide LeBron" sends him down
+> the drain into Profile (`suckIntoProfile.js`); Profile > Help then shows his picture; tap it and he is back (`lib/sunshine.js`, per device and release).
+> Critiques are rows in the `Feedback` table, category `Slop`, read on `/dev/feedback` by reviewers only.
+> Checked in a phone-size browser: rating sent and stored, open, swipe, throw, hide, bring back, Classic, light, dark, two other palettes, desktop.
+> NOT checked: a real phone, how the tune sounds, the phone keyboard over the note box, a failed send.
+> New rule in AGENTS.md: wherever there is a crown, you can throw it.
+> The Dec 25 tour notes: archive, top entry.
+
+> **Dec 26, 2026 (desktop): pre-main review, data and server slice.** No blockers, no migration. Fixed, most of them on `main` too:
+> two sets saved in one round trip both save (server takes the next free place, `createSetForSession`); weekly averages no
+> longer divide by an extra week when a range crosses the fall clock change (`CLOCK_SLACK_MS`); a failed 20 s refresh keeps
+> the running workout; a blocked or broken saved layout no longer changes on every read; 61.25 stays 61.25; days are counted
+> as calendar days (`daysBefore`). LEFT: `/sessions/mine` repeats the lift name per set and is polled every 20 s (about
+> 1.2 MB at 600 workouts); worth a lighter query later.
+
+> **Dec 26, 2026 (desktop): pre-main review, sunshine and feedback slice.** No blockers, no migration. Fixed: what is typed in the
+> meter is kept on the device (`slop-draft`, never sent by itself); a failed one waits in a list (`slop-waiting`), so a second
+> critique cannot replace it, and changing or clearing the note withdraws it (`lib/slopDraft.js`); the meter closes when a
+> workout opens; Classic between 720 and 820 px starts the page below him; no dead picture in Profile once `hello` is gone.
+> When the tour files are deleted, keep `lib/tourGhost.js` (`isGhostRoute`) and `whats-new-tour.css` (the score row).
+
+> **Dec 26, 2026 (desktop): five things back from `main` (Seth: "Do all five").** No migration. Execution under Regular says
+> the block is left out and offers "Count everything"; a mouse held on the arena looks closer (touch still pinches);
+> Analytics numbers roll after a swipe too (the swipe picture shows them at zero, `data-count-from`); the Muscles board
+> turns between the top muscle and who is due (5+ days, `dueLines`; reduced motion keeps the first; it counts what the
+> view counts, so Regular ignores block workouts); Home's week card has Sets again. Checked in phone, 320px and
+> desktop browsers. NOT checked: a real phone.
+
+> **Dec 26, 2026 (desktop): crowns.** No migration. Login wears the same crown as Home's board (`PixelCrown art="board"`,
+> one grid in `room/pix.js`). Every crown can be picked up and thrown: boards on all five tabs, the logger strip, Profile's
+> shelf, Home's title, the desktop nav, Classic's wordmark, the saved stamp, the AI wait. Anything that can be thrown
+> carries `data-throw`, which tab swipe, arena pull and card drag leave alone. Crowns painted in a room: `arena.crowns()`.
+> NOT throwable, his call: the 5px crowned fans, the constellation, crown rain, the login-to-Home walk, Classic's backdrop.
+> The finish crown was never lost in code: it landed off screen when Home's Start card sits low (only `dev` can move it).
+> Now it lands on the arena board, and Classic scrolls to the card. Also back from `main`: while the board reads
+> SAVED the house lights go past full and its crown turns white (`SAVED_POWER`, `lit`; lost in the 3D rewrite, f27abfa). NOT checked: a real phone, Safari, finishing a
+> block's workout, the History cat, hold-to-drag on Home cards.
+
 ## ARCHIVED December 26, 2026 (desktop, the sunshine replaced the tour) -
 ## the Dec 25 START HERE and top note, moved verbatim.
 
