@@ -47,6 +47,8 @@ const FACE_MS = 4200;
 const ZOOM_MS = 520;
 /** How long the Log cheers. */
 export const CHEER_MS = 2600;
+/* The house lights over a workout just saved: past full (1), as far as the platform's colours go. */
+const SAVED_POWER = 1.6;
 const RAIN_MS = 3200;
 const BLINK_MS = 3400;
 const BLINK_SHUT_MS = 150;
@@ -275,6 +277,7 @@ export function createArena(canvas, strip) {
       hide: wideFace ? ease.wide < 0.9 : ease.wide > 0.1,
       days: fly.f < 0.5 ? s.week.days.map(Boolean) : null,
       bare: s.crownAway === "board",
+      lit: now < s.savedUntil,
     };
   }
 
@@ -858,7 +861,9 @@ export function createArena(canvas, strip) {
           ? now < s.towerAt[0] ? 0.3 : 0.7
           : left > 0 && s.rest
             ? 1 - 0.6 * (left / s.rest.durationMs)
-            : 1;
+            : !s.live && now < s.savedUntil
+              ? SAVED_POWER
+              : 1;
     const wantStir = s.holding ? 1 : 0;
     const wideTo = wantWide(now);
     ease.power += (wantPower - ease.power) * (cut ? 1 : 1 - Math.exp(-dt / 120));

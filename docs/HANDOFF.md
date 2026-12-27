@@ -42,7 +42,8 @@
 > carries `data-throw`, which tab swipe, arena pull and card drag leave alone. Crowns painted in a room: `arena.crowns()`.
 > NOT throwable, his call: the 5px crowned fans, the constellation, crown rain, the login-to-Home walk, Classic's backdrop.
 > The finish crown was never lost in code: it landed off screen when Home's Start card sits low (only `dev` can move it).
-> Now it lands on the arena board, and Classic scrolls to the card. NOT checked: a real phone, Safari, finishing a
+> Now it lands on the arena board, and Classic scrolls to the card. Also back from `main`: while the board reads
+> SAVED the house lights go past full and its crown turns white (`SAVED_POWER`, `lit`; lost in the 3D rewrite, f27abfa). NOT checked: a real phone, Safari, finishing a
 > block's workout, the History cat, hold-to-drag on Home cards.
 
 **New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half

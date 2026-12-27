@@ -157,7 +157,7 @@ function boardWidth(board) {
 
 /**
  * Draw the whole room into `pix` (the seat's size).
- * - power 0..1, towers [left, right] 0..1, dim < 1 holds the room back.
+ * - power 0..1 (a little over 1 is brighter than full), towers [left, right] 0..1, dim < 1 holds the room back.
  * - from: the first row anyone can see; rows above it are left as they were.
  * - board: { w, y, l1, l2, days: boolean[7], rest, bar, hide } or null.
  * Returns the board's rectangle `[x0, y0, x1, y1]`, or null without a board.
@@ -351,10 +351,10 @@ export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim
   for (let k = 1; k <= up; k++) R(x + Math.ceil(k / 2), y - k, bw - 2 * Math.ceil(k / 2), 1, k === up ? 4 : 3);
   R(x, y, bw, bh, 4);
   R(x + 1, y + 1, bw - 2, bh - 2, 0);
-  // `bare`: its crown is somewhere else (someone picked it up)
+  // `bare`: its crown is somewhere else (someone picked it up). `lit`: a workout was just saved, all of it shines
   if (!board.bare) {
     CROWN.forEach((row, b) =>
-      [...row].forEach((c, a) => c === "#" && put(Math.round(W / 2) - 4 + a, y - 7 - up + b, b < 1 ? 8 : 7))
+      [...row].forEach((c, a) => c === "#" && put(Math.round(W / 2) - 4 + a, y - 7 - up + b, b < 1 || board.lit ? 8 : 7))
     );
   }
   const text = (str, tx, ty, v, z = 1) => {
