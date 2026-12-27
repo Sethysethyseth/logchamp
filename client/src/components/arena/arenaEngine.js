@@ -166,6 +166,7 @@ export function createArena(canvas, strip) {
     strip: false,
     egg: 0, // the Log's cheer started (ms)
     rain: 0, // five crown taps (ms)
+    crownAway: "", // "board" | "shelf": the crown someone has in hand or in the air
     rainTop: 0, // canvas rows above the screen when the rain started
     holding: false, // a Start button is held on Home
     towerAt: [0, 0], // a workout start lights the towers one at a time
@@ -273,6 +274,7 @@ export function createArena(canvas, strip) {
       ...(face.rest ? { rest: face.rest, bar: face.bar } : { l1: face.l1 || "", l2: face.l2 || "" }),
       hide: wideFace ? ease.wide < 0.9 : ease.wide > 0.1,
       days: fly.f < 0.5 ? s.week.days.map(Boolean) : null,
+      bare: s.crownAway === "board",
     };
   }
 
@@ -611,7 +613,7 @@ export function createArena(canvas, strip) {
     const pic = (had?.key === hall.bare && had.pics[step()]) || hall.pic;
     const from = s.rows ? Math.max(0, H - s.rows) : 0;
     dim(pics.fine, pic, dip.light, from);
-    hangOver(pics.fine, hall.pic.hung, from);
+    hangOver(pics.fine, hall.pic.hung, from, s.crownAway === "board");
     blit(pics.fine, pics.img, RAMP);
     bowlG.putImageData(pics.img, 0, 0);
   }
@@ -646,6 +648,8 @@ export function createArena(canvas, strip) {
       return;
     }
     G.drawImage(hall.canvas, 0, 0);
+    const gone = hall.pic.crowns[s.crownAway];
+    gone?.px.forEach((v, i) => setHall(gone.x + (i % gone.w), gone.y + Math.floor(i / gone.w), v));
     if (name !== "history") return;
     if (cat.busy() && hall.pic.cat) drawTrick(hall.pic.cat);
     if (!flashing) return;
@@ -681,7 +685,7 @@ export function createArena(canvas, strip) {
     const sig = [
       foldMode, face.rest || face.line || face.l1 || "", face.l2 || "", face.bar == null ? -1 : Math.round(face.bar * 100),
       flashing, W, SH, s.place, Math.round(ease.wide * 100), Math.round(ease.power * 50), s.week.days.join(""),
-      towers(now).join(""), Math.round(fly.f * 50),
+      towers(now).join(""), Math.round(fly.f * 50), s.crownAway,
     ].join("|");
     if (sig === stripSig) return;
     stripSig = sig;
@@ -1058,6 +1062,26 @@ export function createArena(canvas, strip) {
       if (!cam.ready || s.covered || s.strip || zoom.to > 1) return null;
       const row = inBowl(s.place) ? boardY(seatNow()) - CROWN_UP : hallPic(s.place, true).pic.crown;
       return { x: (Math.round(W / 2) + 0.5) / W, y: (row + 3) / H, w: 9 / W };
+    },
+    /**
+     * The crowns that can be picked up right now, as { id, strip, x, y, w }: top left and width as
+     * fractions of the canvas they are on. None while the camera moves or looks closer.
+     */
+    crowns() {
+      if (s.crownAway || !cam.ready || zoom.z > 1 || zoom.to > 1 || dip.phase || s.scrub || (inBowl(s.place) && fly.dur)) return [];
+      const x = (Math.round(W / 2) - 4) / W;
+      if (s.strip) {
+        if (!s.covered || foldMode === "rail") return []; // the balcony has no crown
+        return [{ id: "board", strip: true, x, y: (SH - 24 - CROWN_UP) / SH, w: 9 / W }];
+      }
+      if (inBowl(s.place)) return [{ id: "board", x, y: (boardY(seatNow()) - CROWN_UP) / H, w: 9 / W }];
+      const spots = hallPic(s.place, true).pic.crowns;
+      return Object.entries(spots).map(([id, c]) => ({ id, x: c.x / (W * GS), y: c.y / (H * GS), w: c.w / (W * GS) }));
+    },
+    /** A crown was picked up ("board" | "shelf") or is back (""): its place stays empty meanwhile. */
+    crownAway(id) {
+      s.crownAway = id;
+      kick();
     },
     /** The crown just landed on the board: the lights come up from low, tower by tower. */
     relight() {

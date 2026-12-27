@@ -68,9 +68,11 @@ export function AiFileFixOffer({
       <button
         type="button"
         className="btn btn-secondary"
-        disabled={disabled || fixing || notEnough}
+        // Busy, it is only marked disabled: a disabled button keeps the mouse from the crown in it.
+        disabled={!fixing && (disabled || notEnough)}
+        aria-disabled={fixing || undefined}
         aria-busy={fixing || undefined}
-        onClick={onFix}
+        onClick={fixing ? undefined : onFix}
       >
         {buttonLabel}
       </button>

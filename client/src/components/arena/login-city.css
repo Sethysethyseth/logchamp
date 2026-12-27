@@ -24,7 +24,7 @@
   pointer-events: none;
 }
 
-/* The crown on the scoreboard: the loader's own, in the same size and colour, so
+/* The crown on the scoreboard: the same pixels as on Home's board, as an element so
    it can be picked up and thrown. cityEngine says where it stands. */
 .auth-city__crown {
   position: fixed;
@@ -33,7 +33,15 @@
   color: var(--color-interactive);
 }
 
+/* A finger is wider than the crown. */
+.auth-city__crown::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
 .auth-city__crown-art {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;
@@ -143,10 +151,10 @@ html[data-arena] #root .auth-city__card .auth-form.card {
     animation: none;
   }
 
-  .auth-city__crown > .crown-sparks i:nth-child(1) { --sx: -72px; --sy: -14px; }
-  .auth-city__crown > .crown-sparks i:nth-child(2) { --sx: 72px; --sy: -14px; }
-  .auth-city__crown > .crown-sparks i:nth-child(3) { --sx: -60px; --sy: 4px; }
-  .auth-city__crown > .crown-sparks i:nth-child(4) { --sx: 60px; --sy: 4px; }
+  .auth-city__crown > .crown-sparks i:nth-child(1) { --sx: -46px; --sy: -14px; }
+  .auth-city__crown > .crown-sparks i:nth-child(2) { --sx: 46px; --sy: -14px; }
+  .auth-city__crown > .crown-sparks i:nth-child(3) { --sx: -36px; --sy: 4px; }
+  .auth-city__crown > .crown-sparks i:nth-child(4) { --sx: 36px; --sy: 4px; }
 
   @keyframes auth-city-drop {
     from {

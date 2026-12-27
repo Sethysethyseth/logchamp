@@ -15,6 +15,24 @@
   perspective: 240px;
 }
 
+.crown-egg__coin {
+  display: inline-flex;
+}
+
+/* A finger is wider than a small crown. */
+.brand__crown,
+.ai-wait__toss {
+  position: relative;
+}
+
+.brand__crown::before,
+.ai-wait__toss::before,
+.wordmark__crown::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
 /* Sparks exist only as motion: without it they take no space at all. */
 .crown-sparks {
   display: none;
@@ -32,6 +50,22 @@
   position: absolute;
   top: -40px;
   opacity: 0;
+}
+
+/* Every crown on a page can be picked up and thrown (useCrownThrow.js). */
+@media (prefers-reduced-motion: no-preference) {
+  [data-throw] {
+    touch-action: none;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  [data-throw][data-thrown] {
+    z-index: 30;
+    cursor: grabbing;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

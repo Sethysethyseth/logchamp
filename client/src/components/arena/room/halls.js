@@ -504,14 +504,25 @@ function hang(name, { w, h, lines, cells, earned }) {
   return hung;
 }
 
-/** Put what hangs in a room (`drawHall(...).hung`) over a fine picture of it, from room row `from` down. */
-export function hangOver(fine, hung, from = 0) {
+/** Put what hangs in a room (`drawHall(...).hung`) over a fine picture of it, from room row `from` down. `bare`: without the board's crown. */
+export function hangOver(fine, hung, from = 0, bare = false) {
+  const [x0, x1] = [Math.round(hung.w / 2) - 4, Math.round(hung.w / 2) + 4];
   for (let j = from * GS; j < fine.h; j++) {
+    const row = (j / GS) | 0;
+    const crown = bare && row >= hung.crown && row < hung.crown + CROWN.length;
     for (let i = 0; i < fine.w; i++) {
-      const v = hung.data[((j / GS) | 0) * hung.w + ((i / GS) | 0)];
-      if (v !== 9) fine.data[j * fine.w + i] = v;
+      const col = (i / GS) | 0;
+      const v = hung.data[row * hung.w + col];
+      if (v !== 9 && !(crown && col >= x0 && col <= x1)) fine.data[j * fine.w + i] = v;
     }
   }
+}
+
+/* What a crown is about to cover: a `w` x `h` patch of the picture, to put back when someone takes the crown. */
+function under(fine, x, y, w, h) {
+  const px = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px[j * w + i] = fine.data[(y + j) * fine.w + x + i] ?? 0;
+  return { x, y, w, h, px };
 }
 
 /**
@@ -520,7 +531,7 @@ export function hangOver(fine, hung, from = 0) {
  * - crowd: each week's workouts by day, oldest first, STAND_ROWS long; spot: { week, day, nth } the open workout, or null; workouts: all you have finished; weeks: your longest streak, from keepsakeWeeks (History)
  * - earned: [first workout, 100, 1K] (Profile): the crown on your shelf and the two banners
  * - push: 1 where the camera stands; less, a step of the way in (0 = BACK): the room alone, nothing hung in it
- * The picture's `crown` is the row the board's crown starts at (room pixels). `heads` lists the lit fans' (your workouts') heads as [x, y] (2 x 2 fine pixels), for camera flashes and the cat; `cat` is where the cat sits (keepsakes.js), `bulbs` each strobe's first bulb.
+ * The picture's `crown` is the row the board's crown starts at (room pixels). `crowns` are the ones that can be picked up, { board, shelf }: where each is and what is behind it, in fine pixels. `heads` lists the lit fans' (your workouts') heads as [x, y] (2 x 2 fine pixels), for camera flashes and the cat; `cat` is where the cat sits (keepsakes.js), `bulbs` each strobe's first bulb.
  */
 export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [], spot = null, workouts = 0, weeks = 0, earned = [], push = 1 }) {
   let fine;
@@ -528,6 +539,7 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
   let heads = [];
   let cat = null;
   let bulbs = [];
+  const crowns = {};
   if (name === "history") {
     const room = makePix(w, h);
     const { fans, lamps, rim } = stands(room, s, { power, crowd, spot, house: houseFull(workouts), weeks });
@@ -549,14 +561,17 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
       // your crown, on the shelf of your locker
       const P = draw(fine);
       const [x, y] = had.shelf;
+      crowns.shelf = under(fine, x - 4, y - CROWN.length, CROWN[0].length, CROWN.length);
       CROWN.forEach((r, b) => [...r].forEach((c, i) => c === "#" && P.set(x - 4 + i, y - CROWN.length + b, 8)));
     }
   }
   if (push < 1) return fine;
   // the board hangs in front of everything, and stays put while the camera moves
   fine.hung = hang(name, { w, h, lines, cells, earned });
-  hangOver(fine, fine.hung);
   fine.crown = fine.hung.crown;
+  crowns.board = under(fine, (Math.round(w / 2) - 4) * GS, fine.crown * GS, CROWN[0].length * GS, CROWN.length * GS);
+  fine.crowns = crowns;
+  hangOver(fine, fine.hung);
   fine.heads = heads;
   fine.cat = cat;
   fine.bulbs = bulbs;

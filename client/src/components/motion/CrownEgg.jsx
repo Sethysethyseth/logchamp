@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sceneSignal } from "../../lib/sceneSignal.js";
+import { useCrownThrow } from "./useCrownThrow.js";
 import "./crown-play.css";
 
 const RAIN_TAPS = 5;
 const RAIN_WINDOW_MS = 2000;
 const RAIN_MS = 3200;
+const TAP_PX = 6; // further than this and it is in your hand, not tapped
+const nothing = () => {};
 
 function makeDrops() {
   return Array.from({ length: 30 }, (_, i) => ({
@@ -20,7 +23,8 @@ function makeDrops() {
 /**
  * The Home masthead crown, as a quiet easter egg (MX). A tap flips it like
  * an 8-bit coin; five quick taps make it rain crowns - over the page, or
- * under Arena view inside the arena, landing on its floor. Pure decoration:
+ * under Arena view inside the arena, landing on its floor. Drag it and it is
+ * the loader's crown: pick it up, throw it (useCrownThrow). Pure decoration:
  * it stays out of the tab order and the accessibility tree, like the plain
  * crown it replaces. Reduced motion: the CSS does nothing, taps are inert.
  */
@@ -28,6 +32,17 @@ export function CrownEgg() {
   const [flip, setFlip] = useState(0);
   const [rain, setRain] = useState(null);
   const taps = useRef([]);
+  const coin = useRef(null); // what flips; the crown in it stays mounted, or the throw loses it
+  const eggRef = useCrownThrow(true, { threshold: TAP_PX, onPlay: nothing });
+
+  /* The first flip starts with its class; the next ones start it over. */
+  useEffect(() => {
+    if (flip < 2) return;
+    for (const a of coin.current.getAnimations()) {
+      a.currentTime = 0;
+      a.play();
+    }
+  }, [flip]);
 
   useEffect(() => {
     if (!rain) return undefined;
@@ -53,11 +68,18 @@ export function CrownEgg() {
 
   return (
     <>
-      <button type="button" className="crown-egg" tabIndex={-1} aria-hidden="true" onClick={onTap}>
-        <span
-          key={flip}
-          className={`home-masthead__crown${flip ? " crown-egg__flip" : ""}`}
-        />
+      <button
+        ref={eggRef}
+        type="button"
+        className="crown-egg"
+        tabIndex={-1}
+        aria-hidden="true"
+        data-throw=""
+        onClick={onTap}
+      >
+        <span ref={coin} className={`crown-egg__coin${flip ? " crown-egg__flip" : ""}`}>
+          <span className="home-masthead__crown" data-crown="" />
+        </span>
         {flip ? (
           <span className="crown-sparks" key={`s${flip}`}>
             <i />

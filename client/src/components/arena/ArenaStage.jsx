@@ -37,6 +37,8 @@ import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { CHEER_MS, createArena } from "./arenaEngine.js";
 import { registerCrownBoard } from "../motion/crownIntroStore.js";
+import { PixelCrown } from "../motion/PixelCrown.jsx";
+import { useCrownThrow } from "../motion/useCrownThrow.js";
 import "./arena.css";
 
 const DAY_MS = 86400000;
@@ -243,6 +245,52 @@ function bindCat(st, stage, canvas) {
   return () => all.forEach(([type, fn]) => stage.removeEventListener(type, fn));
 }
 
+/* Css px around a crown that still count as the crown. */
+const CROWN_PAD = 10;
+
+/** The crown under a press, as { id, x, y, w } in css px (top left and width), or null. */
+function crownUnder(st, canvas, e) {
+  if (prefersReducedMotion()) return null;
+  for (const c of st.arena.crowns()) {
+    const r = (c.strip ? st.strip : canvas).getBoundingClientRect();
+    const at = { id: c.id, x: r.left + c.x * r.width, y: r.top + c.y * r.height, w: c.w * r.width };
+    const h = (at.w * 6) / 9;
+    const inX = e.clientX >= at.x - CROWN_PAD && e.clientX <= at.x + at.w + CROWN_PAD;
+    if (inX && e.clientY >= at.y - CROWN_PAD && e.clientY <= at.y + h + CROWN_PAD) return at;
+  }
+  return null;
+}
+
+/* While a finger holds a crown, its touch is only the crown's: no scroll, no tab
+   swipe, no pull, no cat (bound before those). Let go, the crown is on its own.
+   On the stage and the strip themselves: the coin around them has no box, and a
+   browser only lets a touch be stopped where a listener's own box is. */
+function bindCrownTouch(st, places) {
+  const touch = (e) => {
+    if (!st.crownHeld) return;
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  const up = () => {
+    st.crownHeld = false;
+  };
+  for (const el of places) {
+    el.addEventListener("touchstart", touch, { passive: false });
+    el.addEventListener("touchmove", touch, { passive: false });
+  }
+  // the captured finger reports to the coin, not to the place it came down on
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+  return () => {
+    for (const el of places) {
+      el.removeEventListener("touchstart", touch);
+      el.removeEventListener("touchmove", touch);
+    }
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+  };
+}
+
 /* Look closer. Pinch out to zoom in there (it turns the full view on first);
    drag to look around; pinch in or tap to step back to where you were, unless
    the tap lands on the Log or on the platform's gear. On Analytics a sideways
@@ -268,6 +316,7 @@ function bindLook(st, stage, canvas) {
   };
   const down = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (ptrs.size === 0 && st.crownUnder(e)) return; // a finger on a crown takes the crown
     ptrs.set(e.pointerId, e);
     if (ptrs.size === 1) st.swallow = false;
     if (ptrs.size >= 2) {
@@ -361,7 +410,7 @@ function bindLook(st, stage, canvas) {
 const SWIPE_SLOP = 6;
 /* Px per ms: a flick this fast decides the way, wherever the edge was let go. */
 const FLICK = 0.35;
-const NO_PULL = 'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], [data-no-arena-pull]';
+const NO_PULL = 'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], [data-no-arena-pull], [data-throw]';
 
 /* How far in a pull must be to stay in, of the way between the open room and the full view. */
 const PULL_IN = 0.28;
@@ -582,6 +631,30 @@ export function ArenaStage() {
   /* The working pages (live Home, the live logger): leaving one fades and
      opens the next page at the top (RouteTransition reads this). */
   const working = live && (pathname === "/" || pathname === `/sessions/${activeId}`);
+  /* The crowns drawn in the room (the board's, and the one on Profile's shelf):
+     a press on one swaps in an element in the same place, and that one is thrown. */
+  const stampRef = useRef(null);
+  const coinRef = useCrownThrow(true, {
+    canGrab: (e) => {
+      const st = stageRef.current;
+      const onRoom = e.target === stageBtnRef.current || e.target === canvasRef.current || e.target === stripRef.current;
+      const at = st && onRoom ? st.crownUnder(e) : null;
+      const toy = coinRef.current?.querySelector("[data-crown]");
+      if (!at || !toy) return false;
+      toy.dataset.of = at.id;
+      toy.style.left = `${at.x}px`;
+      toy.style.top = `${at.y}px`;
+      toy.style.width = `${at.w}px`;
+      st.crownHeld = true;
+      st.swallow = true; // the click after it is not a tap on the stage
+      return true;
+    },
+    onPlay: (on) => {
+      const toy = coinRef.current?.querySelector("[data-crown]");
+      arenaRef.current?.crownAway(on ? toy?.dataset.of || "board" : "");
+      if (!on) arenaRef.current?.flash(260); // it is back
+    },
+  });
   const [cheer, setCheer] = useState(false);
   const cheerTimer = useRef(0);
 
@@ -607,6 +680,8 @@ export function ArenaStage() {
       turns: false, // a sideways drag turns the platform
       pinchedIn: false, // the closer look opened the full view
       swallow: false, // the next click ends a gesture and is not a tap
+      crownHeld: false, // a finger has one of the room's crowns
+      crownUnder: (e) => crownUnder(st, canvas, e),
     };
     const stage = stageBtnRef.current;
     st.look = (point) => {
@@ -634,6 +709,7 @@ export function ArenaStage() {
       },
       land: () => arena.relight(),
     });
+    const unbindCrown = bindCrownTouch(st, [stage, stripRef.current]);
     const unbindCat = bindCat(st, stage, canvas); // before the others: a finger on the cat is only the cat's
     const unbindLook = bindLook(st, stage, canvas);
     const unbindSwipe = bindSwipe(st, stage);
@@ -667,6 +743,7 @@ export function ArenaStage() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       offBoard();
+      unbindCrown();
       unbindCat();
       unbindLook();
       unbindSwipe();
@@ -682,7 +759,7 @@ export function ArenaStage() {
       arenaRef.current = null;
       stageRef.current = null;
     };
-  }, []);
+  }, [coinRef]);
 
   /* The stage's height belongs to the route (or the full view); the sheet starts below it. */
   const height = stageHeight(size);
@@ -930,6 +1007,7 @@ export function ArenaStage() {
   }, [activeId, liveStartMs, liveSets, liveName, liveBlock]);
 
   useEffect(() => {
+    let stampTimer = 0;
     const onSignal = (event) => {
       const arena = arenaRef.current;
       const kind = event?.detail?.kind;
@@ -937,6 +1015,25 @@ export function ArenaStage() {
       if (kind === "finish") {
         arena.set({ savedUntil: Date.now() + 5000, savedName: lastTitleRef.current });
         arena.flash(2000);
+      } else if (kind === "stamp") {
+        /* A finished workout whose own stamp is off the screen (StartWorkoutHero):
+           it lands on the board, which reads SAVED, instead - once the camera
+           stands still, and not at all if that takes longer than SAVED is up. */
+        if (prefersReducedMotion()) return;
+        const land = (triesLeft) => {
+          const at = arena.crowns().find((c) => c.id === "board" && !c.strip);
+          const stamp = stampRef.current;
+          if (!stamp) return;
+          if (!at) {
+            if (triesLeft > 0) stampTimer = window.setTimeout(() => land(triesLeft - 1), 100);
+            return;
+          }
+          stamp.style.cssText = `left:${at.x * 100}%;top:${at.y * 100}%;width:${at.w * 100}%`;
+          stamp.dataset.on = "";
+          arena.crownAway("board");
+        };
+        window.clearTimeout(stampTimer);
+        land(25);
       } else if (kind === "rest") {
         arena.flash(300);
       } else if (kind === "rain") {
@@ -951,7 +1048,10 @@ export function ArenaStage() {
       }
     };
     window.addEventListener(SCENE_SIGNAL_EVENT, onSignal);
-    return () => window.removeEventListener(SCENE_SIGNAL_EVENT, onSignal);
+    return () => {
+      window.clearTimeout(stampTimer);
+      window.removeEventListener(SCENE_SIGNAL_EVENT, onSignal);
+    };
   }, []);
 
   const livePeek = activeId != null ? { sets: liveSets } : null;
@@ -962,7 +1062,9 @@ export function ArenaStage() {
   } else if (place === "analytics") peek = `${stand.name || ANALYTICS_VIEW_LABELS[view]} · last ${weeks} weeks`;
 
   return (
-    <>
+    <div ref={coinRef} className="arena-coin">
+      {/* first in here: the throw takes the first crown it finds, and the stamp below is one too */}
+      <PixelCrown className="arena-crown" art="board" />
       <div className="arena-spacer">
         <button
           ref={stageBtnRef}
@@ -996,6 +1098,26 @@ export function ArenaStage() {
           }}
         >
           <canvas ref={canvasRef} className="arena-stage__canvas" aria-hidden="true" />
+          <span
+            ref={stampRef}
+            className="arena-stamp"
+            aria-hidden="true"
+            onAnimationEnd={(e) => {
+              if (e.animationName !== "arena-stamp-spark") return; // the sparks end last
+              delete stampRef.current.dataset.on;
+              arenaRef.current?.crownAway("");
+            }}
+          >
+            <PixelCrown art="board" />
+            <span className="arena-stamp__sparks">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </span>
         </button>
         <span ref={probeRef} className="arena-probe" aria-hidden="true" />
         <span ref={stripProbeRef} className="arena-probe arena-probe--strip" aria-hidden="true" />
@@ -1006,6 +1128,6 @@ export function ArenaStage() {
           {peek}
         </button>
       ) : null}
-    </>
+    </div>
   );
 }

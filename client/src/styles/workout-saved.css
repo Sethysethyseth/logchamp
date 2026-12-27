@@ -71,27 +71,39 @@
   white-space: nowrap;
 }
 
-/* The stamp: a pixel crown pressed into the card's top corner. */
-.workout-hero > .workout-hero__stamp {
+/* The stamp: a pixel crown pressed into the card's top corner. Placed by Home's
+   cell (.hb-cell), which the card fills. */
+.workout-hero__stamp {
   position: absolute;
+  z-index: 1; /* the card's own children have it too */
   top: 22px;
   right: 22px;
   width: 46px;
   color: var(--color-interactive);
   opacity: 0;
-  transform: rotate(8deg);
   pointer-events: none;
   transition: opacity 260ms var(--ease-standard);
 }
 
-.workout-hero.is-saved > .workout-hero__stamp {
+.workout-hero.is-saved + .workout-hero__stamp {
   opacity: 1;
+  pointer-events: auto;
+}
+
+/* Picked up, it stays until it has landed, over the cards below too. */
+.workout-hero__stamp[data-thrown] {
+  opacity: 1;
+}
+
+.hb-cell:has(> .hb-content > .workout-hero__stamp[data-thrown]) {
+  z-index: 30;
 }
 
 .workout-hero__stamp-crown {
   display: block;
   width: 100%;
   height: auto;
+  transform: rotate(8deg);
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-interactive) 55%, transparent));
 }
 
@@ -126,11 +138,11 @@
     animation-delay: 140ms;
   }
 
-  .workout-hero.is-saved .workout-hero__stamp-crown {
+  .workout-hero.is-saved + .workout-hero__stamp .workout-hero__stamp-crown {
     animation: workout-saved-stamp 520ms var(--mx-ease-spring) 260ms backwards;
   }
 
-  .workout-hero.is-saved .workout-hero__stamp-sparks {
+  .workout-hero.is-saved + .workout-hero__stamp .workout-hero__stamp-sparks {
     display: block;
     position: absolute;
     left: 50%;
@@ -166,14 +178,14 @@
   @keyframes workout-saved-stamp {
     0% {
       opacity: 0;
-      transform: scale(3.2);
+      transform: rotate(8deg) scale(3.2);
     }
     55% {
       opacity: 1;
       filter: brightness(2.2);
     }
     100% {
-      transform: scale(1);
+      transform: rotate(8deg) scale(1);
     }
   }
 
@@ -197,7 +209,7 @@
    the pre-main gate, Nov 15). */
 @media (prefers-reduced-motion: reduce) {
   .workout-hero__face,
-  .workout-hero > .workout-hero__stamp {
+  .workout-hero__stamp {
     transition: none;
   }
 

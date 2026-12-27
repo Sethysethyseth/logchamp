@@ -6,6 +6,8 @@ import { LoginCity } from "./arena/LoginCity.jsx";
 import { LoadingState } from "./LoadingState.jsx";
 import "./motion/crown-play.css";
 import { takeLoaderCrown, useCrownInPlay } from "./motion/crownIntroStore.js";
+import { PixelCrown } from "./motion/PixelCrown.jsx";
+import { useCrownThrow } from "./motion/useCrownThrow.js";
 import wordmarkWhite from "../assets/brand/wordmark_white.png";
 
 /* The crown inside the 1024 x 231 wordmark art: centre and width. */
@@ -13,6 +15,7 @@ const CROWN_CX = 488 / 1024;
 const CROWN_CY = 41 / 231;
 const CROWN_W = 100 / 1024;
 const TAGLINE = "Log your shit dog";
+const nothing = () => {};
 
 /**
  * The auth screens. Opened directly (a tab restored on /login) while the
@@ -55,6 +58,7 @@ function AuthShell() {
   const markRef = useRef(null);
   const [from] = useState(takeLoaderCrown);
   const handoff = Boolean(from);
+  const crownRef = useCrownThrow(true, { onPlay: nothing });
 
   /* Arriving straight from the full-page wait: the big spinning crown does
      not vanish - this screen's crown starts where it was and shrinks home. */
@@ -81,6 +85,9 @@ function AuthShell() {
       <div className="auth-card-wrap" data-arrived={arrived ? "" : undefined}>
         <div className={`wordmark${handoff ? " wordmark--handoff" : ""}`} ref={markRef}>
           <img src={wordmarkWhite} alt="LogChamp" />
+          <span ref={crownRef} className="wordmark__crown" data-throw="" aria-hidden="true">
+            <PixelCrown />
+          </span>
           {handoff ? (
             <span className="crown-sparks" aria-hidden="true">
               <i />

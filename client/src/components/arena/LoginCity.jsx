@@ -18,8 +18,8 @@ const CROWN_BACK_MS = 1700;
  * city (cityEngine.js). The crown comes in from whatever wait was on screen
  * before - the page loader's coin or the app-open intro - or drops from above.
  * The form is there and usable from the first moment; it only slides up.
- * Easter egg: the crown on the scoreboard is the loader's, and throws the same
- * way (useCrownThrow). Thrown up hard enough it goes to the moon. Once that is in
+ * Easter egg: the crown on the scoreboard is the one Home's board wears, and it
+ * throws the way the loader's does (useCrownThrow). Thrown up hard enough it goes to the moon. Once that is in
  * two it goes through the gap, around the moon and home by jetpack.
  */
 export function LoginCity({ tagline }) {
@@ -116,7 +116,7 @@ export function LoginCity({ tagline }) {
     <div className="auth-page auth-city" data-wait={waiting ? "" : undefined}>
       <canvas ref={canvasRef} className="auth-city__sky" role="img" aria-label="LogChamp" />
       <div ref={crownRef} className="auth-city__crown" aria-hidden="true" onAnimationStart={onLand}>
-        <PixelCrown className="auth-city__crown-art" />
+        <PixelCrown className="auth-city__crown-art" art="board" />
         <span className="crown-sparks">
           <i />
           <i />

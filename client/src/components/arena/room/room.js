@@ -351,9 +351,12 @@ export function drawRoom(pix, s, { power = 1, towers = [1, 1], board = null, dim
   for (let k = 1; k <= up; k++) R(x + Math.ceil(k / 2), y - k, bw - 2 * Math.ceil(k / 2), 1, k === up ? 4 : 3);
   R(x, y, bw, bh, 4);
   R(x + 1, y + 1, bw - 2, bh - 2, 0);
-  CROWN.forEach((row, b) =>
-    [...row].forEach((c, a) => c === "#" && put(Math.round(W / 2) - 4 + a, y - 7 - up + b, b < 1 ? 8 : 7))
-  );
+  // `bare`: its crown is somewhere else (someone picked it up)
+  if (!board.bare) {
+    CROWN.forEach((row, b) =>
+      [...row].forEach((c, a) => c === "#" && put(Math.round(W / 2) - 4 + a, y - 7 - up + b, b < 1 ? 8 : 7))
+    );
+  }
   const text = (str, tx, ty, v, z = 1) => {
     for (const ch of str) {
       const q = FONT[ch];

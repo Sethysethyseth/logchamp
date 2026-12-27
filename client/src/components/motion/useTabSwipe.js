@@ -49,7 +49,7 @@ const UNDECIDED_PX = 22;
 /* The picture never covers a slow page longer than this. */
 const COVER_MS = 1500;
 const NO_SWIPE =
-  'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], [role="slider"], [data-no-tab-swipe]';
+  'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], [role="slider"], [data-no-tab-swipe], [data-throw]';
 
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
 

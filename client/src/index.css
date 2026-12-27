@@ -679,9 +679,12 @@ a {
 }
 
 /* Pixel/flat crown, accent-tinted per palette, sized to cap height, left of wordmark */
-.brand--subtle a::before {
-  content: "";
+.brand__crown {
   flex: 0 0 auto;
+}
+
+.brand__crown-art {
+  display: block;
   width: 0.95em;
   height: 0.95em;
   background-color: var(--color-interactive);
@@ -6403,6 +6406,33 @@ html:not([data-theme="dark"]) .wordmark::before {
   position: relative;
   width: 240px;
   margin: 0 auto 4px;
+}
+
+/* The crown as something to pick up (AuthLayout.jsx): over the art's own, unseen until it is. */
+.wordmark__crown {
+  position: absolute;
+  left: 42.77%;
+  top: 3.46%;
+  width: 9.77%;
+  color: var(--color-interactive);
+}
+
+.wordmark__crown > svg {
+  display: block;
+  width: 100%;
+  visibility: hidden;
+}
+
+.wordmark__crown[data-thrown] > svg {
+  visibility: visible;
+}
+
+.wordmark:has(> .wordmark__crown[data-thrown]) {
+  z-index: 5;
+}
+
+.wordmark:has(> .wordmark__crown[data-thrown])::after {
+  visibility: hidden;
 }
 
 .wordmark img {

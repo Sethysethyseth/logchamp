@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useCrownThrow } from "../motion/useCrownThrow.js";
+import "../motion/crown-play.css";
 import "../../styles/ai-wait.css";
 
 const SHOW_DELAY_MS = 400;
@@ -7,6 +9,18 @@ const ALMOST_DELAY_MS = 45_000;
 
 const SLOW_COPY = "Still working - big blocks can take up to a minute.";
 const ALMOST_COPY = "Almost there. Hang tight.";
+
+const nothing = () => {};
+
+/* Something to do while you wait: it can be picked up and thrown. */
+function WaitCrown() {
+  const ref = useCrownThrow(true, { onPlay: nothing });
+  return (
+    <span ref={ref} className="ai-wait__toss" data-throw="" aria-hidden="true">
+      <span className="ai-wait__crown" data-crown="" />
+    </span>
+  );
+}
 
 /**
  * Shared AI wait: LogChamp crown + optional copy ladder.
@@ -68,7 +82,7 @@ export function AiWait({ variant = "inline", verb, slowCopy, ladder }) {
   if (variant === "inline") {
     return (
       <span className="ai-wait ai-wait--inline">
-        <span className="ai-wait__crown" aria-hidden="true" />
+        <WaitCrown />
         <span className="ai-wait__label">{verb}</span>
       </span>
     );
@@ -90,7 +104,7 @@ export function AiWait({ variant = "inline", verb, slowCopy, ladder }) {
 
   return (
     <div className="ai-wait ai-wait--block" role="status" aria-live="polite">
-      <span className="ai-wait__crown" aria-hidden="true" />
+      <WaitCrown />
       {line ? (
         <span key={lineKey} className="ai-wait__copy">
           {line}

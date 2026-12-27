@@ -23,7 +23,7 @@ import { arenaSize } from "../../lib/arenaSheet.js";
 import { readAccent } from "./accent.js";
 import { CROWN as BRAND } from "../motion/crownIntroEngine.js";
 import { clamp, ground, hash, moon, moonAt, pen, rimLine, sky, skyline } from "./room/city.js";
-import { BAY, blit, makePix, rampFor } from "./room/pix.js";
+import { BAY, blit, CROWN, makePix, rampFor } from "./room/pix.js";
 import { boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
 
 /* In ms from the start: the crown lands, then the lights need this long. */
@@ -39,9 +39,11 @@ const SHEET_MS = 480;
 
 const OUT = { tilt: 27, zoom: 0.4, hang: 29 }; // the seat outside; `hang` = the board above the platform's row
 const HOME_HANG = 64; // arenaEngine HANG.home
-const CROWN_ROWS = 6;
+const CROWN_ROWS = CROWN.length;
+const CROWN_W = CROWN[0].length;
 const BRAND_W = BRAND[0].length;
 const BRAND_H = BRAND.length;
+const SWAP_AT = 0.55; // of the flight in: from here the loader's fine crown is small enough to be the board's
 /* The bang, in ms from the hit. */
 const CRACK_AT = 90;
 const CRACK_MS = 420;
@@ -68,12 +70,10 @@ export function createCity(canvas, { onCrown } = {}) {
   let y0 = 0; // css px of the canvas's first row (0 or a little above the screen)
   let oy = 80; // the platform's row, from outside
   let room;
-  let bare;
   let fine;
   let back;
   let img;
   let backKey = "";
-  let bareKey = "";
   let mode = "wait"; // wait | arrive | walk
   let clock = 0; // ms into the move; a stall (Home mounting) pauses it, so nothing is skipped
   let last = 0;
@@ -84,7 +84,7 @@ export function createCity(canvas, { onCrown } = {}) {
   let wink = 0;
   let dead = false;
   let crownKey = "";
-  let crownW = 62; // css px, as it stands on the board
+  let crownW = 36; // css px, as it stands on the board
   if (onCrown) moonHits = 0;
   let moonSpot = null;
   let storm = false; // the board says MOON STORMED
@@ -113,12 +113,10 @@ export function createCity(canvas, { onCrown } = {}) {
       canvas.style.top = `${y0}px`;
       canvas.style.height = `${H * px}px`;
       room = makePix(W, H);
-      bare = makePix(W, H);
       fine = makePix(W * GS, H * GS);
       back = makePix(W * GS, H * GS);
       img = G.createImageData(W * GS, H * GS);
       backKey = "";
-      bareKey = "";
     }
     const sky = Math.floor((cardTop - y0) / px); // rows above the form
     oy = Math.max(50, sky - (sky < 96 ? 14 : 21)); // a short screen hides more of the near stands, not the sky
@@ -127,14 +125,8 @@ export function createCity(canvas, { onCrown } = {}) {
 
   const outside = () => ({ w: W, h: H, tilt: OUT.tilt, yaw: 0, zoom: OUT.zoom, oy, closed: true });
 
-  /** Css px per cell of the crown at rest: two fifths of the board's width, less where the sky is short. */
-  const crownCell = (top) => clamp(Math.floor(((top - 6) / BRAND_H) * 2) / 2, 1.5, Math.max(2, px - 1.5));
-  /* The crown standing on the board, from the board's rectangle: middle, top and width in css px. */
-  function crownBox(rect) {
-    const foot = y0 + (rect[1] + CROWN_ROWS + 1) * px;
-    const cell = crownCell(foot);
-    return { x: Math.round(W / 2) * px, y: foot - cell * BRAND_H, w: cell * BRAND_W };
-  }
+  /* The crown on the board exactly where and how big room.js draws it on Home's: middle, top and width in css px. */
+  const crownBox = (rect) => ({ x: (Math.round(W / 2) + 0.5) * px, y: y0 + rect[1] * px, w: CROWN_W * px });
 
   /* How far the last hit has got into the moon. */
   function moonState() {
@@ -163,16 +155,7 @@ export function createCity(canvas, { onCrown } = {}) {
 
   /* The bowl from seat `st`; `city` 0..1 is how much of the city still shows over its rim. Returns the board's rectangle. */
   function bowl(st, { hang, power, towers, board, crown = true, city, lit = 1, slice = 0, roof = false }) {
-    const rect = drawRoom(room, st, { power, towers, board: { w: 38, y: Math.round(st.oy - hang), ...board } });
-    if (!crown) {
-      // the board still waits for its crown
-      const key = JSON.stringify([st, power, towers]);
-      if (key !== bareKey) drawRoom(bare, st, { power, towers });
-      bareKey = key;
-      const a = Math.max(0, rect[1]) * W;
-      const b = Math.max(0, rect[1] + CROWN_ROWS) * W;
-      room.data.set(bare.data.subarray(a, b), a);
-    }
+    const rect = drawRoom(room, st, { power, towers, board: { w: 38, y: Math.round(st.oy - hang), bare: !crown, ...board } });
     if (roof) drawRoof(room, st);
     upscale(fine, room);
     if (city <= 0) return rect;
@@ -184,7 +167,7 @@ export function createCity(canvas, { onCrown } = {}) {
       for (let y = 0; y < end; y++) if (city >= 1 || BAY[(y & 3) * 4 + (x & 3)] < city) fine.data[y * w + x] = back.data[y * w + x];
     }
     boardOver(fine, room, [rect[0], rect[1] + CROWN_ROWS, rect[2], rect[3]]);
-    if (crown) pen(fine).crown(W + 1, rect[1] * GS, GS);
+    if (crown) pen(fine).crown((Math.round(W / 2) + 0.5) * GS, rect[1] * GS, GS);
     return rect;
   }
 
@@ -335,8 +318,11 @@ export function createCity(canvas, { onCrown } = {}) {
       return;
     }
     const f = glide(seg(t, 0, landMs));
-    const z = (mix(from.w ?? at.w, at.w, f) * k) / BRAND_W;
-    P.art(BRAND, mix(from.x, at.x, f) * k, mix((from.y - y0) * k - (z * BRAND_H) / 2, (at.y - y0) * k, f) - Math.sin(f * Math.PI) * 18, z, 7);
+    const wide = mix(from.w ?? at.w, at.w, f) * k;
+    const x = mix(from.x, at.x, f) * k;
+    const y = mix((from.y - y0) * k - (wide * BRAND_H) / BRAND_W / 2, (at.y - y0) * k, f) - Math.sin(f * Math.PI) * 18;
+    if (from.w == null || f > SWAP_AT) P.crown(x, y, wide / CROWN_W);
+    else P.art(BRAND, x, y, wide / BRAND_W, 7);
   }
 
   function drawWalk(t, slice) {
@@ -345,10 +331,8 @@ export function createCity(canvas, { onCrown } = {}) {
     const edge = trip.edge ?? homeEdge();
     const b = { ...seat("home", { w: W, h: H }), oy: Math.round((edge - y0) / px) - 28 };
     const st = { ...a, tilt: mix(a.tilt, b.tilt, f), zoom: mix(a.zoom, b.zoom, f), oy: mix(a.oy, b.oy, f) };
-    const small = f > 0.62; // Home's board has its own little crown
-    const rect = bowl(st, {
+    bowl(st, {
       hang: mix(OUT.hang, HOME_HANG, f),
-      crown: small,
       power: 1,
       towers: [1, 1],
       board: f < 0.45 ? { l1: "LOG", l2: "CHAMP" } : { l1: "", l2: "" }, // Home fills it in
@@ -356,10 +340,6 @@ export function createCity(canvas, { onCrown } = {}) {
       roof: f > 0.9,
       slice,
     });
-    if (small) return;
-    const k = GS / px;
-    const z = (mix(crownBox(rect).w, (9 * GS) / k, f / 0.62) * k) / BRAND_W;
-    pen(fine).art(BRAND, Math.round(W / 2) * GS + f / 0.62, (rect[1] + CROWN_ROWS + 1) * GS - z * BRAND_H, z, 7);
   }
 
   function frame(now) {

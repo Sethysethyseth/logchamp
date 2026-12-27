@@ -22,6 +22,101 @@ html[data-arena] {
   --arena-room-h: calc(100svh - var(--arena-tour-gap));
 }
 
+/* Holds the room's crowns' presses (ArenaStage.jsx, useCrownThrow); no box of its own. */
+.arena-coin {
+  display: contents;
+}
+
+/* Stands in for a crown drawn in the room while someone has it. */
+.arena-crown {
+  position: fixed;
+  z-index: 30;
+  height: auto;
+  color: var(--color-interactive);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.arena-crown[data-of="shelf"] {
+  color: color-mix(in srgb, white 70%, var(--color-interactive)); /* lit through, as it is drawn there */
+}
+
+.arena-coin[data-thrown] > .arena-crown {
+  visibility: visible;
+}
+
+/* A finished workout's stamp, on the board's crown (workout-saved.css has Home's own). */
+.arena-stamp {
+  display: none;
+  position: absolute;
+  color: var(--color-interactive);
+  pointer-events: none;
+}
+
+.arena-stamp[data-on] {
+  display: block;
+}
+
+.arena-stamp svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.arena-stamp__sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arena-stamp svg {
+    animation: arena-stamp 520ms var(--mx-ease-spring) both;
+  }
+
+  .arena-stamp__sparks i {
+    position: absolute;
+    width: var(--arena-px, 4px);
+    height: var(--arena-px, 4px);
+    margin: calc(var(--arena-px, 4px) / -2);
+    background: var(--color-text);
+    opacity: 0;
+    animation: arena-stamp-spark 560ms steps(7) 260ms both;
+  }
+
+  .arena-stamp__sparks i:nth-child(1) { --sx: -52px; --sy: -14px; }
+  .arena-stamp__sparks i:nth-child(2) { --sx: 52px; --sy: -14px; }
+  .arena-stamp__sparks i:nth-child(3) { --sx: -44px; --sy: 8px; }
+  .arena-stamp__sparks i:nth-child(4) { --sx: 44px; --sy: 8px; }
+  .arena-stamp__sparks i:nth-child(5) { --sx: -26px; --sy: -34px; }
+  .arena-stamp__sparks i:nth-child(6) { --sx: 26px; --sy: -34px; }
+
+  @keyframes arena-stamp {
+    0% {
+      opacity: 0;
+      transform: scale(4.5);
+    }
+    55% {
+      opacity: 1;
+      filter: brightness(2.2);
+    }
+  }
+
+  @keyframes arena-stamp-spark {
+    0% {
+      opacity: 1;
+      transform: none;
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--sx), var(--sy));
+    }
+  }
+}
+
 .arena-spacer {
   /* A swipe between the open room and the full view owns the height while
      the finger is down (--arena-drag-h, ArenaStage.jsx bindSwipe). */

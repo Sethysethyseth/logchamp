@@ -25,8 +25,18 @@
   min-height: 1.35em;
 }
 
-.ai-wait__crown {
+.ai-wait__toss {
   flex: 0 0 auto;
+}
+
+/* A busy button, live only for its crown (AiLayoutOffer.jsx). */
+.btn[aria-busy="true"][aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-wait__crown {
+  display: block;
   width: var(--ai-wait-crown);
   height: var(--ai-wait-crown);
   background-color: var(--color-interactive);

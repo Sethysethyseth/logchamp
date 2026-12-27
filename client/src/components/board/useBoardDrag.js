@@ -17,7 +17,7 @@ const HOLD_VIEW_MS = 450;
 const HOLD_EDIT_MS = 200;
 /* On a page of charts, a hold on the chart itself is for reading it. */
 const READING = ".analytics-chart-body, .table-scroll";
-const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="dialog"]';
+const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="dialog"], [data-throw]';
 const AT_REST = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 

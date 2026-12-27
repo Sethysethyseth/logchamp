@@ -16,7 +16,7 @@ const PIX = scope("pix.js", "BAY, CROWN, FONT, makePix");
 const ROOM = (out) => scope("room.js", out);
 const GEAR = `const { box, cyl, gearLayer, paintLayer, shade } = (() => {\n${ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale")}\n${src("gear.js")}\nreturn { box, cyl, gearLayer, paintLayer, shade };\n})();`;
 const KEEP = scope("cat.js", "CAT_BOX, drawCat, makeCat, pickVictim") + scope("keepsakes.js", "KEEPSAKES, LIGHTS, ROOF, YEAR, drawConfetti, drawKeepsakes, keepsakeWeeks");
-const app = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), KEEP, src("halls.js"), "return drawHall;"].join("\n"))();
+const { drawHall: app, hangOver } = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), KEEP, src("halls.js"), "return { drawHall, hangOver };"].join("\n"))();
 const gear = new Function(
   [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), src("gear.js"), "return { gearLayer, planLayer, plateSizes, seat };"].join("\n")
 )();
@@ -211,6 +211,27 @@ describe("the three halls", () => {
     const row = (y) => Array.from({ length: pic.w }, (_, x) => pic.data[y * 2 * pic.w + x]).filter((v) => v === 8).length;
     expect(row(pic.crown)).toBeGreaterThan(0);
     expect(row(pic.crown - 1)).toBe(0);
+  });
+
+  test("a crown someone picked up leaves its place empty, and nothing else changes", () => {
+    const opts = { ...SIZE, lines: ["WORKOUTS", "35"], earned: [true, true, true], shelf: true };
+    const pic = app("profile", opts);
+    const { x, y, w, h, px } = pic.crowns.board;
+    expect([x, y, w, h]).toEqual([(Math.round(SIZE.w / 2) - 4) * 2, pic.crown * 2, 18, 12]);
+    // the crown's colours are there, and are not among what is behind it
+    const patch = (from) => Array.from({ length: w * h }, (_, i) => from.data[(y + Math.floor(i / w)) * from.w + x + (i % w)]);
+    expect(patch(pic).filter((v) => v === 7).length).toBeGreaterThan(100);
+    expect([...px].some((v) => v >= 7)).toBe(false);
+
+    // the bowl hangs the board over its own picture: `bare` leaves out the crown only
+    const blank = () => ({ w: pic.w, h: pic.h, data: new Uint8Array(pic.w * pic.h) });
+    const [worn, bare] = [blank(), blank()];
+    hangOver(worn, pic.hung);
+    hangOver(bare, pic.hung, 0, true);
+    const off = [];
+    worn.data.forEach((v, i) => v !== bare.data[i] && off.push([i % pic.w, Math.floor(i / pic.w)]));
+    expect(off.length).toBeGreaterThan(100);
+    expect(off.every(([i, j]) => i >= x && i < x + w && j >= y && j < y + h)).toBe(true);
   });
 });
 
