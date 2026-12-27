@@ -34,6 +34,7 @@ function pluck(out, at, semitones, seconds, level) {
   osc.connect(amp).connect(out);
   osc.start(at);
   osc.stop(at + seconds + 0.05);
+  return osc;
 }
 
 /** Call from a tap or the end of a swipe: a browser only allows sound then. */
@@ -52,11 +53,18 @@ export function playSunshineTune() {
     playing = out;
     const start = ctx.currentTime + 0.08;
     let beat = 0;
+    let last = null;
     for (const [note, beats] of TUNE) {
-      pluck(out, start + beat * BEAT_S, note, beats * BEAT_S + 0.5, 1);
+      last = pluck(out, start + beat * BEAT_S, note, beats * BEAT_S + 0.5, 1);
       beat += beats;
     }
     BASS.forEach((note, bar) => pluck(out, start + bar * 3 * BEAT_S, note - 12, 3 * BEAT_S, 0.6));
+    // The last note is over: let the phone's audio sleep, unless it was started again.
+    last.onended = () => {
+      if (playing && playing !== out) return;
+      playing = null;
+      void ctx.suspend();
+    };
   } catch {
     /* no sound here - fine */
   }

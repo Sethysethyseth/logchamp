@@ -21,6 +21,8 @@ export const SLOP_NOTE_MAX = 2000;
 const HEAD = "Rating ";
 const NOTE = "Note: ";
 
+const SCORE_LINE = new RegExp(`^([\\w-]+): (\\d+)/${SLOP_MAX}$`);
+
 const isScore = (n) => Number.isInteger(n) && n >= 1 && n <= SLOP_MAX;
 
 /** Null when there is nothing worth sending. `scores` is { stopId: 1..10 }. */
@@ -46,7 +48,7 @@ export function parseSlopMessage(message) {
       note = lines.slice(i).join("\n").slice(NOTE.length);
       break;
     }
-    const m = /^([\w-]+): (\d+)\/10$/.exec(lines[i]);
+    const m = SCORE_LINE.exec(lines[i]);
     if (m && isScore(Number(m[2]))) scores[m[1]] = Number(m[2]);
   }
   return { releaseId, scores, note };

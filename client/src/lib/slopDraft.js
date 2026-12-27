@@ -2,66 +2,90 @@ import * as feedbackApi from "../api/feedbackApi.js";
 import { buildSlopMessage, SLOP_CATEGORY } from "./slopCheck.js";
 
 /**
- * Slop scores wait on the device until the server has them: a reload, the
- * app being killed, a logout or a dead connection must not eat them. One
- * draft per account, gone once it is sent.
+ * What someone rates and types stays on the device until the server has it: a
+ * reload, the app being killed, a logout or a dead connection must not eat it.
+ * Two places per account:
+ *   the draft - not sent yet. The meter opens with it; it is never sent by itself.
+ *   waiting   - "Send it" was pressed and it did not arrive. A list, so a second
+ *               one never replaces the first. They go out when the app opens.
  */
-const keyFor = (userId) => `workoutdb-slop-draft:${userId}`;
+const draftKey = (userId) => `workoutdb-slop-draft:${userId}`;
+const waitingKey = (userId) => `workoutdb-slop-waiting:${userId}`;
+const WAITING_MAX = 20;
 
-function read(userId) {
+function read(key) {
   try {
-    const raw = localStorage.getItem(keyFor(userId));
-    const draft = raw ? JSON.parse(raw) : null;
-    return draft?.releaseId ? { raw, draft } : null;
+    return JSON.parse(localStorage.getItem(key));
   } catch {
     return null;
   }
 }
 
-/** `{ scores, note }` left over from this release's tour, or null. */
+function write(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* quota / private mode: it lives as long as the page does */
+  }
+}
+
+/** `{ scores, note }` typed for this release and not sent, or null. */
 export function loadSlopDraft(userId, releaseId) {
-  const found = read(userId)?.draft;
+  const found = read(draftKey(userId));
   return found?.releaseId === releaseId ? { scores: found.scores || {}, note: found.note || "" } : null;
 }
 
 export function saveSlopDraft(userId, draft) {
-  try {
-    localStorage.setItem(keyFor(userId), JSON.stringify(draft));
-  } catch {
-    /* quota / private mode: the scores live as long as the tour does */
-  }
+  write(draftKey(userId), buildSlopMessage(draft.releaseId, draft.scores, draft.note) ? draft : null);
 }
 
-/** They took it all back: a deleted note must not go out later. */
 export function dropSlopDraft(userId, releaseId) {
-  if (loadSlopDraft(userId, releaseId)) localStorage.removeItem(keyFor(userId));
+  if (loadSlopDraft(userId, releaseId)) write(draftKey(userId), null);
 }
 
-let sending = false;
+const waiting = (userId) => {
+  const list = read(waitingKey(userId));
+  return Array.isArray(list) ? list.filter((d) => d?.id && d.releaseId) : [];
+};
 
-/** Send a draft; throws when it did not arrive, and then it stays for next time. */
+/** They changed it, or took it back, after it failed: the old words must not go out later. */
+export function unsendSlop(userId, id) {
+  const left = waiting(userId).filter((d) => d.id !== id);
+  write(waitingKey(userId), left.length ? left : null);
+}
+
+const inFlight = new Set();
+
+/** Send a draft; throws when it did not arrive, and then it waits. Trying again with the same `id` is the same one. */
 export async function sendSlop(userId, draft, theme) {
   const message = buildSlopMessage(draft.releaseId, draft.scores, draft.note);
-  const raw = read(userId)?.raw;
-  sending = true;
+  if (!message) return;
+  const id = draft.id || crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+  write(waitingKey(userId), [...waiting(userId).filter((d) => d.id !== id), { ...draft, id }].slice(-WAITING_MAX));
+  dropSlopDraft(userId, draft.releaseId);
+  inFlight.add(id);
   try {
-    if (message) {
-      await feedbackApi.createFeedback({
-        category: SLOP_CATEGORY,
-        message,
-        pagePath: window.location.pathname,
-        theme,
-      });
-    }
-    // Not if a newer one was written meanwhile.
-    if (raw && read(userId)?.raw === raw) localStorage.removeItem(keyFor(userId));
+    await feedbackApi.createFeedback({
+      category: SLOP_CATEGORY,
+      message,
+      pagePath: window.location.pathname,
+      theme,
+    });
+    unsendSlop(userId, id);
   } finally {
-    sending = false;
+    inFlight.delete(id);
   }
 }
 
-/** On opening the app: whatever an earlier tour could not send. */
-export function sendLeftoverSlop(userId, theme) {
-  const found = sending ? null : read(userId);
-  if (found) sendSlop(userId, found.draft, theme).catch(() => {});
+/** On opening the app: whatever could not be sent before, oldest first. */
+export async function sendLeftoverSlop(userId, theme) {
+  for (const draft of waiting(userId)) {
+    if (inFlight.has(draft.id)) continue;
+    try {
+      await sendSlop(userId, draft, theme);
+    } catch {
+      /* it waits for next time */
+    }
+  }
 }

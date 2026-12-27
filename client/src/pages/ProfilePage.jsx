@@ -74,7 +74,7 @@ export function ProfilePage() {
   const { sessions, loading: sessionsLoading } = useActiveSession();
   const navigate = useNavigate();
   const layout = useLayout();
-  const sunshineHidden = useSunshineHidden(LATEST_RELEASE?.id);
+  const sunshineHidden = useSunshineHidden(LATEST_RELEASE?.id) && Boolean(LATEST_RELEASE?.hello); // no message, no sunshine to bring back
   const [searchParams] = useSearchParams();
   const whatsNewPreview = isWhatsNewPreview(searchParams.toString());
   const [loggingOut, setLoggingOut] = useState(false);

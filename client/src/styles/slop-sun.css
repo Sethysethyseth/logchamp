@@ -80,6 +80,13 @@
   }
 }
 
+/* Narrow tablets: the page is not yet clear of him sideways. */
+@media (min-width: 720px) and (max-width: 819px) {
+  html:not([data-arena]) .app:has(.slop-sun) .main {
+    padding-top: 62px;
+  }
+}
+
 /* The light he gives off. */
 .slop-sun__btn::before {
   content: "";

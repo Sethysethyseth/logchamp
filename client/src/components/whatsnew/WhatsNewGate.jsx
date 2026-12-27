@@ -66,7 +66,7 @@ export function WhatsNewGate() {
     if (crownInPlay) return null;
     return (
       <>
-        <SlopSun key={userId} userId={userId} releaseId={LATEST_RELEASE.id} calling={calling} />
+        <SlopSun key={userId} userId={userId} releaseId={LATEST_RELEASE.id} calling={calling} onAnswer={() => setCalling(false)} />
         {helloOpen ? <UpdateHello release={LATEST_RELEASE} onClose={dismiss} /> : null}
       </>
     );

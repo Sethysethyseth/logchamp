@@ -43,6 +43,12 @@
 > as calendar days (`daysBefore`). LEFT: `/sessions/mine` repeats the lift name per set and is polled every 20 s (about
 > 1.2 MB at 600 workouts); worth a lighter query later.
 
+> **Dec 26, 2026 (desktop): pre-main review, sunshine and feedback slice.** No blockers, no migration. Fixed: what is typed in the
+> meter is kept on the device (`slop-draft`, never sent by itself); a failed one waits in a list (`slop-waiting`), so a second
+> critique cannot replace it, and changing or clearing the note withdraws it (`lib/slopDraft.js`); the meter closes when a
+> workout opens; Classic between 720 and 820 px starts the page below him; no dead picture in Profile once `hello` is gone.
+> When the tour files are deleted, keep `lib/tourGhost.js` (`isGhostRoute`) and `whats-new-tour.css` (the score row).
+
 > **Dec 26, 2026 (desktop): five things back from `main` (Seth: "Do all five").** No migration. Execution under Regular says
 > the block is left out and offers "Count everything"; a mouse held on the arena looks closer (touch still pinches);
 > Analytics numbers roll after a swipe too (the swipe picture shows them at zero, `data-count-from`); the Muscles board

@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import sunshine from "../../assets/sunshine.webp";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { SLOP_MAX, SLOP_NOTE_MAX } from "../../lib/slopCheck.js";
-import { saveSlopDraft, sendSlop } from "../../lib/slopDraft.js";
+import { loadSlopDraft, saveSlopDraft, sendSlop, unsendSlop } from "../../lib/slopDraft.js";
 import { setSunshineHidden, useSunshineHidden } from "../../lib/sunshine.js";
 import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { playSunshineTune, stopSunshineTune } from "../../lib/sunshineTune.js";
@@ -35,20 +35,22 @@ const GULP_MS = 460;
  * The sunshine in the top left (Seth, Dec 26): press it on any page and the
  * meter slides out, 1 (straight slop) to 10 (wicked), with a box to type in. A score belongs to the page it
  * was given on; "Send it" sends every score and the note as one feedback row
- * (lib/slopCheck.js). One that did not arrive waits on the device and goes out
- * the next time the app opens (lib/slopDraft.js). Off the logging pages.
+ * (lib/slopCheck.js). What is typed is kept on the device, and one that did not
+ * arrive goes out the next time the app opens (lib/slopDraft.js). Off the logging pages.
  * Swipe the open meter any way and it breaks into his colours and goes back
  * into his head, to a soft tune. Drag his head and it is thrown, like a crown
  * (useCrownThrow.js). "Hide LeBron" sends him down the drain into the Profile
  * tab, where he can be brought back (lib/sunshine.js).
- * `calling`: the update card just pointed here, so it shines for a moment.
+ * `calling`: the update card just pointed here, so it shines until it is pressed.
  */
-export function SlopSun({ userId, releaseId, calling }) {
+export function SlopSun({ userId, releaseId, calling, onAnswer }) {
   const { pathname } = useLocation();
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
-  const [scores, setScores] = useState({});
-  const [note, setNote] = useState("");
+  const [kept] = useState(() => loadSlopDraft(userId, releaseId));
+  const [scores, setScores] = useState(kept?.scores ?? {});
+  const [note, setNote] = useState(kept?.note ?? "");
+  const failedId = useRef(null); // the one waiting on the device because it did not send
   const [sending, setSending] = useState("idle"); // idle | busy | sent | failed
   const [gone, setGone] = useState(false); // the "LeBron is gone" note
   const hidden = useSunshineHidden(releaseId);
@@ -61,6 +63,7 @@ export function SlopSun({ userId, releaseId, calling }) {
   const something = Object.keys(scores).length > 0 || note.trim() !== "";
   const busy = sending === "busy";
   const shown = isGhostRoute(pathname) && !hidden;
+  if (open && !shown) setOpen(false); // left for a workout: he is not open over the page you come back to
   const sunRef = useCrownThrow(shown, { threshold: 6, onPlay: nothing });
   const { ref: panelRef, handlers: swipe } = useSwipeDismiss({
     onDismiss: () => {
@@ -145,14 +148,27 @@ export function SlopSun({ userId, releaseId, calling }) {
     setSunshineHidden(releaseId, true);
   }
 
+  /* Changed after it failed: what waits on the device is the old one, so it goes. */
+  function change(next) {
+    const now = { releaseId, scores, note, ...next };
+    if (failedId.current) {
+      unsendSlop(userId, failedId.current);
+      failedId.current = null;
+      setSending("idle");
+    }
+    setScores(now.scores);
+    setNote(now.note);
+    saveSlopDraft(userId, now);
+  }
+
   async function send(e) {
     e.preventDefault();
     if (busy || !something) return;
-    const draft = { releaseId, scores, note };
+    failedId.current ??= `${Date.now()}-${Math.random()}`;
     setSending("busy");
-    saveSlopDraft(userId, draft);
     try {
-      await sendSlop(userId, draft, theme);
+      await sendSlop(userId, { id: failedId.current, releaseId, scores, note }, theme);
+      failedId.current = null;
       setScores({});
       setNote("");
       setSending("sent");
@@ -181,6 +197,7 @@ export function SlopSun({ userId, releaseId, calling }) {
           }
           if (sending === "sent") setSending("idle");
           setOpen(true);
+          onAnswer?.();
         }}
       >
         <span ref={poseRef} className="slop-sun__pose">
@@ -218,7 +235,7 @@ export function SlopSun({ userId, releaseId, calling }) {
                     aria-label={String(n)}
                     aria-pressed={score === n}
                     disabled={busy}
-                    onClick={() => setScores((prev) => ({ ...prev, [page.key]: n }))}
+                    onClick={() => change({ scores: { ...scores, [page.key]: n } })}
                   >
                     {n}
                     {n === 1 || n === SLOP_MAX ? <small>{n === 1 ? "slop" : "wicked"}</small> : null}
@@ -230,7 +247,7 @@ export function SlopSun({ userId, releaseId, calling }) {
                 rows={3}
                 maxLength={SLOP_NOTE_MAX}
                 value={note}
-                onChange={(e) => setNote(e.target.value)}
+                onChange={(e) => change({ note: e.target.value })}
                 onPointerDown={(e) => e.stopPropagation()} // picking words here is not a swipe
                 readOnly={busy}
                 placeholder="Like it? Hate it? Want more of it?"
