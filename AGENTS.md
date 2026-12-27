@@ -36,7 +36,7 @@ Rebrand text lives in: rendered UI, `<title>`, PWA manifest name fields.
 One deliberate exception (Seth, Nov 10, 2026): the GitHub repo itself was
 renamed `workout-db` -> `logchamp` so work can run from GitHub off the
 laptop. GitHub redirects the old URL. Since Dec 25, 2026 the local folder is
-`logchamp` too; the old `workout-db` folder under OneDrive is retired.
+`logchamp` too; the old `workout-db` folder under OneDrive was deleted Dec 26, 2026.
 
 ## Stack
 

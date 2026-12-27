@@ -194,7 +194,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 - **Two computers (Dec 25; rules in CLAUDE.md):** run `node scripts/sync.mjs` on either.
   - **`Sethy` (host MSI):** `C:\Users\Sethy\logchamp`, set up Dec 25. Has `server/.env`
     (staging) and `C:\dev\secrets`, so it can migrate. `client/.env` no longer points at
-    prod. The old Cursor lanes in `C:\dev\worktrees` belong to the retired checkout.
+    prod. The retired OneDrive checkout and its three Cursor lanes in `C:\dev\worktrees` were
+    deleted Dec 26 on `Sethy` (Seth's yes); loose leftovers are in `C:\dev\workout-db-leftovers`.
   - **`Sethj`:** `C:\Users\Sethj\logchamp`. As of Dec 23: no `server/.env`; prod string in
     `C:\dev\secrets`. Has the test rig below.
 - **Desktop test rig (Dec 21, `Sethj` computer), `C:\dev\logchamp-rig` (outside the repo):**

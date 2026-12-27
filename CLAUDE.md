@@ -36,8 +36,8 @@
   branches". Never leave it uncommitted or in a stash.
 - Env files and `C:\dev\secrets` never travel by git (the repo is PUBLIC).
   Seth moves them himself.
-- `OneDrive\Desktop\Cursor\workout-db` is the RETIRED checkout (Nov 10).
-  Never work or commit there.
+- `OneDrive\Desktop\Cursor\workout-db`, the retired checkout, was deleted
+  Dec 26, 2026 (Seth). If a copy turns up, never work or commit there.
 
 ## How we work (Seth, Dec 21, 2026: Cursor is retired)
 
