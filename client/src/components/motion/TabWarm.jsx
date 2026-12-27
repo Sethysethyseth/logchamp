@@ -106,7 +106,7 @@ export function TabWarm({ pathname }) {
     <div className="mx-tab-warm" aria-hidden="true" inert>
       <div className="container main">
         <div ref={hostRef}>
-          <Page />
+          <Page warm />
         </div>
       </div>
     </div>

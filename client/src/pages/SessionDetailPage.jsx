@@ -32,7 +32,7 @@ import {
 } from "../components/motion/useFlip.js";
 import { getAdHocSessionTitle, setAdHocSessionTitle } from "../lib/adHocSessionTitle.js";
 import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
-import { registerLiveSetDraftFlush } from "../lib/confirmLeaveLiveSession.js";
+import { flushLiveSessionDrafts, registerLiveSetDraftFlush } from "../lib/confirmLeaveLiveSession.js";
 import { smartWorkoutNameFromSessionExercises } from "../lib/smartWorkoutName.js";
 import { getTrainingPrefs, useTrainingPrefs } from "../lib/trainingPrefs.js";
 import { useArenaView } from "../lib/arenaPref.js";
@@ -1107,6 +1107,7 @@ const SessionSetRow = memo(function SessionSetRow({
   const draftRef = useRef(draft);
   const promotingRef = useRef(false);
   const lastSentKeyRef = useRef(null);
+  const failedKeyRef = useRef(null); // a new set that did not save: not again by itself, only when asked or changed
 
   const fieldIds = useMemo(
     () =>
@@ -1267,6 +1268,7 @@ const SessionSetRow = memo(function SessionSetRow({
       }
     } catch {
       lastSentKeyRef.current = null;
+      failedKeyRef.current = k;
     } finally {
       promotingRef.current = false;
     }
@@ -1349,9 +1351,9 @@ const SessionSetRow = memo(function SessionSetRow({
       if (sessionSetRowIsBlank(cur)) return;
       if (isNonIntegerRirValue(cur.rir)) return;
       const k = payloadKey(promotionPayloadFromDraft(cur));
-      if (k === lastSentKeyRef.current) return;
+      if (k === lastSentKeyRef.current || k === failedKeyRef.current) return;
       const t = setTimeout(() => {
-        if (writesFrozenRef?.current) return;
+        if (writesFrozenRef?.current || k === failedKeyRef.current) return;
         void tryPromote();
       }, 900);
       return () => clearTimeout(t);
@@ -2861,9 +2863,10 @@ export function SessionDetailPage() {
     });
   }, [session?.sessionExercises, setsByExercise]);
 
-  /* `keepError`: reloading because something failed must not wipe the message about it. */
-  const load = useCallback(async ({ keepError = false } = {}) => {
-    setLoading(true);
+  /* `keepError`: reloading because something failed must not wipe the message about it.
+     `quiet`: no placeholder. It takes the rows off the page, and what is typed in them with it. */
+  const load = useCallback(async ({ keepError = false, quiet = false } = {}) => {
+    if (!quiet) setLoading(true);
     if (!keepError) setError(null);
     try {
       const data = await sessionApi.getSessionById(sessionId);
@@ -3500,7 +3503,8 @@ export function SessionDetailPage() {
   /* Edits that got no answer, by set: { setId: patch }. The newest one per set. */
   const unsavedRef = useRef({});
   const [unsavedCount, setUnsavedCount] = useState(0);
-  const [createFailed, setCreateFailed] = useState(false);
+  const [createFailed, setCreateFailed] = useState(false); // a new set: its row still holds what was typed
+  const createFailuresRef = useRef(0);
   const noteUnsaved = useCallback((setId, patch) => {
     const next = { ...unsavedRef.current };
     if (patch) next[setId] = patch;
@@ -3527,9 +3531,8 @@ export function SessionDetailPage() {
       // then drain every in-flight set write - completing must not race or
       // silently drop the last keystrokes. Loop because a draft promotion can
       // enqueue a follow-up patch while we wait.
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-      }
+      const failuresBefore = createFailuresRef.current;
+      flushLiveSessionDrafts(); // blurs too, and tries a new set that failed before once more
       const drain = async () => {
         while (pendingSetSavesRef.current.size > 0) {
           await Promise.allSettled(Array.from(pendingSetSavesRef.current));
@@ -3541,6 +3544,7 @@ export function SessionDetailPage() {
         await drain();
         if (Object.keys(unsavedRef.current).length > 0) return; // the notice says so; finishing now would lose them
       }
+      if (createFailuresRef.current !== failuresBefore) return; // the same for a new set
       const payload = (() => {
         // Template and block sessions already have a server name - do not rename on complete.
         if (!session || session.workoutTemplate || session.blockContext) return {};
@@ -3681,7 +3685,7 @@ export function SessionDetailPage() {
       } catch (err) {
         if (writesFrozenRef.current) return;
         setError(err);
-        await load({ keepError: true });
+        await load({ keepError: true, quiet: true });
       }
     },
     [sessionId, appendSetRow, load]
@@ -3716,9 +3720,10 @@ export function SessionDetailPage() {
         return null;
       } catch (err) {
         if (writesFrozenRef.current) return null;
+        createFailuresRef.current += 1;
         setCreateFailed(true);
         setError(err);
-        await load({ keepError: true });
+        await load({ keepError: true, quiet: true });
         throw err;
       }
     },
@@ -3832,7 +3837,7 @@ export function SessionDetailPage() {
     } catch (err) {
       if (writesFrozenRef.current) return;
       setError(err);
-      await load({ keepError: true });
+      await load({ keepError: true, quiet: true });
     } finally {
       setAdjustingSetCountExerciseId(null);
     }
@@ -3860,7 +3865,7 @@ export function SessionDetailPage() {
     } catch (err) {
       if (!writesFrozenRef.current) {
         setError(err);
-        await load({ keepError: true });
+        await load({ keepError: true, quiet: true });
       }
       setSetCountConfirm(null);
     } finally {
@@ -3872,6 +3877,7 @@ export function SessionDetailPage() {
     if (writesFrozenRef.current) return;
     setError(null);
     const patch = { ...unsavedRef.current[setId], ...edit }; // with whatever of this set never got through
+    if (Object.keys(patch).length === 0) return; // a retry, and a newer edit already took it along
     try {
       const data = await sessionApi.updateSet(setId, patch);
       if (writesFrozenRef.current) return;
@@ -3935,7 +3941,14 @@ export function SessionDetailPage() {
   );
 
   function sendUnsaved() {
-    for (const [setId, patch] of Object.entries(unsavedRef.current)) void onUpdateSet(Number(setId), patch);
+    // Empty: what to send is looked up when its turn comes, or it would undo an edit that is on its way now.
+    for (const setId of Object.keys(unsavedRef.current)) void onUpdateSet(Number(setId), {});
+  }
+
+  function retryUnsaved() {
+    setCreateFailed(false);
+    flushLiveSessionDrafts();
+    sendUnsaved();
   }
 
   const onDeleteSet = useCallback(
@@ -3956,7 +3969,7 @@ export function SessionDetailPage() {
       } catch (err) {
         if (writesFrozenRef.current) return;
         setError(err);
-        await load({ keepError: true });
+        await load({ keepError: true, quiet: true });
       } finally {
         setDeleteSetBusy(false);
       }
@@ -4611,20 +4624,10 @@ export function SessionDetailPage() {
 
       {!isCompleted && (unsavedCount > 0 || createFailed) ? (
         <div className="session-unsaved" role="alert">
-          <span>
-            {unsavedCount > 0
-              ? `${unsavedCount === 1 ? "A set" : `${unsavedCount} sets`} didn't save.`
-              : "A set didn't save. Tap back into it to try again."}
-          </span>
-          {unsavedCount > 0 ? (
-            <button type="button" className="btn btn-secondary btn--compact" onClick={sendUnsaved}>
-              Try again
-            </button>
-          ) : (
-            <button type="button" className="btn btn-secondary btn--compact" onClick={() => setCreateFailed(false)}>
-              OK
-            </button>
-          )}
+          <span>{unsavedCount > 1 ? `${unsavedCount} sets` : "A set"} didn't save.</span>
+          <button type="button" className="btn btn-secondary btn--compact" onClick={retryUnsaved}>
+            Try again
+          </button>
         </div>
       ) : null}
 
