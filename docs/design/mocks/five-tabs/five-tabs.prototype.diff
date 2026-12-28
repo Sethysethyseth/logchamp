@@ -496,7 +496,7 @@ index bdd08b8..5d02ad6 100644
                  const muscle = muscleNamed(summary, hit);
                  setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });
 diff --git a/client/src/components/arena/arenaEngine.js b/client/src/components/arena/arenaEngine.js
-index 21e75ec..447e6ac 100644
+index 21e75ec..a686c8f 100644
 --- a/client/src/components/arena/arenaEngine.js
 +++ b/client/src/components/arena/arenaEngine.js
 @@ -36,7 +36,7 @@ import { drawRail } from "./hall.js";
@@ -545,6 +545,15 @@ index 21e75ec..447e6ac 100644
    }
  
    /* Muscles: the front and back figures on their board as one layer, with the map a tap reads. */
+@@ -361,7 +373,7 @@ export function createArena(canvas, strip) {
+     if (fly.f === 0) return null;
+     const item = stood;
+     if (!item) return null;
+-    if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, unit: s.unit, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
++    if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, from: item.from, unit: s.unit, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
+     if (item.plan) return planLayer({ stacks: item.plan, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
+     if (item.bodies) return bodyLayer(st, item.bodies, t);
+     return null;
 @@ -526,6 +538,7 @@ export function createArena(canvas, strip) {
  
    /* What a hall's picture is made of. */
@@ -575,7 +584,7 @@ index 21e75ec..447e6ac 100644
 +    const o = { t: mat.t, act: rep.on ? rep.t : 0, seat: st, power: 1, fast };
 +    if (!s.rack?.gear && !s.rack?.plan) return gearLayer({ kind: "floor", weight: 225, turn: -24, ...o });
 +    if (s.rack.plan) return planLayer({ stacks: s.rack.plan, ...o });
-+    return gearLayer({ kind: s.rack.gear, weight: s.rack.weight, unit: s.unit, ...o });
++    return gearLayer({ kind: s.rack.gear, weight: s.rack.weight, from: s.rack.from, unit: s.unit, ...o });
 +  }
 +
 +  /* The weight room with its gear in it, lit at `light`. The board hangs in front, always lit. */
@@ -661,6 +670,94 @@ index 21e75ec..447e6ac 100644
        const x = point.x * GS;
        const y = point.y * GS;
        const near = 5; // a finger is wider than a bar
+diff --git a/client/src/components/arena/room/gear.js b/client/src/components/arena/room/gear.js
+index 3e8c0f6..c644718 100644
+--- a/client/src/components/arena/room/gear.js
++++ b/client/src/components/arena/room/gear.js
+@@ -128,21 +128,28 @@ function pegs(weight, unit, x, y, z, t) {
+ }
+ 
+ /* A weight stack of 12 slabs of 20 lb. The pinned ones are bright and hang
+-   `up` off the rest; an odd 10 sits on top as a half slab, and what is past the
+-   whole stack hangs on the pin as plates. */
++   `up` off the rest; what is left over sits on top as small add-ons (10, 5,
++   2.5), so every step shows, and what is past the whole stack hangs on the pin
++   as plates. `at` is a slab's or an add-on's share of the weight, for `gained`. */
+ const SLABS = 12;
+ const SLAB = 3.75;
+ function stack(z, weight, unit, top = 84, y0 = 5, up = 0) {
+   const lb = inPounds(weight, unit);
+-  const tens = Math.min(SLABS * 2, Math.round(lb / 10));
+-  const on = Math.max(1, Math.floor(tens / 2));
++  const on = Math.max(1, Math.min(SLABS, Math.floor(lb / 20 + 0.01)));
+   const o = [cyl([-3.2, 0, z], [-3.2, top, z], 0.5, "steel"), cyl([3.2, 0, z], [3.2, top, z], 0.5, "steel")];
+   for (let i = 0; i < SLABS; i++) {
+     const pinned = SLABS - i <= on;
+-    const y = y0 + i * SLAB + (pinned ? up + 1 : 0);
+-    o.push(box(-6.5, y, z - 3, 6.5, y + SLAB - 0.9, z + 3, pinned ? "paint" : "dark"));
++    const y = y0 + i * SLAB + (pinned ? up + 1.6 : 0);
++    o.push({ ...box(-6.5, y, z - 3, 6.5, y + SLAB - 0.9, z + 3, pinned ? "paint" : "dark"), at: pinned ? (SLABS - i) * 20 : null });
++  }
++  let left = on < SLABS ? lb - on * 20 : 0;
++  let y = y0 + SLABS * SLAB + up + 1.6;
++  for (const [size, half] of [[10, 4.6], [5, 3.4], [2.5, 2.3]]) {
++    if (left < size - 0.6) continue;
++    o.push({ ...box(-half, y, z - half * 0.55, half, y + 1.5, z + half * 0.55, "paint"), at: lb - left + size });
++    left -= size;
++    y += 1.9;
+   }
+-  if (tens % 2 && tens > 1) o.push(box(-4, y0 + SLABS * SLAB + up + 1, z - 2, 4, y0 + SLABS * SLAB + up + 2.6, z + 2, "steel"));
+   const pin = y0 + (SLABS - on) * SLAB + 2.4 + up;
+   let out = z + 6;
+   for (const p of plateSizes(Math.max(0, lb - SLABS * 20) * 2, "lb", 0)) {
+@@ -153,6 +160,19 @@ function stack(z, weight, unit, top = 84, y0 = 5, up = 0) {
+   return o;
+ }
+ 
++/* What you added to a stack since `from` stands a shade brighter. It comes up
++   as the stack settles, one slab after another, and says nothing when there is
++   nothing new. */
++function gained(shapes, from, weight, unit, t) {
++  const [was, now] = [inPounds(from, unit), inPounds(weight, unit)];
++  if (!(was > 0) || now - was < 1) return shapes;
++  const fresh = shapes.filter((q) => q.at != null && q.at > was + 0.6);
++  return shapes.map((q) => {
++    const n = fresh.indexOf(q);
++    return n < 0 ? q : { ...q, glow: clamp01((t - 0.62 - n * 0.05) * 6) };
++  });
++}
++
+ /* A padded board from `a` to `b` ([y, z] of its middle), made of rolls side by side so it can lean. */
+ function pad(a, b, half, m = "vinyl") {
+   const n = Math.max(2, Math.round(hyp(b[0] - a[0], b[1] - a[1]) / 1.5));
+@@ -795,7 +815,7 @@ function shade(shapes, cam, { W, H, oy = H / 2, pow = 1, fast = false, boards =
+       return l;
+     }
+     if (m === "dark") return 2 + dif * 1.4;
+-    return m === "paint" ? 4.5 + dif * 3.7 + sp : 3 + dif * 2.6 + sp;
++    return m === "paint" ? 4.5 + dif * 3.7 + sp + (q.glow ?? 0) * 2.6 : 3 + dif * 2.6 + sp;
+   };
+ 
+   const V = new Float32Array(W * H).fill(-1);
+@@ -921,13 +941,14 @@ function onPlatform(kind, shapes, s, pow, fast, turn) {
+  * One lift's gear for a room seat, as a fine layer `{ x, y, w, h, steps, mask }`.
+  * `t` 0..1 is the landing; `fast` skips smoothing while things move; `turn`
+  * overrides how the gear stands (the New best card uses BEST_TURN). `act` 0..1
+- * is one rep of the lift, for a tap.
++ * is one rep of the lift, for a tap. `from`: the weight you started at; on a
++ * stack, what is new since then stands brighter.
+  * The layer is cached and shared: do not write to it.
+  */
+-export function gearLayer({ kind, weight, unit = "lb", t = 1, act = 0, seat: s, power = 1, fast = false, turn = null }) {
++export function gearLayer({ kind, weight, from = null, unit = "lb", t = 1, act = 0, seat: s, power = 1, fast = false, turn = null }) {
+   const k = GEAR[kind] ? kind : "peg";
+-  const key = JSON.stringify([k, weight, unit, t, act, seatKey(s), power, fast, turn]);
+-  return cached(key, () => onPlatform(k, GEAR[k](weight, unit, t, act), s, power, fast, turn));
++  const key = JSON.stringify([k, weight, from, unit, t, act, seatKey(s), power, fast, turn]);
++  return cached(key, () => onPlatform(k, gained(GEAR[k](weight, unit, t, act), from, weight, unit, t), s, power, fast, turn));
+ }
+ 
+ /** The turn of the bar on the New best card. */
 diff --git a/client/src/components/arena/room/halls.js b/client/src/components/arena/room/halls.js
 index 5ad2337..fd14c49 100644
 --- a/client/src/components/arena/room/halls.js
@@ -715,6 +812,46 @@ index 5ad2337..fd14c49 100644
    fine.heads = heads;
    fine.cat = cat;
    fine.bulbs = bulbs;
+diff --git a/client/src/components/board/EditBoard.jsx b/client/src/components/board/EditBoard.jsx
+index 5afb796..c86454b 100644
+--- a/client/src/components/board/EditBoard.jsx
++++ b/client/src/components/board/EditBoard.jsx
+@@ -14,6 +14,10 @@ import { GlyphIcon } from "../GlyphIcon.jsx";
+ import { useBoardDrag } from "./useBoardDrag.js";
+ import "../../styles/edit-board.css";
+ 
++/* Hidden cards list under everything that shows, so the page being edited
++   looks like the page. Their saved place is untouched: Show puts them back. */
++const hiddenLast = (rows) => [...rows.filter((r) => r.on), ...rows.filter((r) => !r.on)];
++
+ const ARROWS = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
+ const NONE = {};
+ 
+@@ -38,9 +42,8 @@ function arrange(lines, rows, drag, blank) {
+   const halves = new Set(
+     list.filter((line) => line.filter((id) => !blank.has(id)).length > 1).flat()
+   );
+-  /* Order as it would be saved, so hidden cards sit where they will land. */
+   const landed = drag ? list.map((l) => l.map((id) => (id === "slot" ? drag.id : id))) : list;
+-  toRows(landed, rows, drag?.id).forEach(({ id }, order) => {
++  hiddenLast(toRows(landed, rows, drag?.id)).forEach(({ id }, order) => {
+     if (id !== drag?.id) place.set(id, { order, half: halves.has(id) });
+     else if (list.flat().includes("slot")) slot = { order, half: halves.has("slot") };
+   });
+@@ -221,10 +224,10 @@ export function EditBoard({
+ 
+   const blank = editing ? new Set() : empty;
+   const { place, slot } = arrange(lines, rows, drag, blank);
+-  /* While editing, a hidden card leaves a strip in its place. It is the same
+-     cell, so it springs there; its section is not mounted. */
++  /* While editing, a hidden card becomes a strip under the others. It is the
++     same cell, so it springs there; its section is not mounted. */
+   const cells = editing
+-    ? toRows(lines, rows).map((r) => ({ id: r.id, ghost: !r.on }))
++    ? hiddenLast(toRows(lines, rows)).map((r) => ({ id: r.id, ghost: !r.on }))
+     : lines.flat().map((id) => ({ id, ghost: false }));
+   const pairAt = pairUp && !drag ? cells.findIndex((c) => c.id === pairUp[0]) : -1;
+   const sideBySide =
 diff --git a/client/src/components/glance/AnalyticsGlance.jsx b/client/src/components/glance/AnalyticsGlance.jsx
 index fe95a22..ea67a52 100644
 --- a/client/src/components/glance/AnalyticsGlance.jsx
@@ -862,7 +999,7 @@ index e118f71..6c37250 100644
  import "../../styles/whats-new-tour.css";
  import "../../styles/slop-sun.css";
 diff --git a/client/src/lib/arenaPlatform.js b/client/src/lib/arenaPlatform.js
-index a241840..192d14e 100644
+index a241840..19ed4c5 100644
 --- a/client/src/lib/arenaPlatform.js
 +++ b/client/src/lib/arenaPlatform.js
 @@ -59,8 +59,8 @@ function dueLines(rows) {
@@ -876,6 +1013,14 @@ index a241840..192d14e 100644
  }
  
  function targetStand(target) {
+@@ -79,6 +79,7 @@ function liftStand(summary, lift) {
+     lines: [boardName(ex.name), reps == null ? short(weight) : `${short(weight)} X ${reps}`],
+     gear,
+     weight,
++    from: Number(list(ex.topSetSeries)[0]?.weight) || null, // where this range started
+     name: ex.name,
+   };
+ }
 diff --git a/client/src/lib/arenaSheet.js b/client/src/lib/arenaSheet.js
 index 59f34a6..0910d2e 100644
 --- a/client/src/lib/arenaSheet.js
@@ -1184,26 +1329,24 @@ index 0000000..d28f446
 +}
 diff --git a/client/src/preview/BlockView.jsx b/client/src/preview/BlockView.jsx
 new file mode 100644
-index 0000000..7b22f1f
+index 0000000..d821085
 --- /dev/null
 +++ b/client/src/preview/BlockView.jsx
-@@ -0,0 +1,290 @@
+@@ -0,0 +1,322 @@
 +import { useEffect, useMemo, useState } from "react";
 +import "../styles/analytics-blocks.css";
-+import { BlockForecastTable } from "../components/analytics/block/BlockForecastChart.jsx";
 +import { liftNumber, shortDate } from "../components/analytics/block/format.js";
 +import { publishArenaFacts } from "../lib/arenaFacts.js";
 +import { blockStand } from "../lib/arenaPlatform.js";
 +import { DAY_STATUS, finishLine, liftsToShow, overallPace, setsDonePct, signedPct } from "../lib/blockView.js";
-+import { buildExecutionVerdict, formatPlanActual } from "../lib/executionVerdict.js";
 +import { boardName, gearFor } from "../lib/liftGear.js";
 +import { formatRepsValue } from "../lib/repsDisplay.js";
 +import { formatWeight, plainWeight } from "../lib/weightDisplay.js";
-+import { loadWeightUnit } from "../lib/weightUnitPref.js";
 +import { blockOverall, lastYou, liftPoints, peakAhead } from "./blockOverall.js";
 +import { LiftFrame } from "./LiftFrame.jsx";
 +import { LiftGroup } from "./LiftRow.jsx";
 +import { PlanGraph, PlanKey } from "./PlanGraph.jsx";
++import { Stairs } from "./Stairs.jsx";
 +import { Reveal } from "./Reveal.jsx";
 +
 +const TONE = { ahead: "up", on: "", behind: "down" };
@@ -1397,18 +1540,26 @@ index 0000000..7b22f1f
 +  );
 +}
 +
-+/** One lift inside the block. Tap a week and that week's set is on the bar. */
++const plainSet = (s) => `${plainWeight(s.weight)}${s.reps != null ? ` × ${formatRepsValue(s.reps)}` : ""}`;
++const over = (r) => {
++  const d = r?.top && r.plannedTop ? Number(r.top.weight) - Number(r.plannedTop.weight) : 0;
++  return d ? `${formatWeight(Math.abs(d))} ${d > 0 ? "over plan" : "under plan"}` : r?.top && r.plannedTop ? "right on plan" : null;
++};
++
++/** One lift inside the block. Tap a week in any of its three pictures and that week's set is on the bar. */
 +export function BlockLiftPage({ lift, onBack }) {
 +  const top = topOf(lift);
 +  const rows = useMemo(() => liftPoints(lift), [lift]);
++  const last = lastYou(rows);
++  const coming = rows.filter((r) => r.ahead != null);
 +  const [at, setAt] = useState(null);
-+  const shown = at ?? lastYou(rows)?.week ?? rows[0]?.week;
++  const shown = at ?? last?.week ?? rows[0]?.week;
 +  const r = rows.find((w) => w.week === shown);
 +  const num = liftNumber(lift.metric);
-+  const peak = lift.forecast?.peak;
-+  const e = lift.execution;
-+  const verdict = e ? buildExecutionVerdict({ loadAdherence: e.loadAdherence, volumeAdherence: e.volumeAdherence, effortDrift: e.effortDrift }) : null;
++  const peak = peakAhead(rows);
 +  const on = r?.top ?? r?.plannedTop ?? top;
++  /* A stack shows what is new since the first week. */
++  const from = rows.find((w) => w.top)?.top.weight ?? null;
 +  useEffect(() => {
 +    if (!on) return publishArenaFacts({ rack: null });
 +    return publishArenaFacts({
@@ -1417,11 +1568,14 @@ index 0000000..7b22f1f
 +        lines: [boardName(lift.name), `${plainWeight(on.weight)}${on.reps != null ? ` X ${Math.round(on.reps)}` : ""}`],
 +        gear: gearFor(lift.name),
 +        weight: Number(on.weight),
++        from: Number(from) || null,
 +        name: lift.name,
 +      },
 +    });
-+  }, [lift, on]);
++  }, [lift, on, from]);
 +  const axis = (v) => num(v).replace(/^~/, "").replace(/ (lbs|kg)$/, "");
++  const it = lift.metric === "e1rm" ? "1RM" : "top set";
++  const easy = coming.find((w, i) => w.plan < (i ? coming[i - 1] : last)?.plan * 0.9);
 +  const tabs = [
 +    {
 +      id: "graph",
@@ -1433,7 +1587,7 @@ index 0000000..7b22f1f
 +            bits={[
 +              ["you", r?.top ? setOf(r.top) : null],
 +              ["plan", r?.plannedTop ? setOf(r.plannedTop) : null],
-+              ["our guess", r?.ahead != null ? `1RM ${axis(r.low)} to ${axis(r.high)}` : null],
++              ["our guess", r?.ahead != null ? `${it} ${axis(r.low)} to ${axis(r.high)}` : null],
 +            ]}
 +          />
 +          <div className="lp__graph" data-vt="graph">
@@ -1443,30 +1597,48 @@ index 0000000..7b22f1f
 +        </>
 +      ),
 +    },
++    coming.length && last
++      ? {
++          id: "next",
++          label: "What's next",
++          body: (
++            <>
++              <p className="bv-road">
++                {it} <b>{axis(last.you)}</b>
++                <i aria-hidden="true" />
++                <b className="is-goal">~{axis(peak.ahead)}</b> in week {peak.week}
++              </p>
++              <PlanGraph
++                rows={[last, ...coming]}
++                fmt={axis}
++                height={short() ? 84 : 132}
++                at={shown}
++                onPick={setAt}
++                label={`Where ${lift.name} is heading`}
++                foot={(w) => (w === last ? "you did" : w === easy ? "easy week" : "go for")}
++                sets={(w) => (w.top ?? w.plannedTop ? plainSet(w.top ?? w.plannedTop) : null)}
++              />
++            </>
++          ),
++        }
++      : null,
 +    {
-+      id: "next",
-+      label: "What's next",
++      id: "weeks",
++      label: "Each week",
 +      body: (
-+        <div className="bv-next">
-+          {peak ? (
-+            <p>
-+              <b>~{formatWeight(Math.round(peak.value))}</b>
-+              our best 1RM guess, in week {peak.week}. Most likely {Math.round(peak.low)} to {formatWeight(Math.round(peak.high))}.
-+            </p>
-+          ) : (
-+            <p>{lastYou(rows) ? "Another week or two and this lift gets a guess." : "Not logged in this block yet."}</p>
-+          )}
-+          {e ? (
-+            <p>
-+              <b>{formatPlanActual(e.planned, e.actual, loadWeightUnit())}</b>
-+              your average workout, {verdict}
-+            </p>
-+          ) : null}
-+        </div>
++        <>
++          <Said
++            week={`Week ${r?.week}`}
++            bits={[
++              [r?.top ? "you" : "go for", on && r ? setOf(r.top ?? r.plannedTop ?? on) : null],
++              ["", over(r)],
++            ]}
++          />
++          <Stairs rows={rows} at={shown} onPick={setAt} height={short() ? 108 : 172} />
++        </>
 +      ),
 +    },
-+    { id: "weeks", label: "Each week", body: <div className="ba-view bv-table"><BlockForecastTable lift={lift} /></div> },
-+  ];
++  ].filter(Boolean);
 +  return (
 +    <LiftFrame
 +      name={lift.name}
@@ -1475,6 +1647,11 @@ index 0000000..7b22f1f
 +      gain={<Pace lift={lift} />}
 +      note={{ ahead: "ahead of plan", on: "on plan", behind: "behind plan" }[lift.status] ?? "top set"}
 +      tabs={tabs}
++      onTab={(id) => {
++        /* The bar gets what is next on What's next, and your last set again after it. */
++        if (id === "next") setAt(coming.some((w) => w.week === at) ? at : coming[0].week);
++        else if (coming.some((w) => w.week === at)) setAt(null);
++      }}
 +    />
 +  );
 +}
@@ -2461,10 +2638,10 @@ index 0000000..1d90066
 +}
 diff --git a/client/src/preview/PlanGraph.jsx b/client/src/preview/PlanGraph.jsx
 new file mode 100644
-index 0000000..e3c164d
+index 0000000..3a68d8e
 --- /dev/null
 +++ b/client/src/preview/PlanGraph.jsx
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,118 @@
 +import { useEffect, useRef, useState } from "react";
 +import { niceTicks } from "../lib/blockPlot.js";
 +
@@ -2483,9 +2660,9 @@ index 0000000..e3c164d
 +/**
 + * A block, week by week: dashed is the plan, solid is you, shaded is where it is
 + * heading, and the small bars are what was guessed before you trained. `days`
-+ * hangs each week's training days under its column. With `onPick` a week can be tapped.
++ * hangs each week's training days under its column, `foot(row)` a word or two and `sets(row)` the set itself. With `onPick` a week can be tapped.
 + */
-+export function PlanGraph({ rows, fmt, height = 150, days = null, at = null, onPick, label, draw = false }) {
++export function PlanGraph({ rows, fmt, height = 150, days = null, at = null, onPick, label, draw = false, foot = null, sets = null }) {
 +  const host = useRef(null);
 +  const [width, setWidth] = useState(0);
 +  const [drawing, setDrawing] = useState(draw); // once: coming back to the list does not draw it again
@@ -2564,6 +2741,8 @@ index 0000000..e3c164d
 +              </span>
 +            ) : null}
 +            <span className="pg__week">W{r.week}</span>
++            {foot ? <span className="pg__foot">{foot(r)}</span> : null}
++            {sets ? <b className="pg__set">{sets(r)}</b> : null}
 +          </Col>
 +        ))}
 +      </div>
@@ -2643,6 +2822,56 @@ index 0000000..4740dcd
 +  return (
 +    <div className={`rv${open ? " is-open" : ""}`} inert={!open}>
 +      <div>{kept ? children : null}</div>
++    </div>
++  );
++}
+diff --git a/client/src/preview/Stairs.jsx b/client/src/preview/Stairs.jsx
+new file mode 100644
+index 0000000..f5fe6e4
+--- /dev/null
++++ b/client/src/preview/Stairs.jsx
+@@ -0,0 +1,44 @@
++import { formatRepsValue } from "../lib/repsDisplay.js";
++import { plainWeight } from "../lib/weightDisplay.js";
++
++/**
++ * A lift's top set, week by week, as stairs you climb. Solid is lifted, dashed
++ * is planned (also under a solid one, when the two differ). Tap a step to load it.
++ */
++export function Stairs({ rows, at, onPick, height = 150 }) {
++  const all = rows.flatMap((r) => [r.top?.weight, r.plannedTop?.weight]).filter((v) => v != null).map(Number);
++  if (!all.length) return null;
++  const lo = Math.min(...all);
++  const span = Math.max(...all) - lo || 1;
++  const up = (w) => 28 + ((Number(w) - lo) / span) * (height - 28 - 30);
++  return (
++    <div className="st" role="group" aria-label="Top set by week" style={{ "--n": rows.length, "--h": `${height}px` }}>
++      {rows.map((r, i) => {
++        const on = r.top ?? r.plannedTop;
++        const off = r.top && r.plannedTop && Number(r.top.weight) !== Number(r.plannedTop.weight);
++        return (
++          <button
++            key={r.week}
++            type="button"
++            className={r.top ? "is-done" : on ? "is-plan" : ""}
++            aria-pressed={r.week === at}
++            aria-label={`Week ${r.week}, ${on ? `${r.top ? "lifted" : "planned"} ${plainWeight(on.weight)} for ${formatRepsValue(on.reps)}` : "nothing"}`}
++            style={{ "--row": i }}
++            onClick={() => onPick(r.week)}
++          >
++            <span className="st__col">
++              {on ? (
++                <span className="st__step" style={{ height: `${up(on.weight)}px` }}>
++                  {on.reps != null ? <em>× {formatRepsValue(on.reps)}</em> : null}
++                </span>
++              ) : null}
++              {off ? <i className="st__plan" style={{ bottom: `${up(r.plannedTop.weight)}px` }} /> : null}
++              {on ? <b style={{ bottom: `${Math.max(up(on.weight), off ? up(r.plannedTop.weight) : 0) + 4}px` }}>{plainWeight(on.weight)}</b> : null}
++            </span>
++            W{r.week}
++          </button>
++        );
++      })}
 +    </div>
 +  );
 +}
@@ -3168,10 +3397,10 @@ index 0000000..8454403
 +}
 diff --git a/client/src/preview/preview.css b/client/src/preview/preview.css
 new file mode 100644
-index 0000000..9c9d9dd
+index 0000000..f236e46
 --- /dev/null
 +++ b/client/src/preview/preview.css
-@@ -0,0 +1,418 @@
+@@ -0,0 +1,445 @@
 +/* ---- shared small parts ---- */
 +.wk-chev { flex: none; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); opacity: .6; }
 +.wk-track { position: relative; height: 8px; background: color-mix(in srgb, var(--color-interactive) 14%, transparent); }
@@ -3590,6 +3819,33 @@ index 0000000..9c9d9dd
 +  #root .bl-kit button { grid-auto-flow: column; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 2px; }
 +  .bl-kit .gear-icon { width: 32px; height: 25px; }
 +}
++
++/* What's next: the end of the graph, up close, with the set to go for under each week */
++.pg__foot { margin-top: -4px; font-size: 13px; font-weight: 400; text-align: center; color: var(--color-text-secondary); }
++.pg__set { margin-top: -5px; font-size: 15px; font-weight: 700; text-align: center; white-space: nowrap; color: var(--color-text); font-variant-numeric: tabular-nums; }
++.bv-road { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; color: var(--color-text-secondary); }
++.bv-road b { font-family: var(--font-display); font-size: 20px; line-height: 1.1; color: var(--color-text); }
++.bv-road .is-goal { color: var(--color-interactive); }
++.bv-road i { position: relative; width: 30px; height: 2px; background: var(--color-interactive); transform-origin: left; animation: st-road 420ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both; }
++.bv-road i::after { content: ""; position: absolute; right: 0; top: -3px; width: 6px; height: 6px; border: solid var(--color-interactive); border-width: 2px 2px 0 0; transform: rotate(45deg); }
++@keyframes st-road { from { transform: scaleX(0); } }
++
++/* Each week: stairs */
++.st { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
++#root .st > button { display: grid; gap: 6px; min-width: 0; padding: 0 0 4px; font: inherit; font-size: 13px; text-align: center; color: var(--color-text-secondary); background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
++#root .st > button[aria-pressed="true"] { font-weight: 700; color: var(--color-text); }
++.st__col { position: relative; display: flex; align-items: flex-end; height: var(--h); }
++.st__step { position: relative; width: 100%; border-top: 3px solid var(--color-interactive); background: linear-gradient(color-mix(in srgb, var(--color-interactive) 34%, transparent), color-mix(in srgb, var(--color-interactive) 4%, transparent)); transform-origin: bottom; animation: st-up 460ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--row) * 45ms); transition: background-color 180ms; }
++.st .is-plan .st__step { border-top: 2px dashed var(--color-text-secondary); background: linear-gradient(color-mix(in srgb, var(--color-text-secondary) 12%, transparent), transparent); }
++.st [aria-pressed="true"] .st__step { background-color: color-mix(in srgb, var(--color-interactive) 34%, transparent); }
++.st .is-plan[aria-pressed="true"] .st__step { border-top-color: var(--color-text); }
++.st__col b { position: absolute; left: 0; right: 0; font-size: 15px; font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
++.st .is-plan b { font-weight: 600; color: var(--color-text-secondary); }
++.st .is-plan[aria-pressed="true"] b { color: var(--color-text); }
++.st__step em { position: absolute; left: 0; right: 0; bottom: 5px; font-size: 13px; font-weight: 400; font-style: normal; color: var(--color-text-secondary); }
++.st__plan { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--color-text-secondary); opacity: 0.75; }
++@keyframes st-up { from { transform: translateY(24px); opacity: 0; } }
++@media (prefers-reduced-motion: reduce) { .st__step, .bv-road i { animation: none; } }
 diff --git a/client/src/preview/slideIn.js b/client/src/preview/slideIn.js
 new file mode 100644
 index 0000000..04bd0b7
