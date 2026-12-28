@@ -581,6 +581,19 @@ export const GEAR_MORE = {
       ...turned([rod(16, 76, -8, 1.2, "steel", KNURL)], 0, 4 - pull * 100, [0, 46, -8]),
     ];
   },
+  /* a bent neck over a low stack; the cable drops straight off the big wheel to a short bar */
+  hicable: (w, unit, t, a) => {
+    const pull = pulled(t, a);
+    const y = 55 - pull * 17;
+    const z = 5.4;
+    return [
+      ...stackFrame(-24, 74, w, unit, pull * 17), beam(-24, 22), foot(22, 13), cyl([0, 51 + pull * 17, -24], [0, 73, -24], 0.4, "steel"),
+      ...line([[0, 73, -24], [0, 88, -18], [0, 93, 0]], 2, "paint"),
+      box(-2.4, 87, -2, 2.4, 93, 2, "paint"), cyl([-1.2, 86, 0], [1.2, 86, 0], 5.4, "steel", { plate: "0" }),
+      cyl([0, 86, z], [0, y + 4, z], 0.55, "steel"), cyl([0, y + 4, z], [0, y, z], 1, "steel"),
+      rod(14, y, z, 1.2, "steel", KNURL), rod(1.8, y, z, 2, "paint"), ...both((s) => cyl([s * 6, y, z], [s * 13, y, z], 1.8, "vinyl")),
+    ];
+  },
   /* the handles start by the ribs and push down past the hips */
   dipmachine: (w, unit, t, a) => {
     const pull = pulled(t, a);
@@ -639,7 +652,7 @@ export const STAND_MORE = {
   ghd: [0.58, -50, -3], safetybar: [0.5, -20], abwheel: [1.9, -32], farmers: [0.62, -58], latraise: [0.56, -24, -6], abcrunch: [0.54, -50, -4],
   kickback: [0.54, 48, -2], standcurl: [0.54, 56, -4], pendulum: [0.48, -58, -8], shrug: [0.6, -40], reversehyper: [0.58, -48],
   pullover: [0.52, -46, -6],
-  dipmachine: [0.56, -40, -6], rotary: [0.54, -24, -8],
+  hicable: [0.44, -52, -2], dipmachine: [0.56, -40, -6], rotary: [0.54, -24, -8],
 };
 
 const TALL = { yaw: -42, pitch: 10, d: 250, at: [0, 33, -4], f: 3.6 };
@@ -680,6 +693,7 @@ export const ICON_CAMS_MORE = {
   shrug: { yaw: -40, pitch: 16, d: 200, at: [0, 13, -2], f: 3.4 },
   reversehyper: { yaw: -48, pitch: 9, d: 200, at: [0, 25, 0], f: 3.7 },
   pullover: { ...TALL, yaw: -46, at: [0, 37, -5], f: 3.4 },
+  hicable: { yaw: -54, pitch: 9, d: 270, at: [0, 45, -3], f: 3.5 },
   dipmachine: { ...TALL, at: [0, 30, -6], f: 3.8 },
   rotary: { ...TALL, yaw: -24, at: [0, 32, -8], f: 3.8 },
 };

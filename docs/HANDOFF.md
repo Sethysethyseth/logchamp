@@ -18,9 +18,9 @@
 >   start the next block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs.
 > - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28).
 > - What's New has no entry for this yet: write it at "push to main".
-> - **38 gear models, on `dev`, no migration:** pec deck, belt squat, chest supported row, trap bar, ... each with a landing and a rep.
->   252 lifts changed picture. `docs/design/mocks/gear-models/README.md`. SMOKE: open a few of your machine lifts, tap the gear; Change
->   gear on one of your own exercises now offers 59. **Waiting on Seth:** high cable A or B (the page).
+> - **39 gear models, on `dev`, no migration:** pec deck, belt squat, chest supported row, trap bar, ... each with a landing and a rep.
+>   272 lifts got a new model. `docs/design/mocks/gear-models/README.md`. SMOKE: open a few of your machine lifts, tap the gear; Change
+>   gear on one of your own exercises now offers 60.
 > - **Next in this wave:** the lock screen workout card, then audio logging.
 
 **START HERE (next agent): THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
