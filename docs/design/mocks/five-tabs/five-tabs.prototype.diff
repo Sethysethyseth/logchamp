@@ -1,7 +1,7 @@
-diff --git a/index.html b/index.html
-index f4b5ee2..336aba7 100644
---- a/index.html
-+++ b/index.html
+diff --git a/client/index.html b/client/index.html
+index f4b5ee2..d0b28f9 100644
+--- a/client/index.html
++++ b/client/index.html
 @@ -1,22 +1,21 @@
  <!doctype html>
 -<html lang="en">
@@ -12,7 +12,7 @@ index f4b5ee2..336aba7 100644
 -    <link rel="manifest" href="/manifest.webmanifest" />
 -    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 +    <title>LogChamp five tabs</title>
-+    <meta name="claude:search" content="Clickable preview of a proposed LogChamp layout with five tabs: Home, Analytics, Blocks, Workouts and Profile. Analytics has three views, Lifts, Muscles and Blocks. Every lift shows a small graph and grows onto the platform when tapped, with its records, rep maxes and sets on one screen. Blocks get their own tab, and Workouts joins history and saved workouts. Runs on saved test data, and nothing saves." />
++    <meta name="claude:search" content="Clickable preview of a proposed LogChamp layout with five tabs: Home, Analytics, Blocks, Workouts and Profile. Analytics has two views, Lifts and Muscles. Every lift shows a small graph and grows onto the platform when tapped, with its records, rep maxes and sets on one screen. Blocks has Up next, for the next training day, and Progress, where one graph shows the whole block against its plan with a guess at where it is heading, and every lift opens in the weight room. Workouts joins history and saved workouts. Runs on saved test data, and nothing saves." />
 +    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
      <meta name="theme-color" content="#060913" />
 -    <meta name="color-scheme" content="dark light" />
@@ -37,10 +37,10 @@ index f4b5ee2..336aba7 100644
    </head>
    <body>
      <div id="root"></div>
-diff --git a/src/App.jsx b/src/App.jsx
-index 8c3c571..a38d9e1 100644
---- a/src/App.jsx
-+++ b/src/App.jsx
+diff --git a/client/src/App.jsx b/client/src/App.jsx
+index 8c3c571..e60e776 100644
+--- a/client/src/App.jsx
++++ b/client/src/App.jsx
 @@ -6,15 +6,15 @@ import { DashboardPage } from "./pages/DashboardPage.jsx";
  import { LoginPage } from "./pages/LoginPage.jsx";
  import { RegisterPage } from "./pages/RegisterPage.jsx";
@@ -85,7 +85,7 @@ index 8c3c571..a38d9e1 100644
 +          path="/blocks/plan"
 +          element={
 +            <ProtectedRoute>
-+              <Navigate to="/analytics?view=blocks" replace />
++              <Navigate to="/blocks?view=progress" replace />
 +            </ProtectedRoute>
 +          }
 +        />
@@ -107,10 +107,10 @@ index 8c3c571..a38d9e1 100644
              </ProtectedRoute>
            }
          />
-diff --git a/src/api/http.js b/src/api/http.js
+diff --git a/client/src/api/http.js b/client/src/api/http.js
 index d837be0..8557b2f 100644
---- a/src/api/http.js
-+++ b/src/api/http.js
+--- a/client/src/api/http.js
++++ b/client/src/api/http.js
 @@ -1,33 +1,7 @@
 -const rawBaseUrl = import.meta.env.VITE_API_URL?.trim();
 -const BASE_URL =
@@ -293,10 +293,10 @@ index d837be0..8557b2f 100644
 +  throw new ApiError("Not in this preview. Go back and try another one.", { status: 404 });
  }
 -
-diff --git a/src/components/Layout.jsx b/src/components/Layout.jsx
+diff --git a/client/src/components/Layout.jsx b/client/src/components/Layout.jsx
 index fc74ed0..40c513b 100644
---- a/src/components/Layout.jsx
-+++ b/src/components/Layout.jsx
+--- a/client/src/components/Layout.jsx
++++ b/client/src/components/Layout.jsx
 @@ -8,7 +8,6 @@ import { ArenaStage } from "./arena/ArenaStage.jsx";
  import { BottomNav } from "./layout/BottomNav.jsx";
  import { Navbar } from "./layout/Navbar.jsx";
@@ -313,10 +313,10 @@ index fc74ed0..40c513b 100644
      </div>
    );
  }
-diff --git a/src/components/analytics/ExercisesView.jsx b/src/components/analytics/ExercisesView.jsx
+diff --git a/client/src/components/analytics/ExercisesView.jsx b/client/src/components/analytics/ExercisesView.jsx
 index 6f27d2b..f21ec52 100644
---- a/src/components/analytics/ExercisesView.jsx
-+++ b/src/components/analytics/ExercisesView.jsx
+--- a/client/src/components/analytics/ExercisesView.jsx
++++ b/client/src/components/analytics/ExercisesView.jsx
 @@ -23,7 +23,7 @@ import { GearIcon } from "./GearIcon.jsx";
  import { LineHistoryChart } from "./LineHistoryChart.jsx";
  import { GainNumber, SparklinePlot } from "./StrengthTrendChart.jsx";
@@ -404,10 +404,10 @@ index 6f27d2b..f21ec52 100644
    const id = row.identity?.exerciseId;
    if (id && stats.byId.has(id)) return stats.byId.get(id);
    return stats.byName.get(String(row.name || "").toLowerCase()) || null;
-diff --git a/src/components/analytics/LineHistoryChart.jsx b/src/components/analytics/LineHistoryChart.jsx
+diff --git a/client/src/components/analytics/LineHistoryChart.jsx b/client/src/components/analytics/LineHistoryChart.jsx
 index 82e6f83..437c3b3 100644
---- a/src/components/analytics/LineHistoryChart.jsx
-+++ b/src/components/analytics/LineHistoryChart.jsx
+--- a/client/src/components/analytics/LineHistoryChart.jsx
++++ b/client/src/components/analytics/LineHistoryChart.jsx
 @@ -1,7 +1,6 @@
  import { useEffect, useRef, useState } from "react";
  import "../../styles/analytics-lifts.css";
@@ -425,10 +425,10 @@ index 82e6f83..437c3b3 100644
    const hostRef = useRef(null);
    const [width, setWidth] = useState(0);
    const [active, setActive] = useState(null);
-diff --git a/src/components/analytics/MuscleVolumeChart.jsx b/src/components/analytics/MuscleVolumeChart.jsx
+diff --git a/client/src/components/analytics/MuscleVolumeChart.jsx b/client/src/components/analytics/MuscleVolumeChart.jsx
 index 444a294..e982d97 100644
---- a/src/components/analytics/MuscleVolumeChart.jsx
-+++ b/src/components/analytics/MuscleVolumeChart.jsx
+--- a/client/src/components/analytics/MuscleVolumeChart.jsx
++++ b/client/src/components/analytics/MuscleVolumeChart.jsx
 @@ -43,7 +43,7 @@ function muscleAxisLabels(max) {
    return labels;
  }
@@ -438,10 +438,10 @@ index 444a294..e982d97 100644
    const { title, columns } = muscleWeeks(muscle.series);
    const ago = trainedAgo(muscle.daysSinceLast);
    const hasEffort = columns.some((c) => c.stimulating !== null);
-diff --git a/src/components/arena/ArenaStage.jsx b/src/components/arena/ArenaStage.jsx
-index bdd08b8..000b7f2 100644
---- a/src/components/arena/ArenaStage.jsx
-+++ b/src/components/arena/ArenaStage.jsx
+diff --git a/client/src/components/arena/ArenaStage.jsx b/client/src/components/arena/ArenaStage.jsx
+index bdd08b8..5d02ad6 100644
+--- a/client/src/components/arena/ArenaStage.jsx
++++ b/client/src/components/arena/ArenaStage.jsx
 @@ -191,6 +191,7 @@ function measureStage(st) {
  function stageHeight(size) {
    if (size.mode === "tour") return `calc(${size.svh}svh - var(--arena-tour-gap) - var(--arena-top))`;
@@ -462,11 +462,69 @@ index bdd08b8..000b7f2 100644
    const toStrip = stripPlace({ pathname, live, activeId, restOn });
    /* The working pages (live Home, the live logger): leaving one fades and
       opens the next page at the top (RouteTransition reads this). */
-diff --git a/src/components/arena/arenaEngine.js b/src/components/arena/arenaEngine.js
-index 21e75ec..3311346 100644
---- a/src/components/arena/arenaEngine.js
-+++ b/src/components/arena/arenaEngine.js
-@@ -332,8 +332,18 @@ export function createArena(canvas, strip) {
+@@ -891,11 +892,17 @@ export function ArenaStage() {
+     arenaRef.current?.set({ stand, unit });
+   }, [stand, unit]);
+   /* Gear and plates turn under a sideways drag; the figure faces you. */
+-  const turns = place === "analytics" && Boolean(stand.gear || stand.plan);
++  const rackNamed = place === "library" ? published.rack ?? null : null;
++  const rackGear = useGear(rackNamed?.gear ? rackNamed.name : "");
++  const rack = useMemo(() => (rackNamed?.gear ? { ...rackNamed, gear: rackGear, key: `${rackNamed.key} ${rackGear}` } : rackNamed), [rackNamed, rackGear]);
++  useEffect(() => {
++    if (place === "library") arenaRef.current?.set({ rack });
++  }, [rack, place]);
++  const turns = (place === "analytics" && Boolean(stand.gear || stand.plan)) || Boolean(rack?.gear || rack?.plan);
+   useEffect(() => {
+     if (stageRef.current) stageRef.current.turns = turns;
+   }, [turns]);
+-  const kind = stand.gear ? "gear" : stand.plan ? "plan" : "";
++  const kind = place === "library" ? (rack?.plan ? "plan" : rack?.gear ?? "") : stand.gear ? "gear" : stand.plan ? "plan" : "";
+   useEffect(() => {
+     arenaRef.current?.turn(0); // something else on the platform, or another place, faces front
+   }, [kind, place]);
+@@ -1107,10 +1114,10 @@ export function ArenaStage() {
+               st.swallow = false;
+               return;
+             }
+-            if (place === "analytics") {
++            if (place === "analytics" || place === "library") {
+               const r = canvasRef.current.getBoundingClientRect();
+               const at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+-              const hit = view === "muscles" && !onBlock ? st?.arena.muscleAt(...at) : null;
++              const hit = place === "analytics" && view === "muscles" ? st?.arena.muscleAt(...at) : null;
+               if (hit) {
+                 const muscle = muscleNamed(summary, hit);
+                 setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });
+diff --git a/client/src/components/arena/arenaEngine.js b/client/src/components/arena/arenaEngine.js
+index 21e75ec..447e6ac 100644
+--- a/client/src/components/arena/arenaEngine.js
++++ b/client/src/components/arena/arenaEngine.js
+@@ -36,7 +36,7 @@ import { drawRail } from "./hall.js";
+ import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
+ import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
+ import { CAT_BOX, makeCat } from "./room/cat.js";
+-import { BACK, drawHall, hangOver } from "./room/halls.js";
++import { BACK, drawHall, hangOver, underSeat } from "./room/halls.js";
+ import { keepsakeWeeks } from "./room/keepsakes.js";
+ import { BAY, blit, CROWN, makePix, rampFor } from "./room/pix.js";
+ import { blendSeat, boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
+@@ -152,6 +152,7 @@ export function createArena(canvas, strip) {
+   let stood = null; // s.stand, but the old one until the platform is out of sight (Analytics opens on Strength next time)
+   let standing = null; // the layer on the platform now, for a tap to find
+   const land = { key: "", t: 1, t0: 0, on: false, held: false }; // the platform's gear dropping in; held = waiting to be seen
++  const mat = { key: "", t: 1, t0: 0 }; // the same for the weight room's mat
+   const zoom = { z: 1, from: 1, to: 1, t0: 0, dur: 0, focus: { x: 50, y: 40 } };
+   const ease = { power: 0.35, wide: 0, stir: 0 };
+   const s = {
+@@ -176,6 +177,7 @@ export function createArena(canvas, strip) {
+     blockKnown: false, // so has whether a block is running
+     stoodAt: 0, // when s.stand last changed
+     homeFaces: null, // [[line1, line2], ...] Home's week faces (arenaBoards.weekFaces); null = sets / workouts
++    rack: null, // what stands on the weight room's mat, shaped like `stand`; null = a loaded bar on the floor
+     stand: null, // the Analytics view's { key, lines, gear | bodies | plan } (arenaPlatform.js); null = an empty platform
+     unit: "lb",
+     yaw: 0, // the Analytics seat's turn, in degrees
+@@ -332,8 +334,18 @@ export function createArena(canvas, strip) {
      bar(x + w - 1, y, 1, h, 3);
      bar(x, y + h - 1, w, 1, 2);
      bar(x + 2, y + 2, w - 4, h - 4, 0);
@@ -487,10 +545,180 @@ index 21e75ec..3311346 100644
    }
  
    /* Muscles: the front and back figures on their board as one layer, with the map a tap reads. */
-diff --git a/src/components/glance/AnalyticsGlance.jsx b/src/components/glance/AnalyticsGlance.jsx
+@@ -526,6 +538,7 @@ export function createArena(canvas, strip) {
+ 
+   /* What a hall's picture is made of. */
+   function hallFacts(name) {
++    if (name === "library" && s.rack?.lines) return { lines: s.rack.lines, cells: null };
+     const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak, known: name === "library" ? s.blockKnown : s.workoutsKnown });
+     if (name === "history") return { lines, crowd: s.crowd, spot: s.spot, workouts: s.seats, weeks: keepsakeWeeks(s.bestStreak) };
+     if (name === "library") return { lines, cells: s.block ? s.block.cells : null };
+@@ -625,7 +638,7 @@ export function createArena(canvas, strip) {
+     const pic = (had?.key === hall.bare && had.pics[step()]) || hall.pic;
+     const from = s.rows ? Math.max(0, H - s.rows) : 0;
+     dim(pics.fine, pic, dip.light, from);
+-    hangOver(pics.fine, hall.pic.hung, from, s.crownAway === "board");
++    hangOver(pics.fine, hall.pic.hung, from, s.crownAway === "board", name === "library" ? hallDrop(hall) : 0);
+     blit(pics.fine, pics.img, RAMP);
+     bowlG.putImageData(pics.img, 0, 0);
+   }
+@@ -651,9 +664,40 @@ export function createArena(canvas, strip) {
+     });
+   }
+ 
++  /* The hung board comes down as far as a short stage needs, so its crown is never cut. */
++  const hallDrop = (hall) => (s.rows ? Math.max(0, H - s.rows + 4 - hall.pic.crown) : 0);
++
++  /* What stands on the weight room's mat, as a layer for its camera. */
++  function rackLayer(fast = false) {
++    const st = { ...underSeat({ w: W, h: H, tilt: 13 }), yaw: s.yaw };
++    const o = { t: mat.t, act: rep.on ? rep.t : 0, seat: st, power: 1, fast };
++    if (!s.rack?.gear && !s.rack?.plan) return gearLayer({ kind: "floor", weight: 225, turn: -24, ...o });
++    if (s.rack.plan) return planLayer({ stacks: s.rack.plan, ...o });
++    return gearLayer({ kind: s.rack.gear, weight: s.rack.weight, unit: s.unit, ...o });
++  }
++
++  /* The weight room with its gear in it, lit at `light`. The board hangs in front, always lit. */
++  function drawRack(hall) {
++    const turning = Date.now() - s.turnedAt < TURN_REST_MS;
++    const layer = rackLayer(mat.t < 1 || turning || rep.on);
++    pics.fine.data.set(hall.pic.data);
++    paintLayer(pics.fine, layer);
++    if (dip.light < 1) dim(pics.fine, pics.fine, dip.light, 0);
++    standing = mat.t >= 1 && !dip.phase ? layer : null;
++    if (standing) glint(pics.fine, layer);
++    hangOver(pics.fine, hall.pic.hung, 0, s.crownAway === "board", hallDrop(hall));
++    blit(pics.fine, pics.img, RAMP);
++    bowlG.putImageData(pics.img, 0, 0);
++  }
++
+   /* The hall on screen, and at rest History's cat and camera flashes. */
+   function drawHallNow(name, flashing) {
+     const hall = hallPic(name, Boolean(dip.phase));
++    if (name === "library" && step() === STEPS) {
++      drawRack(hall);
++      G.drawImage(bowlCanvas, 0, 0);
++      return;
++    }
+     if (dip.light < 1 || step() < STEPS) {
+       drawStep(hall, name);
+       G.drawImage(bowlCanvas, 0, 0);
+@@ -834,9 +878,21 @@ export function createArena(canvas, strip) {
+       land.t = 1;
+     }
+ 
++    /* The weight room's gear lands the same way: once you are in, and again for something new. */
++    if (cam.at !== "library") mat.key = "";
++    else if (dip.phase !== "down") {
++      const now2 = s.rack?.key || "bar";
++      if (now2 !== mat.key) {
++        mat.key = now2;
++        mat.t0 = tNow;
++        mat.t = cut ? 1 : 0;
++      } else if (dip.phase) mat.t0 = tNow;
++      else if (mat.t < 1) mat.t = cut ? 1 : clamp((tNow - mat.t0) / LAND_MS, 0, 1);
++    }
++
+     if (rep.on) {
+       rep.t = clamp((tNow - rep.t0) / REP_MS, 0, 1);
+-      if (cut || rep.t >= 1 || fly.f !== 1 || land.t < 1 || dip.phase) {
++      if (cut || rep.t >= 1 || (cam.at === "library" ? mat.t < 1 : fly.f !== 1 || land.t < 1) || dip.phase) {
+         rep.on = false;
+         rep.t = 0;
+       }
+@@ -900,6 +956,7 @@ export function createArena(canvas, strip) {
+         fly.dur > 0 ||
+         zoom.dur > 0 ||
+         (fly.f === 1 && land.on && land.t < 1 && !land.held) ||
++        (cam.at === "library" && mat.t < 1) ||
+         rep.on ||
+         cat.busy() ||
+         cheering(now) ||
+@@ -1080,7 +1137,7 @@ export function createArena(canvas, strip) {
+     /** The hung board's crown on the canvas ({ x, y, w }: centre and width, as fractions), or null while no board shows. */
+     crownAt() {
+       if (!cam.ready || s.covered || s.strip || zoom.to > 1) return null;
+-      const row = inBowl(s.place) ? boardY(seatNow()) - CROWN_UP : hallPic(s.place, true).pic.crown;
++      const row = inBowl(s.place) ? boardY(seatNow()) - CROWN_UP : hallPic(s.place, true).pic.crown + (s.place === "library" ? hallDrop(halls.library) : 0);
+       return { x: (Math.round(W / 2) + 0.5) / W, y: (row + 3) / H, w: 9 / W };
+     },
+     /**
+@@ -1096,7 +1153,7 @@ export function createArena(canvas, strip) {
+       }
+       if (inBowl(s.place)) return [{ id: "board", x, y: (boardY(seatNow()) - CROWN_UP) / H, w: 9 / W, lit: Date.now() < s.savedUntil }];
+       const spots = hallPic(s.place, true).pic.crowns;
+-      return Object.entries(spots).map(([id, c]) => ({ id, x: c.x / (W * GS), y: c.y / (H * GS), w: c.w / (W * GS) }));
++      return Object.entries(spots).map(([id, c]) => ({ id, x: c.x / (W * GS), y: c.y / (H * GS) + (s.place === "library" ? hallDrop(halls.library) / H : 0), w: c.w / (W * GS) }));
+     },
+     /** A crown was picked up ("board" | "shelf") or is back (""): its place stays empty meanwhile. */
+     crownAway(id) {
+@@ -1172,7 +1229,7 @@ export function createArena(canvas, strip) {
+     },
+     /** A tap on what stands on the platform: it does a rep. Returns whether the tap was on it. */
+     tapGear(point) {
+-      if (!standing || !bowlShown() || fly.f !== 1 || prefersReducedMotion()) return false;
++      if (!standing || (cam.at !== "library" && (!bowlShown() || fly.f !== 1)) || prefersReducedMotion()) return false;
+       const x = point.x * GS;
+       const y = point.y * GS;
+       const near = 5; // a finger is wider than a bar
+diff --git a/client/src/components/arena/room/halls.js b/client/src/components/arena/room/halls.js
+index 5ad2337..fd14c49 100644
+--- a/client/src/components/arena/room/halls.js
++++ b/client/src/components/arena/room/halls.js
+@@ -8,7 +8,7 @@
+  * furniture is traced like the platform's gear. Each picture is one full view
+  * wide (arenaEngine.js). Pure: no DOM, the same input always gives the same
+  * picture, so a worker can draw them too (hallWorker.js). */
+-import { box, cyl, gearLayer, paintLayer, shade } from "./gear.js";
++import { box, cyl, paintLayer, shade } from "./gear.js";
+ import { drawConfetti, drawKeepsakes, LIGHTS, ROOF } from "./keepsakes.js";
+ import { BAY, CROWN, FONT, makePix } from "./pix.js";
+ import { GS, HD, drawRoom, project, upscale } from "./room.js";
+@@ -249,7 +249,7 @@ function fan(P, { x, y, k, r, n, up, g }, crowned) {
+ /** The way in to a place: the camera starts this much further back, its floor this many rows higher. */
+ export const BACK = { zoom: 0.86, up: 4 };
+ /* `push` 1 = where the camera stands, 0 = BACK. */
+-const underSeat = ({ w, h, tilt, push = 1 }) => ({ w, h, tilt, yaw: 0, zoom: 1 - (1 - BACK.zoom) * (1 - push), oy: h - FLOOR_ROWS - BACK.up * (1 - push), closed: true });
++export const underSeat = ({ w, h, tilt, push = 1 }) => ({ w, h, tilt, yaw: 0, zoom: 1 - (1 - BACK.zoom) * (1 - push), oy: h - FLOOR_ROWS - BACK.up * (1 - push), closed: true });
+ 
+ /* The first surface behind a pixel of a room `hw` to each side, its back wall
+    at `zb`, under `roof`: [from, to, height] bands from the back wall forward. */
+@@ -399,7 +399,7 @@ function weightRoom({ w, h, power, push }) {
+   });
+   for (let z = from; z <= to; z += 45) o.push(box(wall, 0, z - 1, wall + 3, 48, z + 1, "paint"));
+   furnish(fine, s, o, power, (x) => x < wall + 34, true);
+-  paintLayer(fine, gearLayer({ kind: "floor", weight: 225, seat: s, power, turn: -24 }));
++  // the mat is left empty: what stands on it is the engine's (arenaEngine.js rackLayer)
+   return { fine };
+ }
+ 
+@@ -505,10 +505,11 @@ function hang(name, { w, h, lines, cells, earned }) {
+ }
+ 
+ /** Put what hangs in a room (`drawHall(...).hung`) over a fine picture of it, from room row `from` down. `bare`: without the board's crown. */
+-export function hangOver(fine, hung, from = 0, bare = false) {
++export function hangOver(fine, hung, from = 0, bare = false, drop = 0) {
+   const [x0, x1] = [Math.round(hung.w / 2) - 4, Math.round(hung.w / 2) + 4];
+   for (let j = from * GS; j < fine.h; j++) {
+-    const row = (j / GS) | 0;
++    const row = ((j / GS) | 0) - drop;
++    if (row < 0) continue;
+     const crown = bare && row >= hung.crown && row < hung.crown + CROWN.length;
+     for (let i = 0; i < fine.w; i++) {
+       const col = (i / GS) | 0;
+@@ -571,7 +572,7 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
+   fine.crown = fine.hung.crown;
+   crowns.board = under(fine, (Math.round(w / 2) - 4) * GS, fine.crown * GS, CROWN[0].length * GS, CROWN.length * GS);
+   fine.crowns = crowns;
+-  hangOver(fine, fine.hung);
++  if (name !== "library") hangOver(fine, fine.hung); // the engine hangs the weight room's, over what stands on its mat
+   fine.heads = heads;
+   fine.cat = cat;
+   fine.bulbs = bulbs;
+diff --git a/client/src/components/glance/AnalyticsGlance.jsx b/client/src/components/glance/AnalyticsGlance.jsx
 index fe95a22..ea67a52 100644
---- a/src/components/glance/AnalyticsGlance.jsx
-+++ b/src/components/glance/AnalyticsGlance.jsx
+--- a/client/src/components/glance/AnalyticsGlance.jsx
++++ b/client/src/components/glance/AnalyticsGlance.jsx
 @@ -19,11 +19,11 @@ function Range({ lead, rest }) {
  }
  
@@ -514,10 +742,10 @@ index fe95a22..ea67a52 100644
    const top = [...rows].sort((a, b) => setsOf(b) - setsOf(a));
    const most = setsOf(top[0]);
    const own = picked == null ? null : top.find((m) => sameName(m.muscle, picked));
-diff --git a/src/components/layout/BottomNav.jsx b/src/components/layout/BottomNav.jsx
+diff --git a/client/src/components/layout/BottomNav.jsx b/client/src/components/layout/BottomNav.jsx
 index aacf40b..db6a76d 100644
---- a/src/components/layout/BottomNav.jsx
-+++ b/src/components/layout/BottomNav.jsx
+--- a/client/src/components/layout/BottomNav.jsx
++++ b/client/src/components/layout/BottomNav.jsx
 @@ -23,18 +23,23 @@ const ICONS = {
        <path d="M20 20V4" />
      </>
@@ -550,10 +778,10 @@ index aacf40b..db6a76d 100644
      </>
    ),
    profile: (
-diff --git a/src/components/motion/TabWarm.jsx b/src/components/motion/TabWarm.jsx
+diff --git a/client/src/components/motion/TabWarm.jsx b/client/src/components/motion/TabWarm.jsx
 index 557511f..dff41f6 100644
---- a/src/components/motion/TabWarm.jsx
-+++ b/src/components/motion/TabWarm.jsx
+--- a/client/src/components/motion/TabWarm.jsx
++++ b/client/src/components/motion/TabWarm.jsx
 @@ -4,9 +4,9 @@ import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
  import { prefetchAnalytics } from "../../lib/prefetchAnalytics.js";
  import { keepTabPicture, tabPicture, tabPictureDrops } from "../../lib/tabPictures.js";
@@ -577,10 +805,10 @@ index 557511f..dff41f6 100644
    ["/profile", ProfilePage],
  ];
  const SETTLE_MS = 1500;
-diff --git a/src/components/motion/navOrder.js b/src/components/motion/navOrder.js
+diff --git a/client/src/components/motion/navOrder.js b/client/src/components/motion/navOrder.js
 index 67c744b..11c8941 100644
---- a/src/components/motion/navOrder.js
-+++ b/src/components/motion/navOrder.js
+--- a/client/src/components/motion/navOrder.js
++++ b/client/src/components/motion/navOrder.js
 @@ -11,20 +11,21 @@
  export const NAV_SECTIONS = [
    { key: "home", label: "Home", to: "/", end: true },
@@ -608,10 +836,10 @@ index 67c744b..11c8941 100644
    if (p === "/profile" || p.startsWith("/profile/")) return 4;
    return -1;
  }
-diff --git a/src/components/whatsnew/SlopSun.jsx b/src/components/whatsnew/SlopSun.jsx
+diff --git a/client/src/components/whatsnew/SlopSun.jsx b/client/src/components/whatsnew/SlopSun.jsx
 index 85be556..67cb047 100644
---- a/src/components/whatsnew/SlopSun.jsx
-+++ b/src/components/whatsnew/SlopSun.jsx
+--- a/client/src/components/whatsnew/SlopSun.jsx
++++ b/client/src/components/whatsnew/SlopSun.jsx
 @@ -1,6 +1,6 @@
  import { useEffect, useRef, useState } from "react";
  import { useLocation } from "react-router-dom";
@@ -620,10 +848,10 @@ index 85be556..67cb047 100644
  import { useTheme } from "../../context/ThemeContext.jsx";
  import { SLOP_MAX, SLOP_NOTE_MAX } from "../../lib/slopCheck.js";
  import { loadSlopDraft, saveSlopDraft, sendSlop, unsendSlop } from "../../lib/slopDraft.js";
-diff --git a/src/components/whatsnew/UpdateHello.jsx b/src/components/whatsnew/UpdateHello.jsx
+diff --git a/client/src/components/whatsnew/UpdateHello.jsx b/client/src/components/whatsnew/UpdateHello.jsx
 index e118f71..6c37250 100644
---- a/src/components/whatsnew/UpdateHello.jsx
-+++ b/src/components/whatsnew/UpdateHello.jsx
+--- a/client/src/components/whatsnew/UpdateHello.jsx
++++ b/client/src/components/whatsnew/UpdateHello.jsx
 @@ -1,7 +1,7 @@
  import { useEffect, useRef } from "react";
  import { createPortal } from "react-dom";
@@ -633,10 +861,10 @@ index e118f71..6c37250 100644
  import { WhatsNewReleaseSections } from "./WhatsNewContent.jsx";
  import "../../styles/whats-new-tour.css";
  import "../../styles/slop-sun.css";
-diff --git a/src/lib/arenaPlatform.js b/src/lib/arenaPlatform.js
+diff --git a/client/src/lib/arenaPlatform.js b/client/src/lib/arenaPlatform.js
 index a241840..192d14e 100644
---- a/src/lib/arenaPlatform.js
-+++ b/src/lib/arenaPlatform.js
+--- a/client/src/lib/arenaPlatform.js
++++ b/client/src/lib/arenaPlatform.js
 @@ -59,8 +59,8 @@ function dueLines(rows) {
  }
  
@@ -648,10 +876,10 @@ index a241840..192d14e 100644
  }
  
  function targetStand(target) {
-diff --git a/src/lib/arenaSheet.js b/src/lib/arenaSheet.js
-index 59f34a6..e397875 100644
---- a/src/lib/arenaSheet.js
-+++ b/src/lib/arenaSheet.js
+diff --git a/client/src/lib/arenaSheet.js b/client/src/lib/arenaSheet.js
+index 59f34a6..0910d2e 100644
+--- a/client/src/lib/arenaSheet.js
++++ b/client/src/lib/arenaSheet.js
 @@ -16,13 +16,14 @@ export const ARENA_RAIL_ROWS = 11;
  /* The room's share at the open size. One size for every tab, so the page's
     top edge stays still when you change tab (Seth, Dec 23). */
@@ -674,14 +902,14 @@ index 59f34a6..e397875 100644
    }
  
 +  /* One lift: a little less room, so its number, graph and tabs all fit under it. */
-+  if (path === "/analytics" && /[?&](exercise|lift)=/.test(search)) return { mode: "open", svh: LIFT_SVH, lift: true };
++  if ((path === "/analytics" || path === "/blocks") && /[?&](exercise|lift)=/.test(search)) return { mode: "open", svh: LIFT_SVH, lift: true };
    if (OPEN_PATHS.has(path)) return { mode: "open", svh: OPEN_SVH };
    return { mode: "rail", rows: ARENA_RAIL_ROWS };
  }
-diff --git a/src/lib/screenLayout.js b/src/lib/screenLayout.js
+diff --git a/client/src/lib/screenLayout.js b/client/src/lib/screenLayout.js
 index f42d046..aefc3eb 100644
---- a/src/lib/screenLayout.js
-+++ b/src/lib/screenLayout.js
+--- a/client/src/lib/screenLayout.js
++++ b/client/src/lib/screenLayout.js
 @@ -7,11 +7,11 @@ export const HOME_SECTIONS = [
    { id: "start", label: "Start a workout", defaultOn: true, locked: true, joinable: true },
    { id: "upnext", label: "Next in your block", defaultOn: true, locked: false, joinable: true },
@@ -697,10 +925,10 @@ index f42d046..aefc3eb 100644
  ];
  
  /** Top-of-page Analytics sections (above the view tabs).
-diff --git a/src/main.jsx b/src/main.jsx
+diff --git a/client/src/main.jsx b/client/src/main.jsx
 index 4bfdc88..f7a330e 100644
---- a/src/main.jsx
-+++ b/src/main.jsx
+--- a/client/src/main.jsx
++++ b/client/src/main.jsx
 @@ -1,8 +1,9 @@
  import { StrictMode } from "react";
  import { createRoot } from "react-dom/client";
@@ -732,26 +960,26 @@ index 4bfdc88..f7a330e 100644
 +    </MemoryRouter>
    </StrictMode>,
  )
-diff --git a/src/pages/BlockRunPage.jsx b/src/pages/BlockRunPage.jsx
-index ecfadf3..3f11f51 100644
---- a/src/pages/BlockRunPage.jsx
-+++ b/src/pages/BlockRunPage.jsx
+diff --git a/client/src/pages/BlockRunPage.jsx b/client/src/pages/BlockRunPage.jsx
+index ecfadf3..c92ae3b 100644
+--- a/client/src/pages/BlockRunPage.jsx
++++ b/client/src/pages/BlockRunPage.jsx
 @@ -305,9 +305,9 @@ export function BlockRunPage() {
              <div className="bk-run-header-right">
                <Link
                  className="bk-run-edit-link"
 -                to={`/analytics?block=${encodeURIComponent(payload.run.id)}`}
-+                to={`/analytics?view=blocks&block=${encodeURIComponent(payload.run.id)}`}
++                to={`/blocks?view=progress&block=${encodeURIComponent(payload.run.id)}`}
                >
 -                Analytics
 +                Plan vs. done
                </Link>
                <EditBlockLink blockId={payload.block?.id} />
                <div className="bk-run-menu">
-diff --git a/src/pages/DashboardPage.jsx b/src/pages/DashboardPage.jsx
+diff --git a/client/src/pages/DashboardPage.jsx b/client/src/pages/DashboardPage.jsx
 index c361e81..e85ca43 100644
---- a/src/pages/DashboardPage.jsx
-+++ b/src/pages/DashboardPage.jsx
+--- a/client/src/pages/DashboardPage.jsx
++++ b/client/src/pages/DashboardPage.jsx
 @@ -1,3 +1,5 @@
 +import { publishArenaFacts } from "../lib/arenaFacts.js";
 +import { WeekCard } from "../preview/WeekCard.jsx";
@@ -796,10 +1024,10 @@ index c361e81..e85ca43 100644
          }}
          emptyBusy={quickStarting}
          templateBusyId={startingTemplateId}
-diff --git a/src/pages/ProfilePage.jsx b/src/pages/ProfilePage.jsx
+diff --git a/client/src/pages/ProfilePage.jsx b/client/src/pages/ProfilePage.jsx
 index 736febe..54ff10c 100644
---- a/src/pages/ProfilePage.jsx
-+++ b/src/pages/ProfilePage.jsx
+--- a/client/src/pages/ProfilePage.jsx
++++ b/client/src/pages/ProfilePage.jsx
 @@ -8,7 +8,7 @@ import { canReviewFeedback } from "../lib/reviewerEmails.js";
  import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
  import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
@@ -809,13 +1037,13 @@ index 736febe..54ff10c 100644
  import { LATEST_RELEASE } from "../data/whatsNew.js";
  import { useLayout } from "../lib/layoutPref.js";
  import { setSunshineHidden, useSunshineHidden } from "../lib/sunshine.js";
-diff --git a/src/preview/AnalyticsTab.jsx b/src/preview/AnalyticsTab.jsx
+diff --git a/client/src/preview/AnalyticsTab.jsx b/client/src/preview/AnalyticsTab.jsx
 new file mode 100644
-index 0000000..c3d965e
+index 0000000..d28f446
 --- /dev/null
-+++ b/src/preview/AnalyticsTab.jsx
-@@ -0,0 +1,242 @@
-+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
++++ b/client/src/preview/AnalyticsTab.jsx
+@@ -0,0 +1,139 @@
++import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 +import { useSearchParams } from "react-router-dom";
 +import "../styles/analytics-motion.css";
 +import "../styles/analytics-strength.css";
@@ -825,39 +1053,25 @@ index 0000000..c3d965e
 +import { LoadingState } from "../components/LoadingState.jsx";
 +import { Lift as LiftBox, Muscles as MusclesBox } from "../components/glance/AnalyticsGlance.jsx";
 +import { GlancePage } from "../components/glance/GlancePage.jsx";
-+import { SlidingIndicator } from "../components/motion/SlidingIndicator.jsx";
 +import { publishArenaFacts } from "../lib/arenaFacts.js";
 +import { pickedLift, readArenaPick, subscribeArenaPick } from "../lib/arenaPick.js";
 +import { pullUpPage } from "../lib/glance.js";
 +import { hasGlance } from "../lib/glanceFacts.js";
-+import { liftsToShow, overallPace, signedPct, sortRuns } from "../lib/blockView.js";
-+import { BlockLiftPage, BlockView } from "./BlockView.jsx";
 +import { liftGroups } from "./liftGroups.js";
 +import { LiftList } from "./LiftList.jsx";
 +import { LiftPage } from "./LiftPage.jsx";
-+import { morph, morphLanded } from "./morph.js";
 +import { MuscleList } from "./MuscleList.jsx";
 +import { RangeBar } from "./RangeBar.jsx";
 +import { Reveal } from "./Reveal.jsx";
 +import { useSlideIn } from "./slideIn.js";
++import { useOpenLift } from "./useOpenLift.js";
++import { ViewSwitch } from "./ViewSwitch.jsx";
 +import { useSummary } from "./useSummary.js";
 +
-+const VIEWS = ["lifts", "muscles", "blocks"];
-+const LABEL = { lifts: "Lifts", muscles: "Muscles", blocks: "Blocks" };
-+
-+function ViewSwitch({ view, onView }) {
-+  const host = useRef(null);
-+  return (
-+    <div ref={host} className="an-switch mx-slide-host" role="group" aria-label="Analytics" style={{ "--n": VIEWS.length }}>
-+      <SlidingIndicator containerRef={host} activeKey={view} />
-+      {VIEWS.map((v) => (
-+        <button key={v} type="button" className={v === view ? "is-active" : ""} aria-pressed={v === view} onClick={() => onView(v)}>
-+          {LABEL[v]}
-+        </button>
-+      ))}
-+    </div>
-+  );
-+}
++const VIEWS = [
++  ["lifts", "Lifts"],
++  ["muscles", "Muscles"],
++];
 +
 +/** What the numbers cover: the weeks, and on Lifts whether block workouts count. */
 +function Cover({ weeks, onWeeks, blocks, onBlocks, finding, onFind }) {
@@ -891,99 +1105,33 @@ index 0000000..c3d965e
 +  );
 +}
 +
-+/** The block on the platform, small, under the open arena. */
-+function BlockBox({ block }) {
-+  const pace = overallPace(block.lifts);
-+  const { run, progress } = block;
-+  return (
-+    <button type="button" className="glance__box" onClick={pullUpPage}>
-+      <i className="glance__edge" aria-hidden="true" />
-+      <span className="glance__note">
-+        {run.name}, week {run.currentWeek} of {run.weeksTotal}
-+      </span>
-+      <span className="glance__split">
-+        <span className="glance__big">{pace ? signedPct(pace.pct) : "-"}</span>
-+        <span className="glance__note">
-+          {progress.daysDone} of {progress.daysTotal} days
-+        </span>
-+      </span>
-+      <span className="glance__note">against your plan</span>
-+      <span className="bv-weeks" aria-hidden="true">
-+        {block.weeks.map((w) => (
-+          <i key={w.week}>
-+            <b style={{ width: `${w.plannedSets ? Math.min(1, w.loggedSets / w.plannedSets) * 100 : 0}%` }} />
-+          </i>
-+        ))}
-+      </span>
-+    </button>
-+  );
-+}
-+
-+/** Analytics: Lifts, Muscles, Blocks. Any lift, in a list or in a block, opens onto the platform. */
++/** Analytics: Lifts and Muscles. A lift opens onto the platform. Blocks have their own tab. */
 +export function AnalyticsTab() {
 +  const [params, setParams] = useSearchParams();
-+  const view = VIEWS.includes(params.get("view")) ? params.get("view") : "lifts";
-+  const wanted = view === "blocks" ? params.get("lift") : params.get("exercise");
++  const view = params.get("view") === "muscles" ? "muscles" : "lifts";
++  const wanted = params.get("exercise");
 +  const muscle = params.get("muscle");
 +  const [blocks, setBlocks] = useState(true);
 +  const [finding, setFinding] = useState(false);
 +  const scope = view === "muscles" || blocks ? "all" : "regular";
 +  const { summary, shownWeeks, weeks, setWeeks, busy } = useSummary(scope);
 +  const [index, setIndex] = useState(null);
-+  const [runs, setRuns] = useState(null);
-+  const [block, setBlock] = useState(null);
 +  const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick, readArenaPick);
-+  const from = useRef(null);
-+  const host = useRef(null);
 +
 +  useEffect(() => {
 +    analyticsApi.getExerciseIndex({ scope: "all" }).then(setIndex);
-+    analyticsApi.getBlockRuns().then((d) => setRuns(sortRuns(d.runs)));
 +  }, []);
-+  const runId = params.get("block") ?? runs?.[0]?.id;
 +  useEffect(() => {
-+    let on = true;
-+    if (runId != null) analyticsApi.getBlockRunSummary(runId).then((b) => on && setBlock(b));
-+    return () => {
-+      on = false;
-+    };
-+  }, [runId]);
-+  const onBlock = view === "blocks";
-+  useEffect(() => {
-+    if (summary) publishArenaFacts({ analytics: { weeks: shownWeeks, summary, ...(onBlock ? { block, lift: wanted } : {}) } });
-+  }, [summary, shownWeeks, onBlock, block, wanted]);
++    if (summary) publishArenaFacts({ analytics: { weeks: shownWeeks, summary } });
++  }, [summary, shownWeeks]);
 +
 +  const groups = useMemo(() => liftGroups(index?.exercises, summary), [index, summary]);
-+  const blockLift = onBlock && wanted && block ? liftsToShow(block.lifts, block.onPlan?.fidelity).find((l) => l.key === wanted) : null;
-+
-+  /* A lift grows out of its row, at the top, with its gear on the platform. Back puts the list where it was. */
-+  const was = useRef(wanted);
-+  useLayoutEffect(() => {
-+    if (was.current === wanted) return;
-+    const id = was.current;
-+    was.current = wanted;
-+    window.scrollTo({ top: wanted ? 0 : (from.current?.y ?? 0), behavior: "instant" });
-+    morphLanded(wanted ? null : from.current?.row?.isConnected ? from.current.row : host.current?.querySelector(`[data-lift="${CSS.escape(String(id))}"]`));
-+  }, [wanted]);
-+  /* Sent here from another tab for one lift: come up to where its gear stands. */
-+  const sent = useRef(Boolean(wanted));
-+  useEffect(() => {
-+    if (!sent.current) return undefined;
-+    const t = window.setTimeout(() => {
-+      sent.current = false;
-+      window.scrollTo({ top: 0, behavior: "smooth" });
-+    }, 420);
-+    return () => window.clearTimeout(t);
-+  }, []);
-+  const openLift = (id, row) => {
-+    from.current = { y: window.scrollY, row };
-+    morph(row, () => setParams(onBlock ? { view, ...(params.get("block") ? { block: params.get("block") } : {}), lift: id } : { exercise: id }));
-+  };
-+  const closeLift = () => morph(null, () => setParams(onBlock ? { view, ...(params.get("block") ? { block: params.get("block") } : {}) } : {}), true);
++  const { host, open, close } = useOpenLift(wanted, (id) => setParams(id ? { exercise: id } : {}));
 +  const setView = (v) => setParams(v === "lifts" ? {} : { view: v }, { replace: true });
-+  const slide = useSlideIn(VIEWS.indexOf(view));
++  const slide = useSlideIn(view === "lifts" ? 0 : 1);
++  const viewSwitch = <ViewSwitch views={VIEWS} view={view} onView={setView} label="Analytics" />;
 +
-+  const ready = Boolean(summary && index && (!onBlock || block || runs?.length === 0));
++  const ready = Boolean(summary && index);
 +  const muscles = (summary?.perMuscle ?? []).filter((m) => m.effectiveSets > 0);
 +  const lift = summary ? pickedLift(summary.perExercise, pick.lift) : null;
 +  const inside = Boolean(wanted);
@@ -992,16 +1140,12 @@ index 0000000..c3d965e
 +  if (ready && !inside && !muscle && hasGlance(summary)) {
 +    glance = (
 +      <>
-+        <ViewSwitch view={view} onView={setView} />
-+        {view === "muscles" ? <MusclesBox rows={muscles} picked={pick.muscle} /> : onBlock ? block ? <BlockBox block={block} /> : null : lift ? <LiftBox ex={lift} onOpen={(e) => openLift(lift.exerciseId, e.currentTarget)} /> : null}
++        {viewSwitch}
++        {view === "muscles" ? <MusclesBox rows={muscles} picked={pick.muscle} /> : lift ? <LiftBox ex={lift} onOpen={(e) => open(lift.exerciseId, e.currentTarget)} /> : null}
 +        <button type="button" className="glance__view an-more glance__opt" onClick={pullUpPage}>
 +          {view === "muscles" ? (
 +            <>
 +              <b>{muscles.length}</b> muscles in {shownWeeks} weeks
-+            </>
-+          ) : onBlock ? (
-+            <>
-+              <b>{block?.lifts?.length ?? 0}</b> lifts against the plan
 +            </>
 +          ) : (
 +            <>
@@ -1015,72 +1159,68 @@ index 0000000..c3d965e
 +  }
 +
 +  return (
-+    <GlancePage
-+      className="stack analytics-page an-page"
-+      label="Analytics at a glance"
-+      loading={!ready && !inside && !muscle}
-+      elsewhere={inside || view !== "lifts"}
-+      glance={glance}
-+    >
++    <GlancePage className="stack analytics-page an-page" label="Analytics at a glance" loading={!ready && !inside && !muscle} elsewhere={inside || view !== "lifts"} glance={glance}>
 +      {!ready ? <LoadingState tone="skeleton" variant="list" rows={5} delayed={false} /> : null}
-+      {ready && inside && !onBlock ? (
-+        <LiftPage key={wanted} id={wanted} groups={groups} weeks={weeks} scope={scope} record={params.get("pr")} onBack={closeLift} />
-+      ) : null}
-+      {ready && blockLift ? <BlockLiftPage key={wanted} lift={blockLift} onBack={closeLift} /> : null}
++      {ready && inside ? <LiftPage key={wanted} id={wanted} groups={groups} weeks={weeks} scope={scope} record={params.get("pr")} onBack={close} /> : null}
 +      {ready ? (
 +        /* Kept while a lift is open, so Back finds it just as you left it. */
 +        <div ref={host} hidden={inside} className={busy ? "is-refreshing" : ""}>
-+          <ViewSwitch view={view} onView={setView} />
++          {viewSwitch}
 +          <div ref={slide}>
-+            {onBlock ? (
-+              block ? (
-+                <BlockView key={block.run.id} summary={block} runs={runs ?? []} onRun={(id) => setParams({ view, block: String(id) }, { replace: true })} onOpen={openLift} />
-+              ) : (
-+                <p className="muted">Start a block and it shows here against its plan.</p>
-+              )
-+            ) : (
-+              <>
-+                <Cover
-+                  weeks={weeks}
-+                  onWeeks={setWeeks}
-+                  blocks={blocks}
-+                  onBlocks={view === "lifts" ? setBlocks : null}
-+                  finding={finding}
-+                  onFind={view === "lifts" ? () => setFinding((f) => !f) : null}
-+                />
-+                {view === "lifts" ? <LiftList groups={groups} weeks={weeks} finding={finding} onOpen={openLift} /> : <MuscleList summary={summary} rows={muscles} wanted={muscle} />}
-+              </>
-+            )}
++            <Cover
++              weeks={weeks}
++              onWeeks={setWeeks}
++              blocks={blocks}
++              onBlocks={view === "lifts" ? setBlocks : null}
++              finding={finding}
++              onFind={view === "lifts" ? () => setFinding((f) => !f) : null}
++            />
++            {view === "lifts" ? <LiftList groups={groups} weeks={weeks} finding={finding} onOpen={open} /> : <MuscleList summary={summary} rows={muscles} wanted={muscle} />}
 +          </div>
 +        </div>
 +      ) : null}
 +    </GlancePage>
 +  );
 +}
-diff --git a/src/preview/BlockView.jsx b/src/preview/BlockView.jsx
+diff --git a/client/src/preview/BlockView.jsx b/client/src/preview/BlockView.jsx
 new file mode 100644
-index 0000000..9b85a88
+index 0000000..7b22f1f
 --- /dev/null
-+++ b/src/preview/BlockView.jsx
-@@ -0,0 +1,152 @@
-+import { useState } from "react";
++++ b/client/src/preview/BlockView.jsx
+@@ -0,0 +1,290 @@
++import { useEffect, useMemo, useState } from "react";
 +import "../styles/analytics-blocks.css";
-+import { BlockBoard } from "../components/analytics/block/BlockBoard.jsx";
-+import { BlockForecastChart, BlockForecastTable } from "../components/analytics/block/BlockForecastChart.jsx";
-+import { shortDate } from "../components/analytics/block/format.js";
-+import { finishLine, lastLogged, liftsToShow, overallPace, setsDonePct, signedPct } from "../lib/blockView.js";
++import { BlockForecastTable } from "../components/analytics/block/BlockForecastChart.jsx";
++import { liftNumber, shortDate } from "../components/analytics/block/format.js";
++import { publishArenaFacts } from "../lib/arenaFacts.js";
++import { blockStand } from "../lib/arenaPlatform.js";
++import { DAY_STATUS, finishLine, liftsToShow, overallPace, setsDonePct, signedPct } from "../lib/blockView.js";
 +import { buildExecutionVerdict, formatPlanActual } from "../lib/executionVerdict.js";
++import { boardName, gearFor } from "../lib/liftGear.js";
 +import { formatRepsValue } from "../lib/repsDisplay.js";
-+import { formatWeight } from "../lib/weightDisplay.js";
++import { formatWeight, plainWeight } from "../lib/weightDisplay.js";
 +import { loadWeightUnit } from "../lib/weightUnitPref.js";
++import { blockOverall, lastYou, liftPoints, peakAhead } from "./blockOverall.js";
 +import { LiftFrame } from "./LiftFrame.jsx";
 +import { LiftGroup } from "./LiftRow.jsx";
++import { PlanGraph, PlanKey } from "./PlanGraph.jsx";
 +import { Reveal } from "./Reveal.jsx";
 +
 +const TONE = { ahead: "up", on: "", behind: "down" };
++const short = () => window.innerHeight < 720;
++const pctText = (v) => signedPct(Math.round(v));
 +const setOf = (s) => `${formatWeight(s.weight)}${s.reps != null ? ` × ${formatRepsValue(s.reps)}` : ""}`;
 +const topOf = (lift) => (lift.weeks ?? []).reduce((last, w) => w.top ?? last, null);
 +const Pace = ({ lift }) => (lift.status ? <span className={`bv-pace is-${TONE[lift.status]}`}>{signedPct(lift.pace)}</span> : null);
++export const paceWords = (pace) => (!pace ? "No plan" : Math.abs(pace.pct) <= 2 ? "On plan" : pace.pct > 0 ? "Ahead" : "Behind");
++
++const up = (v) => `${v < 0 ? "down" : "up"} ${Math.abs(Math.round(v))}%`;
++const bestOf = (rows) => {
++  const best = rows.filter((r) => r.you != null).reduce((a, r) => (r.you > a.you ? r : a));
++  return `All your lifts together: ${up(best.you)} on week 1 at the top, in week ${best.week}.`;
++};
++const sayOf = (rows, now, peak, ended) =>
++  !now ? "Log a day and your line starts here." : ended ? bestOf(rows) : `All your lifts together: ${up(now.you)} on week 1${now.partial ? " so far" : ""}${peak ? `, heading for about ${Math.round(peak.ahead)}% in week ${peak.week}` : ""}.`;
 +
 +const rowOf = (lift) => {
 +  const top = topOf(lift);
@@ -1096,88 +1236,211 @@ index 0000000..9b85a88
 +  };
 +};
 +
-+/** A block against its plan. Lifts read like the Lifts list: solid is what you did, dashed is the plan. */
++/** How the block is going: all of it as one graph, then every lift the same way. */
 +export function BlockView({ summary, runs, onRun, onOpen }) {
 +  const [choosing, setChoosing] = useState(false);
++  const { run } = summary;
++  const rows = useMemo(() => blockOverall(summary), [summary]);
 +  const pace = overallPace(summary.lifts);
-+  const { progress, run, outlook } = summary;
-+  const sets = setsDonePct(summary.days);
++  const peak = rows && !run.endedAt ? peakAhead(rows) : null;
++  const now = rows ? lastYou(rows) : null;
 +  const lifts = liftsToShow(summary.lifts, summary.onPlan?.fidelity);
 +  const by = (status) => lifts.filter((l) => l.status === status).sort((a, b) => Math.abs(b.pace) - Math.abs(a.pace)).map(rowOf);
-+  const finish = run.endedAt ? null : finishLine(outlook?.finish, shortDate);
 +  const others = runs.filter((r) => r.id !== run.id);
 +  return (
 +    <div className="bv">
-+      <section className="bv-head">
-+        <button type="button" className="bv-name" aria-expanded={choosing} disabled={!others.length} onClick={() => setChoosing((c) => !c)}>
-+          {run.name}, week {run.currentWeek} of {run.weeksTotal}
-+          {others.length ? <i className="wk-chev" aria-hidden="true" /> : null}
-+        </button>
-+        <Reveal open={choosing}>
-+          <div className="bv-runs">
-+            {others.map((r) => (
-+              <button
-+                key={r.id}
-+                type="button"
-+                onClick={() => {
-+                  setChoosing(false);
-+                  onRun(r.id);
-+                }}
-+              >
-+                Show {r.name}
-+              </button>
-+            ))}
-+          </div>
-+        </Reveal>
-+        <div className="bv-facts">
-+          <p>
-+            <b className={pace && pace.pct > 2 ? "is-up" : ""}>{pace ? signedPct(pace.pct) : "-"}</b>
-+            {!pace ? "no planned weights" : Math.abs(pace.pct) <= 2 ? "against plan, right on it" : pace.pct > 0 ? "ahead of plan" : "behind plan"}
-+          </p>
-+          <p>
-+            <b>{sets == null ? "-" : `${sets}%`}</b>
-+            of planned sets done
-+          </p>
-+          <p>
-+            <b>
-+              {progress.daysDone}/{progress.daysTotal}
-+            </b>
-+            days trained
-+          </p>
++      <button type="button" className="bv-name" aria-expanded={choosing} disabled={!others.length} onClick={() => setChoosing((c) => !c)}>
++        {run.name}
++        <span>{run.endedAt ? "ended" : `week ${run.currentWeek} of ${run.weeksTotal}`}</span>
++        {others.length ? <i className="wk-chev" aria-hidden="true" /> : null}
++      </button>
++      <Reveal open={choosing}>
++        <div className="bv-runs">
++          {others.map((r) => (
++            <button
++              key={r.id}
++              type="button"
++              onClick={() => {
++                setChoosing(false);
++                onRun(r.id);
++              }}
++            >
++              Show {r.name}
++            </button>
++          ))}
 +        </div>
-+      </section>
-+      <p className="bv-key" aria-hidden="true">
-+        <span><i />you</span>
-+        <span><i className="is-plan" />the plan</span>
-+      </p>
++      </Reveal>
++      {rows ? (
++        <button type="button" className="bv-all" data-lift="all" onClick={(e) => onOpen("all", e.currentTarget)}>
++          <span className="bv-all__head">
++            <b data-vt="name">Whole block</b>
++            <b className={`bv-all__pct${pace?.pct > 2 ? " is-up" : ""}`} data-vt="top">{paceWords(pace)}</b>
++            <span>{pace ? `${signedPct(pace.pct)} against the plan` : ""}</span>
++          </span>
++          <span className="bv-all__graph" data-vt="graph">
++            <PlanGraph rows={rows} fmt={pctText} height={138} days={summary.days} label={`Whole block by week. ${now ? `You are ${pctText(now.you)} on week 1` : "Nothing logged yet"}.`} draw />
++          </span>
++          <PlanKey called={false} />
++          <span className="bv-all__say">
++            {sayOf(rows, now, peak, Boolean(run.endedAt))}
++          </span>
++        </button>
++      ) : (
++        <p className="muted">This block has no planned weights, so there is no plan to hold it against. Your lifts are below.</p>
++      )}
 +      <LiftGroup title="Ahead" rows={by("ahead")} onOpen={onOpen} />
 +      <LiftGroup title="On plan" rows={by("on")} onOpen={onOpen} />
 +      <LiftGroup title="Behind" rows={by("behind")} onOpen={onOpen} />
 +      <LiftGroup title="No planned weight" rows={lifts.filter((l) => !l.status).map(rowOf)} first={3} onOpen={onOpen} />
-+      <section className="li-group ba-view">
-+        <h2>Every day</h2>
-+        <BlockBoard summary={summary} />
-+        {finish ? <p className="muted small bv-finish">{finish}</p> : null}
-+      </section>
 +    </div>
 +  );
 +}
 +
-+/** One lift inside the block: its line against the plan, and where it is heading. */
-+export function BlockLiftPage({ lift, onBack }) {
-+  const top = topOf(lift);
-+  const peak = lift.forecast?.peak;
-+  const last = lastLogged(lift);
-+  const e = lift.execution;
-+  const verdict = e ? buildExecutionVerdict({ loadAdherence: e.loadAdherence, volumeAdherence: e.volumeAdherence, effortDrift: e.effortDrift }) : null;
++/* What one week says, over its graph. */
++function Said({ week, bits }) {
++  return (
++    <p className="bv-said" aria-live="polite">
++      <b>{week}</b>
++      {bits.filter((b) => b[1] != null).map(([k, v]) => (
++        <span key={k}>
++          {k} <em>{v}</em>
++        </span>
++      ))}
++    </p>
++  );
++}
++
++/** The whole block, open: a stack of plates a week on the mat, and the week you tap on the board. */
++export function WholeBlockPage({ summary, onBack }) {
++  const { run, days, outlook, progress } = summary;
++  const rows = useMemo(() => blockOverall(summary) ?? [], [summary]);
++  const [at, setAt] = useState(run.endedAt ? run.weeksTotal : run.currentWeek);
++  const r = rows.find((w) => w.week === at) ?? rows[0];
++  const pace = overallPace(summary.lifts);
++  const sets = setsDonePct(days);
++  const calls = outlook?.accuracy;
++  const finish = run.endedAt ? null : finishLine(outlook?.finish, shortDate);
++  useEffect(() => {
++    if (r) publishArenaFacts({ rack: { ...blockStand(summary), lines: [`WEEK ${r.week}`, r.loggedSets ? `${r.loggedSets} OF ${r.plannedSets}` : `${r.plannedSets} SETS`] } });
++  }, [summary, r]);
++  if (!r) return null;
 +  const tabs = [
 +    {
 +      id: "graph",
-+      label: "Plan and you",
++      label: "Graph",
 +      body: (
-+        <div className="lp__graph ba-view" data-vt="graph">
-+          <BlockForecastChart lift={lift} mode="chart" />
++        <>
++          <Said
++            week={`Week ${r.week}`}
++            bits={[
++              ["you", r.you == null ? null : `${pctText(r.you)}${r.partial ? (short() ? " so far" : ` so far, ${r.partial}`) : ""}`],
++              ["plan", r.plan == null ? null : pctText(r.plan)],
++              ["our guess", r.ahead != null ? `${pctText(r.low)} to ${pctText(r.high)}` : null],
++            ]}
++          />
++          <div className="lp__graph" data-vt="graph">
++            <PlanGraph rows={rows} fmt={pctText} height={short() ? 92 : 150} days={days} at={at} onPick={setAt} label="Whole block by week" />
++          </div>
++        </>
++      ),
++    },
++    {
++      id: "days",
++      label: "Days",
++      body: (
++        <>
++          <div className="bv-weeks-pick" role="group" aria-label="Week">
++            {rows.map((w) => (
++              <button key={w.week} type="button" aria-pressed={w.week === at} onClick={() => setAt(w.week)}>
++                W{w.week}
++              </button>
++            ))}
++          </div>
++          <ul className="bv-days">
++            {days
++              .filter((d) => d.week === at)
++              .map((d) => (
++                <li key={d.day} className={`is-${d.status}`}>
++                  <i aria-hidden="true" />
++                  <b>{d.name || `Day ${d.day}`}</b>
++                  <span>
++                    {d.status === "done" ? shortDate(d.performedAt) : DAY_STATUS[d.status]}, {d.loggedSets ? `${d.loggedSets} of ${d.plannedSets}` : d.plannedSets} sets
++                  </span>
++                </li>
++              ))}
++          </ul>
++        </>
++      ),
++    },
++    {
++      id: "numbers",
++      label: "Numbers",
++      body: (
++        <div className="bv-nums">
++          <p><b>{progress.daysDone} of {progress.daysTotal}</b> days trained</p>
++          <p><b>{sets == null ? "-" : `${sets}%`}</b> of the sets on those days done</p>
++          {calls ? <p><b>{calls.inRange} of {calls.calls}</b> of our guesses landed, off by {calls.meanErrorPct}%</p> : null}
++          {finish ? <p>{finish}</p> : null}
 +        </div>
++      ),
++    },
++  ];
++  return (
++    <LiftFrame
++      name="Whole block"
++      onBack={onBack}
++      big={paceWords(pace)}
++      gain={null}
++      note={pace ? `${signedPct(pace.pct)} against the plan` : ""}
++      tabs={tabs}
++    />
++  );
++}
++
++/** One lift inside the block. Tap a week and that week's set is on the bar. */
++export function BlockLiftPage({ lift, onBack }) {
++  const top = topOf(lift);
++  const rows = useMemo(() => liftPoints(lift), [lift]);
++  const [at, setAt] = useState(null);
++  const shown = at ?? lastYou(rows)?.week ?? rows[0]?.week;
++  const r = rows.find((w) => w.week === shown);
++  const num = liftNumber(lift.metric);
++  const peak = lift.forecast?.peak;
++  const e = lift.execution;
++  const verdict = e ? buildExecutionVerdict({ loadAdherence: e.loadAdherence, volumeAdherence: e.volumeAdherence, effortDrift: e.effortDrift }) : null;
++  const on = r?.top ?? r?.plannedTop ?? top;
++  useEffect(() => {
++    if (!on) return publishArenaFacts({ rack: null });
++    return publishArenaFacts({
++      rack: {
++        key: `block ${lift.key} ${on.weight}`,
++        lines: [boardName(lift.name), `${plainWeight(on.weight)}${on.reps != null ? ` X ${Math.round(on.reps)}` : ""}`],
++        gear: gearFor(lift.name),
++        weight: Number(on.weight),
++        name: lift.name,
++      },
++    });
++  }, [lift, on]);
++  const axis = (v) => num(v).replace(/^~/, "").replace(/ (lbs|kg)$/, "");
++  const tabs = [
++    {
++      id: "graph",
++      label: "Graph",
++      body: (
++        <>
++          <Said
++            week={`Week ${r?.week}`}
++            bits={[
++              ["you", r?.top ? setOf(r.top) : null],
++              ["plan", r?.plannedTop ? setOf(r.plannedTop) : null],
++              ["our guess", r?.ahead != null ? `1RM ${axis(r.low)} to ${axis(r.high)}` : null],
++            ]}
++          />
++          <div className="lp__graph" data-vt="graph">
++            <PlanGraph rows={rows} fmt={axis} height={short() ? 104 : 146} at={shown} onPick={setAt} label={`${lift.name}, ${lift.metric === "e1rm" ? "estimated 1RM" : "top set"} by week`} />
++          </div>
++          <PlanKey />
++        </>
 +      ),
 +    },
 +    {
@@ -1188,10 +1451,10 @@ index 0000000..9b85a88
 +          {peak ? (
 +            <p>
 +              <b>~{formatWeight(Math.round(peak.value))}</b>
-+              best 1RM guess coming, in week {peak.week}. Most likely {Math.round(peak.low)} to {formatWeight(Math.round(peak.high))}.
++              our best 1RM guess, in week {peak.week}. Most likely {Math.round(peak.low)} to {formatWeight(Math.round(peak.high))}.
 +            </p>
 +          ) : (
-+            <p>{last ? "Another week or two and this lift gets a forecast." : "Not logged in this block yet."}</p>
++            <p>{lastYou(rows) ? "Another week or two and this lift gets a guess." : "Not logged in this block yet."}</p>
 +          )}
 +          {e ? (
 +            <p>
@@ -1215,14 +1478,14 @@ index 0000000..9b85a88
 +    />
 +  );
 +}
-diff --git a/src/preview/BlocksPage.jsx b/src/preview/BlocksPage.jsx
+diff --git a/client/src/preview/BlocksPage.jsx b/client/src/preview/BlocksPage.jsx
 new file mode 100644
-index 0000000..503466e
+index 0000000..acc4d21
 --- /dev/null
-+++ b/src/preview/BlocksPage.jsx
-@@ -0,0 +1,203 @@
-+import { useEffect, useState } from "react";
-+import { Link } from "react-router-dom";
++++ b/client/src/preview/BlocksPage.jsx
+@@ -0,0 +1,293 @@
++import { useEffect, useMemo, useState } from "react";
++import { Link, useSearchParams } from "react-router-dom";
 +import "./preview.css";
 +import * as analyticsApi from "../api/analyticsApi.js";
 +import * as blockRunApi from "../api/blockRunApi.js";
@@ -1231,7 +1494,17 @@ index 0000000..503466e
 +import { LoadingState } from "../components/LoadingState.jsx";
 +import { GlancePage } from "../components/glance/GlancePage.jsx";
 +import { publishArenaFacts } from "../lib/arenaFacts.js";
-+import { overallPace, signedPct } from "../lib/blockView.js";
++import { blockStand } from "../lib/arenaPlatform.js";
++import { liftsToShow, overallPace, signedPct, sortRuns } from "../lib/blockView.js";
++import { pullUpPage } from "../lib/glance.js";
++import { boardName, gearFor } from "../lib/liftGear.js";
++import { GearIcon } from "../components/analytics/GearIcon.jsx";
++import { blockOverall } from "./blockOverall.js";
++import { BlockLiftPage, BlockView, paceWords, WholeBlockPage } from "./BlockView.jsx";
++import { MiniLine } from "./MiniLine.jsx";
++import { useSlideIn } from "./slideIn.js";
++import { useOpenLift } from "./useOpenLift.js";
++import { ViewSwitch } from "./ViewSwitch.jsx";
 +import { formatRepsValue } from "../lib/repsDisplay.js";
 +import { Reveal } from "./Reveal.jsx";
 +import { plainWeight } from "../lib/weightDisplay.js";
@@ -1288,7 +1561,7 @@ index 0000000..503466e
 +          <StartButton label={left ? "Pick it back up" : "Start block"} />
 +          <p className="bl-links">
 +            <Link to={`/blocks/${block.id}/edit`}>Edit</Link>
-+            {left ? <Link to={`/analytics?view=blocks&block=${left.runId}`}>How it went</Link> : null}
++            {left ? <Link to={`/blocks?view=progress&block=${left.runId}`}>How it went</Link> : null}
 +          </p>
 +        </div>
 +      </Reveal>
@@ -1296,139 +1569,219 @@ index 0000000..503466e
 +  );
 +}
 +
-+/** Blocks: the one you are on, how it is going, and the others. Nothing about blocks lives anywhere else. */
++const VIEWS = [
++  ["next", "Up next"],
++  ["progress", "Progress"],
++];
++
++/* The next set of a lift, standing on the mat. */
++const rackOf = (t) => ({
++  key: `next ${t.name} ${t.next.weight}`,
++  lines: [boardName(t.name), `${plainWeight(t.next.weight)}${t.next.reps != null ? ` X ${Math.round(t.next.reps)}` : ""}`],
++  gear: gearFor(t.name),
++  weight: Number(t.next.weight),
++  name: t.name,
++});
++
++/** Blocks: train the next day, and see how all of it is going. The weight room is its own. */
 +export function BlocksPage() {
++  const [params, setParams] = useSearchParams();
++  const view = params.get("view") === "progress" ? "progress" : "next";
++  const wanted = view === "progress" ? params.get("lift") : null;
 +  const [data, setData] = useState(null);
++  const [runs, setRuns] = useState([]);
++  const [plan, setPlan] = useState(null);
++  const [setUp, setSetUp] = useState(null); // the lift you tapped, set up in the room
++
 +  useEffect(() => {
 +    let on = true;
 +    (async () => {
-+      const [mine, active, left, targets] = await Promise.all([
++      const [mine, active, left, targets, all] = await Promise.all([
 +        blockTemplateApi.getMyBlockTemplates(),
 +        blockRunApi.getActiveBlockRun(),
 +        blockRunApi.getLeftOffRuns(),
 +        sessionApi.getNextTargets().catch(() => null),
++        analyticsApi.getBlockRuns(),
 +      ]);
-+      const plan = active?.run ? await analyticsApi.getBlockRunSummary(active.run.id).catch(() => null) : null;
 +      if (!on) return;
 +      publishArenaFacts({ block: active?.run ? { name: active.block?.name || "", progress: active.progress } : null });
++      setRuns(sortRuns(all.runs));
 +      setData({
 +        run: active?.run ? active : null,
 +        others: (mine.blockTemplates ?? []).filter((b) => b.id !== active?.run?.blockTemplateId),
 +        left: new Map((left.runs ?? []).map((r) => [r.blockTemplateId, r])),
 +        targets: targets?.rows ?? [],
-+        pace: plan ? overallPace(plan.lifts) : null,
 +      });
 +    })();
 +    return () => {
 +      on = false;
 +    };
 +  }, []);
++  const runId = params.get("block") ?? runs[0]?.id;
++  useEffect(() => {
++    let on = true;
++    if (runId != null) analyticsApi.getBlockRunSummary(runId).then((b) => on && setPlan(b));
++    return () => {
++      on = false;
++    };
++  }, [runId]);
++
++  const base = view === "progress" ? { view, ...(params.get("block") ? { block: params.get("block") } : {}) } : {};
++  const { host, open, close } = useOpenLift(wanted, (id) => setParams(id ? { ...base, lift: id } : base));
++  const setView = (v) => setParams(v === "next" ? {} : { view: v }, { replace: true });
++  const slide = useSlideIn(view === "next" ? 0 : 1);
++  const viewSwitch = <ViewSwitch views={VIEWS} view={view} onView={setView} label="Blocks" />;
++
++  /* What stands in the room: the block's weeks, the lift you set up, or a bar. An open lift says its own. */
++  const tapped = data?.targets.find((t) => t.name === setUp);
++  useEffect(() => {
++    if (wanted) return;
++    publishArenaFacts({ rack: view === "progress" ? (plan ? blockStand(plan) : null) : tapped ? rackOf(tapped) : null });
++  }, [view, wanted, plan, tapped]);
++  useEffect(() => () => publishArenaFacts({ rack: null }), []);
 +
 +  const run = data?.run;
 +  const weeks = run?.progress?.weeks ?? [];
 +  const next = run?.progress?.nextDay;
 +  const day = weeks.find((w) => w.order === next?.weekOrder)?.days?.find((d) => d.order === next?.workoutOrder);
-+  const days = weeks.flatMap((w) => w.days);
-+  const done = days.filter((d) => d.status === "done").length;
-+  const pct = data?.pace?.pct;
++  const overall = useMemo(() => (plan ? blockOverall(plan) : null), [plan]);
++  const pace = plan ? overallPace(plan.lifts) : null;
++  const inside = Boolean(wanted);
++  const lift = inside && plan && wanted !== "all" ? liftsToShow(plan.lifts, plan.onPlan?.fidelity).find((l) => l.key === wanted) : null;
++  const ready = Boolean(data && (view === "next" || plan || !runs.length));
++  const setRoom = (name, show) => {
++    setSetUp((was) => (was === name && !show ? null : name));
++    if (show) window.scrollTo({ top: 0, behavior: "smooth" });
++  };
++
++  let glance = null;
++  if (ready && !inside && view === "progress" && plan && overall) {
++    const pts = (key) => overall.flatMap((r) => (r[key] == null ? [] : [{ x: r.week, y: r[key] }]));
++    glance = (
++      <>
++        {viewSwitch}
++        <button type="button" className="glance__box bl-prog" onClick={(e) => open("all", e.currentTarget)}>
++          <i className="glance__edge" aria-hidden="true" />
++          <span className="glance__name" data-vt="name">Whole block</span>
++          <span className="glance__split">
++            <span className="glance__big" data-vt="top">{paceWords(pace)}</span>
++            <span className="glance__note">{pace ? `${signedPct(pace.pct)} against the plan` : ""}</span>
++          </span>
++          <MiniLine line={pts("you")} plan={pts("plan")} />
++        </button>
++        <button type="button" className="glance__view an-more glance__opt" onClick={pullUpPage}>
++          <b>{plan.lifts.length}</b> lifts, one by one
++          <i className="glance__chev" aria-hidden="true" />
++        </button>
++      </>
++    );
++  } else if (ready && !inside && view === "next" && run) {
++    glance = (
++      <>
++        {viewSwitch}
++        <div className="glance__box bl-glance">
++          <i className="glance__edge" aria-hidden="true" />
++          <span className="glance__split">
++            <span className="glance__head">{day?.name}</span>
++            <span className="glance__note">
++              week {run.progress.currentWeekOrder} of {weeks.length}
++            </span>
++          </span>
++          <span className="bl-kit">
++            {data.targets.slice(0, 4).map((t) => (
++              <button key={t.name} type="button" aria-pressed={setUp === t.name} aria-label={`Set up ${t.name}`} onClick={() => setRoom(t.name)}>
++                <GearIcon name={t.name} weight={t.next.weight} />
++                <b>{set(t.next)}</b>
++              </button>
++            ))}
++          </span>
++          <span className="glance__actions">
++            <Link className="btn" to="/blocks/current">
++              Open {day?.name}
++            </Link>
++          </span>
++        </div>
++      </>
++    );
++  }
 +
 +  return (
-+    <GlancePage
-+      className="stack blocks-page"
-+      label="Blocks at a glance"
-+      loading={!data}
-+      glance={
-+        run ? (
-+          <div className="glance__box bl-glance">
-+            <i className="glance__edge" aria-hidden="true" />
-+            <span className="glance__note">
-+              {run.block.name}, week {run.progress.currentWeekOrder} of {weeks.length}
-+            </span>
-+            <span className="glance__head">
-+              <span>Next: {day?.name}</span>
-+            </span>
-+            <span className="glance__opt">
-+              <Cells weeks={weeks} next={next} />
-+            </span>
-+            <span className="glance__actions">
-+              <Link className="btn" to="/blocks/current">
-+                Open {day?.name}
-+              </Link>
-+            </span>
++    <GlancePage className="stack blocks-page" label="Blocks at a glance" loading={!ready && !inside} elsewhere={inside || view !== "next"} glance={glance}>
++      {!ready ? <LoadingState tone="skeleton" variant="library" rows={2} /> : null}
++      {inside && plan && wanted === "all" ? <WholeBlockPage key={plan.run.id} summary={plan} onBack={close} /> : null}
++      {lift ? <BlockLiftPage key={wanted} lift={lift} onBack={close} /> : null}
++      {ready ? (
++        <div ref={host} hidden={inside}>
++          {viewSwitch}
++          <div ref={slide} className="bl-body">
++            {view === "progress" ? (
++              plan ? (
++                <BlockView key={plan.run.id} summary={plan} runs={runs} onRun={(id) => setParams({ view, block: String(id) }, { replace: true })} onOpen={open} />
++              ) : (
++                <p className="muted">Start a block and it shows here against its plan.</p>
++              )
++            ) : (
++              <>
++                {run ? (
++                  <section className="card bl-now">
++                    <p className="muted">
++                      {run.block.name}, week {run.progress.currentWeekOrder} of {weeks.length}
++                    </p>
++                    <h2>{day?.name}</h2>
++                    <Cells weeks={weeks} next={next} />
++                    {data.targets.length ? (
++                      <div className="bl-beat">
++                        <p className="bl-beat__head">
++                          <span>Beat last time</span>
++                          <span>last</span>
++                          <span>go for</span>
++                        </p>
++                        {data.targets.map((t) => (
++                          <button key={t.name} type="button" aria-pressed={setUp === t.name} onClick={() => setRoom(t.name, true)}>
++                            <GearIcon name={t.name} weight={t.next.weight} />
++                            <span>{t.name}</span>
++                            <span>{set(t.last)}</span>
++                            <b>{set(t.next)}</b>
++                          </button>
++                        ))}
++                      </div>
++                    ) : null}
++                    <StartButton label={`Start ${day?.name}`} />
++                    <Link className="bl-whole" to="/blocks/current">
++                      See the whole plan
++                      <i className="wk-chev" aria-hidden="true" />
++                    </Link>
++                  </section>
++                ) : null}
++                <section className="li-group">
++                  <h2>Other blocks</h2>
++                  <ul>
++                    {data.others.map((b) => (
++                      <OtherBlock key={b.id} block={b} left={data.left.get(b.id)} />
++                    ))}
++                  </ul>
++                  <div className="bl-new">
++                    <Link className="btn btn-secondary" to="/create-template?type=block">
++                      New block
++                    </Link>
++                    <Link className="btn btn-secondary" to="/blocks/import">
++                      Import
++                    </Link>
++                  </div>
++                </section>
++              </>
++            )}
 +          </div>
-+        ) : null
-+      }
-+    >
-+      <h1 className="page-title">Blocks</h1>
-+      {!data ? <LoadingState tone="skeleton" variant="library" rows={2} /> : null}
-+      {run ? (
-+        <section className="card bl-now">
-+          <p className="muted">
-+            {run.block.name}, week {run.progress.currentWeekOrder} of {weeks.length}
-+          </p>
-+          <h2>{day?.name}</h2>
-+          <Cells weeks={weeks} next={next} />
-+          {data.targets.length ? (
-+            <ul className="tr-beat">
-+              <li className="tr-beat__head">
-+                <span>Beat last time</span>
-+                <span>last</span>
-+                <span>go for</span>
-+              </li>
-+              {data.targets.map((t) => (
-+                <li key={t.name}>
-+                  <span>{t.name}</span>
-+                  <span>{set(t.last)}</span>
-+                  <b>{set(t.next)}</b>
-+                </li>
-+              ))}
-+            </ul>
-+          ) : null}
-+          <StartButton label={`Start ${day?.name}`} />
-+        </section>
-+      ) : null}
-+      {run ? (
-+        <div className="lp__folds">
-+          <Link className="fold__head" to="/analytics?view=blocks">
-+            <span>How it is going</span>
-+            <span className="fold__value">{pct == null ? `${done} of ${days.length} days` : `${signedPct(pct)}, ${Math.abs(pct) <= 2 ? "on plan" : pct > 0 ? "ahead" : "behind"}`}</span>
-+            <i className="wk-chev" aria-hidden="true" />
-+          </Link>
-+          <Link className="fold__head" to="/blocks/current">
-+            <span>Every week</span>
-+            <span className="fold__value">
-+              {done} of {days.length} days
-+            </span>
-+            <i className="wk-chev" aria-hidden="true" />
-+          </Link>
 +        </div>
-+      ) : null}
-+      {data ? (
-+        <section className="li-group">
-+          <h2>Other blocks</h2>
-+          <ul>
-+            {data.others.map((b) => (
-+              <OtherBlock key={b.id} block={b} left={data.left.get(b.id)} />
-+            ))}
-+          </ul>
-+          <div className="bl-new">
-+            <Link className="btn btn-secondary" to="/create-template?type=block">
-+              New block
-+            </Link>
-+            <Link className="btn btn-secondary" to="/blocks/import">
-+              Import
-+            </Link>
-+          </div>
-+        </section>
 +      ) : null}
 +    </GlancePage>
 +  );
 +}
-diff --git a/src/preview/DoneList.jsx b/src/preview/DoneList.jsx
+diff --git a/client/src/preview/DoneList.jsx b/client/src/preview/DoneList.jsx
 new file mode 100644
 index 0000000..57efdbc
 --- /dev/null
-+++ b/src/preview/DoneList.jsx
++++ b/client/src/preview/DoneList.jsx
 @@ -0,0 +1,226 @@
 +import { useLayoutEffect, useMemo, useRef, useState } from "react";
 +import { Link } from "react-router-dom";
@@ -1656,11 +2009,11 @@ index 0000000..57efdbc
 +    </>
 +  );
 +}
-diff --git a/src/preview/Fold.jsx b/src/preview/Fold.jsx
+diff --git a/client/src/preview/Fold.jsx b/client/src/preview/Fold.jsx
 new file mode 100644
 index 0000000..5ca18e5
 --- /dev/null
-+++ b/src/preview/Fold.jsx
++++ b/client/src/preview/Fold.jsx
 @@ -0,0 +1,19 @@
 +import { useState } from "react";
 +import { Reveal } from "./Reveal.jsx";
@@ -1681,11 +2034,11 @@ index 0000000..5ca18e5
 +    </section>
 +  );
 +}
-diff --git a/src/preview/LiftFrame.jsx b/src/preview/LiftFrame.jsx
+diff --git a/client/src/preview/LiftFrame.jsx b/client/src/preview/LiftFrame.jsx
 new file mode 100644
 index 0000000..b942463
 --- /dev/null
-+++ b/src/preview/LiftFrame.jsx
++++ b/client/src/preview/LiftFrame.jsx
 @@ -0,0 +1,47 @@
 +import { useRef, useState } from "react";
 +import { SlidingIndicator } from "../components/motion/SlidingIndicator.jsx";
@@ -1734,11 +2087,11 @@ index 0000000..b942463
 +    </div>
 +  );
 +}
-diff --git a/src/preview/LiftList.jsx b/src/preview/LiftList.jsx
+diff --git a/client/src/preview/LiftList.jsx b/client/src/preview/LiftList.jsx
 new file mode 100644
 index 0000000..3bbac84
 --- /dev/null
-+++ b/src/preview/LiftList.jsx
++++ b/client/src/preview/LiftList.jsx
 @@ -0,0 +1,47 @@
 +import { useState } from "react";
 +import { GainNumber } from "../components/analytics/StrengthTrendChart.jsx";
@@ -1787,11 +2140,11 @@ index 0000000..3bbac84
 +    </>
 +  );
 +}
-diff --git a/src/preview/LiftPage.jsx b/src/preview/LiftPage.jsx
+diff --git a/client/src/preview/LiftPage.jsx b/client/src/preview/LiftPage.jsx
 new file mode 100644
 index 0000000..78a5d63
 --- /dev/null
-+++ b/src/preview/LiftPage.jsx
++++ b/client/src/preview/LiftPage.jsx
 @@ -0,0 +1,129 @@
 +import { useEffect, useState } from "react";
 +import * as analyticsApi from "../api/analyticsApi.js";
@@ -1922,11 +2275,11 @@ index 0000000..78a5d63
 +    />
 +  );
 +}
-diff --git a/src/preview/LiftRow.jsx b/src/preview/LiftRow.jsx
+diff --git a/client/src/preview/LiftRow.jsx b/client/src/preview/LiftRow.jsx
 new file mode 100644
 index 0000000..b54d172
 --- /dev/null
-+++ b/src/preview/LiftRow.jsx
++++ b/client/src/preview/LiftRow.jsx
 @@ -0,0 +1,56 @@
 +import { useState } from "react";
 +import { GearIcon } from "../components/analytics/GearIcon.jsx";
@@ -1984,11 +2337,11 @@ index 0000000..b54d172
 +    </section>
 +  );
 +}
-diff --git a/src/preview/MiniLine.jsx b/src/preview/MiniLine.jsx
+diff --git a/client/src/preview/MiniLine.jsx b/client/src/preview/MiniLine.jsx
 new file mode 100644
 index 0000000..90354b8
 --- /dev/null
-+++ b/src/preview/MiniLine.jsx
++++ b/client/src/preview/MiniLine.jsx
 @@ -0,0 +1,28 @@
 +const W = 100;
 +const H = 40;
@@ -2018,11 +2371,11 @@ index 0000000..90354b8
 +    </span>
 +  );
 +}
-diff --git a/src/preview/MuscleList.jsx b/src/preview/MuscleList.jsx
+diff --git a/client/src/preview/MuscleList.jsx b/client/src/preview/MuscleList.jsx
 new file mode 100644
 index 0000000..1d90066
 --- /dev/null
-+++ b/src/preview/MuscleList.jsx
++++ b/client/src/preview/MuscleList.jsx
 @@ -0,0 +1,82 @@
 +import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 +import { MusclePanel } from "../components/analytics/MuscleVolumeChart.jsx";
@@ -2106,11 +2459,133 @@ index 0000000..1d90066
 +    </>
 +  );
 +}
-diff --git a/src/preview/PreviewNav.jsx b/src/preview/PreviewNav.jsx
+diff --git a/client/src/preview/PlanGraph.jsx b/client/src/preview/PlanGraph.jsx
+new file mode 100644
+index 0000000..e3c164d
+--- /dev/null
++++ b/client/src/preview/PlanGraph.jsx
+@@ -0,0 +1,116 @@
++import { useEffect, useRef, useState } from "react";
++import { niceTicks } from "../lib/blockPlot.js";
++
++const LEFT = 40;
++const TOP = 20;
++/* Air above and below; under zero is fine here (an easy week sits below week 1). */
++function range(nums) {
++  if (!nums.length) return [0, 1];
++  const [lo, hi] = [Math.min(...nums), Math.max(...nums)];
++  const pad = Math.max((hi - lo) * 0.1, 1);
++  return [lo - pad, hi + pad];
++}
++const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
++const MARK = { done: "Done", open: "Started", next: "Up next", skipped: "Skipped", upcoming: "Planned" };
++
++/**
++ * A block, week by week: dashed is the plan, solid is you, shaded is where it is
++ * heading, and the small bars are what was guessed before you trained. `days`
++ * hangs each week's training days under its column. With `onPick` a week can be tapped.
++ */
++export function PlanGraph({ rows, fmt, height = 150, days = null, at = null, onPick, label, draw = false }) {
++  const host = useRef(null);
++  const [width, setWidth] = useState(0);
++  const [drawing, setDrawing] = useState(draw); // once: coming back to the list does not draw it again
++  useEffect(() => {
++    const t = window.setTimeout(() => setDrawing(false), 1400);
++    return () => window.clearTimeout(t);
++  }, []);
++  useEffect(() => {
++    const el = host.current;
++    setWidth(el.clientWidth);
++    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
++    ro.observe(el);
++    return () => ro.disconnect();
++  }, []);
++  const [min, max] = range(rows.flatMap((r) => [r.plan, r.you, r.low, r.high, r.callLow, r.callHigh]).filter((v) => v != null));
++  const col = (width - LEFT) / rows.length;
++  const x = (i) => LEFT + col * (i + 0.5);
++  const y = (v) => TOP + (1 - (v - min) / (max - min)) * (height - TOP - 8);
++  const line = (key) => rows.flatMap((r, i) => (r[key] == null ? [] : [{ x: x(i), y: y(r[key]), r }]));
++  const [plan, you, ahead] = [line("plan"), line("you"), line("ahead")];
++  const end = you[you.length - 1];
++  const from = end ? [end] : [];
++  const band = ahead.length ? `${path([...from, ...line("high"), ...line("low").reverse()])} Z` : "";
++  const peak = ahead.reduce((a, p) => (!a || p.r.ahead > a.r.ahead ? p : a), null);
++  const Col = onPick ? "button" : "span";
++  return (
++    <div ref={host} className={`pg${drawing ? " pg--draw" : ""}`} role={onPick ? "group" : "img"} aria-label={label} style={{ "--n": rows.length, "--h": `${height}px`, "--left": `${LEFT}px` }}>
++      {width ? (
++        <svg width={width} height={height} aria-hidden="true">
++          {niceTicks(min, max).map((v) => (
++            <g key={v}>
++              <line className="pg__grid" x1={LEFT} x2={width} y1={y(v)} y2={y(v)} />
++              <text className="pg__ax" x={LEFT - 8} y={y(v) + 4} textAnchor="end">
++                {fmt(v)}
++              </text>
++            </g>
++          ))}
++          {rows.map((r, i) => (r.callLow == null ? null : <rect key={r.week} className="pg__call" x={x(i) - 7} width={14} y={y(r.callHigh)} height={Math.max(3, y(r.callLow) - y(r.callHigh))} />))}
++          {plan.length > 1 ? <path className="pg__plan" d={path(plan)} /> : null}
++          {band ? (
++            <g className="pg__next">
++              <path className="pg__band" d={band} />
++              <path className="pg__guess" d={path([...from, ...ahead])} />
++              {ahead.map((p) => (
++                <circle key={p.r.week} className="pg__ring" cx={p.x} cy={p.y} r="3.5" />
++              ))}
++            </g>
++          ) : null}
++          {you.length ? (
++            <g className="pg__you">
++              <path d={path(you)} />
++              {you.map((p) => (
++                <circle key={p.r.week} className={p.r.partial ? "is-part" : ""} cx={p.x} cy={p.y} r={p === end ? 5 : 3.5} />
++              ))}
++            </g>
++          ) : null}
++          {peak ? (
++            <text className="pg__peak" x={Math.min(peak.x, width - 24)} y={Math.max(12, y(peak.r.high) - 6)} textAnchor="middle">
++              {fmt(peak.r.ahead)}
++            </text>
++          ) : null}
++        </svg>
++      ) : null}
++      <div className="pg__cols">
++        {rows.map((r) => (
++          <Col key={r.week} {...(onPick ? { type: "button", "aria-pressed": at === r.week, "aria-label": `Week ${r.week}`, onClick: () => onPick(r.week) } : {})} className={`pg__col${at === r.week ? " is-at" : ""}`}>
++            {days ? (
++              <span className="pg__days">
++                {days
++                  .filter((d) => d.week === r.week)
++                  .map((d) => (
++                    <i key={d.day} className={`is-${d.status}`} title={`${d.name}: ${MARK[d.status]}`}>
++                      {d.status === "open" ? <b style={{ width: `${Math.min(1, d.loggedSets / (d.plannedSets || 1)) * 100}%` }} /> : null}
++                    </i>
++                  ))}
++              </span>
++            ) : null}
++            <span className="pg__week">W{r.week}</span>
++          </Col>
++        ))}
++      </div>
++    </div>
++  );
++}
++
++export function PlanKey({ called = true }) {
++  return (
++    <p className="pg-key" aria-hidden="true">
++      <span><i className="is-you" />you</span>
++      <span><i className="is-plan" />the plan</span>
++      <span><i className="is-next" />our guess</span>
++      {called ? <span><i className="is-call" />past guesses</span> : null}
++    </p>
++  );
++}
+diff --git a/client/src/preview/PreviewNav.jsx b/client/src/preview/PreviewNav.jsx
 new file mode 100644
 index 0000000..34299b2
 --- /dev/null
-+++ b/src/preview/PreviewNav.jsx
++++ b/client/src/preview/PreviewNav.jsx
 @@ -0,0 +1,10 @@
 +import { useEffect } from "react";
 +import { useNavigate } from "react-router-dom";
@@ -2122,11 +2597,11 @@ index 0000000..34299b2
 +  }, [navigate]);
 +  return null;
 +}
-diff --git a/src/preview/RangeBar.jsx b/src/preview/RangeBar.jsx
+diff --git a/client/src/preview/RangeBar.jsx b/client/src/preview/RangeBar.jsx
 new file mode 100644
 index 0000000..06ee95f
 --- /dev/null
-+++ b/src/preview/RangeBar.jsx
++++ b/client/src/preview/RangeBar.jsx
 @@ -0,0 +1,25 @@
 +import { useRef } from "react";
 +import { SlidingIndicator } from "../components/motion/SlidingIndicator.jsx";
@@ -2153,11 +2628,11 @@ index 0000000..06ee95f
 +    </div>
 +  );
 +}
-diff --git a/src/preview/Reveal.jsx b/src/preview/Reveal.jsx
+diff --git a/client/src/preview/Reveal.jsx b/client/src/preview/Reveal.jsx
 new file mode 100644
 index 0000000..4740dcd
 --- /dev/null
-+++ b/src/preview/Reveal.jsx
++++ b/client/src/preview/Reveal.jsx
 @@ -0,0 +1,12 @@
 +import { useState } from "react";
 +
@@ -2171,11 +2646,34 @@ index 0000000..4740dcd
 +    </div>
 +  );
 +}
-diff --git a/src/preview/WeekCard.jsx b/src/preview/WeekCard.jsx
+diff --git a/client/src/preview/ViewSwitch.jsx b/client/src/preview/ViewSwitch.jsx
+new file mode 100644
+index 0000000..7052498
+--- /dev/null
++++ b/client/src/preview/ViewSwitch.jsx
+@@ -0,0 +1,17 @@
++import { useRef } from "react";
++import { SlidingIndicator } from "../components/motion/SlidingIndicator.jsx";
++
++/** The big switch at the top of a tab. `views`: [[id, label]]. */
++export function ViewSwitch({ views, view, onView, label }) {
++  const host = useRef(null);
++  return (
++    <div ref={host} className="an-switch mx-slide-host" role="group" aria-label={label} style={{ "--n": views.length }}>
++      <SlidingIndicator containerRef={host} activeKey={view} />
++      {views.map(([id, name]) => (
++        <button key={id} type="button" className={id === view ? "is-active" : ""} aria-pressed={id === view} onClick={() => onView(id)}>
++          {name}
++        </button>
++      ))}
++    </div>
++  );
++}
+diff --git a/client/src/preview/WeekCard.jsx b/client/src/preview/WeekCard.jsx
 new file mode 100644
 index 0000000..15b9607
 --- /dev/null
-+++ b/src/preview/WeekCard.jsx
++++ b/client/src/preview/WeekCard.jsx
 @@ -0,0 +1,123 @@
 +import { useState } from "react";
 +import { Link } from "react-router-dom";
@@ -2300,11 +2798,11 @@ index 0000000..15b9607
 +    </HomeSectionCard>
 +  );
 +}
-diff --git a/src/preview/WeekDays.jsx b/src/preview/WeekDays.jsx
+diff --git a/client/src/preview/WeekDays.jsx b/client/src/preview/WeekDays.jsx
 new file mode 100644
 index 0000000..93815a0
 --- /dev/null
-+++ b/src/preview/WeekDays.jsx
++++ b/client/src/preview/WeekDays.jsx
 @@ -0,0 +1,41 @@
 +import { Link } from "react-router-dom";
 +import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
@@ -2347,11 +2845,11 @@ index 0000000..93815a0
 +    </div>
 +  );
 +}
-diff --git a/src/preview/WorkoutsPage.jsx b/src/preview/WorkoutsPage.jsx
+diff --git a/client/src/preview/WorkoutsPage.jsx b/client/src/preview/WorkoutsPage.jsx
 new file mode 100644
 index 0000000..6b07cf8
 --- /dev/null
-+++ b/src/preview/WorkoutsPage.jsx
++++ b/client/src/preview/WorkoutsPage.jsx
 @@ -0,0 +1,150 @@
 +import { useEffect, useMemo, useRef, useState } from "react";
 +import { Link, useSearchParams } from "react-router-dom";
@@ -2503,11 +3001,89 @@ index 0000000..6b07cf8
 +    </GlancePage>
 +  );
 +}
-diff --git a/src/preview/liftGroups.js b/src/preview/liftGroups.js
+diff --git a/client/src/preview/blockOverall.js b/client/src/preview/blockOverall.js
+new file mode 100644
+index 0000000..2e9fc1d
+--- /dev/null
++++ b/client/src/preview/blockOverall.js
+@@ -0,0 +1,72 @@
++/**
++ * The whole block as one line. Every lift counts the same: each week is how far
++ * the lifts are above where the plan set them in week 1, in percent. A lift you
++ * have not logged that week never drags the line: what counts is how the logged
++ * ones did against their own plan. Pure.
++ */
++const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
++const pct = (v) => (v == null ? null : (v - 1) * 100);
++
++export function blockOverall(summary) {
++  const lifts = (summary?.lifts ?? []).map((l) => {
++    const weeks = new Map((l.weeks ?? []).map((w) => [w.week, w]));
++    const ahead = new Map((l.forecast?.weeks ?? []).map((w) => [w.week, w]));
++    const base = (l.weeks ?? []).find((w) => w.plannedValue > 0)?.plannedValue ?? null;
++    return { weeks, ahead, base };
++  });
++  const planned = lifts.filter((l) => l.base);
++  if (!planned.length) return null;
++  const rows = (summary.weeks ?? []).map(({ week, plannedSets, loggedSets }) => {
++    const on = planned.filter((l) => l.weeks.get(week)?.plannedValue > 0);
++    const plan = mean(on.map((l) => l.weeks.get(week).plannedValue / l.base));
++    const against = (get) => {
++      const share = mean(on.flatMap((l) => (get(l) == null ? [] : [get(l) / l.weeks.get(week).plannedValue])));
++      return share == null || plan == null ? null : pct(plan * share);
++    };
++    const logged = on.filter((l) => l.weeks.get(week).actualValue != null).length;
++    return {
++      week,
++      plan: pct(plan),
++      you: against((l) => l.weeks.get(week).actualValue),
++      partial: logged > 0 && logged < on.length ? `${logged} of ${on.length} lifts` : null,
++      callLow: against((l) => l.weeks.get(week).predicted?.low),
++      callHigh: against((l) => l.weeks.get(week).predicted?.high),
++      ahead: against((l) => l.ahead.get(week)?.value),
++      low: against((l) => l.ahead.get(week)?.low),
++      high: against((l) => l.ahead.get(week)?.high),
++      plannedSets,
++      loggedSets,
++    };
++  });
++  return trim(rows);
++}
++
++/** One lift, in the same shape. */
++export function liftPoints(lift) {
++  const ahead = new Map((lift.forecast?.weeks ?? []).map((w) => [w.week, w]));
++  return trim(
++    (lift.weeks ?? []).map((w) => ({
++      week: w.week,
++      plan: w.plannedValue,
++      you: w.actualValue,
++      partial: null,
++      callLow: w.predicted?.low ?? null,
++      callHigh: w.predicted?.high ?? null,
++      ahead: ahead.get(w.week)?.value ?? null,
++      low: ahead.get(w.week)?.low ?? null,
++      high: ahead.get(w.week)?.high ?? null,
++      top: w.top,
++      plannedTop: w.plannedTop,
++    }))
++  );
++}
++
++/* The guess starts where your line ends. */
++function trim(rows) {
++  const last = rows.reduce((n, r) => (r.you != null ? r.week : n), 0);
++  return rows.map((r) => (r.week <= last ? { ...r, ahead: null, low: null, high: null } : r));
++}
++
++export const lastYou = (rows) => rows.reduce((a, r) => (r.you != null ? r : a), null);
++/** The highest week still to come. */
++export const peakAhead = (rows) => rows.reduce((a, r) => (r.ahead != null && (!a || r.ahead > a.ahead) ? r : a), null);
+diff --git a/client/src/preview/liftGroups.js b/client/src/preview/liftGroups.js
 new file mode 100644
 index 0000000..ee825c6
 --- /dev/null
-+++ b/src/preview/liftGroups.js
++++ b/client/src/preview/liftGroups.js
 @@ -0,0 +1,22 @@
 +import { daysAgo, indexRangeStats, rangeStatsFor, serializeExerciseParam } from "../components/analytics/ExercisesView.jsx";
 +import { liftGain } from "../lib/liftGain.js";
@@ -2531,11 +3107,11 @@ index 0000000..ee825c6
 +    away: all.filter((r) => !r.st?.topSet).sort((a, b) => a.away - b.away),
 +  };
 +}
-diff --git a/src/preview/morph.js b/src/preview/morph.js
+diff --git a/client/src/preview/morph.js b/client/src/preview/morph.js
 new file mode 100644
 index 0000000..8454403
 --- /dev/null
-+++ b/src/preview/morph.js
++++ b/client/src/preview/morph.js
 @@ -0,0 +1,53 @@
 +import { prefersReducedMotion } from "../lib/useReducedMotion.js";
 +
@@ -2590,12 +3166,12 @@ index 0000000..8454403
 +  if (html.dataset.morph === "leaving") html.dataset.morph = "back";
 +  window.setTimeout(done, 24); // one beat for the charts to measure themselves
 +}
-diff --git a/src/preview/preview.css b/src/preview/preview.css
+diff --git a/client/src/preview/preview.css b/client/src/preview/preview.css
 new file mode 100644
-index 0000000..8a51927
+index 0000000..9c9d9dd
 --- /dev/null
-+++ b/src/preview/preview.css
-@@ -0,0 +1,327 @@
++++ b/client/src/preview/preview.css
+@@ -0,0 +1,418 @@
 +/* ---- shared small parts ---- */
 +.wk-chev { flex: none; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); opacity: .6; }
 +.wk-track { position: relative; height: 8px; background: color-mix(in srgb, var(--color-interactive) 14%, transparent); }
@@ -2857,7 +3433,7 @@ index 0000000..8a51927
 +.bv-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px 0 12px; }
 +.bv-facts p { margin: 0; font-size: 13px; line-height: 1.3; color: var(--color-text-secondary); }
 +.bv-facts b { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.15; color: var(--color-text); }
-+.bv-facts .is-up, .bv-pace.is-up { color: var(--chart-up); }
++.bv-facts .is-up, .bv-pace.is-up, .bv-all__pct.is-up { color: var(--color-success-text, var(--chart-up)); }
 +.bv-pace.is-down { color: var(--color-warning-text, var(--chart-down)); }
 +.bv-key { display: flex; gap: 18px; margin: 0; font-size: 13px; color: var(--color-text-secondary); }
 +.bv-key span { display: inline-flex; align-items: center; gap: 7px; }
@@ -2923,11 +3499,102 @@ index 0000000..8a51927
 +  .lp .ba-plot__key { display: none; }
 +  .arena-sheet:has(.lp) { margin-top: -30px; }
 +}
-diff --git a/src/preview/slideIn.js b/src/preview/slideIn.js
++
++/* ==== fourth round: Blocks has its own progress, in the weight room ==== */
++.pg { position: relative; padding-top: var(--h); font-family: Inter, system-ui, sans-serif; }
++.pg svg { position: absolute; top: 0; left: 0; z-index: 1; overflow: visible; pointer-events: none; }
++.pg path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
++.pg__grid { stroke: color-mix(in srgb, var(--color-border) 45%, transparent); }
++.pg__ax { font-size: 12px; fill: var(--color-text-secondary); }
++.pg .pg__plan { stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 5 5; }
++.pg__call { fill: color-mix(in srgb, var(--color-text-secondary) 26%, transparent); }
++.pg .pg__band { fill: color-mix(in srgb, var(--color-interactive) 20%, transparent); }
++.pg .pg__guess { stroke: var(--color-interactive); stroke-width: 2; stroke-dasharray: 1.5 5; }
++.pg__ring { fill: var(--color-bg); stroke: var(--color-interactive); stroke-width: 2; }
++.pg__you path { stroke: var(--color-interactive); stroke-width: 2.5; }
++.pg__you circle { fill: var(--color-interactive); }
++.pg__you circle:last-of-type { stroke: var(--color-text); stroke-width: 2; }
++.pg__you .is-part { fill: var(--color-bg); }
++.pg__peak { font-size: 13px; font-weight: 700; fill: var(--color-text); }
++.pg__cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-left: var(--left); }
++#root .pg__col { position: relative; display: grid; gap: 6px; min-width: 0; padding: 6px 3px 4px; font: inherit; color: var(--color-text-secondary); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
++#root button.pg__col { cursor: pointer; -webkit-tap-highlight-color: transparent; }
++button.pg__col::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: calc(-1 * var(--h)); transition: background 200ms; }
++.pg__col.is-at::before { background: color-mix(in srgb, var(--color-interactive) 14%, transparent); }
++#root .pg__col.is-at { color: var(--color-text); font-weight: 700; }
++.pg__days { position: relative; display: grid; gap: 3px; }
++.pg__days i { display: block; height: 8px; background: color-mix(in srgb, var(--color-interactive) 15%, transparent); }
++.pg__days .is-done { background: var(--color-interactive); }
++.pg__days .is-next { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-text); }
++.pg__days .is-skipped { background: transparent; box-shadow: inset 0 0 0 1px var(--color-text-secondary); }
++.pg__days b { display: block; height: 100%; background: var(--color-interactive); }
++.pg__week { position: relative; font-size: 13px; text-align: center; }
++@keyframes pg-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -20% -20% 0); } }
++.pg--draw .pg__you { animation: pg-wipe 900ms 120ms cubic-bezier(0.4, 0, 0.2, 1) both; }
++.pg--draw .pg__next, .pg--draw .pg__peak { animation: pv-in 420ms 860ms ease-out both; }
++html[data-morph] .pg--draw *, .bv[hidden] * { animation: none; }
++.pg-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 13px; color: var(--color-text-secondary); }
++.pg-key span { display: inline-flex; align-items: center; gap: 6px; }
++.pg-key i { width: 18px; }
++.pg-key .is-you { border-top: 2.5px solid var(--color-interactive); }
++.pg-key .is-plan { border-top: 2px dashed var(--color-text-secondary); }
++.pg-key .is-next { height: 10px; background: color-mix(in srgb, var(--color-interactive) 26%, transparent); }
++.pg-key .is-call { width: 10px; height: 10px; background: color-mix(in srgb, var(--color-text-secondary) 34%, transparent); }
++
++.bl-body { padding-top: 6px; }
++#root .bv-name span { font-weight: 400; color: var(--color-text-secondary); }
++#root .bv-all { display: block; width: 100%; padding: 14px 14px 14px; font: inherit; text-align: left; color: var(--color-text); background: var(--color-surface-1); border: 1px solid color-mix(in srgb, var(--color-interactive) 45%, transparent); border-radius: 0; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
++.bv-all__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; margin-bottom: 4px; }
++.bv-all__head > :first-child { justify-self: start; font-family: var(--font-display); font-size: 19px; }
++.bv-all__pct { justify-self: end; font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
++
++.bv-all__head > span { grid-column: 1 / -1; justify-self: end; font-size: 13px; color: var(--color-text-secondary); }
++.bv-all__graph { display: block; margin-left: -6px; }
++.bv-all__say { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); }
++.bv-all + .li-group { padding-top: 24px; }
++.bv-said { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 6px; font-size: 14px; color: var(--color-text-secondary); }
++.bv-said b { color: var(--color-text); }
++.bv-said em { font-style: normal; font-weight: 600; color: var(--color-text); }
++.bv-weeks-pick { display: flex; gap: 4px; }
++#root .bv-weeks-pick button { flex: 1; min-width: 0; min-height: 40px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text-secondary); background: transparent; border: 1px solid color-mix(in srgb, var(--color-interactive) 20%, transparent); border-radius: 0; box-shadow: none; cursor: pointer; }
++#root .bv-weeks-pick button[aria-pressed="true"] { color: var(--color-text); background: color-mix(in srgb, var(--color-interactive) 20%, transparent); border-color: var(--color-interactive); }
++.bv-days { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
++.bv-days li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; }
++.bv-days li + li { border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); }
++.bv-days i { width: 14px; height: 14px; background: color-mix(in srgb, var(--color-interactive) 15%, transparent); }
++.bv-days .is-done i, .bv-days .is-open i { background: var(--color-interactive); }
++.bv-days .is-next i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-text); }
++.bv-days span { color: var(--color-text-secondary); }
++.bv-nums { display: grid; gap: 10px; font-size: 14px; }
++.bv-nums p { margin: 0; color: var(--color-text-secondary); }
++.bv-nums b { font-size: 17px; color: var(--color-text); }
++
++.bl-beat__head { display: grid; grid-template-columns: minmax(0, 1fr) 64px 68px; gap: 8px; }
++#root .bl-beat__head { margin: 0 0 2px; font-size: 13px; color: var(--color-text-secondary); }
++.bl-beat__head :first-child { font-weight: 700; color: var(--color-text); }
++.bl-beat__head :not(:first-child) { text-align: right; }
++#root .bl-beat button { display: grid; width: 100%; grid-template-columns: 40px minmax(0, 1fr) 64px 68px; align-items: center; gap: 8px; min-height: 48px; padding: 4px 0; font: inherit; font-size: 14px; line-height: 1.25; text-align: left; color: var(--color-text); background: transparent; border: 0; border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); border-radius: 0; box-shadow: none; cursor: pointer; }
++.bl-beat .gear-icon { width: 40px; height: 31px; }
++.bl-beat button > :nth-child(n + 3) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
++.bl-beat button > :nth-child(3) { color: var(--color-text-secondary); }
++.bl-beat button b { color: var(--color-interactive); }
++#root .bl-beat button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-interactive) 14%, transparent); }
++#root .bl-whole { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: -8px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--color-text); }
++.bl-kit { display: flex; gap: 6px; }
++#root .bl-kit button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 1px; padding: 4px 2px 5px; font: inherit; font-size: 13px; color: var(--color-text); background: transparent; border: 1px solid color-mix(in srgb, var(--color-interactive) 22%, transparent); border-radius: 0; box-shadow: none; cursor: pointer; }
++#root .bl-kit button[aria-pressed="true"] { border-color: var(--color-interactive); background: color-mix(in srgb, var(--color-interactive) 16%, transparent); }
++.bl-kit .gear-icon { width: 48px; height: 37px; }
++.bl-prog .ml-line { width: 100%; height: 44px; }
++@media (prefers-reduced-motion: reduce) { .pg--draw * { animation: none !important; } }
++@media (max-height: 720px) {
++  #root .bl-kit button { grid-auto-flow: column; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 2px; }
++  .bl-kit .gear-icon { width: 32px; height: 25px; }
++}
+diff --git a/client/src/preview/slideIn.js b/client/src/preview/slideIn.js
 new file mode 100644
 index 0000000..04bd0b7
 --- /dev/null
-+++ b/src/preview/slideIn.js
++++ b/client/src/preview/slideIn.js
 @@ -0,0 +1,23 @@
 +import { useLayoutEffect, useRef } from "react";
 +import { prefersReducedMotion } from "../lib/useReducedMotion.js";
@@ -2952,11 +3619,55 @@ index 0000000..04bd0b7
 +  }, [at]);
 +  return ref;
 +}
-diff --git a/src/preview/useSummary.js b/src/preview/useSummary.js
+diff --git a/client/src/preview/useOpenLift.js b/client/src/preview/useOpenLift.js
+new file mode 100644
+index 0000000..ec5be01
+--- /dev/null
++++ b/client/src/preview/useOpenLift.js
+@@ -0,0 +1,38 @@
++import { useEffect, useLayoutEffect, useRef } from "react";
++import { morph, morphLanded } from "./morph.js";
++
++/**
++ * A lift that grows out of its row, at the top, with its gear standing in the
++ * room, and goes back into it: Back finds the list where it was. `wanted`: the
++ * open one, from the address. `go(id | null)` changes the address.
++ */
++export function useOpenLift(wanted, go) {
++  const host = useRef(null);
++  const from = useRef(null);
++  const was = useRef(wanted);
++  useLayoutEffect(() => {
++    if (was.current === wanted) return;
++    const id = was.current;
++    was.current = wanted;
++    window.scrollTo({ top: wanted ? 0 : (from.current?.y ?? 0), behavior: "instant" });
++    morphLanded(wanted ? null : from.current?.row?.isConnected ? from.current.row : host.current?.querySelector(`[data-lift="${CSS.escape(String(id))}"]`));
++  }, [wanted]);
++
++  /* Sent here from another tab for one lift: come up to where its gear stands. */
++  const sent = useRef(Boolean(wanted));
++  useEffect(() => {
++    if (!sent.current) return undefined;
++    const t = window.setTimeout(() => {
++      sent.current = false;
++      window.scrollTo({ top: 0, behavior: "smooth" });
++    }, 420);
++    return () => window.clearTimeout(t);
++  }, []);
++
++  const open = (id, row) => {
++    from.current = { y: window.scrollY, row };
++    morph(row, () => go(id));
++  };
++  const close = () => morph(null, () => go(null), true);
++  return { host, open, close };
++}
+diff --git a/client/src/preview/useSummary.js b/client/src/preview/useSummary.js
 new file mode 100644
 index 0000000..cd8c045
 --- /dev/null
-+++ b/src/preview/useSummary.js
++++ b/client/src/preview/useSummary.js
 @@ -0,0 +1,35 @@
 +import { useEffect, useState } from "react";
 +import * as analyticsApi from "../api/analyticsApi.js";
@@ -2993,10 +3704,10 @@ index 0000000..cd8c045
 +  };
 +  return { summary: got?.summary ?? null, shownWeeks: got?.weeks, weeks, setWeeks, busy: Boolean(got) && (got.weeks !== weeks || got.scope !== scope), error };
 +}
-diff --git a/vite.config.js b/vite.config.js
+diff --git a/client/vite.config.js b/client/vite.config.js
 index 8b0f57b..963eeb6 100644
---- a/vite.config.js
-+++ b/vite.config.js
+--- a/client/vite.config.js
++++ b/client/vite.config.js
 @@ -1,7 +1,3 @@
  import { defineConfig } from 'vite'
  import react from '@vitejs/plugin-react'
