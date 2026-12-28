@@ -1065,10 +1065,7 @@ html[data-arena] #root .lp__tabs > .mx-slide-ind {
 }
 
 .rcd-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: -2px;
+  margin: 10px 0 4px;
   font-size: 13px;
   color: var(--color-text-secondary);
 }
@@ -1113,20 +1110,6 @@ html[data-arena] #root .lp__tabs > .mx-slide-ind {
 
 .st--records .st__col b {
   font-size: 14px;
-}
-
-#root .rcd-play {
-  min-height: 44px;
-  margin: -4px -10px -4px 0;
-  padding: 0 10px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-interactive-ink);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {

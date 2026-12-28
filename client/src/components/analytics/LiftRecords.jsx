@@ -1,11 +1,8 @@
-import { useEffect, useState } from "react";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
-import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { formatWeight, plainWeight } from "../../lib/weightDisplay.js";
 
 const DAY = 864e5;
 const STEPS = 7; // what fits a phone with its weights and dates still readable
-const BEAT = 1100; // long enough for the plates of one step to land
 const TALL = 104;
 const SHORT = 84;
 
@@ -13,6 +10,8 @@ const midnight = (at) => new Date(at).setHours(0, 0, 0, 0);
 const daysBetween = (a, b) => Math.round((midnight(b) - midnight(a)) / DAY);
 const date = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const repsText = (n) => `${formatRepsValue(n)} ${Number(n) === 1 ? "rep" : "reps"}`;
+
+const isFresh = (iso) => daysBetween(iso, Date.now()) < 7;
 
 function ago(iso) {
   const n = daysBetween(iso, Date.now());
@@ -52,11 +51,9 @@ function Climb({ steps, height, picked, onPick }) {
 
 /**
  * Your records on one lift: the two that stand, then the climb to the heaviest.
- * A tap puts that set on the platform; "Play" loads the whole climb, one
- * record after another. `onPick` lets go of what is already held, `onShow` never does.
+ * A tap puts that set on the platform, a second one lets go of it.
  */
-export function LiftRecords({ name, prs, climb, lit, picked, onPick, onShow }) {
-  const [playing, setPlaying] = useState(-1);
+export function LiftRecords({ name, prs, climb, lit, picked, onPick }) {
   const all = climb ?? [];
   const steps = all
     .map((s, i) => {
@@ -70,25 +67,6 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick, onShow }) {
       };
     })
     .slice(-STEPS);
-
-  useEffect(() => {
-    if (playing < 0) return undefined;
-    const s = steps[playing];
-    if (s) onShow(s.key, s.target, s.note);
-    const t = setTimeout(() => setPlaying(playing + 1 < steps.length ? playing + 1 : -1), BEAT);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one step per beat, not per render
-  }, [playing]);
-
-  const tap = (key, target, note) => {
-    setPlaying(-1);
-    onPick(key, target, note);
-  };
-
-  const play = () => {
-    if (playing < 0) window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" }); // the platform is up there
-    setPlaying(playing < 0 ? 0 : -1);
-  };
 
   const { weightPR, repsAtWeightPR } = prs ?? {};
   if (!weightPR && !repsAtWeightPR) return <p className="muted small">Log a weighted set with reps and your records show here.</p>;
@@ -116,7 +94,7 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick, onShow }) {
     <>
       <div className="rcd" role="group" aria-label={`Records for ${name}`}>
         {cards.map((c, i) => {
-          const fresh = daysBetween(c.pr.performedAt, Date.now()) < 7;
+          const fresh = isFresh(c.pr.performedAt);
           return (
             <button
               key={c.id}
@@ -124,7 +102,7 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick, onShow }) {
               className={`${fresh ? "is-new" : ""}${lit === c.id ? " is-landed" : ""}`}
               aria-pressed={picked === c.id}
               style={{ "--row": i }}
-              onClick={() => tap(c.id, { name, reps: c.pr.reps, weight: c.pr.weight, done: true }, c.note)}
+              onClick={() => onPick(c.id, { name, reps: c.pr.reps, weight: c.pr.weight, done: true }, c.note)}
             >
               <span>
                 {c.label}
@@ -138,19 +116,14 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick, onShow }) {
       </div>
       {steps.length > 1 ? (
         <>
-          <div className="rcd-bar">
-            <span>
-              Beaten {beaten} {beaten === 1 ? "time" : "times"} since {date(all[0].performedAt)}
-            </span>
-            <button type="button" className="rcd-play" onClick={play}>
-              {playing < 0 ? "Play the climb" : "Stop"}
-            </button>
-          </div>
+          <p className="rcd-bar">
+            Beaten {beaten} {beaten === 1 ? "time" : "times"} since {date(all[0].performedAt)}
+          </p>
           <Climb
             steps={steps}
             height={window.innerHeight < 720 ? SHORT : TALL}
             picked={picked}
-            onPick={(s) => tap(s.key, s.target, s.note)}
+            onPick={(s) => onPick(s.key, s.target, s.note)}
           />
         </>
       ) : null}
