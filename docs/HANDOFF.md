@@ -2,7 +2,8 @@
 
 > **Dec 28, 2026 (cloud): NEXT WAVE, PLANNING. Docs only, no app code changed.** Seth wants to start with History + Library in
 > one tab and Analytics split in two; later the home screen workout card, then audio logging.
-> - **Five tabs preview** waiting for his notes: Home | Lifts | Muscles | Training | Profile. Link, what goes where and known gaps:
+> - **Five tabs preview, round 2,** waiting for his yes on the calm Analytics: Home | Analytics | Blocks | Workouts | Profile. Round 1
+>   put blocks in with History + Library and he turned it down. Link, what goes where and known gaps:
 >   `docs/design/mocks/five-tabs/README.md`. It answers item 6 below. Do not build before he says yes.
 > - **39 missing gear models** waiting for his picks: `docs/design/mocks/gear-models/README.md`.
 

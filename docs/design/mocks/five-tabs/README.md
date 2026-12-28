@@ -1,34 +1,42 @@
-# Five tabs: Home | Lifts | Muscles | Training | Profile (proposal, Dec 28, 2026)
+# Five tabs: Home | Analytics | Blocks | Workouts | Profile (proposal, round 2, Dec 28, 2026)
 
-**Status: a preview for Seth, not approved, nothing in the app changed.**
+**Status: a preview for Seth. He likes the direction; the calm Analytics is what he is judging now. Nothing in the app changed.**
 Preview (private): https://claude.ai/artifact/GJFqn379sjXrRJU4MvxAAd
 It is the real client on saved answers from the staging `test` account, clock held at Dec 28, 2026.
 Nothing saves. The sunshine photo is left out on purpose.
 
-![The five tabs](five-tabs.webp)
+![Round 2](five-tabs.webp)
+
+Round 1 (Lifts | Muscles | Training) was turned down: blocks were squeezed into Training next to History and Library, and had
+an analytics page of their own in there. It is in git at `5542ede`. History + Library in one tab is agreed either way.
 
 ## What goes where
 
 | Tab | Holds | Room |
 |---|---|---|
-| Home | Start, next in block, This week | the bowl |
-| Lifts (`/analytics`) | Strength + Exercises as one list; tap a lift for everything; your own exercises | the bowl, gear on the platform |
-| Muscles (`/muscles`) | volume, waiting longest, balance, data quality; always counts every workout | the weight room, with the figure in its mirror (tap a muscle) |
-| Training (`/sessions`) | next workout with "beat last time", then Done (was History) / Plans (was Library) | the stands, block weeks on the board |
-| Plan vs. done (`/training/plan`) | was Blocks + Execution; opened from Training and the block page | - |
+| Home | Start, next in block, This week (tap a number, then a row, to land on that exact thing) | the bowl |
+| Analytics (`/analytics`) | **Lifts** (Strength + Exercises) and **Muscles** (`?view=muscles`), switch in the glance too | the bowl: gear, or the figure in a mirror |
+| Blocks (`/blocks`) | next day with "beat last time", Plan vs. done (`/blocks/plan`), every week, other blocks, New / Import | the weight room, block weeks on the board |
+| Workouts (`/sessions`) | History (block workouts too), Saved (`?show=saved`) with how each lift went against the plan | the stands |
 
-- Regular / Blocks / Everything is gone. Lifts keeps one switch, "Block workouts": light block bench drags a bench trend.
-- This week: tap Records, Sets or Workouts and the rows open under it. A row goes to the exact thing: that record inside
-  that lift (`?exercise=&pr=`), that muscle open and lit (`/muscles?muscle=`), that workout. The landing spot flashes.
-- Beat last time, Highlights and Recent workouts leave Home by default (still in Edit Home).
+## How Lifts stays calm
+
+Strength + Exercises is not one pile: the list only says which lift is moving, and one lift is its own page.
+
+- **List:** grouped Going up / Slipping / Holding steady / Not in the last N weeks. A row is a picture, a name, the top set and one
+  number. No charts, boxes, tiles or sort buttons. Five rows a group, then "8 more".
+- **Lift page** (`?exercise=`): its gear lands on the platform; the numbers and one chart under it; then three closed lines that
+  already say the answer (Records, What to load, Sets a week). Back puts the list where it was.
+- **Controls:** one quiet line, "Last 4 weeks". The week buttons and the Block workouts switch are behind it. Find is a magnifier.
+- **Muscles** is the same: one bar a row, a tap opens its weeks; Balance, Week by week and Effort logged are closed lines.
 
 ## Known gaps if this is built
 
-- Custom exercises on Lifts are a line of names here: the edit cards still have to move over from Library.
-- Old addresses need redirects: `/analytics?view=...`, `?block=`, `?scope=`, and `/templates`.
-- "Edit Analytics" is not in Lifts or Muscles; the stored section ids in `screenLayout.js` need a plan.
+- Custom exercises have no home yet: a "Yours" line in Lifts, or Find. Their edit cards still have to move from Library.
+- Old addresses need redirects: `/analytics?view=strength|exercises|execution`, `?block=`, `?scope=`, and `/templates`.
+- "Edit Analytics" is not in here; the stored section ids in `screenLayout.js` need a plan.
 - Copy that still says History, Library or Analytics (Profile > Layout, a finished one-time workout, the block page).
-- Profile has a page called Training too (units, rest timer): one of them needs another name.
+- Not drawn: Blocks with no block running, and a brand new account.
 - Checked in Chromium only: phone, 360 px, desktop, light and dark on Champ. Not on a real phone, Safari or the other palettes.
 
 ## Rebuild it
