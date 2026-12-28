@@ -36,6 +36,72 @@
  */
 export const RELEASES = [
   {
+    id: "2026-12-five-tabs",
+    date: "2026-12-28",
+    title: "Sneaky little second update",
+    tagline: "Five tabs, and a lot more gear.",
+    action: { label: "See it on Analytics", to: "/analytics" },
+    // Seth's own words, exactly as he typed them. Don't tidy.
+    hello:
+      "uh ohhh, sneaky little second update in the pocket. HUGE UPDATE, nah just kidding, just fixed the ui a bit and added some new models. let me know what you think if you have time via lebron",
+    sections: [
+      {
+        heading: "Five tabs",
+        items: [
+          "Blocks have their own tab: what's up next, and how you're doing against the plan.",
+          "Workouts holds your History and your Saved workouts together.",
+          "Analytics is down to two: Lifts and Muscles. Tap a lift and it opens right there.",
+        ],
+      },
+      {
+        heading: "Looks",
+        items: [
+          "39 new gear models, like the pec deck, belt squat and trap bar.",
+          "LogChamp has its own app icon now.",
+        ],
+      },
+    ],
+    details: [
+      {
+        heading: "Where things went",
+        body: [
+          "History and Library are now one tab, Workouts. Your custom exercises are under Saved.",
+          "Strength and Exercises are now one list called Lifts. Block progress moved from Analytics to the Blocks tab. How each lift went against the plan is under Saved.",
+          "Your old links still work.",
+        ],
+      },
+      {
+        heading: "Block progress",
+        body: [
+          "See the whole block as one graph: you, the plan, and our guess for the weeks ahead. Under it, every lift is marked ahead, on plan or behind. Tap one to see it week by week.",
+        ],
+        where: "Blocks, then Progress",
+      },
+      {
+        heading: "This week on Home",
+        body: [
+          "The days you trained light up. Tap a day or a number to see what's behind it.",
+          "Beat last time, Highlights and Recent start out hidden, unless you set up Home yourself before. You can turn them on.",
+        ],
+        where: "Home, then Edit Home",
+      },
+      {
+        heading: "The new gear",
+        body: [
+          "Many lifts now stand on the right machine instead of the closest one we had. Tap the gear on a lift to see it do a rep.",
+          "The new models are there for your own exercises too.",
+        ],
+      },
+      {
+        heading: "Getting the new icon",
+        body: [
+          "If LogChamp is already on your home screen, you may still see the old icon. Some Android phones change it by themselves after a while.",
+          "On an iPhone you have to remove LogChamp and add it again. Finish any workout first: removing it can sign you out and reset things kept only on that phone, like your theme. Workouts saved to your account are safe.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-arena-floor",
     date: "2026-12-27",
     title: "Your lifts, on the arena floor",

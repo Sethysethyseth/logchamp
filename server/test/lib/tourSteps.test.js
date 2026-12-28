@@ -8,7 +8,7 @@ const { stopsFor, nextStop, nextPlace, prevPlace } = new Function(
   `${read("lib/tourSteps.js").replace(/^export /gm, "")}\nreturn { stopsFor, nextStop, nextPlace, prevPlace };`
 )();
 const { RELEASES } = new Function(`${read("data/whatsNew.js").replace(/^export /gm, "")}\nreturn { RELEASES };`)();
-const tour = RELEASES[0].tour;
+const tour = RELEASES.find((r) => r.tour).tour;
 const all = stopsFor(tour.stops, { arena: true, blocks: true });
 const ids = (stops) => stops.map((s) => s.id);
 

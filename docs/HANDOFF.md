@@ -16,7 +16,9 @@
 >   add it again. The staging link asks for a Vercel login, so its install may not show the icon.
 >   **TODO (Seth):** get the new icon to people who already installed LogChamp from the browser, if possible. Findings and an idea: the
 >   same README, last section. Decide it with the What's New entry, before "push to main".
-> - **Seth is trying `dev` on staging (Dec 28)**: the five tabs, the gear, the icon. Then What's New, then "push to main".
+> - **What's New is written, on `dev`** (`2026-12-five-tabs`, his message word for word; set its date to the ship day). The icon TODO is
+>   answered there as a detail ("Getting the new icon"), not as a home-screen-only line. See it on staging: `/profile/whats-new?preview=1`.
+> - **NEXT: Seth critiques the wording on the tabs (asked Dec 28), BEFORE "push to main".** Seen for it: Home still says "Browse templates".
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
@@ -36,7 +38,6 @@
 >   tip, tap one; Blocks > Progress, tap the big graph, then a lift, all three tabs; Home > This week, tap each number, then a row;
 >   start the next block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs.
 > - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28).
-> - What's New has no entry for this yet: write it at "push to main".
 > - **39 gear models, on `dev`, no migration:** pec deck, belt squat, chest supported row, trap bar, ... each with a landing and a rep.
 >   272 lifts got a new model. `docs/design/mocks/gear-models/README.md`. SMOKE: open a few of your machine lifts, tap the gear; Change
 >   gear on one of your own exercises now offers 60.
@@ -82,7 +83,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 1. **The phone app and its icon, at the top.** Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
    picks). Known and left alone: an assistant's on-plan number counts differently from "Sets done"; wrong muscle guesses for some
    made-up names. When search changes, compare `similarLift` on many names.
-2. New user-visible work goes in ONE new What's New entry (the five tabs and the gear are the first things in it), written at "push to main".
+2. New user-visible work goes in ONE new What's New entry (written Dec 28: add to it until it ships).
 3. **Prod migration-history drift. Reconcile under "migrate prod" before
    anyone points `prisma migrate deploy` at prod** (found Oct 9):
    - prod HAS the schema for `20260929120000_blocks_v2` and
