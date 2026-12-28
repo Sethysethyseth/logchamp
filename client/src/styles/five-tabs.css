@@ -2264,20 +2264,6 @@ html[data-morph] .pg--draw *,
   color: var(--color-text-secondary);
 }
 
-.lp__totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-
-.lp__totals b {
-  font-size: 15px;
-  color: var(--color-text);
-}
-
 .lp__wait {
   height: 180px;
 }

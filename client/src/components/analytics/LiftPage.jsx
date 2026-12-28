@@ -9,13 +9,11 @@ import { formatEstimate, formatWeight, plainWeight, roundToPlate } from "../../l
 import { loadWeightUnit } from "../../lib/weightUnitPref.js";
 import { ErrorMessage } from "../ErrorMessage.jsx";
 import { LiftFrame } from "../lifts/LiftFrame.jsx";
-import { CountUp } from "../motion/CountUp.jsx";
 import { ChartTableToggle } from "./ChartTableToggle.jsx";
 import { HowCalculatedButton } from "./HowCalculatedButton.jsx";
 import { GainNumber } from "./LiftNumbers.jsx";
 import { LiftRecords } from "./LiftRecords.jsx";
 import { LineHistoryChart } from "./LineHistoryChart.jsx";
-import { WeeklyVolumeMini } from "./WeeklyVolumeMini.jsx";
 
 const HOW_REP_MAXES =
   "The most you could lift for each number of reps, worked out from your best 1RM guess (Epley). The 1 is that guess; the rest are rounded to plates you can actually load. Faded ones are outside the reps you have logged, so they are less sure.";
@@ -65,31 +63,6 @@ function RepMaxes({ name, rows, picked, onPick }) {
 const heaviest = (name, prs) =>
   prs?.weightPR ? { name, reps: prs.weightPR.reps, weight: prs.weightPR.weight, done: true } : null;
 
-function SetsAWeek({ detail, weeks }) {
-  const { totals } = detail;
-  return (
-    <>
-      <WeeklyVolumeMini weeklyVolume={detail.weeklyVolume ?? []} weeks={weeks} />
-      {totals ? (
-        <p className="lp__totals">
-          <span>
-            <b><CountUp text={String(totals.sessions)} /></b> {totals.sessions === 1 ? "workout" : "workouts"}
-          </span>
-          <span>
-            <b><CountUp text={String(totals.sets)} /></b> {totals.sets === 1 ? "set" : "sets"}
-          </span>
-          {totals.stimulatingSets != null ? (
-            <span>
-              <b><CountUp text={String(Math.round(totals.stimulatingSets))} /></b> hard sets
-            </span>
-          ) : null}
-          <span>all time</span>
-        </p>
-      ) : null}
-    </>
-  );
-}
-
 /** One lift from the list. `row`: its row there (lib/liftGroups.js), or undefined when the list has none. */
 export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const [got, setGot] = useState({ detail: null, error: null });
@@ -134,7 +107,11 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   };
 
   const top = st?.topSet;
-  const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight })) : [];
+  const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight, text: setText(p) })) : [];
+  /* An exercise with no muscles picked has no counted sets: no bars then, only the line. */
+  const counted = detail?.weeklyVolume?.slice(-weeks).map((w) => w.effectiveSets);
+  const weekSets = counted?.length === weeks && counted.some((n) => n > 0) ? counted : null;
+  const rangeEnd = new Date(localDayRange(1).to).getTime() + 1; // midnight tonight
   const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
   const guessGraph = (
     <LineHistoryChart
@@ -168,8 +145,9 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
           <div className={`lp__graph${grown ? " is-grown" : ""}`} data-vt="graph">
             {inRange.length ? (
               <LineHistoryChart
-                height={window.innerHeight < 720 ? 128 : 190}
+                height={window.innerHeight < 720 ? 168 : 218}
                 points={inRange}
+                weeks={detail && !weekSets ? undefined : { end: rangeEnd, count: weeks, sets: weekSets }}
                 format={formatWeight}
                 label={`${name} top set`}
               />
@@ -177,7 +155,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
               guessGraph
             )}
           </div>
-          <p className="lp__hint">{inRange.length ? `Top set, last ${weeks} weeks` : <>1RM guess, {allTime}</>}</p>
+          <p className="lp__hint">{inRange.length ? `Top set${weekSets ? " and sets a week" : ""}, last ${weeks} weeks` : <>1RM guess, {allTime}</>}</p>
         </>
       ) : detail ? (
         <p className="muted small">Log a weighted set with reps and its graph starts here.</p>
@@ -238,7 +216,6 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
         wait
       ),
     },
-    { id: "sets", label: "Sets a week", body: detail ? <SetsAWeek detail={detail} weeks={weeks} /> : wait },
   ];
   /* The number up here is the set standing on the platform, so a tap changes it. */
   const held = pick && setText(pick.target) !== (top ? setText(top) : "") ? pick : null;

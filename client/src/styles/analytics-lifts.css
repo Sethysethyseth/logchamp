@@ -31,7 +31,6 @@
 .line-history {
   position: relative;
   min-width: 0;
-  height: 180px;
   scroll-margin-top: 150px; /* keyboard focus lands clear of the top bar and the In progress bar */
   touch-action: pan-y;
 }
@@ -86,6 +85,26 @@
   fill: none;
   stroke: var(--chart-accent, var(--color-interactive));
   stroke-width: 1.5;
+}
+
+.line-history__week rect {
+  fill: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 45%, var(--color-bg));
+  transition: fill 180ms;
+}
+
+.line-history__week text {
+  fill: var(--color-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-history__week.is-at rect {
+  fill: var(--chart-accent, var(--color-interactive));
+}
+
+.line-history__week.is-at text {
+  fill: var(--color-text);
+  font-weight: 700;
 }
 
 .line-history__tip {

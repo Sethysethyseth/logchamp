@@ -152,18 +152,19 @@ html[data-arena] .analytics-tabs[data-pinned] {
 
 /* Bars and meters charge from the baseline. */
 .analytics-page .mv-bar,
-.analytics-page .meter-fill,
-.analytics-page .ex-weekly-volume-bar:not(.ex-weekly-volume-bar--empty) {
+.analytics-page .meter-fill {
   transform-origin: left center;
   animation: mx-charge var(--mx-draw) var(--mx-ease-draw) both;
   animation-delay: var(--ax-row-delay);
   transition: width var(--mx-draw) var(--mx-ease-draw);
 }
 
-.analytics-page .ex-weekly-volume-bar:not(.ex-weekly-volume-bar--empty) {
+/* Sets a week, under a lift's line. */
+.analytics-page .line-history__week rect {
+  transform-box: fill-box;
   transform-origin: center bottom;
-  animation-name: ax-charge-up;
-  transition: height var(--mx-draw) var(--mx-ease-draw);
+  animation: ax-charge-up var(--mx-draw) var(--mx-ease-draw) both;
+  animation-delay: var(--ax-row-delay);
 }
 
 @keyframes ax-charge-up {
@@ -368,7 +369,7 @@ html[data-arena] .analytics-tabs[data-pinned] {
   .analytics-page .page-title,
   .analytics-page .mv-bar,
   .analytics-page .meter-fill,
-  .analytics-page .ex-weekly-volume-bar,
+  .analytics-page .line-history__week rect,
   .analytics-page .mv-bar--stimulating::after,
   .analytics-page .balance-fill,
   .analytics-page .balance-marker,

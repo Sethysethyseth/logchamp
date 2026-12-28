@@ -7875,58 +7875,6 @@ html[data-theme="dark"][data-palette="iron"] .analytics-page {
 
 /* The one that is loaded reads clearly, muted or not. */
 
-.ex-weekly-volume {
-  display: grid;
-  gap: 5px;
-}
-
-.ex-weekly-volume-plot {
-  position: relative;
-  padding-top: 16px;
-}
-
-.ex-weekly-volume-peak {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-secondary);
-}
-
-.ex-weekly-volume-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 56px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.ex-weekly-volume-bar {
-  flex: 1;
-  min-width: 0;
-  border-radius: 3px 3px 0 0;
-  background: var(--chart-accent);
-}
-
-/* Rest weeks: a faint baseline stub so a gap reads as "trained nothing"
-   rather than "no data", distinct from an off-chart tiny bar. */
-.ex-weekly-volume-bar--empty {
-  height: 2px;
-  background: color-mix(in srgb, var(--color-text-secondary) 30%, transparent);
-}
-
-.ex-weekly-volume-axis {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-
-.ex-detail-range-empty {
-  margin: 0;
-}
-
 .session-set-pr-chip {
   display: inline-flex;
   align-items: center;
