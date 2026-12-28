@@ -1,6 +1,6 @@
 const { computeMatchedEffortTrend } = require("./matchedEffort");
 const { computeWeeksInRange, filterInRange, toDate, MS_PER_WEEK } = require("./aggregate");
-const { computeStandingPRs } = require("./prs");
+const { computeStandingPRs, computeWeightClimb } = require("./prs");
 const { isTimedSet } = require("./enrichSet");
 
 // Fixed rep ladder for the rep-target calculator (N5). SETTLED July 10:
@@ -252,6 +252,8 @@ function buildExerciseDetail(
     .sort(([a], [b]) => a - b)
     .map(([, point]) => ({ date: point.date, e1rm: round2(point.e1rm) }));
 
+  const forRecords = recordSets ? recordSets.filter((s) => identityKeyOf(s) === wantedKey) : sets;
+
   const loggedRepRange = repMin === null ? null : { min: repMin, max: repMax };
 
   const now = new Date();
@@ -276,9 +278,8 @@ function buildExerciseDetail(
     weeklyVolume: computeWeeklyVolume(sets, { from: weeklyFrom, to: weeklyTo }),
     repTargets: computeRepTargets(bestE1rm, loggedRepRange),
     loggedRepRange,
-    personalRecords: computeStandingPRs(
-      recordSets ? recordSets.filter((s) => identityKeyOf(s) === wantedKey) : sets
-    ),
+    personalRecords: computeStandingPRs(forRecords),
+    weightClimb: computeWeightClimb(forRecords),
   };
 }
 

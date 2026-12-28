@@ -370,4 +370,16 @@ describe("buildExerciseDetail recordSets", () => {
         .weightPR.value
     ).toBe(110);
   });
+
+  test("weightClimb: one step per workout that beat the heaviest, ending on the record", () => {
+    const at = (d, weight, reps = 5) =>
+      benchSet({ performedAt: `2026-06-0${d}T10:00:00Z`, weight, reps });
+    const detail = buildExerciseDetail(
+      // Day 1 ramps up, day 2 ties, day 3 is lighter, day 4 beats it. Given out of order.
+      [at(4, 125, 3), at(1, 80), at(1, 100), at(2, 100, 8), at(3, 90)],
+      { exerciseId: BENCH_ID }
+    );
+    expect(detail.weightClimb.map((s) => [s.weight, s.reps])).toEqual([[100, 5], [125, 3]]);
+    expect(detail.weightClimb.at(-1).weight).toBe(detail.personalRecords.weightPR.weight);
+  });
 });
