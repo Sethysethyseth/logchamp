@@ -95,7 +95,7 @@ Mix of personal tool, learning project, and potential product. If it gets good e
 
 ## UI/UX overhaul direction (June track - since shipped)
 
-(Nov 16: the rebrand, IA (Home / Analytics / History / Library / Profile tabs), profile hub, theming, motion and the Arena look have all shipped. Read this section as design history; the app is the source of truth.)
+(Nov 16: the rebrand, IA (Home / Analytics / History / Library / Profile tabs), profile hub, theming, motion and the Arena look have all shipped. Read this section as design history; the app is the source of truth. Since Dec 28 the tabs are Home / Analytics / Blocks / Workouts / Profile: `docs/design/mocks/five-tabs/README.md`.)
 
 First-class track running in parallel with (and currently ahead of) the analytics/catalog work. Goal: take the app from functional-but-alpha to polished, personal, professional, while keeping logging fast. Decisions made:
 

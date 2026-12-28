@@ -6,6 +6,14 @@ Statuses: DRAFT / QUEUED / DISPATCHED / AWAITING-REVIEW / LANDED <sha> / BOUNCED
 
 ## Waves (newest first)
 
+**Five tabs (FT), December 27-28, 2026 (Opus seat, cloud).** Built in-seat after five preview rounds, no block files.
+Design and what Seth said each round: `docs/design/mocks/five-tabs/README.md`.
+
+LANDED dca2360 | the five tabs | Home, Analytics, Blocks, Workouts, Profile (PR 34) | opus, in-seat
+LANDED 4d77b4c | 38 gear models | new machines and bars, each with a landing and a rep (PR 35) | drawn by a helper agent, reviewed and landed by opus
+LANDED 5ed9744 | high cable | Seth's pick B, cable straight down (PR 36) | opus, in-seat
+NEXT, another agent | lock screen workout card | start at the top of HANDOFF; then audio logging | nothing decided yet: ask Seth first
+
 **What's New walkthrough (WN), opened December 25, 2026 (Opus seat, desktop).** Seth
 goes through the tour card by card; words are changed in-seat, builds go to the builder.
 
