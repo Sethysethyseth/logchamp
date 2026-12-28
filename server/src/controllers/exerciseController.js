@@ -4,6 +4,7 @@ const { buildUserExerciseIndex } = require("../analytics/userExercises");
 const { selectRowsToAdopt } = require("../lib/customExerciseRename");
 const { GEAR_KINDS } = require("../lib/gearKinds");
 
+const { sameLift } = require("../analytics/sameLift");
 const { similarLift, similarName } = require("../analytics/similarLift");
 const MAX_NAMES = 100;
 const MAX_EXERCISE_NAME_LENGTH = 120;
@@ -107,14 +108,28 @@ function mapResolveResult(name, resolution) {
   };
 }
 
-/** The catalog lift a new exercise's name is most like, to fill its muscles in from. */
+/** The lift this name already is, theirs or the catalog's, or null. */
+async function findSameLift(userId, name, excludeId) {
+  const own = await prisma.userExercise.findMany({ where: { userId }, select: { id: true, name: true } });
+  return sameLift(loadCatalog(), own, name, { excludeId });
+}
+
+/**
+ * For the custom exercise sheet: `similar`, the catalog lift the name is most
+ * like, to fill its muscles in from, and `existing`, the lift it already is.
+ * `excludeId` = the exercise being edited.
+ */
 async function getSimilarExercise(req, res, next) {
   try {
     if (!req.authUserId) {
       return res.status(401).json({ error: "Authentication required" });
     }
     const name = String(req.query.name ?? "").trim().slice(0, MAX_EXERCISE_NAME_LENGTH);
-    return res.json({ similar: similarLift(loadCatalog(), name) });
+    const excludeId = Number.parseInt(req.query.excludeId, 10) || null;
+    return res.json({
+      similar: similarLift(loadCatalog(), name),
+      existing: await findSameLift(req.authUserId, name, excludeId),
+    });
   } catch (err) {
     return next(err);
   }
@@ -190,6 +205,11 @@ async function assertCustomExerciseFields(userId, fields, { excludeId = null } =
         ok: false,
         error: "a custom exercise with this name already exists in your library",
       };
+    }
+
+    const same = await findSameLift(userId, trimmedName, excludeId);
+    if (same) {
+      return { ok: false, error: `already tracked as ${same.name}` };
     }
 
     result.trimmedName = trimmedName;
