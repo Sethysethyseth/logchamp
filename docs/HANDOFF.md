@@ -1,20 +1,17 @@
 # HANDOFF - current state
 
-> **NEXT: THE LOCK SCREEN WORKOUT CARD (Seth, Dec 28, 2026: "I'll do the lock screen card with another agent").** Start here.
-> - **Everything so far is on `claude/bold-curie-s6vatv`** (docs, two mocks, a working demo, the shared logic + its tests). It holds all
->   of `claude/exciting-galileo-a1sro8` (draft PR 4) and more, so PR 4 can be closed once this lands.
-> - **How to start:** branch from `dev`, `git merge origin/claude/bold-curie-s6vatv`. Tried Dec 28 on `5ed9744`: one conflict, this file
->   (keep `dev`'s). Unit tests pass, the client builds, the demo opens with no errors.
-> - **Read:** `docs/specs/lock-screen-card.md`, "Tiny HUD" first. **Look:** `docs/design/mocks/lock-screen/tiny-hud.html` (his latest idea,
->   also https://claude.ai/artifact/39HAVMefUgVAQXUwinds5Q) and `npm run dev`, then `/lock-screen-demo.html` (the bigger card).
-> - **Ask Seth first, nothing here is decided:** (1) does the tiny HUD replace the bigger card? He saw it and has not said yes. (2) Wrap
->   LogChamp as a real phone app, Android first (he has a Pixel)? A web app cannot put a card on a lock screen on either phone. (3) Android:
->   pinned, or full color? (4) While resting, Undo where the app has -15s?
-> - **Needs his OK or his computer:** Capacitor is a new package (gate item 5; whether it can do this is NOT verified). Building an Android
->   app needs the Android tools on his desktop; an iPhone app needs a Mac and a paid Apple account.
+> **NEXT: THE PHONE APP, THEN THE LOCK SCREEN CARD (planned with Seth Dec 28, 2026).** Read `docs/specs/phone-app.md` first: what is
+> decided, what is not, the steps for Android and Apple.
+> - **Waiting on his computer:** he has no access to it for now. When he is back: ask for his OK on Capacitor (new package, gate item 5),
+>   then a bare Android app on his Pixel to prove the card's buttons work while it is locked.
+> - **Decided:** app first; the ONE-ROW card (it replaces the bigger card, the pinned one is out); Apple-style on both phones; room to grow.
+> - **Earlier work is on `claude/bold-curie-s6vatv`** (spec, two mocks, a working demo, shared logic + tests). It holds all of
+>   `claude/exciting-galileo-a1sro8` (draft PR 4), so PR 4 can close once it lands. Start: branch from `dev`, merge it. Tried Dec 28 on
+>   `5ed9744`: one conflict, this file (keep `dev`'s).
 > - **Changed since that spec (Dec 23):** a set that does not save now keeps what was typed, offers "Try again" and holds Finish back
->   (`unsavedRef`, `createFailuresRef` in `SessionDetailPage.jsx`, `BlockSetRow.jsx`). Its build step 1 (app and card share one save path)
+>   (`unsavedRef`, `createFailuresRef` in `SessionDetailPage.jsx`, `BlockSetRow.jsx`). App and card sharing one save path
 >   must keep that; `lockScreenCard.js` does not know about it yet.
+> - **App icon, in progress with Seth:** six concepts, none picked: `docs/design/mocks/app-icon/README.md`.
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
@@ -77,7 +74,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **The lock screen card, at the top.** Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
+1. **The phone app and its icon, at the top.** Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
    picks). Known and left alone: an assistant's on-plan number counts differently from "Sets done"; wrong muscle guesses for some
    made-up names. When search changes, compare `similarLift` on many names.
 2. New user-visible work goes in ONE new What's New entry (the five tabs and the gear are the first things in it), written at "push to main".
@@ -126,7 +123,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 | Branch | State | What happens next |
 |---|---|---|
-| `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | **Being picked up: see the top.** |
+| `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
 | `claude/trusting-bardeen-6dzasc` | Merged (PRs 34, 35, 36, the five tabs and the gear). | Prune from the desktop. |
@@ -156,7 +153,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `COACH_PROVIDER=anthropic` + `COACH_API_KEY`; Seth creates and enters the key.
 - OK for one real test draft through the connector to his live account?
 - "N sets have no RIR" sheet default button ("Finish anyway" vs "Add RIR").
-- R6 tagline pick; FP8 icon PNGs; the `docs/parked/*` ruling; BK0's facts
+- R6 tagline pick; which app icon (replaces FP8's "LC"); the `docs/parked/*` ruling; BK0's facts
   (operator name, contact email, US state).
 
 ## Stowed (none authored)
@@ -211,7 +208,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 28, 2026 (cloud: five tabs, 39 gear models, handover to the lock screen card). Before that: December 27 (shipped to
+**Updated:** December 28, 2026 (cloud: phone app plan, app icon concepts; before that five tabs and 39 gear models). Before that: December 27 (shipped to
 `main`). Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
