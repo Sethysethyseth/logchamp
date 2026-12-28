@@ -146,6 +146,14 @@ export function LineHistoryChart({ points, format, label, height: H = 180, weeks
     >
       {width > 0 ? (
         <svg width={width} height={H} aria-hidden="true">
+          {/* The week you are on, lit from top to bottom like a week in Blocks. */}
+          {lit != null ? <rect className="line-history__col" x={left + lit * slot} y={PAD_TOP - 8} width={slot} height={H - PAD_BOTTOM - PAD_TOP + 8} /> : null}
+          {weeks
+            ? Array.from({ length: weeks.count - 1 }, (_, k) => {
+                const at = left + (k + 1) * slot;
+                return <line key={k} className="line-history__split" x1={at} x2={at} y1={PAD_TOP - 8} y2={H - PAD_BOTTOM} />;
+              })
+            : null}
           {ticks.map((t) => (
             <g key={t}>
               <line className="line-history__grid" x1={left} x2={width - PAD_RIGHT} y1={yOf(t)} y2={yOf(t)} />
@@ -188,7 +196,7 @@ export function LineHistoryChart({ points, format, label, height: H = 180, weeks
               {shortDate(t0)}
             </text>
           )}
-          {shown != null ? (
+          {shown != null && !weeks ? (
             <line className="line-history__cross" x1={x[shown]} x2={x[shown]} y1={PAD_TOP} y2={plotEnd} />
           ) : null}
           {dots
