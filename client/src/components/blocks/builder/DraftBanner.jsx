@@ -21,7 +21,7 @@ export function DraftBanner({
   return (
     <div className="bk-draft-banner" role="region" aria-label="Draft block">
       <div className="bk-draft-banner__lead">
-        <Chip tone="accent">From Claude</Chip>
+        <Chip tone="accent">From your AI</Chip>
         <p className="bk-draft-banner__text">
           Review this draft, then save it to your library.
         </p>

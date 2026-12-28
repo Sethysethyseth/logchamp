@@ -37,7 +37,7 @@
 export const RELEASES = [
   {
     id: "2026-12-arena-floor",
-    date: "2026-12-23",
+    date: "2026-12-27",
     title: "Your lifts, on the arena floor",
     tagline: "Every tab is a room in the arena now, starting at the login screen.",
     action: { label: "See it on Analytics", to: "/analytics" },
@@ -135,7 +135,7 @@ export const RELEASES = [
           "Exercise search puts the everyday lift first, learns the ones you log, forgives typos, and knows gym names and muscles (try \"abs\").",
           "66 more exercises, like Bulgarian split squat, belt squat, assisted pull-up, weighted dip, single-leg RDL and tibialis raise.",
           "Adding your own exercise is one screen now, and it fills in the muscles and the gear for you when it knows the movement.",
-          "The coach chat is gone. Connect Claude or ChatGPT in AI access and ask about your training there.",
+          "The coach chat is gone. In AI access, connect Claude, ChatGPT or any AI that supports MCP, and ask it about your training.",
         ],
       },
     ],
@@ -235,7 +235,7 @@ export const RELEASES = [
       {
         heading: "Use your own AI",
         body: [
-          "AI access now starts with connecting Claude or ChatGPT to LogChamp. Once connected, it can read your training, check how a block is going against its plan, and draft a block you review here. Messages you can send it are ready to copy.",
+          "AI access now starts with connecting your own AI to LogChamp: Claude, ChatGPT, Grok, or any other that can connect to an MCP server. Once connected, it can read your training, check how a block is going against its plan, and draft a block you review here. Messages you can send it are ready to copy.",
           "It can also correct a set you typed wrong, if you turn that on. It shows you the change first, and AI access keeps a list with an Undo for each one.",
           "The coach chat has left the app, and so have its saved chats in History. If you have any, you can delete them at the bottom of AI access. Have AI fix this file is still here when you import a block.",
         ],

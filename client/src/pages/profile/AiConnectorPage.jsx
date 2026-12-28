@@ -83,7 +83,7 @@ const CONNECTOR_SETUP_SECTIONS = [
   },
   {
     id: "other",
-    label: "Any other AI assistant",
+    label: "Any other AI that supports MCP",
     content: (
       <p>
         Any assistant that accepts a remote MCP server address will work. Paste
@@ -384,8 +384,8 @@ export function AiConnectorPage() {
       <header className="settings-page-header">
         <h1 className="settings-page-title">AI access</h1>
         <p className="settings-page-subtitle muted small">
-          Talk to Claude, or any assistant that takes connectors. It reads your numbers, sends
-          programs here as drafts, and fixes a set when you say yes.
+          Use Claude, ChatGPT, or any AI that can connect to an MCP server. It reads your numbers,
+          sends programs here as drafts, and fixes a set when you say yes.
         </p>
       </header>
 
@@ -447,7 +447,7 @@ export function AiConnectorPage() {
               <p className="ai-switch-row__title">Let assistants draft blocks</p>
               <p className="muted small ai-switch-row__sub">
                 {granted
-                  ? "A connected assistant like Claude can add DRAFT blocks to your library. It can't change or delete your blocks, and nothing is used until you review and save it."
+                  ? "A connected assistant can add DRAFT blocks to your library. It can't change or delete your blocks, and nothing is used until you review and save it."
                   : "Turn on AI access above first."}
               </p>
             </div>
@@ -534,7 +534,7 @@ export function AiConnectorPage() {
 
               <ConnectorSetupAccordion
                 sections={CONNECTOR_SETUP_SECTIONS}
-                defaultOpenIds={["claude"]}
+                defaultOpenIds={[]}
               />
 
               <p>
