@@ -10,6 +10,7 @@ Where the two disagree, this file is newer.
   It replaces the bigger card. The pinned Android card is out.
 - Same look on iPhone and Android, leaning to Apple's style.
 - It must be able to grow a little: more is coming in it later.
+- App icon: "Light inside" (`docs/design/mocks/app-icon/README.md`).
 
 ## Not decided
 - Adding Capacitor (new package, gate item 5): asked, not answered. It is not verified to do all of this.

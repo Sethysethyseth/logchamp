@@ -11,7 +11,9 @@
 > - **Changed since that spec (Dec 23):** a set that does not save now keeps what was typed, offers "Try again" and holds Finish back
 >   (`unsavedRef`, `createFailuresRef` in `SessionDetailPage.jsx`, `BlockSetRow.jsx`). App and card sharing one save path
 >   must keep that; `lockScreenCard.js` does not know about it yet.
-> - **App icon, in progress with Seth:** round 2 (a thin plate with the crown in a beam of light), not picked: `docs/design/mocks/app-icon/README.md`.
+> - **App icon PICKED (Seth, Dec 28): "Light inside"**, `docs/design/mocks/app-icon/README.md`. Also the web app's home screen icon now
+>   (manifest, apple-touch, tab icon), on `dev`, no migration. SMOKE after "push to main", on his phone: remove the old LogChamp icon,
+>   add it again. The staging link asks for a Vercel login, so its install may not show the icon.
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
@@ -153,7 +155,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `COACH_PROVIDER=anthropic` + `COACH_API_KEY`; Seth creates and enters the key.
 - OK for one real test draft through the connector to his live account?
 - "N sets have no RIR" sheet default button ("Finish anyway" vs "Add RIR").
-- R6 tagline pick; which app icon (replaces FP8's "LC"); the `docs/parked/*` ruling; BK0's facts
+- R6 tagline pick; the `docs/parked/*` ruling; BK0's facts
   (operator name, contact email, US state).
 
 ## Stowed (none authored)

@@ -1,6 +1,7 @@
 """LogChamp app icon concepts. Draws each one on an 80 x 80 grid with the app's
 own crown and the arena picture's nine blues,
-then blows it up to 1040 px. Run: python3 gen.py [out dir]"""
+then blows it up to 1040 px. Run: python3 gen.py [out dir]
+The app's own icon files: python3 gen.py ../../../../client/public --ship"""
 import sys, os, math
 import numpy as np
 from PIL import Image
@@ -167,7 +168,20 @@ def coin(light):
 
 ALL = dict(coin_through=lambda: coin("through"), coin_inside=lambda: coin("inside"), coin_cross=lambda: coin("cross"),
            spotlit=spotlit, barbell=barbell, plate=plate, bars=bars, letter=letter, lifter=lifter)
+def ship(public):
+    """The picked icon (Light inside, Arena blue) as the files the web app serves from client/public."""
+    art = ramp("champ")[coin("inside")]
+    wide = np.full((92, 92, 3), art[0, 0], "uint8"); wide[6:86, 6:86] = art      # room for Android's crop
+    os.makedirs(f"{public}/icons", exist_ok=True)
+    def save(a, size, name):
+        big = Image.fromarray(a).resize((len(a)*16,)*2, Image.NEAREST)
+        big.resize((size, size), Image.BOX).save(f"{public}/{name}", optimize=True)
+    for size in (192, 512):
+        save(art, size, f"icons/icon-{size}.png"); save(wide, size, f"icons/icon-maskable-{size}.png")
+    save(art, 180, "apple-touch-icon.png"); save(art, 48, "icons/favicon-48.png")
+
 if __name__ == "__main__":
+    if "--ship" in sys.argv: ship(sys.argv[1]); sys.exit()
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
     os.makedirs(out, exist_ok=True)
     for n, f in ALL.items():
