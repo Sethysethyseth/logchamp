@@ -14,6 +14,9 @@
 > - **App icon PICKED (Seth, Dec 28): "Light inside"**, `docs/design/mocks/app-icon/README.md`. Also the web app's home screen icon now
 >   (manifest, apple-touch, tab icon), on `dev`, no migration. SMOKE after "push to main", on his phone: remove the old LogChamp icon,
 >   add it again. The staging link asks for a Vercel login, so its install may not show the icon.
+>   **TODO (Seth):** get the new icon to people who already installed LogChamp from the browser, if possible. Findings and an idea: the
+>   same README, last section. Decide it with the What's New entry, before "push to main".
+> - **Seth is trying `dev` on staging (Dec 28)**: the five tabs, the gear, the icon. Then What's New, then "push to main".
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
