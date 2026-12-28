@@ -87,6 +87,15 @@
   stroke-width: 1.5;
 }
 
+.line-history__split {
+  stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
+  stroke-width: 1;
+}
+
+.line-history__col {
+  fill: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 16%, transparent);
+}
+
 .line-history__week rect {
   fill: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 45%, var(--color-bg));
   transition: fill 180ms;
