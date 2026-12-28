@@ -23,8 +23,8 @@ const HOW_MATCHED_EFFORT =
 const HOW_E1RM =
   "Each point is your best estimated 1RM for that session (Epley), using the heaviest comparable set you logged that day.";
 
-const GRAPHS = [
-  { value: "top", label: "Top set" },
+const MAXES = [
+  { value: "bars", label: "Rep maxes" },
   { value: "e1rm", label: "1RM guess" },
 ];
 
@@ -33,38 +33,32 @@ const setText = (s) => `${formatWeight(s.weight)}${s.reps != null ? ` × ${forma
 
 /** What you could load for each rep count. A tap loads the bar on the platform above. */
 function RepMaxes({ name, rows, picked, onPick }) {
-  if (!rows?.length) return <p className="muted small">Log a weighted set with reps and your rep maxes show here.</p>;
   const most = Math.max(...rows.map((r) => r.weight));
   const least = Math.min(...rows.map((r) => r.weight)) * 0.6;
   return (
-    <>
-      <div className="rm" role="group" aria-label={`Rep maxes for ${name}`}>
-        {rows.map((r, i) => {
-          /* The 1 is the 1RM guess itself, the same number the graph and Records say. */
-          const load = r.reps === 1 ? Math.round(r.weight) : roundToPlate(r.weight, loadWeightUnit());
-          return (
-            <button
-              key={r.reps}
-              type="button"
-              className={r.extrapolated ? "is-guess" : ""}
-              aria-pressed={picked === r.reps}
-              aria-label={`${r.reps} ${r.reps === 1 ? "rep" : "reps"}, about ${formatWeight(load)}`}
-              style={{ "--row": i }}
-              onClick={() => onPick(r.reps, { name, reps: r.reps, weight: load }, r.reps === 1 ? "1RM guess" : `${r.reps} rep max guess`)}
-            >
-              <span>
-                <b>{plainWeight(load)}</b>
-                <i style={{ height: `${((r.weight - least) / (most - least)) * 82}%` }} />
-              </span>
-              {r.reps}
-            </button>
-          );
-        })}
-      </div>
-      <p className="lp__hint">
-        Tap one to load it. <HowCalculatedButton title="Rep maxes" copy={HOW_REP_MAXES} />
-      </p>
-    </>
+    <div className="rm" role="group" aria-label={`Rep maxes for ${name}`}>
+      {rows.map((r, i) => {
+        /* The 1 is the 1RM guess itself, the same number the graph and Records say. */
+        const load = r.reps === 1 ? Math.round(r.weight) : roundToPlate(r.weight, loadWeightUnit());
+        return (
+          <button
+            key={r.reps}
+            type="button"
+            className={r.extrapolated ? "is-guess" : ""}
+            aria-pressed={picked === r.reps}
+            aria-label={`${r.reps} ${r.reps === 1 ? "rep" : "reps"}, about ${formatWeight(load)}`}
+            style={{ "--row": i }}
+            onClick={() => onPick(r.reps, { name, reps: r.reps, weight: load }, r.reps === 1 ? "1RM guess" : `${r.reps} rep max guess`)}
+          >
+            <span>
+              <b>{plainWeight(load)}</b>
+              <i style={{ height: `${((r.weight - least) / (most - least)) * 82}%` }} />
+            </span>
+            {r.reps}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -155,7 +149,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const [got, setGot] = useState({ detail: null, error: null });
   const [pick, setPick] = useState(null); // what was tapped: { key, target, note }
   const picked = pick?.key ?? null;
-  const [graph, setGraph] = useState(null); // null: the one it opened on
+  const [maxes, setMaxes] = useState("bars"); // Rep maxes: the bars, or the 1RM guess over time
   /* Grown out of its row, the graph is already drawn. */
   const [grown, setGrown] = useState(() => document.documentElement.dataset.morph != null);
   const st = row?.st;
@@ -192,8 +186,23 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const top = st?.topSet;
   const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight })) : [];
   const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
-  const shown = graph ?? (inRange.length ? "top" : "e1rm");
-  const points = shown === "top" ? inRange : guesses;
+  const reset = () => {
+    setPick(null);
+    setArenaPick({ target: rest });
+  };
+  const guessGraph = (
+    <LineHistoryChart
+      height={window.innerHeight < 720 ? 128 : 190}
+      points={guesses}
+      format={formatEstimate}
+      label={`${name} estimated 1RM`}
+    />
+  );
+  const allTime = (
+    <>
+      all time <HowCalculatedButton title="1RM guess" copy={HOW_E1RM} />
+    </>
+  );
   const wait = error ? (
     error.status === 404 ? (
       <p className="muted small">{scope === "regular" ? "You have only done this one in a block." : "No sets logged for this lift."}</p>
@@ -207,34 +216,22 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     {
       id: "graph",
       label: "Graph",
-      body: points.length ? (
+      /* Nothing in these weeks: the 1RM guess goes back further, so it stands in. */
+      body: inRange.length || guesses.length ? (
         <>
           <div className={`lp__graph${grown ? " is-grown" : ""}`} data-vt="graph">
-            <LineHistoryChart
-              key={shown}
-              height={window.innerHeight < 720 ? 128 : 190}
-              points={points}
-              format={shown === "top" ? formatWeight : formatEstimate}
-              label={shown === "top" ? `${name} top set` : `${name} estimated 1RM`}
-            />
-          </div>
-          {inRange.length && guesses.length ? (
-            <div className="lp__which">
-              <ChartTableToggle
-                value={shown}
-                onChange={(v) => {
-                  setGrown(false);
-                  setGraph(v);
-                }}
-                cardName={name}
-                options={GRAPHS}
+            {inRange.length ? (
+              <LineHistoryChart
+                height={window.innerHeight < 720 ? 128 : 190}
+                points={inRange}
+                format={formatWeight}
+                label={`${name} top set`}
               />
-              <span>
-                {shown === "top" ? `last ${weeks} weeks` : "all time"}{" "}
-                {shown === "top" ? null : <HowCalculatedButton title="1RM guess" copy={HOW_E1RM} />}
-              </span>
-            </div>
-          ) : null}
+            ) : (
+              guessGraph
+            )}
+          </div>
+          <p className="lp__hint">{inRange.length ? `Top set, last ${weeks} weeks` : <>1RM guess, {allTime}</>}</p>
         </>
       ) : detail ? (
         <p className="muted small">Log a weighted set with reps and its graph starts here.</p>
@@ -254,7 +251,39 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     {
       id: "maxes",
       label: "Rep maxes",
-      body: detail ? <RepMaxes name={name} rows={detail.repTargets} picked={picked} onPick={load} /> : wait,
+      body: detail?.repTargets?.length ? (
+        <>
+          {maxes === "bars" ? (
+            <RepMaxes name={name} rows={detail.repTargets} picked={picked} onPick={load} />
+          ) : (
+            <div className="lp__graph">{guessGraph}</div>
+          )}
+          <div className="lp__which">
+            <ChartTableToggle
+              value={maxes}
+              onChange={(v) => {
+                setMaxes(v);
+                reset();
+              }}
+              cardName={name}
+              options={MAXES}
+            />
+            <span>
+              {maxes === "bars" ? (
+                <>
+                  Tap one to load it. <HowCalculatedButton title="Rep maxes" copy={HOW_REP_MAXES} />
+                </>
+              ) : (
+                allTime
+              )}
+            </span>
+          </div>
+        </>
+      ) : detail ? (
+        <p className="muted small">Log a weighted set with reps and your rep maxes show here.</p>
+      ) : (
+        wait
+      ),
     },
     { id: "sets", label: "Sets a week", body: detail ? <SetsAWeek detail={detail} weeks={weeks} /> : wait },
   ];
@@ -291,8 +320,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       first={record ? "records" : "graph"}
       onTab={() => {
         setGrown(false);
-        setPick(null);
-        setArenaPick({ target: rest });
+        reset();
       }}
     />
   );
