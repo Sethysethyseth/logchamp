@@ -19,6 +19,9 @@
 > - **What's New is written, on `dev`** (`2026-12-five-tabs`, his message word for word; set its date to the ship day). The icon TODO is
 >   answered there as a detail ("Getting the new icon"), not as a home-screen-only line. See it on staging: `/profile/whats-new?preview=1`.
 > - **NEXT: Seth critiques the wording on the tabs (asked Dec 28), BEFORE "push to main".** Seen for it: Home still says "Browse templates".
+>   Done from it so far: the 1 rep max is the 1RM guess itself (was 3% under: Epley run backwards), a logged single is its own 1RM
+>   (`setMetrics.js`; best 1RM guesses that came from a single drop about 3%), the number on a lift follows what you tap, What's New shows his message.
+>   Clickable copy for the critique (private): https://claude.ai/artifact/LQWYsjNCpQUUarLMiVZ9JQ
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.

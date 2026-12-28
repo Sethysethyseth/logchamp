@@ -17,7 +17,7 @@ import { LineHistoryChart } from "./LineHistoryChart.jsx";
 import { WeeklyVolumeMini } from "./WeeklyVolumeMini.jsx";
 
 const HOW_REP_MAXES =
-  "Worked out from your best estimated 1RM (Epley), rounded to plates you can actually load. Faded ones are outside the reps you have logged, so they are less sure.";
+  "The most you could lift for each number of reps, worked out from your best 1RM guess (Epley). The 1 is that guess; the rest are rounded to plates you can actually load. Faded ones are outside the reps you have logged, so they are less sure.";
 const HOW_MATCHED_EFFORT =
   "Compares your estimated 1RM only across sets you took at the same RIR (RPE counts too: RIR = 10 − RPE), so progress shows up even when you never max out. Uses the RIR you log most often for this exercise; needs 2 or more sessions at the same RIR.";
 const HOW_E1RM =
@@ -40,7 +40,8 @@ function RepMaxes({ name, rows, picked, onPick }) {
     <>
       <div className="rm" role="group" aria-label={`Rep maxes for ${name}`}>
         {rows.map((r, i) => {
-          const load = roundToPlate(r.weight, loadWeightUnit());
+          /* The 1 is the 1RM guess itself, the same number the graph and Records say. */
+          const load = r.reps === 1 ? Math.round(r.weight) : roundToPlate(r.weight, loadWeightUnit());
           return (
             <button
               key={r.reps}
@@ -49,7 +50,7 @@ function RepMaxes({ name, rows, picked, onPick }) {
               aria-pressed={picked === r.reps}
               aria-label={`${r.reps} ${r.reps === 1 ? "rep" : "reps"}, about ${formatWeight(load)}`}
               style={{ "--row": i }}
-              onClick={() => onPick(r.reps, { name, reps: r.reps, weight: load })}
+              onClick={() => onPick(r.reps, { name, reps: r.reps, weight: load }, r.reps === 1 ? "1RM guess" : `${r.reps} rep max guess`)}
             >
               <span>
                 <b>{plainWeight(load)}</b>
@@ -61,8 +62,7 @@ function RepMaxes({ name, rows, picked, onPick }) {
         })}
       </div>
       <p className="lp__hint">
-        Reps. Tap one to load it.{rows.some((r) => r.extrapolated) ? " Faded ones are a guess." : ""}{" "}
-        <HowCalculatedButton title="Rep maxes" copy={HOW_REP_MAXES} />
+        Tap one to load it. <HowCalculatedButton title="Rep maxes" copy={HOW_REP_MAXES} />
       </p>
     </>
   );
@@ -99,7 +99,7 @@ function Records({ name, prs, sets, lit, picked, onPick }) {
               type="button"
               className={lit === r.id ? "is-landed" : ""}
               aria-pressed={picked === r.id}
-              onClick={() => onPick(r.id, r.target)}
+              onClick={() => onPick(r.id, r.target, r.id === "e1rmPR" ? "best 1RM guess" : `${r.label.toLowerCase()}, ${day(r.pr.performedAt)}`)}
             >
               <span>{r.label}</span>
               <b>{r.value ?? setText(r.pr)}</b>
@@ -153,7 +153,8 @@ function SetsAWeek({ detail, weeks }) {
 /** One lift from the list. `row`: its row there (lib/liftGroups.js), or undefined when the list has none. */
 export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const [got, setGot] = useState({ detail: null, error: null });
-  const [picked, setPicked] = useState(null);
+  const [pick, setPick] = useState(null); // what was tapped: { key, target, note }
+  const picked = pick?.key ?? null;
   const [graph, setGraph] = useState(null); // null: the one it opened on
   /* Grown out of its row, the graph is already drawn. */
   const [grown, setGrown] = useState(() => document.documentElement.dataset.morph != null);
@@ -182,9 +183,9 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restKey says when `rest` changes
   }, [lift, restKey]);
 
-  const load = (key, target) => {
+  const load = (key, target, note) => {
     const off = picked === key;
-    setPicked(off ? null : key);
+    setPick(off ? null : { key, target, note });
     setArenaPick({ target: off ? rest : target });
   };
 
@@ -257,11 +258,17 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     },
     { id: "sets", label: "Sets a week", body: detail ? <SetsAWeek detail={detail} weeks={weeks} /> : wait },
   ];
-  const gain = row?.gain && Math.round(row.gain.delta) !== 0 ? row.gain : null;
+  /* The number up here is the set standing on the platform, so a tap changes it. */
+  const held = pick && setText(pick.target) !== (top ? setText(top) : "") ? pick : null;
+  const gain = !held && row?.gain && Math.round(row.gain.delta) !== 0 ? row.gain : null;
   let big = rest ? setText(rest) : "";
   if (top) big = setText(top);
   let note = rest ? "heaviest ever" : "";
   if (top) note = row.gain ? gainBasis(row.gain, st) : "top set";
+  if (held) {
+    big = setText(held.target);
+    note = held.note;
+  }
 
   return (
     <LiftFrame
@@ -272,7 +279,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       note={
         <>
           {note}
-          {top && row.gain?.kind === "effort" ? (
+          {top && !held && row.gain?.kind === "effort" ? (
             <>
               {" "}
               <HowCalculatedButton title="Same effort" copy={HOW_MATCHED_EFFORT} />
@@ -284,7 +291,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       first={record ? "records" : "graph"}
       onTab={() => {
         setGrown(false);
-        setPicked(null);
+        setPick(null);
         setArenaPick({ target: rest });
       }}
     />

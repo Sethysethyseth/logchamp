@@ -97,9 +97,10 @@ function computeRepTargets(bestE1rm, loggedRepRange) {
   if (bestE1rm === null) return null;
   return REP_TARGET_LADDER.map((reps) => ({
     reps,
-    // Inverted Epley; raw (round2 for payload noise only) - plate rounding
+    // Inverted Epley, and at one rep the 1RM itself (as in estimateOneRepMax), so
+    // the 1 here never disagrees with bestE1rm. Raw (round2 for payload noise only) - plate rounding
     // is a client concern because it depends on the display-unit pref.
-    weight: round2(bestE1rm / (1 + reps / 30)),
+    weight: round2(reps === 1 ? bestE1rm : bestE1rm / (1 + reps / 30)),
     extrapolated:
       loggedRepRange === null ||
       reps < loggedRepRange.min ||

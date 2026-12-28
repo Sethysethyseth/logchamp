@@ -16,6 +16,7 @@ function WhatsNewReleaseHeader({ release, headingId }) {
   );
 }
 
+/** No tagline: the release's own message stands there. */
 function WhatsNewNoteHeader({ release, headingId }) {
   return (
     <header className="whats-new-note__header">
@@ -25,8 +26,8 @@ function WhatsNewNoteHeader({ release, headingId }) {
         </h1>
         <p className="whats-new-note__date muted">{formatReleaseDate(release.date)}</p>
       </div>
-      {release.tagline ? (
-        <p className="whats-new-release__tagline muted">{release.tagline}</p>
+      {(release.tagline ?? release.hello) ? (
+        <p className="whats-new-release__tagline muted">{release.tagline ?? release.hello}</p>
       ) : null}
     </header>
   );

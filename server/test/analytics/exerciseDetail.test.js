@@ -198,6 +198,8 @@ describe("buildExerciseDetail", () => {
     const at5 = detail.repTargets.find((t) => t.reps === 5);
     expect(at5.weight).toBe(round2(300 / (1 + 5 / 30))); // 257.14
     expect(at5.extrapolated).toBe(false);
+    // One rep IS the 1RM: the rep maxes and the 1RM graph say the same number.
+    expect(detail.repTargets.find((t) => t.reps === 1).weight).toBe(detail.bestE1rm);
 
     const flagged = detail.repTargets.filter((t) => t.extrapolated).map((t) => t.reps);
     expect(flagged).toEqual([1, 3, 10, 12, 15]);
