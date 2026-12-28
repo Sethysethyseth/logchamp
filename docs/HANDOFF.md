@@ -1,5 +1,11 @@
 # HANDOFF - current state
 
+> **Dec 28, 2026 (cloud): NEXT WAVE, PLANNING. Docs only, no app code changed.** Seth wants to start with History + Library in
+> one tab and Analytics split in two; later the home screen workout card, then audio logging.
+> - **Five tabs preview** waiting for his notes: Home | Lifts | Muscles | Training | Profile. Link, what goes where and known gaps:
+>   `docs/design/mocks/five-tabs/README.md`. It answers item 6 below. Do not build before he says yes.
+> - **39 missing gear models** waiting for his picks: `docs/design/mocks/gear-models/README.md`.
+
 **START HERE (next agent): THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
 Vercel prod live on it, checked by its text. No migration was needed. AI access now speaks to any AI that supports MCP, not just Claude.
 What is left, one at a time with Seth:
