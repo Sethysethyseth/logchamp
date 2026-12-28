@@ -158,11 +158,10 @@ export function ProfilePage() {
           <SettingsRow
             to="/profile/layout"
             title="Layout"
-            note="What's on Home and Analytics"
+            note="What's on Home"
             extra={
               <span className="settings-row__map">
                 <LayoutMap rows={layout.home} />
-                <LayoutMap rows={[...layout.analytics.top, ...layout.analytics.views.muscles]} accent="tiles" />
               </span>
             }
           />

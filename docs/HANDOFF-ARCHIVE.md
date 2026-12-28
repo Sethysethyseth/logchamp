@@ -1,3 +1,33 @@
+## Dec 26, 2026 wave note (moved from HANDOFF Dec 28, 2026)
+
+> **Dec 26, 2026 (desktop): the whole wave, one note.** On `main` since Dec 27, no migration. Full notes: archive, top entries.
+> - **Sunshine** (`SlopSun.jsx`): press him, rate the page 1 (slop) to 10 (wicked), note, send. Rows in `Feedback`, category
+>   `Slop`, read on `/dev/feedback` by reviewers. What is typed stays on the device (`slop-draft`, never sent by itself); a
+>   failed send waits in `slop-waiting` (`lib/slopDraft.js`).
+> - **Crowns:** every one can be thrown (AGENTS.md rule). A second finger never takes one, so a pinch on the scoreboard works.
+>   The finish crown lands on the arena board when its card is off screen, white while the board says SAVED, only on Home.
+> - **Back from `main`:** Execution says when a block is left out, hold the mouse to look closer, numbers roll after a swipe,
+>   the due muscle on the board, sets on the week card, arrow keys in the look picker, "Yours" on a saved palette.
+> - **A set that gets no answer** keeps what you typed, a changed set and a new one, and shows "A set didn't save / Try again"; Finish
+>   sends it first and will not close the workout without it (`unsavedRef`, `createFailuresRef`, `SessionDetailPage.jsx`). Leaving
+>   the page still loses it. Was silent on `main` too.
+> - **Waiting says so:** Analytics, History and Library glances (`useSkeletonWords`), login while the server wakes; a hall's
+>   board shows its name until its numbers are in (`known` in `hallLines`).
+> - **PRE-MAIN REVIEW: PASS WITH FIXES** (Dec 26 review of `main..dev`, then a last look at `d183c70..239cff8` by the cloud, Dec 27).
+>   The last look read that diff and tried saves without signal in a phone-size browser on a local copy. Found and fixed:
+>   - "Try again" tapped straight from the field put the OLD number back over the one just typed.
+>   - A NEW set that did not save was wiped off the screen (quick logs and block days), and Finish closed the workout without it.
+>   **`main` vs `dev`:** no fuller write-up exists, only item 2 above, "Back from `main`" and 8bcd5ec. Compared again: all of it
+>   holds (read in the code, not on a phone). One more loss, fixed: Strength says "same effort, 8 RPE" again for sets logged in RPE.
+>   Left for Seth: item 2 only.
+>   **Efficiency:** fixed: opening the app loaded every workout twice (`TabWarm.jsx`, `SessionsPage` `warm`). Later: `/sessions/mine`
+>   3x bigger, polled every 20 s; Analytics numbers fetched on every open, then again on arrival (`prefetchAnalytics.js`); a lift in
+>   Regular reads all sets twice (`analyticsAccess.js` `loadExerciseDetail`); a summary waits for its first queries before the
+>   all-time one (`loadSummary`, same on `main`); the Library warm-up repeats calls Home made; matching own lifts is slow once per
+>   server start (`exerciseController.js:265`); app code 943 -> 1,089 kB (gzip 273 -> 336), no page loads on demand.
+>   Also left: focus is not held inside the Start picker or the exercise sheet (same on `main`).
+> - **NOT checked:** a real phone, Safari, how the tune sounds, the phone keyboard over the note box, integration tests on the Dec 27 fixes (client only).
+
 ## ARCHIVED December 26, 2026 (desktop: sunshine, crowns, back from main, pre-main review slices)
 
 > **Dec 26, 2026 (desktop): the sunshine.** No migration. A cut-out in the top left of every page (it scrolls away with the page) except the

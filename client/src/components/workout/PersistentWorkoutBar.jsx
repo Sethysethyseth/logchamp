@@ -125,14 +125,9 @@ export function PersistentWorkoutBar() {
   // `:not(:has(...))` collapse follow the element).
   if (hiddenSessionId != null && hiddenSessionId === activeId) return null;
 
-  // Column the bar floats over. Default is the shared .container. Library and
-  // Training are narrower columns inside that container.
-  const column =
-    location.pathname === "/templates"
-      ? "library"
-      : location.pathname === "/profile/training"
-        ? "training"
-        : "container";
+  // Column the bar floats over. Default is the shared .container. Training
+  // is a narrower column inside that container.
+  const column = location.pathname === "/profile/training" ? "training" : "container";
 
   const offerDiscard = canOfferDiscard(activeSession);
   const count = loggedSetCount(activeSession);

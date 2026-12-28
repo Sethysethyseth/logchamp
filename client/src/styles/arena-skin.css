@@ -272,7 +272,6 @@ html[data-arena] #root .view-mode-toggle-buttons .btn:not(.btn-secondary) {
   color: var(--color-interactive-ink);
 }
 
-html[data-arena] #root .analytics-view-tabs,
 html[data-arena] #root .bk-segmented {
   border-color: var(--color-border);
   border-radius: 0;
@@ -280,38 +279,13 @@ html[data-arena] #root .bk-segmented {
   box-shadow: none;
 }
 
-html[data-arena] #root .analytics-view-tab,
 html[data-arena] #root .bk-segmented__option {
   border-radius: 0;
-}
-
-html[data-arena] #root .analytics-view-tabs > .mx-slide-ind {
-  border: 1px solid var(--color-interactive);
-  border-radius: 0;
-  background: var(--color-surface-2);
-  box-shadow: none;
-}
-
-html[data-arena] #root .analytics-view-tab.is-active {
-  color: var(--color-interactive-ink);
 }
 
 html[data-arena] #root .bk-segmented__option--selected {
   background: var(--color-surface-2);
   box-shadow: inset 0 0 0 1px var(--color-interactive);
-  color: var(--color-interactive-ink);
-}
-
-html[data-arena] #root .bk-lib-type-tab {
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-html[data-arena] #root .bk-lib-type-tab--active {
-  border-color: var(--color-interactive);
-  background: var(--color-surface-2);
   color: var(--color-interactive-ink);
 }
 
@@ -335,7 +309,6 @@ html[data-arena] #root .weekly-report__stat-value,
 html[data-arena] #root .stat-tile-value,
 html[data-arena] #root .profile-hub-stat-tile__value,
 html[data-arena] #root .history-row__day,
-html[data-arena] #root .week-strip__date,
 html[data-arena] #root .logger-live__clock,
 html[data-arena] #root .logger-live__count {
   font-family: var(--font-display);
@@ -351,8 +324,7 @@ html[data-arena] #root .stat-tile-label,
 html[data-arena] #root .profile-hub-stat-tile__label,
 html[data-arena] #root .session-set-field-label,
 html[data-arena] #root .logger-name__label,
-html[data-arena] #root .history-row__fact-label,
-html[data-arena] #root .week-strip__label {
+html[data-arena] #root .history-row__fact-label {
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 700;
@@ -434,25 +406,6 @@ html[data-arena] #root .bk-up-next__seg--current {
 }
 
 /* Week day lamps (prototype .lamps): square, dark well; trained = lit. */
-html[data-arena] #root .week-strip__day {
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: var(--color-bg);
-}
-
-html[data-arena] #root .week-strip__day--trained {
-  border-color: var(--color-accent-fill);
-  background: var(--color-accent-fill);
-}
-
-html[data-arena] #root .week-strip__day--trained .week-strip__label,
-html[data-arena] #root .week-strip__day--trained .week-strip__date {
-  color: var(--color-on-interactive);
-}
-
-html[data-arena] #root .week-strip__day--today {
-  border-color: var(--color-interactive);
-}
 
 html[data-arena] #root .session-set-pr-chip {
   border: 0;

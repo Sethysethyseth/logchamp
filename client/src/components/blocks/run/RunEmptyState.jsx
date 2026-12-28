@@ -23,7 +23,7 @@ export function RunEmptyState({
     <div className="bk-run-empty">
       <h2 className="bk-run-empty__title">No block running</h2>
       <p className="bk-run-empty__lede muted">
-        Start a block from your library to train week by week.
+        Start one of your blocks to train week by week.
       </p>
 
       {startable.length > 0 ? (

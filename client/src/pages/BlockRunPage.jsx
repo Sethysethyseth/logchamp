@@ -305,9 +305,9 @@ export function BlockRunPage() {
             <div className="bk-run-header-right">
               <Link
                 className="bk-run-edit-link"
-                to={`/analytics?block=${encodeURIComponent(payload.run.id)}`}
+                to={`/blocks?view=progress&block=${encodeURIComponent(payload.run.id)}`}
               >
-                Analytics
+                Progress
               </Link>
               <EditBlockLink blockId={payload.block?.id} />
               <div className="bk-run-menu">
@@ -371,7 +371,7 @@ export function BlockRunPage() {
               End &ldquo;{payload.block?.name || "this block"}&rdquo;?
             </p>
             <p className="muted small session-discard-confirm__body">
-              You can pick it up where you left off from your library.
+              You can pick it up where you left off from Blocks.
             </p>
             <div className="row session-discard-confirm__actions">
               <button
@@ -426,7 +426,7 @@ export function BlockRunPage() {
         ) : null}
 
         <p className="bk-run-library-link">
-          <Link to="/templates">Library</Link>
+          <Link to="/blocks">All blocks</Link>
         </p>
       </div>
     </div>

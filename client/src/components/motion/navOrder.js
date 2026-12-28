@@ -11,20 +11,21 @@
 export const NAV_SECTIONS = [
   { key: "home", label: "Home", to: "/", end: true },
   { key: "analytics", label: "Analytics", to: "/analytics", end: true },
-  { key: "history", label: "History", to: "/sessions", end: true },
-  { key: "library", label: "Library", to: "/templates", end: false },
+  { key: "blocks", label: "Blocks", to: "/blocks", end: false },
+  { key: "workouts", label: "Workouts", to: "/sessions", end: true },
   { key: "profile", label: "Profile", to: "/profile", end: false },
 ];
 
-const LIBRARY_PREFIXES = ["/templates", "/create-template", "/blocks"];
+const SAVED_PREFIXES = ["/templates", "/create-template"];
 
 /** Index into NAV_SECTIONS for a pathname, or -1 when the path is off-axis. */
 export function sectionIndexOf(pathname) {
   const p = String(pathname || "/");
   if (p === "/") return 0;
   if (p === "/analytics") return 1;
-  if (p === "/sessions" || p.startsWith("/sessions/")) return 2;
-  if (LIBRARY_PREFIXES.some((x) => p === x || p.startsWith(x + "/") || p.startsWith(x + "?"))) return 3;
+  if (p === "/blocks" || p.startsWith("/blocks/")) return 2;
+  if (p === "/sessions" || p.startsWith("/sessions/")) return 3;
+  if (SAVED_PREFIXES.some((x) => p === x || p.startsWith(x + "/"))) return 3;
   if (p === "/profile" || p.startsWith("/profile/")) return 4;
   return -1;
 }

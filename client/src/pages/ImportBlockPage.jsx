@@ -662,7 +662,7 @@ export function ImportBlockPage() {
         )}
 
         <div className="bk-import-exit">
-          <button type="button" className="btn btn-ghost" onClick={() => navigate("/templates")}>
+          <button type="button" className="btn btn-ghost" onClick={() => navigate("/blocks")}>
             Cancel
           </button>
         </div>

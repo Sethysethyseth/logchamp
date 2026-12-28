@@ -16,33 +16,11 @@
 }
 
 .analytics-page .analytics-card-head h2,
-.analytics-page .analytics-section-title,
-.analytics-page .ex-detail-title {
+.analytics-page .analytics-section-title {
   font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
-}
-
-.analytics-page .ex-detail-title {
-  font-size: 22px;
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
-}
-
-.analytics-page .ex-detail-panel--inline .ex-total-val {
-  font-size: 1.4rem;
-}
-
-.analytics-page .ex-detail-panel--inline .ex-top-set-row--headline .ex-top-set-val {
-  font-size: 1.2rem;
-}
-
-.analytics-page .ex-detail-support h3,
-.analytics-page .ex-pr-slot h3 {
-  font-size: 14px;
-  font-weight: 700;
-  margin: 0;
 }
 
 .analytics-page .stat-tile-label {
@@ -69,16 +47,11 @@
 /* -- One selected look: the sliding pill IS the selection. The buttons under
    it drop their own tint (critic #2 - "one selected token"). -- */
 
-.analytics-range-chips .range-chip.is-active,
 .chart-table-toggle .range-chip.is-active {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   color: var(--color-text);
-}
-
-.analytics-view-tabs {
-  --mx-ind-radius: 9px;
 }
 
 /* -- The view tabs follow you down the page (lib/pinnedTabs.js). They stick
@@ -98,13 +71,11 @@
   padding-block: 6px;
 }
 
-/* The second shadow fills the gap under the desktop's in-progress bar. */
+/* The shadow fills the gap under the desktop's in-progress bar. */
 .analytics-tabs[data-pinned] {
   --tabs-ground: var(--color-bg);
   background: var(--tabs-ground);
-  box-shadow:
-    0 1px 0 var(--color-border),
-    0 -10px 0 var(--tabs-ground);
+  box-shadow: 0 -10px 0 var(--tabs-ground);
 }
 
 html[data-arena] .analytics-tabs[data-pinned] {
@@ -139,26 +110,8 @@ html[data-arena] .analytics-tabs[data-pinned] {
   box-shadow: none;
 }
 
-.analytics-view-tab.is-active {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
 /* -- KPI tiles: the existing accent hairline (index.css .stat-tile::before)
    charges across as the number rolls. -- */
-
-.analytics-kpis .stat-tile::before {
-  transform-origin: left center;
-  animation: mx-charge var(--mx-count) var(--mx-ease-draw) both;
-  animation-delay: var(--mx-data-delay, 120ms);
-}
-
-/* The Top-gain arrow pops in once the number has landed. */
-.analytics-kpis .stat-tile-value--up::after {
-  animation: mx-pop 380ms var(--mx-ease-spring) both;
-  animation-delay: calc(var(--mx-data-delay, 120ms) + 600ms);
-}
 
 /* -- Meaning tokens (critic palette notes): "up" and "down" are never the
    accent, so a rising trend on crimson is not drawn in alarm red and a gain
@@ -176,8 +129,7 @@ html[data-arena] .analytics-tabs[data-pinned] {
 
 .analytics-page .st-delta--up,
 .analytics-page .st-matched--up,
-.analytics-page .st-compact-delta--up,
-.analytics-page .stat-tile-value--up {
+.analytics-page .st-compact-delta--up {
   color: var(--chart-up);
 }
 
@@ -201,7 +153,6 @@ html[data-arena] .analytics-tabs[data-pinned] {
 /* Bars and meters charge from the baseline. */
 .analytics-page .mv-bar,
 .analytics-page .meter-fill,
-.analytics-page .ex-rep-target-bar,
 .analytics-page .ex-weekly-volume-bar:not(.ex-weekly-volume-bar--empty) {
   transform-origin: left center;
   animation: mx-charge var(--mx-draw) var(--mx-ease-draw) both;
@@ -363,85 +314,6 @@ html[data-arena] .analytics-tabs[data-pinned] {
 /* Ghosts breathe (index.css .mx-ghost). The dashed frame around the empty
    surface stays still - only the silhouette moves. */
 
-/* Exercises roster (critic #5): the row is name + one hero number (top
-   set) with its range delta beneath; best e1RM moves into the meta line;
-   names wrap to two lines instead of truncating. The sparkline column
-   returns on wide screens only. */
-.analytics-page .exercise-roster-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "main hero";
-  align-items: center;
-  gap: 6px 12px;
-  padding: 10px 14px;
-  min-height: 56px;
-}
-
-.analytics-page .exercise-roster-main {
-  grid-area: main;
-}
-
-.analytics-page .exercise-roster-name {
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  font-size: 14px;
-}
-
-.analytics-page .exercise-roster-spark {
-  grid-area: spark;
-  display: none;
-}
-
-.analytics-page .exercise-roster-hero {
-  grid-area: hero;
-  display: grid;
-  gap: 1px;
-  text-align: right;
-  justify-items: end;
-}
-
-.analytics-page .exercise-roster-hero__value {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--color-text);
-  line-height: 1.15;
-}
-
-.analytics-page .exercise-roster-hero__delta {
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--color-text-secondary);
-}
-
-.analytics-page .exercise-roster-hero__delta.is-up {
-  color: var(--chart-up-text);
-}
-
-.analytics-page .exercise-roster-hero__delta.is-down {
-  color: var(--chart-down-text);
-}
-
-@media (min-width: 720px) {
-  .analytics-page .exercise-roster-row {
-    grid-template-columns: minmax(0, 1fr) 120px auto;
-    grid-template-areas: "main spark hero";
-    gap: 6px 16px;
-  }
-
-  .analytics-page .exercise-roster-spark {
-    display: block;
-  }
-}
-
 /* Inline exercise detail: short height/opacity open (MX reveal tokens).
    Closing unmounts instantly. Reduced-motion kills the reveal below. */
 @keyframes ax-ex-detail-open {
@@ -452,14 +324,6 @@ html[data-arena] .analytics-tabs[data-pinned] {
   to {
     opacity: 1;
     clip-path: inset(0 0 0 0);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .analytics-page .ex-detail-panel--inline {
-    /* backwards, not both: a held clip-path would keep clipping the ring
-       shadow and any popover inside the panel after the reveal ends. */
-    animation: ax-ex-detail-open var(--mx-reveal) var(--mx-ease-out-expo) backwards;
   }
 }
 
@@ -502,11 +366,8 @@ html[data-arena] .analytics-tabs[data-pinned] {
 
 @media (prefers-reduced-motion: reduce) {
   .analytics-page .page-title,
-  .analytics-kpis .stat-tile::before,
-  .analytics-kpis .stat-tile-value--up::after,
   .analytics-page .mv-bar,
   .analytics-page .meter-fill,
-  .analytics-page .ex-rep-target-bar,
   .analytics-page .ex-weekly-volume-bar,
   .analytics-page .mv-bar--stimulating::after,
   .analytics-page .balance-fill,
@@ -517,8 +378,7 @@ html[data-arena] .analytics-tabs[data-pinned] {
   .analytics-page .st-sparkline-dot-ring,
   .analytics-page .st-row .st-delta,
   .analytics-page .st-row .st-matched,
-  .analytics-page .st-sparkline-val,
-  .analytics-page .ex-detail-panel--inline {
+  .analytics-page .st-sparkline-val {
     animation: none;
     transition: none;
   }
@@ -529,11 +389,11 @@ html[data-arena] .analytics-tabs[data-pinned] {
 }
 
 /* A card that has not come on screen yet holds its data draw at the first
-   frame (AnalyticsPage.jsx sets data-hold, then data-seen once it is in
+   frame (useHoldUntilSeen.js sets data-hold, then data-seen once it is in
    view). Only what is inside the card waits: the card itself still rises in
    with the rest of the page. */
-.analytics-page [data-hold]:not([data-seen]) *,
-.analytics-page [data-hold]:not([data-seen]) *::before,
-.analytics-page [data-hold]:not([data-seen]) *::after {
+[data-hold]:not([data-seen]) *,
+[data-hold]:not([data-seen]) *::before,
+[data-hold]:not([data-seen]) *::after {
   animation-play-state: paused !important;
 }

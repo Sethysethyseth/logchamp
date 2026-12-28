@@ -27,6 +27,7 @@ html {
    finger, so nothing may scroll sideways or grow the document while it is
    off to one side: clip, never a scroll container (sticky keeps working). */
 html[data-tab-swipe] .app,
+html[data-slide] .app,
 html[data-mx-tab] .app {
   overflow-x: clip;
 }
@@ -61,8 +62,7 @@ html[data-arena] .mx-tab-ghost {
 
 .mx-tab-ghost .mv-bar,
 .mx-tab-ghost .meter-fill,
-.mx-tab-ghost .balance-fill,
-.mx-tab-ghost .ex-rep-target-bar {
+.mx-tab-ghost .balance-fill {
   transform: scaleX(0);
 }
 

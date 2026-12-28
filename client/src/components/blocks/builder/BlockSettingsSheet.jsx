@@ -118,7 +118,7 @@ export function BlockSettingsSheet({
             {publicNote ? <p className="bk-settings__hint">{PUBLIC_NOT_YET_MSG}</p> : null}
             {isDraft ? (
               <p className="bk-settings__hint">
-                Drafts stay private until you save them to your library.
+                Drafts stay private until you save them.
               </p>
             ) : null}
           </div>

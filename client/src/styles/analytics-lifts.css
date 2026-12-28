@@ -111,57 +111,6 @@
 
 /* -- Exercises roster: the gear picture joins the row -- */
 
-.analytics-page .exercise-roster-row.lift-roster-row {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "icon main hero";
-  gap: 6px 10px;
-}
-
-.lift-roster-row .gear-icon {
-  grid-area: icon;
-  margin-left: -6px;
-}
-
-.lift-roster-row .exercise-roster-main {
-  overflow-wrap: anywhere;
-}
-
 /* Phones: the numbers move under the name so the picture does not squeeze it. */
-@media (max-width: 479px) {
-  .analytics-page .exercise-roster-row.lift-roster-row {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "icon main"
-      "icon hero";
-    row-gap: 2px;
-  }
-
-  .analytics-page .lift-roster-row .exercise-roster-hero {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 2px 10px;
-    text-align: left;
-  }
-}
-
-@media (min-width: 720px) {
-  .analytics-page .exercise-roster-row.lift-roster-row {
-    grid-template-columns: auto minmax(0, 1fr) 120px auto;
-    grid-template-areas: "icon main spark hero";
-    gap: 6px 16px;
-  }
-}
-
-/* A gain of nothing is a word: keep it apart from the "same effort" label. */
-.lift-roster-row .lift-gain:not(.is-up):not(.is-down)::after {
-  content: " \00b7";
-}
 
 /* -- Opened lift: the history chart takes the whole width -- */
-
-.analytics-page .ex-detail-panel--inline > .ex-history-card {
-  grid-column: 1 / -1;
-  min-width: 0;
-}

@@ -132,10 +132,13 @@ laptop. GitHub redirects the old URL. Since Dec 25, 2026 the local folder is
   26, 2026). Any crown a user can see, on any screen, uses the one shared
   drawing (`PixelCrown.jsx`) and the one shared throw (`useCrownThrow.js`).
   A new crown ships throwable, or it does not ship.
-- Page layouts (Home, Analytics) are edited on the page through one shared
+- The Home layout is edited on the page through one shared
   editor, `client/src/components/board/`. What exists and what can never be
   hidden (`locked`) is the registry in `client/src/lib/screenLayout.js`;
   ids there are a stored contract. Never build a second editor.
+- A chart plays its entrance when you scroll to it (`useHoldUntilSeen.js`),
+  and never twice when you come Back to it (`data-still`). Keep both when
+  you touch a page with charts (Seth, Dec 28, 2026: never lose animations).
 - Scene layer is a fixed `body::before` (full-viewport, `z-index 0`); `#root`
   is `position: relative; z-index: 1` as the stacking fix - check anything
   rendered via portal (outside `#root`) against this.

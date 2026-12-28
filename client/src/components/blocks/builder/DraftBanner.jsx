@@ -23,7 +23,7 @@ export function DraftBanner({
       <div className="bk-draft-banner__lead">
         <Chip tone="accent">From your AI</Chip>
         <p className="bk-draft-banner__text">
-          Review this draft, then save it to your library.
+          Review this draft, then save it to your blocks.
         </p>
       </div>
       {needsConvert ? (

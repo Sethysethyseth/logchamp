@@ -1,6 +1,6 @@
 import { Navigate } from "react-router-dom";
 
-/** @deprecated Use Programs with the Community tab; kept for bookmarks and old links. */
+/** Kept for bookmarks and old links: other lifters' programs are on Blocks. */
 export function PublicTemplatesPage() {
-  return <Navigate to="/templates?area=community" replace />;
+  return <Navigate to="/blocks" replace />;
 }

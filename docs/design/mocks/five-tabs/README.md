@@ -1,7 +1,7 @@
-# Five tabs: Home | Analytics | Blocks | Workouts | Profile (proposal, round 5, Dec 28, 2026)
+# Five tabs: Home | Analytics | Blocks | Workouts | Profile (built Dec 28, 2026, from round 5)
 
-**Status: a preview for Seth, waiting for his yes. Nothing in the app changed.**
-Preview (private): https://claude.ai/artifact/GJFqn379sjXrRJU4MvxAAd
+**Status: BUILT in the app Dec 28, 2026 (Seth: "start building"). This page is the why; the code is the truth now.**
+The preview it was built from (private): https://claude.ai/artifact/GJFqn379sjXrRJU4MvxAAd
 It is the real client on saved answers from the staging `test` account, clock held at Dec 28, 2026.
 Nothing saves. The sunshine photo is left out on purpose.
 
@@ -14,7 +14,7 @@ arena, with the whole block as one graph on top of the lift by lift ones.
 Round 5: What's next and Each week are pictures you can tap, not text and a table; a weight stack shows what you added.
 History + Library in one tab is agreed.
 
-**Owed to Seth: he wants to critique some of the Analytics wording. Remind him before Analytics is built.**
+**Owed to Seth: he wants to critique some of the Analytics wording. Remind him.**
 
 ## What goes where
 
@@ -56,13 +56,10 @@ History + Library in one tab is agreed.
   motion: it just changes.
 - Tabs and views come in from the side you tapped toward (`slideIn.js`). Anything that opens grows (`Reveal.jsx`).
 
-## Known gaps if this is built
+## Known gaps
 
-- Custom exercises have no home yet: a "Yours" line in Lifts, or Find. Their edit cards still have to move from Library.
-- Old addresses need redirects: `/analytics?view=strength|exercises|execution`, `?scope=`, and `/templates`.
-- "Edit Analytics" is not in here; the stored section ids in `screenLayout.js` need a plan.
-- Copy that still says History, Library or Analytics (Profile > Layout, a finished one-time workout, the block page).
-- Not drawn: Blocks with no block running, and a brand new account.
+- Settled in the build: custom exercises live in Workouts > Saved, old addresses go on to their new place, no running block and a
+  brand new account are drawn, "Edit Analytics" is gone (`resolveAnalyticsLayout` in `screenLayout.js` is still there, unused by a page).
 - On short screens (under about 670 px of page) a panel can still need a small scroll.
 - Checked in Chromium only: phone sizes 360 to 412 px, desktop, Champ dark and light, Chill, Crimson, Iron, reduced motion.
   Not on a real phone or in Safari.

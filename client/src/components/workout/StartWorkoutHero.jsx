@@ -110,7 +110,7 @@ export function StartWorkoutHero({
     ? [
         shown.sets > 0 ? `${shown.sets} ${shown.sets === 1 ? "set" : "sets"}` : null,
         shown.minutes > 0 ? `${shown.minutes} min` : null,
-        "in History",
+        "in Workouts",
       ]
         .filter(Boolean)
         .join(" · ")

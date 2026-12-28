@@ -6,14 +6,14 @@ import { DashboardPage } from "./pages/DashboardPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { RegisterPage } from "./pages/RegisterPage.jsx";
 import { ConnectorLoginPage } from "./pages/ConnectorLoginPage.jsx";
-import { MyTemplatesPage } from "./pages/MyTemplatesPage.jsx";
+import { BlocksPage } from "./pages/BlocksPage.jsx";
 import { PublicTemplatesPage } from "./pages/PublicTemplatesPage.jsx";
 import { CreateTemplatePage } from "./pages/CreateTemplatePage.jsx";
 import { EditTemplatePage } from "./pages/EditTemplatePage.jsx";
 import { EditBlockTemplatePage } from "./pages/EditBlockTemplatePage.jsx";
 import { ImportBlockPage } from "./pages/ImportBlockPage.jsx";
 import { BlockRunPage } from "./pages/BlockRunPage.jsx";
-import { SessionsPage } from "./pages/SessionsPage.jsx";
+import { WorkoutsPage } from "./pages/WorkoutsPage.jsx";
 import { AnalyticsPage } from "./pages/AnalyticsPage.jsx";
 import { SessionDetailPage } from "./pages/SessionDetailPage.jsx";
 import { StartLogWorkoutPage } from "./pages/StartLogWorkoutPage.jsx";
@@ -64,7 +64,7 @@ export default function App() {
           path="/templates"
           element={
             <ProtectedRoute>
-              <MyTemplatesPage />
+              <Navigate to="/sessions?show=saved" replace />
             </ProtectedRoute>
           }
         />
@@ -116,6 +116,14 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/blocks"
+          element={
+            <ProtectedRoute>
+              <BlocksPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/templates/new" element={<Navigate to="/create-template" replace />} />
         <Route
           path="/log-workout"
@@ -129,7 +137,7 @@ export default function App() {
           path="/sessions"
           element={
             <ProtectedRoute>
-              <SessionsPage />
+              <WorkoutsPage />
             </ProtectedRoute>
           }
         />

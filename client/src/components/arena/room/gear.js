@@ -128,21 +128,28 @@ function pegs(weight, unit, x, y, z, t) {
 }
 
 /* A weight stack of 12 slabs of 20 lb. The pinned ones are bright and hang
-   `up` off the rest; an odd 10 sits on top as a half slab, and what is past the
-   whole stack hangs on the pin as plates. */
+   `up` off the rest; what is left over sits on top as small add-ons (10, 5,
+   2.5), so every step shows, and what is past the whole stack hangs on the pin
+   as plates. `at` is a slab's or an add-on's share of the weight, for `gained`. */
 const SLABS = 12;
 const SLAB = 3.75;
 function stack(z, weight, unit, top = 84, y0 = 5, up = 0) {
   const lb = inPounds(weight, unit);
-  const tens = Math.min(SLABS * 2, Math.round(lb / 10));
-  const on = Math.max(1, Math.floor(tens / 2));
+  const on = Math.max(1, Math.min(SLABS, Math.floor(lb / 20 + 0.01)));
   const o = [cyl([-3.2, 0, z], [-3.2, top, z], 0.5, "steel"), cyl([3.2, 0, z], [3.2, top, z], 0.5, "steel")];
   for (let i = 0; i < SLABS; i++) {
     const pinned = SLABS - i <= on;
-    const y = y0 + i * SLAB + (pinned ? up + 1 : 0);
-    o.push(box(-6.5, y, z - 3, 6.5, y + SLAB - 0.9, z + 3, pinned ? "paint" : "dark"));
+    const y = y0 + i * SLAB + (pinned ? up + 1.6 : 0);
+    o.push({ ...box(-6.5, y, z - 3, 6.5, y + SLAB - 0.9, z + 3, pinned ? "paint" : "dark"), at: pinned ? (SLABS - i) * 20 : null });
   }
-  if (tens % 2 && tens > 1) o.push(box(-4, y0 + SLABS * SLAB + up + 1, z - 2, 4, y0 + SLABS * SLAB + up + 2.6, z + 2, "steel"));
+  let left = on < SLABS ? lb - on * 20 : 0;
+  let y = y0 + SLABS * SLAB + up + 1.6;
+  for (const [size, half] of [[10, 4.6], [5, 3.4], [2.5, 2.3]]) {
+    if (left < size - 0.6) continue;
+    o.push({ ...box(-half, y, z - half * 0.55, half, y + 1.5, z + half * 0.55, "paint"), at: lb - left + size });
+    left -= size;
+    y += 1.9;
+  }
   const pin = y0 + (SLABS - on) * SLAB + 2.4 + up;
   let out = z + 6;
   for (const p of plateSizes(Math.max(0, lb - SLABS * 20) * 2, "lb", 0)) {
@@ -151,6 +158,19 @@ function stack(z, weight, unit, top = 84, y0 = 5, up = 0) {
   }
   o.push(cyl([0, pin, z + 3], [0, pin, out], 0.8, "steel"));
   return o;
+}
+
+/* What you added to a stack since `from` stands a shade brighter. It comes up
+   as the stack settles, one slab after another, and says nothing when there is
+   nothing new. */
+function gained(shapes, from, weight, unit, t) {
+  const [was, now] = [inPounds(from, unit), inPounds(weight, unit)];
+  if (!(was > 0) || now - was < 1) return shapes;
+  const fresh = shapes.filter((q) => q.at != null && q.at > was + 0.6);
+  return shapes.map((q) => {
+    const n = fresh.indexOf(q);
+    return n < 0 ? q : { ...q, glow: clamp01((t - 0.62 - n * 0.05) * 6) };
+  });
 }
 
 /* A padded board from `a` to `b` ([y, z] of its middle), made of rolls side by side so it can lean. */
@@ -795,7 +815,7 @@ function shade(shapes, cam, { W, H, oy = H / 2, pow = 1, fast = false, boards = 
       return l;
     }
     if (m === "dark") return 2 + dif * 1.4;
-    return m === "paint" ? 4.5 + dif * 3.7 + sp : 3 + dif * 2.6 + sp;
+    return m === "paint" ? 4.5 + dif * 3.7 + sp + (q.glow ?? 0) * 2.6 : 3 + dif * 2.6 + sp;
   };
 
   const V = new Float32Array(W * H).fill(-1);
@@ -921,13 +941,14 @@ function onPlatform(kind, shapes, s, pow, fast, turn) {
  * One lift's gear for a room seat, as a fine layer `{ x, y, w, h, steps, mask }`.
  * `t` 0..1 is the landing; `fast` skips smoothing while things move; `turn`
  * overrides how the gear stands (the New best card uses BEST_TURN). `act` 0..1
- * is one rep of the lift, for a tap.
+ * is one rep of the lift, for a tap. `from`: the weight you started at; on a
+ * stack, what is new since then stands brighter.
  * The layer is cached and shared: do not write to it.
  */
-export function gearLayer({ kind, weight, unit = "lb", t = 1, act = 0, seat: s, power = 1, fast = false, turn = null }) {
+export function gearLayer({ kind, weight, from = null, unit = "lb", t = 1, act = 0, seat: s, power = 1, fast = false, turn = null }) {
   const k = GEAR[kind] ? kind : "peg";
-  const key = JSON.stringify([k, weight, unit, t, act, seatKey(s), power, fast, turn]);
-  return cached(key, () => onPlatform(k, GEAR[k](weight, unit, t, act), s, power, fast, turn));
+  const key = JSON.stringify([k, weight, from, unit, t, act, seatKey(s), power, fast, turn]);
+  return cached(key, () => onPlatform(k, gained(GEAR[k](weight, unit, t, act), from, weight, unit, t), s, power, fast, turn));
 }
 
 /** The turn of the bar on the New best card. */

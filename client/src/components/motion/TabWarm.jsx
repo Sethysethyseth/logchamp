@@ -4,9 +4,9 @@ import { useActiveSession } from "../../context/ActiveSessionContext.jsx";
 import { prefetchAnalytics } from "../../lib/prefetchAnalytics.js";
 import { keepTabPicture, tabPicture, tabPictureDrops } from "../../lib/tabPictures.js";
 import { tabIndexOf } from "../../lib/tabSwipe.js";
-import { MyTemplatesPage } from "../../pages/MyTemplatesPage.jsx";
+import { BlocksPage } from "../../pages/BlocksPage.jsx";
 import { ProfilePage } from "../../pages/ProfilePage.jsx";
-import { SessionsPage } from "../../pages/SessionsPage.jsx";
+import { WorkoutsPage } from "../../pages/WorkoutsPage.jsx";
 
 /**
  * The first swipe to a tab shows its page too: once the app has settled, each
@@ -15,8 +15,8 @@ import { SessionsPage } from "../../pages/SessionsPage.jsx";
  * its page drives the arena, and its first visit has an entrance of its own.
  */
 const PAGES = [
-  ["/sessions", SessionsPage],
-  ["/templates", MyTemplatesPage],
+  ["/sessions", WorkoutsPage],
+  ["/blocks", BlocksPage],
   ["/profile", ProfilePage],
 ];
 const SETTLE_MS = 1500;

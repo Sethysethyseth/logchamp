@@ -60,7 +60,7 @@ export function CommunityProgramsSection() {
     setActingAction("clone");
     try {
       await templateApi.cloneTemplate(id);
-      navigate("/templates");
+      navigate("/sessions?show=saved");
     } catch (err) {
       setError(err);
     } finally {
@@ -75,7 +75,7 @@ export function CommunityProgramsSection() {
     setActingAction("clone");
     try {
       await blockTemplateApi.cloneBlockTemplate(id);
-      navigate("/templates");
+      navigate("/blocks");
     } catch (err) {
       setError(err);
     } finally {
@@ -94,7 +94,7 @@ export function CommunityProgramsSection() {
       const active = pickLatestActiveSession(sessions);
       if (active) {
         setError(
-          `You already have “${sessionDisplayTitle(active)}” in progress. Open it from Workout or History and finish or delete it before starting another workout.`
+          `You already have “${sessionDisplayTitle(active)}” in progress. Open it from Home or Workouts and finish or delete it before starting another workout.`
         );
         return;
       }

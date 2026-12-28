@@ -1,7 +1,7 @@
 import * as analyticsApi from "../api/analyticsApi.js";
 import { loadAnalyticsWeeks } from "./analyticsRangePref.js";
 import { loadAnalyticsScope } from "./analyticsScopePref.js";
-import { peekAnalytics, peekRuns, putAnalytics, putRuns } from "./analyticsSessionCache.js";
+import { peekAnalytics, peekIndex, peekRuns, putAnalytics, putIndex, putRuns } from "./analyticsSessionCache.js";
 import { sortRuns } from "./blockView.js";
 import { localDayRange } from "./dateRange.js";
 
@@ -11,12 +11,19 @@ import { localDayRange } from "./dateRange.js";
  */
 export async function prefetchAnalytics(current) {
   const weeks = loadAnalyticsWeeks();
-  const scope = loadAnalyticsScope() === "all" ? "all" : "regular";
+  const scope = loadAnalyticsScope() ?? "all";
   const jobs = [];
   if (peekRuns() == null) {
     jobs.push(analyticsApi.getBlockRuns().then((data) => current() && peekRuns() == null && putRuns(sortRuns(data?.runs))));
   }
-  if (loadAnalyticsScope() !== "blocks" && peekAnalytics(weeks, scope) == null) {
+  if (peekIndex() == null) {
+    jobs.push(
+      analyticsApi
+        .getExerciseIndex({ scope: "all" })
+        .then((data) => current() && peekIndex() == null && putIndex(data?.exercises ?? []))
+    );
+  }
+  if (peekAnalytics(weeks, scope) == null) {
     const { from, to } = localDayRange(weeks * 7);
     jobs.push(
       analyticsApi.getSummary({ from, to, scope }).then((data) => {

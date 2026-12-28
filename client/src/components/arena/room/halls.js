@@ -8,7 +8,7 @@
  * furniture is traced like the platform's gear. Each picture is one full view
  * wide (arenaEngine.js). Pure: no DOM, the same input always gives the same
  * picture, so a worker can draw them too (hallWorker.js). */
-import { box, cyl, gearLayer, paintLayer, shade } from "./gear.js";
+import { box, cyl, paintLayer, shade } from "./gear.js";
 import { drawConfetti, drawKeepsakes, LIGHTS, ROOF } from "./keepsakes.js";
 import { BAY, CROWN, FONT, makePix } from "./pix.js";
 import { GS, HD, drawRoom, project, upscale } from "./room.js";
@@ -249,7 +249,7 @@ function fan(P, { x, y, k, r, n, up, g }, crowned) {
 /** The way in to a place: the camera starts this much further back, its floor this many rows higher. */
 export const BACK = { zoom: 0.86, up: 4 };
 /* `push` 1 = where the camera stands, 0 = BACK. */
-const underSeat = ({ w, h, tilt, push = 1 }) => ({ w, h, tilt, yaw: 0, zoom: 1 - (1 - BACK.zoom) * (1 - push), oy: h - FLOOR_ROWS - BACK.up * (1 - push), closed: true });
+export const underSeat = ({ w, h, tilt, push = 1 }) => ({ w, h, tilt, yaw: 0, zoom: 1 - (1 - BACK.zoom) * (1 - push), oy: h - FLOOR_ROWS - BACK.up * (1 - push), closed: true });
 
 /* The first surface behind a pixel of a room `hw` to each side, its back wall
    at `zb`, under `roof`: [from, to, height] bands from the back wall forward. */
@@ -399,7 +399,7 @@ function weightRoom({ w, h, power, push }) {
   });
   for (let z = from; z <= to; z += 45) o.push(box(wall, 0, z - 1, wall + 3, 48, z + 1, "paint"));
   furnish(fine, s, o, power, (x) => x < wall + 34, true);
-  paintLayer(fine, gearLayer({ kind: "floor", weight: 225, seat: s, power, turn: -24 }));
+  // the mat is left empty: what stands on it is the engine's (arenaEngine.js rackLayer)
   return { fine };
 }
 
@@ -505,10 +505,11 @@ function hang(name, { w, h, lines, cells, earned }) {
 }
 
 /** Put what hangs in a room (`drawHall(...).hung`) over a fine picture of it, from room row `from` down. `bare`: without the board's crown. */
-export function hangOver(fine, hung, from = 0, bare = false) {
+export function hangOver(fine, hung, from = 0, bare = false, drop = 0) {
   const [x0, x1] = [Math.round(hung.w / 2) - 4, Math.round(hung.w / 2) + 4];
   for (let j = from * GS; j < fine.h; j++) {
-    const row = (j / GS) | 0;
+    const row = ((j / GS) | 0) - drop;
+    if (row < 0) continue;
     const crown = bare && row >= hung.crown && row < hung.crown + CROWN.length;
     for (let i = 0; i < fine.w; i++) {
       const col = (i / GS) | 0;
@@ -571,7 +572,7 @@ export function drawHall(name, { w, h, power = 1, lines, cells = null, crowd = [
   fine.crown = fine.hung.crown;
   crowns.board = under(fine, (Math.round(w / 2) - 4) * GS, fine.crown * GS, CROWN[0].length * GS, CROWN.length * GS);
   fine.crowns = crowns;
-  hangOver(fine, fine.hung);
+  if (name !== "library") hangOver(fine, fine.hung); // the engine hangs the weight room's, over what stands on its mat
   fine.heads = heads;
   fine.cat = cat;
   fine.bulbs = bulbs;

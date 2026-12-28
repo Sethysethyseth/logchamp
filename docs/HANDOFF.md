@@ -1,14 +1,25 @@
 # HANDOFF - current state
 
-> **Dec 28, 2026 (cloud): NEXT WAVE, PLANNING. App code: only the editor fix below.** Seth wants to start with History + Library in
-> one tab and Analytics split in two; later the home screen workout card, then audio logging.
-> - **Five tabs preview, round 5,** waiting for his yes: Home | Analytics (Lifts, Muscles) | Blocks (Up next, Progress) | Workouts | Profile.
->   Block progress sits in the Blocks tab, in the weight room, with one graph for the whole block; weight stacks light up what you added. Link, what goes where and known
->   gaps: `docs/design/mocks/five-tabs/README.md`. It answers item 6 below. Do not build before he says yes.
-> - **Page editor fix, on `dev` (app code, `EditBoard.jsx`):** while editing Home or Analytics, hidden cards list under everything
->   that shows. Their saved place is untouched, so Show puts a card back where it was. SMOKE: Edit Home, move a card to the end.
-> - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28). Bring it up before Analytics is built.
-> - **39 missing gear models:** Seth said yes to all but the high cable (Dec 28). An agent is polishing them and adding 38 to the app: `docs/design/mocks/gear-models/README.md`.
+> **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
+> Home | Analytics (Lifts, Muscles) | Blocks (Up next, Progress) | Workouts (History, Saved) | Profile. What goes where and why:
+> `docs/design/mocks/five-tabs/README.md`.
+> - **Code:** `pages/{AnalyticsPage,BlocksPage,WorkoutsPage}.jsx`, `components/{lifts,workouts,blocks/progress}/`, `styles/five-tabs.css`.
+>   A row growing into its lift: `components/motion/{morph,useOpenLift}.js` (`data-vt` names the pieces). Charts wait until you
+>   scroll to them: `useHoldUntilSeen.js` (`whenSeen`), now on Home's week too.
+> - **Old addresses go on:** `/templates` -> `/sessions?show=saved`; Analytics' `scope=blocks` or `block=` -> Blocks, Progress;
+>   `view=execution` -> Saved.
+> - **Gone on purpose:** Analytics' own Edit (lists fold instead; Edit Home stays), its four number tiles, its Table buttons on
+>   muscles and strength, Library's visibility filter, Home's separate day strip. Home starts with Beat last time, Highlights and
+>   Recent hidden (Edit Home brings them back); a layout someone already saved is kept.
+> - **Checked** in Chromium with saved answers from the staging `test` account: 360, 412 and 1280 px, four palettes, no block / no
+>   workouts / failed calls, reduced motion, films of every entrance. **NOT checked:** a real phone, Safari, real writes from the new pages.
+> - **SMOKE (staging):** tap a lift in the middle of the list, then Back (same place, no redraw); Muscles bars charge with the bright
+>   tip, tap one; Blocks > Progress, tap the big graph, then a lift, all three tabs; Home > This week, tap each number, then a row;
+>   start the next block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs.
+> - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28).
+> - What's New has no entry for this yet: write it at "push to main".
+> - **Next in this wave:** 38 gear models (drawn, being reviewed: `docs/design/mocks/gear-models/README.md`), then the lock screen
+>   workout card, then audio logging.
 
 **START HERE (next agent): THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
 Vercel prod live on it, checked by its text. No migration was needed. AI access now speaks to any AI that supports MCP, not just Claude.
@@ -22,40 +33,11 @@ What is left, one at a time with Seth:
 5. **The sunshine** is an edited photo of LeBron James, live on prod, in a PUBLIC repo; Seth calls it temporary. The old tour's files
    are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`, `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`,
    the `tour` block in `whatsNew.js`): delete on his OK.
-6. **Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by "like Mississippi Muscle"?
-   Do the tabs need to START higher (four number tiles sit above them)? Where should Regular / Blocks / Everything and the week
-   buttons go? That last one is his "another problem": agree a design before building. Code: `AnalyticsPage.jsx`
-   (`LayoutViewTabs`), `lib/pinnedTabs.js`.
+6. **Analytics tabs:** settled by the five tabs (above).
 7. **PR 25 (connector)** has a migration: "migrate prod" before it ever reaches `main`; merging to `dev` migrates staging.
 Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
 
-> **Dec 26, 2026 (desktop): the whole wave, one note.** On `main` since Dec 27, no migration. Full notes: archive, top entries.
-> - **Sunshine** (`SlopSun.jsx`): press him, rate the page 1 (slop) to 10 (wicked), note, send. Rows in `Feedback`, category
->   `Slop`, read on `/dev/feedback` by reviewers. What is typed stays on the device (`slop-draft`, never sent by itself); a
->   failed send waits in `slop-waiting` (`lib/slopDraft.js`).
-> - **Crowns:** every one can be thrown (AGENTS.md rule). A second finger never takes one, so a pinch on the scoreboard works.
->   The finish crown lands on the arena board when its card is off screen, white while the board says SAVED, only on Home.
-> - **Back from `main`:** Execution says when a block is left out, hold the mouse to look closer, numbers roll after a swipe,
->   the due muscle on the board, sets on the week card, arrow keys in the look picker, "Yours" on a saved palette.
-> - **A set that gets no answer** keeps what you typed, a changed set and a new one, and shows "A set didn't save / Try again"; Finish
->   sends it first and will not close the workout without it (`unsavedRef`, `createFailuresRef`, `SessionDetailPage.jsx`). Leaving
->   the page still loses it. Was silent on `main` too.
-> - **Waiting says so:** Analytics, History and Library glances (`useSkeletonWords`), login while the server wakes; a hall's
->   board shows its name until its numbers are in (`known` in `hallLines`).
-> - **PRE-MAIN REVIEW: PASS WITH FIXES** (Dec 26 review of `main..dev`, then a last look at `d183c70..239cff8` by the cloud, Dec 27).
->   The last look read that diff and tried saves without signal in a phone-size browser on a local copy. Found and fixed:
->   - "Try again" tapped straight from the field put the OLD number back over the one just typed.
->   - A NEW set that did not save was wiped off the screen (quick logs and block days), and Finish closed the workout without it.
->   **`main` vs `dev`:** no fuller write-up exists, only item 2 above, "Back from `main`" and 8bcd5ec. Compared again: all of it
->   holds (read in the code, not on a phone). One more loss, fixed: Strength says "same effort, 8 RPE" again for sets logged in RPE.
->   Left for Seth: item 2 only.
->   **Efficiency:** fixed: opening the app loaded every workout twice (`TabWarm.jsx`, `SessionsPage` `warm`). Later: `/sessions/mine`
->   3x bigger, polled every 20 s; Analytics numbers fetched on every open, then again on arrival (`prefetchAnalytics.js`); a lift in
->   Regular reads all sets twice (`analyticsAccess.js` `loadExerciseDetail`); a summary waits for its first queries before the
->   all-time one (`loadSummary`, same on `main`); the Library warm-up repeats calls Home made; matching own lifts is slow once per
->   server start (`exerciseController.js:265`); app code 943 -> 1,089 kB (gzip 273 -> 336), no page loads on demand.
->   Also left: focus is not held inside the Start picker or the exercise sheet (same on `main`).
-> - **NOT checked:** a real phone, Safari, how the tune sounds, the phone keyboard over the note box, integration tests on the Dec 27 fixes (client only).
+(The Dec 26 wave note, with its review and what was left for later, moved to the archive on Dec 28.)
 
 **New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half
 way through a tab swipe and an arena pull; airplane mode, log a set, tap Finish, signal back, Try again; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.

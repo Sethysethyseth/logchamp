@@ -115,7 +115,7 @@ export function EditTemplatePage() {
         useRPE,
         exercises,
       });
-      navigate("/templates");
+      navigate("/sessions?show=saved");
     } catch (err) {
       setError(err);
     } finally {
@@ -133,8 +133,8 @@ export function EditTemplatePage() {
     return (
       <div className="stack">
         <ErrorMessage error={error} />
-        <Link className="btn" to="/templates">
-          Back to templates
+        <Link className="btn" to="/sessions?show=saved">
+          Back to saved workouts
         </Link>
       </div>
     );
@@ -147,7 +147,7 @@ export function EditTemplatePage() {
           <h1>Edit workout template</h1>
           <p className="muted">Update exercises{PUBLIC_PROGRAMS ? " and visibility" : ""}; changes apply to this template only.</p>
         </div>
-        <Link className="btn btn-secondary" to="/templates">
+        <Link className="btn btn-secondary" to="/sessions?show=saved">
           Cancel
         </Link>
       </div>
