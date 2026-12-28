@@ -127,11 +127,11 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     setPick(null);
     setArenaPick({ target: rest });
   };
-  const show = (key, target, note) => {
+  const load = (key, target, note) => {
+    if (picked === key) return reset();
     setPick({ key, target, note });
     setArenaPick({ target });
   };
-  const load = (key, target, note) => (picked === key ? reset() : show(key, target, note));
 
   const top = st?.topSet;
   const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight })) : [];
@@ -196,7 +196,6 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
           lit={record}
           picked={picked}
           onPick={load}
-          onShow={show}
         />
       ) : (
         wait
