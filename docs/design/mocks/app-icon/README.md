@@ -37,3 +37,17 @@ and numpy). Champ uses the nine blues sampled from `champ-live.png`.
 
 Still to make with the phone app: Android's foreground / background pair (mark inside the middle 66 of 108) and a
 1024 px one for Apple.
+
+## TODO: people who already have LogChamp on their home screen (Seth, Dec 28)
+He wants them to get the new icon too, if there is a way. Looked up Dec 28, from other sites, NOT tried on a phone:
+- **iPhone:** the icon is set when it is added and does not change (WebKit bug 216197, open). Remove and add again.
+- **Android, installed as an app:** Chrome checks the manifest about daily and swaps the icon by itself, later.
+  `about://webapks` in Chrome shows it and can force a check.
+- **Android, likely most of ours:** the manifest had no icons until Dec 28, so Chrome probably made a plain shortcut, which
+  would not update. Our guess, check it on Seth's Pixel first (is LogChamp listed in `about://webapks`?).
+- **Computer:** newer Chrome asks the person to review a new icon.
+
+Idea: one line in What's New, only for people who opened LogChamp from the home screen (`display-mode: standalone`, or
+`navigator.standalone` on iPhone): "New icon. To get it, remove LogChamp and add it again." Before telling anyone that: removing it
+can sign them out and drop what is kept on that phone (theme, layout, a set that has not saved), so say so, and never
+show it during a workout.
