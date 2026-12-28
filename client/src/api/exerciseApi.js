@@ -32,6 +32,9 @@ export function deleteCustomExercise(id) {
   return http(`/exercises/custom/${id}`, { method: "DELETE" });
 }
 
-export function getSimilarExercise(name) {
-  return http(`/exercises/similar?${new URLSearchParams({ name }).toString()}`);
+/** `similar`: a lift to copy muscles from. `existing`: the lift this name already is. */
+export function getSimilarExercise(name, { excludeId = null } = {}) {
+  const params = new URLSearchParams({ name });
+  if (excludeId != null) params.set("excludeId", String(excludeId));
+  return http(`/exercises/similar?${params.toString()}`);
 }

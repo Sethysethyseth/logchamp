@@ -2,7 +2,8 @@
 
 `exercise-search-terms.json` lists other names people type for a lift the
 catalog calls something else. SEARCH ONLY: it helps a lift show up, and the
-lifter still taps it. It never decides what a typed name counts toward; that is
+lifter still taps it. Since Dec 28, 2026 a term also stops a custom exercise of
+that name from being made (`sameLift.js`). It never decides what a typed name counts toward; that is
 `exercise-aliases.json`, which has stricter rules. Change this file in the same
 commit as the JSON. OK'd by Seth, Dec 22, 2026.
 

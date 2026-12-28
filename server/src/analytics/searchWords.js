@@ -2,6 +2,7 @@
  * How exercise SEARCH reads words. Search only: the resolver, which decides
  * what a logged name counts toward, keeps its own exact rules
  * (exercise-aliases-rationale.md: never fuzzy) and must not use this file.
+ * sameLift.js uses it too, to stop a duplicate custom exercise.
  */
 
 const SHORTHAND = {

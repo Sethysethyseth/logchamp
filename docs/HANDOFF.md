@@ -1,5 +1,13 @@
 # HANDOFF - current state
 
+> **Dec 28, 2026 (cloud): no custom copy of a lift that already exists (Seth). Part of the next release below. No migration.**
+> Exact names and aliases were refused already; now so is the same lift said another way ("Incline DB press", "Hack Squat Machine",
+> "Cable Lateral Raise"), from the catalog or your own list, on create and rename. `server/src/analytics/sameLift.js` (whole words only:
+> typos and extra words still pass), sent to the sheet as `existing` on `/exercises/similar`. Custom exercises made before are left alone,
+> and what logged names count toward did not change.
+> - **SMOKE (staging):** in a workout type "Hack Squat Machine", tap "Not tracked - add?": it offers Hack Squat, tap "Use it". A made-up
+>   name still saves. Saved > Your own exercises > Edit: renaming one to "Incline DB press" is refused.
+
 > **Dec 28, 2026 (cloud): THE NEXT RELEASE IS ON `dev` AND STAGING, not on prod. No migration, no new packages.** The five tabs, 39 gear
 > models, the app icon, and Seth's critique of the lift page (PRs 34 to 47). Why each thing is where it is:
 > `docs/design/mocks/five-tabs/README.md`, `docs/design/mocks/gear-models/README.md`. Code map and what was checked: archive, top entry.
@@ -157,6 +165,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## Stowed (none authored)
 
+- **More depth in exercise / muscle group tracking** (Seth, Dec 28: "potentially", for later). Today: 17 muscles, each main or assists
+  on a custom exercise. Not scoped: ask him what he wants to see before designing.
 - **Swap an exercise for today on a block day** - PARKED by Seth.
 - **Public programs** - hidden Dec 22 (Seth): `client/src/lib/featureFlags.js`
   `PUBLIC_PROGRAMS = false`; flip it to work on sharing. The server lists work,

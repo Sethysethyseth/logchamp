@@ -193,6 +193,37 @@ describe("custom exercises API", () => {
     expect(res.body.error).toMatch(/already tracked as/);
   });
 
+  test("a lift said another way is refused, on create and on rename", async () => {
+    const agent = request.agent(app);
+    await registerAndLogin(agent, {
+      email: "exercises-custom-same@example.com",
+      password: "password123",
+    });
+    const muscles = { chest: "primary" };
+
+    const res = await agent.post("/exercises/custom").send({ name: "Incline DB press", muscles });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("already tracked as Incline Dumbbell Press");
+
+    const made = await agent.post("/exercises/custom").send({ name: "Zercher Stair Carry", muscles });
+    expect(made.status).toBe(201);
+    const { id } = made.body.userExercise;
+    const again = await agent.post("/exercises/custom").send({ name: "Stair Carry Zercher", muscles });
+    expect(again.status).toBe(400);
+
+    const asked = (query) => agent.get("/exercises/similar").query(query);
+    expect((await asked({ name: "Stair Carry Zercher" })).body.existing).toEqual({
+      name: "Zercher Stair Carry",
+      exerciseId: null,
+      userExerciseId: id,
+    });
+    expect((await asked({ name: "Stair Carry Zercher", excludeId: id })).body.existing).toBeNull();
+
+    const patch = (name) => agent.patch(`/exercises/custom/${id}`).send({ name });
+    expect((await patch("Hack Squat Machine")).status).toBe(400);
+    expect((await patch("Stair Carry Zercher")).status).toBe(200);
+  });
+
   test("user B cannot see or delete user A's custom exercise", async () => {
     const agentA = request.agent(app);
     const agentB = request.agent(app);

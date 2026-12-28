@@ -102,6 +102,12 @@ export const RELEASES = [
         ],
       },
       {
+        heading: "Your own exercises",
+        body: [
+          "If you add an exercise LogChamp already has under another name, it shows you that one to use instead, so your sets stay together. The ones you already made are left alone.",
+        ],
+      },
+      {
         heading: "Getting the new icon",
         body: [
           "If LogChamp is already on your home screen, you may still see the old icon. Some Android phones change it by themselves after a while.",

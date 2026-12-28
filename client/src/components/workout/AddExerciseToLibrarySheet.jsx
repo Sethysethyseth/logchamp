@@ -206,7 +206,7 @@ function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Is this name already a lift?
+  // Is this name already a lift, and if not, which one is it most like?
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(
@@ -214,13 +214,18 @@ function Sheet({
         if (!trimmedName) {
           setMatches({ rows: [], fuzzy: false });
           setTracked(null);
+          setSimilar(null);
+          setSimilarFor("");
           return;
         }
-        const [found, resolved] = await Promise.all([
+        const [found, resolved, like] = await Promise.all([
           canUseExisting
             ? exerciseApi.searchExercises(trimmedName, { limit: MATCH_LIMIT }).catch(() => null)
             : null,
           exerciseApi.resolveExerciseNames([trimmedName]).catch(() => null),
+          exerciseApi
+            .getSimilarExercise(trimmedName, { excludeId: isEdit ? exerciseId : null })
+            .catch(() => null),
         ]);
         if (cancelled) return;
         setMatches({ rows: found?.results ?? [], fuzzy: Boolean(found?.fuzzy) });
@@ -229,7 +234,17 @@ function Sheet({
           isEdit &&
           row?.source === "userExercise" &&
           Number(row.userExerciseId) === Number(exerciseId);
-        setTracked(row?.resolved && row.canonicalName && !isItself ? row : null);
+        const same = like?.existing;
+        if (row?.resolved && row.canonicalName && !isItself) setTracked(row);
+        else if (same) {
+          setTracked({
+            canonicalName: same.name,
+            catalogId: same.exerciseId,
+            userExerciseId: same.userExerciseId,
+          });
+        } else setTracked(null);
+        setSimilar(like?.similar ?? null);
+        setSimilarFor(trimmedName);
         setReady(true);
       },
       trimmedName === startName ? 0 : LOOKUP_DELAY_MS
@@ -239,25 +254,6 @@ function Sheet({
       clearTimeout(timer);
     };
   }, [trimmedName, startName, canUseExisting, isEdit, exerciseId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(
-      async () => {
-        const data = trimmedName
-          ? await exerciseApi.getSimilarExercise(trimmedName).catch(() => null)
-          : null;
-        if (cancelled) return;
-        setSimilar(data?.similar ?? null);
-        setSimilarFor(trimmedName);
-      },
-      trimmedName === startName ? 0 : LOOKUP_DELAY_MS
-    );
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [trimmedName, startName]);
 
   function tapMuscle(muscle) {
     setPicked(true);
@@ -398,6 +394,9 @@ function Sheet({
             <div className="add-exercise-library-sheet__already-tracked">
               <p className="small">
                 You already have this one: <strong>{tracked.canonicalName}</strong>
+                {isCompleted
+                  ? ". To count these sets, reopen the workout and change the name to it."
+                  : null}
               </p>
               {canUseExisting ? (
                 <button
