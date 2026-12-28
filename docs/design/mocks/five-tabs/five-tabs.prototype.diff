@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index f4b5ee2..5125022 100644
+index f4b5ee2..336aba7 100644
 --- a/index.html
 +++ b/index.html
 @@ -1,22 +1,21 @@
@@ -12,7 +12,7 @@ index f4b5ee2..5125022 100644
 -    <link rel="manifest" href="/manifest.webmanifest" />
 -    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 +    <title>LogChamp five tabs</title>
-+    <meta name="claude:search" content="Clickable preview of a proposed LogChamp layout with five tabs: Home, Analytics, Blocks, Workouts and Profile. Analytics has two calm views, Lifts and Muscles, and each lift opens on its own page. Blocks get their own tab, and Workouts joins history and saved workouts. Runs on saved test data, and nothing saves." />
++    <meta name="claude:search" content="Clickable preview of a proposed LogChamp layout with five tabs: Home, Analytics, Blocks, Workouts and Profile. Analytics has three views, Lifts, Muscles and Blocks. Every lift shows a small graph and grows onto the platform when tapped, with its records, rep maxes and sets on one screen. Blocks get their own tab, and Workouts joins history and saved workouts. Runs on saved test data, and nothing saves." />
 +    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
      <meta name="theme-color" content="#060913" />
 -    <meta name="color-scheme" content="dark light" />
@@ -38,10 +38,10 @@ index f4b5ee2..5125022 100644
    <body>
      <div id="root"></div>
 diff --git a/src/App.jsx b/src/App.jsx
-index 8c3c571..3ec5828 100644
+index 8c3c571..a38d9e1 100644
 --- a/src/App.jsx
 +++ b/src/App.jsx
-@@ -6,15 +6,16 @@ import { DashboardPage } from "./pages/DashboardPage.jsx";
+@@ -6,15 +6,15 @@ import { DashboardPage } from "./pages/DashboardPage.jsx";
  import { LoginPage } from "./pages/LoginPage.jsx";
  import { RegisterPage } from "./pages/RegisterPage.jsx";
  import { ConnectorLoginPage } from "./pages/ConnectorLoginPage.jsx";
@@ -57,11 +57,10 @@ index 8c3c571..3ec5828 100644
 +import { AnalyticsTab } from "./preview/AnalyticsTab.jsx";
 +import { BlocksPage } from "./preview/BlocksPage.jsx";
 +import { WorkoutsPage } from "./preview/WorkoutsPage.jsx";
-+import { PlanPage } from "./preview/PlanPage.jsx";
  import { SessionDetailPage } from "./pages/SessionDetailPage.jsx";
  import { StartLogWorkoutPage } from "./pages/StartLogWorkoutPage.jsx";
  import { ProfilePage } from "./pages/ProfilePage.jsx";
-@@ -64,7 +65,7 @@ export default function App() {
+@@ -64,7 +64,7 @@ export default function App() {
            path="/templates"
            element={
              <ProtectedRoute>
@@ -70,7 +69,7 @@ index 8c3c571..3ec5828 100644
              </ProtectedRoute>
            }
          />
-@@ -125,11 +126,27 @@ export default function App() {
+@@ -125,11 +125,27 @@ export default function App() {
              </ProtectedRoute>
            }
          />
@@ -86,7 +85,7 @@ index 8c3c571..3ec5828 100644
 +          path="/blocks/plan"
 +          element={
 +            <ProtectedRoute>
-+              <PlanPage />
++              <Navigate to="/analytics?view=blocks" replace />
 +            </ProtectedRoute>
 +          }
 +        />
@@ -99,7 +98,7 @@ index 8c3c571..3ec5828 100644
              </ProtectedRoute>
            }
          />
-@@ -137,7 +154,7 @@ export default function App() {
+@@ -137,7 +153,7 @@ export default function App() {
            path="/analytics"
            element={
              <ProtectedRoute>
@@ -405,6 +404,27 @@ index 6f27d2b..f21ec52 100644
    const id = row.identity?.exerciseId;
    if (id && stats.byId.has(id)) return stats.byId.get(id);
    return stats.byName.get(String(row.name || "").toLowerCase()) || null;
+diff --git a/src/components/analytics/LineHistoryChart.jsx b/src/components/analytics/LineHistoryChart.jsx
+index 82e6f83..437c3b3 100644
+--- a/src/components/analytics/LineHistoryChart.jsx
++++ b/src/components/analytics/LineHistoryChart.jsx
+@@ -1,7 +1,6 @@
+ import { useEffect, useRef, useState } from "react";
+ import "../../styles/analytics-lifts.css";
+ 
+-const H = 180;
+ const PAD_TOP = 26;
+ const PAD_BOTTOM = 24;
+ const PAD_RIGHT = 10;
+@@ -42,7 +41,7 @@ const longDate = (ms) =>
+  * @param {(n: number) => string} props.format
+  * @param {string} props.label - what the line is, for assistive tech
+  */
+-export function LineHistoryChart({ points, format, label }) {
++export function LineHistoryChart({ points, format, label, height: H = 180 }) {
+   const hostRef = useRef(null);
+   const [width, setWidth] = useState(0);
+   const [active, setActive] = useState(null);
 diff --git a/src/components/analytics/MuscleVolumeChart.jsx b/src/components/analytics/MuscleVolumeChart.jsx
 index 444a294..e982d97 100644
 --- a/src/components/analytics/MuscleVolumeChart.jsx
@@ -418,6 +438,30 @@ index 444a294..e982d97 100644
    const { title, columns } = muscleWeeks(muscle.series);
    const ago = trainedAgo(muscle.daysSinceLast);
    const hasEffort = columns.some((c) => c.stimulating !== null);
+diff --git a/src/components/arena/ArenaStage.jsx b/src/components/arena/ArenaStage.jsx
+index bdd08b8..000b7f2 100644
+--- a/src/components/arena/ArenaStage.jsx
++++ b/src/components/arena/ArenaStage.jsx
+@@ -191,6 +191,7 @@ function measureStage(st) {
+ function stageHeight(size) {
+   if (size.mode === "tour") return `calc(${size.svh}svh - var(--arena-tour-gap) - var(--arena-top))`;
+   if (size.mode === "rail") return `calc(${size.rows} * var(--arena-px, 4px))`;
++  if (size.lift) return `max(${size.svh}svh, min(372px, 56svh))`; // short screens keep the board clear of the gear
+   return `${size.svh}svh`;
+ }
+ 
+@@ -638,9 +639,9 @@ export function ArenaStage() {
+   const [place, facet] = placeFor(pathname, activeId);
+   const live = activeId != null;
+   const restOn = useTrainingPrefs().restTimer?.enabled !== false;
+-  const size = arenaSize({ pathname, tour, live, activeId, restOn });
++  const size = arenaSize({ pathname, search, tour, live, activeId, restOn });
+   /* Where this route's stage rests once the full view ends (the swipe's other end). */
+-  const rest = tour ? arenaSize({ pathname, tour: false, live, activeId, restOn }) : size;
++  const rest = tour ? arenaSize({ pathname, search, tour: false, live, activeId, restOn }) : size;
+   const toStrip = stripPlace({ pathname, live, activeId, restOn });
+   /* The working pages (live Home, the live logger): leaving one fades and
+      opens the next page at the top (RouteTransition reads this). */
 diff --git a/src/components/arena/arenaEngine.js b/src/components/arena/arenaEngine.js
 index 21e75ec..3311346 100644
 --- a/src/components/arena/arenaEngine.js
@@ -589,19 +633,51 @@ index e118f71..6c37250 100644
  import { WhatsNewReleaseSections } from "./WhatsNewContent.jsx";
  import "../../styles/whats-new-tour.css";
  import "../../styles/slop-sun.css";
+diff --git a/src/lib/arenaPlatform.js b/src/lib/arenaPlatform.js
+index a241840..192d14e 100644
+--- a/src/lib/arenaPlatform.js
++++ b/src/lib/arenaPlatform.js
+@@ -59,8 +59,8 @@ function dueLines(rows) {
+ }
+ 
+ /** The board's two lines for a rep target: "BENCH", "3RM 245". */
+-export function targetLines({ name, reps, weight }) {
+-  return [boardName(name), `${reps}RM ${short(weight)}`];
++export function targetLines({ name, reps, weight, done = false }) {
++  return [boardName(name), done ? `${short(weight)} X ${reps}` : `${reps}RM ${short(weight)}`];
+ }
+ 
+ function targetStand(target) {
 diff --git a/src/lib/arenaSheet.js b/src/lib/arenaSheet.js
-index 59f34a6..4dfd15a 100644
+index 59f34a6..e397875 100644
 --- a/src/lib/arenaSheet.js
 +++ b/src/lib/arenaSheet.js
-@@ -16,7 +16,7 @@ export const ARENA_RAIL_ROWS = 11;
+@@ -16,13 +16,14 @@ export const ARENA_RAIL_ROWS = 11;
  /* The room's share at the open size. One size for every tab, so the page's
     top edge stays still when you change tab (Seth, Dec 23). */
  const OPEN_SVH = 58;
 -const OPEN_PATHS = new Set(["/", "/analytics", "/sessions", "/templates", "/profile"]);
++const LIFT_SVH = 46;
 +const OPEN_PATHS = new Set(["/", "/analytics", "/sessions", "/blocks", "/profile"]);
  
  /**
   * @param {{ pathname: string, tour?: boolean, live?: boolean, activeId?: string | number | null, restOn?: boolean }} args
+  * @returns {{ mode: "tour" | "open" | "strip" | "rail", svh?: number, rows?: number }}
+  */
+-export function arenaSize({ pathname, tour, live, activeId, restOn = true }) {
++export function arenaSize({ pathname, search = "", tour, live, activeId, restOn = true }) {
+   if (tour) return { mode: "tour", svh: 100 };
+   const path = String(pathname || "/").replace(/\/+$/, "") || "/";
+   const liveOn = Boolean(live);
+@@ -41,6 +42,8 @@ export function arenaSize({ pathname, tour, live, activeId, restOn = true }) {
+     return { mode: "rail", rows: ARENA_RAIL_ROWS };
+   }
+ 
++  /* One lift: a little less room, so its number, graph and tabs all fit under it. */
++  if (path === "/analytics" && /[?&](exercise|lift)=/.test(search)) return { mode: "open", svh: LIFT_SVH, lift: true };
+   if (OPEN_PATHS.has(path)) return { mode: "open", svh: OPEN_SVH };
+   return { mode: "rail", rows: ARENA_RAIL_ROWS };
+ }
 diff --git a/src/lib/screenLayout.js b/src/lib/screenLayout.js
 index f42d046..aefc3eb 100644
 --- a/src/lib/screenLayout.js
@@ -657,7 +733,7 @@ index 4bfdc88..f7a330e 100644
    </StrictMode>,
  )
 diff --git a/src/pages/BlockRunPage.jsx b/src/pages/BlockRunPage.jsx
-index ecfadf3..d9f0bd8 100644
+index ecfadf3..3f11f51 100644
 --- a/src/pages/BlockRunPage.jsx
 +++ b/src/pages/BlockRunPage.jsx
 @@ -305,9 +305,9 @@ export function BlockRunPage() {
@@ -665,7 +741,7 @@ index ecfadf3..d9f0bd8 100644
                <Link
                  className="bk-run-edit-link"
 -                to={`/analytics?block=${encodeURIComponent(payload.run.id)}`}
-+                to={`/blocks/plan?block=${encodeURIComponent(payload.run.id)}`}
++                to={`/analytics?view=blocks&block=${encodeURIComponent(payload.run.id)}`}
                >
 -                Analytics
 +                Plan vs. done
@@ -735,10 +811,10 @@ index 736febe..54ff10c 100644
  import { setSunshineHidden, useSunshineHidden } from "../lib/sunshine.js";
 diff --git a/src/preview/AnalyticsTab.jsx b/src/preview/AnalyticsTab.jsx
 new file mode 100644
-index 0000000..6f7a8ad
+index 0000000..c3d965e
 --- /dev/null
 +++ b/src/preview/AnalyticsTab.jsx
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,242 @@
 +import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 +import { useSearchParams } from "react-router-dom";
 +import "../styles/analytics-motion.css";
@@ -754,39 +830,53 @@ index 0000000..6f7a8ad
 +import { pickedLift, readArenaPick, subscribeArenaPick } from "../lib/arenaPick.js";
 +import { pullUpPage } from "../lib/glance.js";
 +import { hasGlance } from "../lib/glanceFacts.js";
++import { liftsToShow, overallPace, signedPct, sortRuns } from "../lib/blockView.js";
++import { BlockLiftPage, BlockView } from "./BlockView.jsx";
 +import { liftGroups } from "./liftGroups.js";
 +import { LiftList } from "./LiftList.jsx";
 +import { LiftPage } from "./LiftPage.jsx";
++import { morph, morphLanded } from "./morph.js";
 +import { MuscleList } from "./MuscleList.jsx";
 +import { RangeBar } from "./RangeBar.jsx";
++import { Reveal } from "./Reveal.jsx";
++import { useSlideIn } from "./slideIn.js";
 +import { useSummary } from "./useSummary.js";
++
++const VIEWS = ["lifts", "muscles", "blocks"];
++const LABEL = { lifts: "Lifts", muscles: "Muscles", blocks: "Blocks" };
 +
 +function ViewSwitch({ view, onView }) {
 +  const host = useRef(null);
 +  return (
-+    <div ref={host} className="an-switch mx-slide-host" role="group" aria-label="Analytics">
++    <div ref={host} className="an-switch mx-slide-host" role="group" aria-label="Analytics" style={{ "--n": VIEWS.length }}>
 +      <SlidingIndicator containerRef={host} activeKey={view} />
-+      {["lifts", "muscles"].map((v) => (
++      {VIEWS.map((v) => (
 +        <button key={v} type="button" className={v === view ? "is-active" : ""} aria-pressed={v === view} onClick={() => onView(v)}>
-+          {v === "lifts" ? "Lifts" : "Muscles"}
++          {LABEL[v]}
 +        </button>
 +      ))}
 +    </div>
 +  );
 +}
 +
-+/** What the numbers cover, said in one quiet line. The controls are behind it. */
-+function Cover({ weeks, onWeeks, blocks, onBlocks, onFind }) {
++/** What the numbers cover: the weeks, and on Lifts whether block workouts count. */
++function Cover({ weeks, onWeeks, blocks, onBlocks, finding, onFind }) {
 +  const [open, setOpen] = useState(false);
 +  return (
 +    <div className="an-cover">
 +      <div className="an-cover__line">
 +        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-+          Last {weeks} weeks{onBlocks && !blocks ? ", no block workouts" : ""}
++          Last {weeks} weeks
 +          <i className="wk-chev" aria-hidden="true" />
 +        </button>
++        {onBlocks ? (
++          <button type="button" role="switch" aria-checked={blocks} className="rb__blocks" onClick={() => onBlocks(!blocks)}>
++            <span>Block workouts</span>
++            <i aria-hidden="true" />
++          </button>
++        ) : null}
 +        {onFind ? (
-+          <button type="button" className="an-find" aria-label="Find a lift" onClick={onFind}>
++          <button type="button" className="an-find" aria-label="Find a lift" aria-expanded={finding} onClick={onFind}>
 +            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
 +              <circle cx="10.5" cy="10.5" r="6" />
 +              <path d="m15.2 15.2 4.8 4.8" />
@@ -794,48 +884,106 @@ index 0000000..6f7a8ad
 +          </button>
 +        ) : null}
 +      </div>
-+      {open ? <RangeBar weeks={weeks} onWeeks={onWeeks} blocks={blocks} onBlocks={onBlocks} /> : null}
++      <Reveal open={open}>
++        <RangeBar weeks={weeks} onWeeks={onWeeks} />
++      </Reveal>
 +    </div>
 +  );
 +}
 +
-+/** Analytics: two views. Lifts is a list; one lift is its own page. Muscles is the mirror and a list. */
++/** The block on the platform, small, under the open arena. */
++function BlockBox({ block }) {
++  const pace = overallPace(block.lifts);
++  const { run, progress } = block;
++  return (
++    <button type="button" className="glance__box" onClick={pullUpPage}>
++      <i className="glance__edge" aria-hidden="true" />
++      <span className="glance__note">
++        {run.name}, week {run.currentWeek} of {run.weeksTotal}
++      </span>
++      <span className="glance__split">
++        <span className="glance__big">{pace ? signedPct(pace.pct) : "-"}</span>
++        <span className="glance__note">
++          {progress.daysDone} of {progress.daysTotal} days
++        </span>
++      </span>
++      <span className="glance__note">against your plan</span>
++      <span className="bv-weeks" aria-hidden="true">
++        {block.weeks.map((w) => (
++          <i key={w.week}>
++            <b style={{ width: `${w.plannedSets ? Math.min(1, w.loggedSets / w.plannedSets) * 100 : 0}%` }} />
++          </i>
++        ))}
++      </span>
++    </button>
++  );
++}
++
++/** Analytics: Lifts, Muscles, Blocks. Any lift, in a list or in a block, opens onto the platform. */
 +export function AnalyticsTab() {
 +  const [params, setParams] = useSearchParams();
-+  const view = params.get("view") === "muscles" ? "muscles" : "lifts";
-+  const wanted = params.get("exercise");
++  const view = VIEWS.includes(params.get("view")) ? params.get("view") : "lifts";
++  const wanted = view === "blocks" ? params.get("lift") : params.get("exercise");
 +  const muscle = params.get("muscle");
 +  const [blocks, setBlocks] = useState(true);
 +  const [finding, setFinding] = useState(false);
 +  const scope = view === "muscles" || blocks ? "all" : "regular";
 +  const { summary, shownWeeks, weeks, setWeeks, busy } = useSummary(scope);
 +  const [index, setIndex] = useState(null);
++  const [runs, setRuns] = useState(null);
++  const [block, setBlock] = useState(null);
 +  const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick, readArenaPick);
 +  const from = useRef(null);
++  const host = useRef(null);
 +
 +  useEffect(() => {
 +    analyticsApi.getExerciseIndex({ scope: "all" }).then(setIndex);
++    analyticsApi.getBlockRuns().then((d) => setRuns(sortRuns(d.runs)));
 +  }, []);
++  const runId = params.get("block") ?? runs?.[0]?.id;
 +  useEffect(() => {
-+    if (summary) publishArenaFacts({ analytics: { weeks: shownWeeks, summary } });
-+  }, [summary, shownWeeks]);
++    let on = true;
++    if (runId != null) analyticsApi.getBlockRunSummary(runId).then((b) => on && setBlock(b));
++    return () => {
++      on = false;
++    };
++  }, [runId]);
++  const onBlock = view === "blocks";
++  useEffect(() => {
++    if (summary) publishArenaFacts({ analytics: { weeks: shownWeeks, summary, ...(onBlock ? { block, lift: wanted } : {}) } });
++  }, [summary, shownWeeks, onBlock, block, wanted]);
 +
 +  const groups = useMemo(() => liftGroups(index?.exercises, summary), [index, summary]);
++  const blockLift = onBlock && wanted && block ? liftsToShow(block.lifts, block.onPlan?.fidelity).find((l) => l.key === wanted) : null;
 +
-+  /* A lift opens at the top, with its gear on the platform. Back puts the list where it was. */
++  /* A lift grows out of its row, at the top, with its gear on the platform. Back puts the list where it was. */
 +  const was = useRef(wanted);
 +  useLayoutEffect(() => {
 +    if (was.current === wanted) return;
++    const id = was.current;
 +    was.current = wanted;
-+    window.scrollTo({ top: wanted ? 0 : (from.current ?? 0), behavior: "instant" });
++    window.scrollTo({ top: wanted ? 0 : (from.current?.y ?? 0), behavior: "instant" });
++    morphLanded(wanted ? null : from.current?.row?.isConnected ? from.current.row : host.current?.querySelector(`[data-lift="${CSS.escape(String(id))}"]`));
 +  }, [wanted]);
-+  const openLift = (id) => {
-+    from.current = window.scrollY;
-+    setParams({ exercise: id });
++  /* Sent here from another tab for one lift: come up to where its gear stands. */
++  const sent = useRef(Boolean(wanted));
++  useEffect(() => {
++    if (!sent.current) return undefined;
++    const t = window.setTimeout(() => {
++      sent.current = false;
++      window.scrollTo({ top: 0, behavior: "smooth" });
++    }, 420);
++    return () => window.clearTimeout(t);
++  }, []);
++  const openLift = (id, row) => {
++    from.current = { y: window.scrollY, row };
++    morph(row, () => setParams(onBlock ? { view, ...(params.get("block") ? { block: params.get("block") } : {}), lift: id } : { exercise: id }));
 +  };
-+  const setView = (v) => setParams(v === "muscles" ? { view: v } : {}, { replace: true });
++  const closeLift = () => morph(null, () => setParams(onBlock ? { view, ...(params.get("block") ? { block: params.get("block") } : {}) } : {}), true);
++  const setView = (v) => setParams(v === "lifts" ? {} : { view: v }, { replace: true });
++  const slide = useSlideIn(VIEWS.indexOf(view));
 +
-+  const ready = Boolean(summary && index);
++  const ready = Boolean(summary && index && (!onBlock || block || runs?.length === 0));
 +  const muscles = (summary?.perMuscle ?? []).filter((m) => m.effectiveSets > 0);
 +  const lift = summary ? pickedLift(summary.perExercise, pick.lift) : null;
 +  const inside = Boolean(wanted);
@@ -845,11 +993,15 @@ index 0000000..6f7a8ad
 +    glance = (
 +      <>
 +        <ViewSwitch view={view} onView={setView} />
-+        {view === "muscles" ? <MusclesBox rows={muscles} picked={pick.muscle} /> : lift ? <LiftBox ex={lift} onOpen={() => openLift(lift.exerciseId)} /> : null}
++        {view === "muscles" ? <MusclesBox rows={muscles} picked={pick.muscle} /> : onBlock ? block ? <BlockBox block={block} /> : null : lift ? <LiftBox ex={lift} onOpen={(e) => openLift(lift.exerciseId, e.currentTarget)} /> : null}
 +        <button type="button" className="glance__view an-more glance__opt" onClick={pullUpPage}>
 +          {view === "muscles" ? (
 +            <>
 +              <b>{muscles.length}</b> muscles in {shownWeeks} weeks
++            </>
++          ) : onBlock ? (
++            <>
++              <b>{block?.lifts?.length ?? 0}</b> lifts against the plan
 +            </>
 +          ) : (
 +            <>
@@ -867,39 +1019,208 @@ index 0000000..6f7a8ad
 +      className="stack analytics-page an-page"
 +      label="Analytics at a glance"
 +      loading={!ready && !inside && !muscle}
-+      elsewhere={inside || view === "muscles"}
++      elsewhere={inside || view !== "lifts"}
 +      glance={glance}
 +    >
-+      {!ready ? (
-+        <LoadingState tone="skeleton" variant="list" rows={5} delayed={false} />
-+      ) : inside ? (
-+        <LiftPage key={wanted} id={wanted} groups={groups} weeks={weeks} scope={scope} record={params.get("pr")} onBack={() => setParams({})} />
-+      ) : (
-+        <div className={busy ? "is-refreshing" : ""}>
++      {!ready ? <LoadingState tone="skeleton" variant="list" rows={5} delayed={false} /> : null}
++      {ready && inside && !onBlock ? (
++        <LiftPage key={wanted} id={wanted} groups={groups} weeks={weeks} scope={scope} record={params.get("pr")} onBack={closeLift} />
++      ) : null}
++      {ready && blockLift ? <BlockLiftPage key={wanted} lift={blockLift} onBack={closeLift} /> : null}
++      {ready ? (
++        /* Kept while a lift is open, so Back finds it just as you left it. */
++        <div ref={host} hidden={inside} className={busy ? "is-refreshing" : ""}>
 +          <ViewSwitch view={view} onView={setView} />
-+          <Cover
-+            weeks={weeks}
-+            onWeeks={setWeeks}
-+            blocks={blocks}
-+            onBlocks={view === "lifts" ? setBlocks : null}
-+            onFind={view === "lifts" ? () => setFinding((f) => !f) : null}
-+          />
-+          {view === "lifts" ? (
-+            <LiftList groups={groups} weeks={weeks} finding={finding} onOpen={openLift} />
-+          ) : (
-+            <MuscleList summary={summary} rows={muscles} wanted={muscle} />
-+          )}
++          <div ref={slide}>
++            {onBlock ? (
++              block ? (
++                <BlockView key={block.run.id} summary={block} runs={runs ?? []} onRun={(id) => setParams({ view, block: String(id) }, { replace: true })} onOpen={openLift} />
++              ) : (
++                <p className="muted">Start a block and it shows here against its plan.</p>
++              )
++            ) : (
++              <>
++                <Cover
++                  weeks={weeks}
++                  onWeeks={setWeeks}
++                  blocks={blocks}
++                  onBlocks={view === "lifts" ? setBlocks : null}
++                  finding={finding}
++                  onFind={view === "lifts" ? () => setFinding((f) => !f) : null}
++                />
++                {view === "lifts" ? <LiftList groups={groups} weeks={weeks} finding={finding} onOpen={openLift} /> : <MuscleList summary={summary} rows={muscles} wanted={muscle} />}
++              </>
++            )}
++          </div>
 +        </div>
-+      )}
++      ) : null}
 +    </GlancePage>
++  );
++}
+diff --git a/src/preview/BlockView.jsx b/src/preview/BlockView.jsx
+new file mode 100644
+index 0000000..9b85a88
+--- /dev/null
++++ b/src/preview/BlockView.jsx
+@@ -0,0 +1,152 @@
++import { useState } from "react";
++import "../styles/analytics-blocks.css";
++import { BlockBoard } from "../components/analytics/block/BlockBoard.jsx";
++import { BlockForecastChart, BlockForecastTable } from "../components/analytics/block/BlockForecastChart.jsx";
++import { shortDate } from "../components/analytics/block/format.js";
++import { finishLine, lastLogged, liftsToShow, overallPace, setsDonePct, signedPct } from "../lib/blockView.js";
++import { buildExecutionVerdict, formatPlanActual } from "../lib/executionVerdict.js";
++import { formatRepsValue } from "../lib/repsDisplay.js";
++import { formatWeight } from "../lib/weightDisplay.js";
++import { loadWeightUnit } from "../lib/weightUnitPref.js";
++import { LiftFrame } from "./LiftFrame.jsx";
++import { LiftGroup } from "./LiftRow.jsx";
++import { Reveal } from "./Reveal.jsx";
++
++const TONE = { ahead: "up", on: "", behind: "down" };
++const setOf = (s) => `${formatWeight(s.weight)}${s.reps != null ? ` × ${formatRepsValue(s.reps)}` : ""}`;
++const topOf = (lift) => (lift.weeks ?? []).reduce((last, w) => w.top ?? last, null);
++const Pace = ({ lift }) => (lift.status ? <span className={`bv-pace is-${TONE[lift.status]}`}>{signedPct(lift.pace)}</span> : null);
++
++const rowOf = (lift) => {
++  const top = topOf(lift);
++  const pts = (get) => (lift.weeks ?? []).flatMap((w) => (get(w) == null ? [] : [{ x: w.week, y: get(w) }]));
++  return {
++    id: lift.key,
++    name: lift.name,
++    weight: top?.weight,
++    sub: top ? setOf(top) : "not logged yet",
++    line: pts((w) => w.actualValue),
++    plan: pts((w) => w.plannedValue),
++    num: <Pace lift={lift} />,
++  };
++};
++
++/** A block against its plan. Lifts read like the Lifts list: solid is what you did, dashed is the plan. */
++export function BlockView({ summary, runs, onRun, onOpen }) {
++  const [choosing, setChoosing] = useState(false);
++  const pace = overallPace(summary.lifts);
++  const { progress, run, outlook } = summary;
++  const sets = setsDonePct(summary.days);
++  const lifts = liftsToShow(summary.lifts, summary.onPlan?.fidelity);
++  const by = (status) => lifts.filter((l) => l.status === status).sort((a, b) => Math.abs(b.pace) - Math.abs(a.pace)).map(rowOf);
++  const finish = run.endedAt ? null : finishLine(outlook?.finish, shortDate);
++  const others = runs.filter((r) => r.id !== run.id);
++  return (
++    <div className="bv">
++      <section className="bv-head">
++        <button type="button" className="bv-name" aria-expanded={choosing} disabled={!others.length} onClick={() => setChoosing((c) => !c)}>
++          {run.name}, week {run.currentWeek} of {run.weeksTotal}
++          {others.length ? <i className="wk-chev" aria-hidden="true" /> : null}
++        </button>
++        <Reveal open={choosing}>
++          <div className="bv-runs">
++            {others.map((r) => (
++              <button
++                key={r.id}
++                type="button"
++                onClick={() => {
++                  setChoosing(false);
++                  onRun(r.id);
++                }}
++              >
++                Show {r.name}
++              </button>
++            ))}
++          </div>
++        </Reveal>
++        <div className="bv-facts">
++          <p>
++            <b className={pace && pace.pct > 2 ? "is-up" : ""}>{pace ? signedPct(pace.pct) : "-"}</b>
++            {!pace ? "no planned weights" : Math.abs(pace.pct) <= 2 ? "against plan, right on it" : pace.pct > 0 ? "ahead of plan" : "behind plan"}
++          </p>
++          <p>
++            <b>{sets == null ? "-" : `${sets}%`}</b>
++            of planned sets done
++          </p>
++          <p>
++            <b>
++              {progress.daysDone}/{progress.daysTotal}
++            </b>
++            days trained
++          </p>
++        </div>
++      </section>
++      <p className="bv-key" aria-hidden="true">
++        <span><i />you</span>
++        <span><i className="is-plan" />the plan</span>
++      </p>
++      <LiftGroup title="Ahead" rows={by("ahead")} onOpen={onOpen} />
++      <LiftGroup title="On plan" rows={by("on")} onOpen={onOpen} />
++      <LiftGroup title="Behind" rows={by("behind")} onOpen={onOpen} />
++      <LiftGroup title="No planned weight" rows={lifts.filter((l) => !l.status).map(rowOf)} first={3} onOpen={onOpen} />
++      <section className="li-group ba-view">
++        <h2>Every day</h2>
++        <BlockBoard summary={summary} />
++        {finish ? <p className="muted small bv-finish">{finish}</p> : null}
++      </section>
++    </div>
++  );
++}
++
++/** One lift inside the block: its line against the plan, and where it is heading. */
++export function BlockLiftPage({ lift, onBack }) {
++  const top = topOf(lift);
++  const peak = lift.forecast?.peak;
++  const last = lastLogged(lift);
++  const e = lift.execution;
++  const verdict = e ? buildExecutionVerdict({ loadAdherence: e.loadAdherence, volumeAdherence: e.volumeAdherence, effortDrift: e.effortDrift }) : null;
++  const tabs = [
++    {
++      id: "graph",
++      label: "Plan and you",
++      body: (
++        <div className="lp__graph ba-view" data-vt="graph">
++          <BlockForecastChart lift={lift} mode="chart" />
++        </div>
++      ),
++    },
++    {
++      id: "next",
++      label: "What's next",
++      body: (
++        <div className="bv-next">
++          {peak ? (
++            <p>
++              <b>~{formatWeight(Math.round(peak.value))}</b>
++              best 1RM guess coming, in week {peak.week}. Most likely {Math.round(peak.low)} to {formatWeight(Math.round(peak.high))}.
++            </p>
++          ) : (
++            <p>{last ? "Another week or two and this lift gets a forecast." : "Not logged in this block yet."}</p>
++          )}
++          {e ? (
++            <p>
++              <b>{formatPlanActual(e.planned, e.actual, loadWeightUnit())}</b>
++              your average workout, {verdict}
++            </p>
++          ) : null}
++        </div>
++      ),
++    },
++    { id: "weeks", label: "Each week", body: <div className="ba-view bv-table"><BlockForecastTable lift={lift} /></div> },
++  ];
++  return (
++    <LiftFrame
++      name={lift.name}
++      onBack={onBack}
++      big={top ? setOf(top) : "Not logged yet"}
++      gain={<Pace lift={lift} />}
++      note={{ ahead: "ahead of plan", on: "on plan", behind: "behind plan" }[lift.status] ?? "top set"}
++      tabs={tabs}
++    />
 +  );
 +}
 diff --git a/src/preview/BlocksPage.jsx b/src/preview/BlocksPage.jsx
 new file mode 100644
-index 0000000..84c3284
+index 0000000..503466e
 --- /dev/null
 +++ b/src/preview/BlocksPage.jsx
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,203 @@
 +import { useEffect, useState } from "react";
 +import { Link } from "react-router-dom";
 +import "./preview.css";
@@ -912,6 +1233,7 @@ index 0000000..84c3284
 +import { publishArenaFacts } from "../lib/arenaFacts.js";
 +import { overallPace, signedPct } from "../lib/blockView.js";
 +import { formatRepsValue } from "../lib/repsDisplay.js";
++import { Reveal } from "./Reveal.jsx";
 +import { plainWeight } from "../lib/weightDisplay.js";
 +
 +const set = (s) => `${plainWeight(s.weight)} × ${formatRepsValue(s.reps)}`;
@@ -960,16 +1282,16 @@ index 0000000..84c3284
 +        </span>
 +        <i className="wk-chev" aria-hidden="true" />
 +      </button>
-+      {open ? (
++      <Reveal open={open}>
 +        <div className="bl-open">
 +          {block.description ? <p>{block.description}</p> : null}
 +          <StartButton label={left ? "Pick it back up" : "Start block"} />
 +          <p className="bl-links">
 +            <Link to={`/blocks/${block.id}/edit`}>Edit</Link>
-+            {left ? <Link to={`/blocks/plan?block=${left.runId}`}>Plan vs. done</Link> : null}
++            {left ? <Link to={`/analytics?view=blocks&block=${left.runId}`}>How it went</Link> : null}
 +          </p>
 +        </div>
-+      ) : null}
++      </Reveal>
 +    </li>
 +  );
 +}
@@ -1067,8 +1389,8 @@ index 0000000..84c3284
 +      ) : null}
 +      {run ? (
 +        <div className="lp__folds">
-+          <Link className="fold__head" to="/blocks/plan">
-+            <span>Plan vs. done</span>
++          <Link className="fold__head" to="/analytics?view=blocks">
++            <span>How it is going</span>
 +            <span className="fold__value">{pct == null ? `${done} of ${days.length} days` : `${signedPct(pct)}, ${Math.abs(pct) <= 2 ? "on plan" : pct > 0 ? "ahead" : "behind"}`}</span>
 +            <i className="wk-chev" aria-hidden="true" />
 +          </Link>
@@ -1336,11 +1658,12 @@ index 0000000..57efdbc
 +}
 diff --git a/src/preview/Fold.jsx b/src/preview/Fold.jsx
 new file mode 100644
-index 0000000..445e39b
+index 0000000..5ca18e5
 --- /dev/null
 +++ b/src/preview/Fold.jsx
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,19 @@
 +import { useState } from "react";
++import { Reveal } from "./Reveal.jsx";
 +
 +/** One closed line that already gives the answer; tap for the rest. */
 +export function Fold({ title, value, open: first = false, children }) {
@@ -1352,88 +1675,113 @@ index 0000000..445e39b
 +        <span className="fold__value">{value}</span>
 +        <i className="wk-chev" aria-hidden="true" />
 +      </button>
-+      {open ? <div className="fold__body">{children}</div> : null}
++      <Reveal open={open}>
++        <div className="fold__body">{children}</div>
++      </Reveal>
 +    </section>
++  );
++}
+diff --git a/src/preview/LiftFrame.jsx b/src/preview/LiftFrame.jsx
+new file mode 100644
+index 0000000..b942463
+--- /dev/null
++++ b/src/preview/LiftFrame.jsx
+@@ -0,0 +1,47 @@
++import { useRef, useState } from "react";
++import { SlidingIndicator } from "../components/motion/SlidingIndicator.jsx";
++import { useSlideIn } from "./slideIn.js";
++
++/**
++ * One lift, on one screen: its gear on the platform above, its number, and one
++ * panel that changes in place. `tabs`: [{ id, label, body }]; `onTab` hears the change.
++ */
++export function LiftFrame({ name, onBack, big, gain, note, tabs, first, onTab }) {
++  const [tab, setTab] = useState(first ?? tabs[0].id);
++  const host = useRef(null);
++  const at = Math.max(0, tabs.findIndex((t) => t.id === tab));
++  const panel = useSlideIn(at);
++  return (
++    <div className="lp">
++      <i className="lp__pad" data-vt="gear" aria-hidden="true" />
++      <div className="lp__head">
++        <button type="button" className="lp__back" aria-label={`${name}. Back to all lifts`} onClick={onBack}>
++          <i className="wk-chev" aria-hidden="true" />
++          <h2 data-vt="name">{name}</h2>
++        </button>
++        <span className="lp__gain" data-vt="gain">{gain}</span>
++        <span className="lp__top"><span className="lp__big" data-vt="top">{big}</span></span>
++        <span className="lp__note">{note}</span>
++      </div>
++      <div ref={host} className="lp__tabs mx-slide-host" role="group" aria-label={name} style={{ "--n": tabs.length }}>
++        <SlidingIndicator containerRef={host} activeKey={tab} />
++        {tabs.map((t) => (
++          <button
++            key={t.id}
++            type="button"
++            aria-pressed={t.id === tab}
++            onClick={() => {
++              setTab(t.id);
++              onTab?.(t.id);
++            }}
++          >
++            {t.label}
++          </button>
++        ))}
++      </div>
++      <div ref={panel} className="lp__panel" key={tabs[at].id}>
++        {tabs[at].body}
++      </div>
++    </div>
 +  );
 +}
 diff --git a/src/preview/LiftList.jsx b/src/preview/LiftList.jsx
 new file mode 100644
-index 0000000..13f0c90
+index 0000000..3bbac84
 --- /dev/null
 +++ b/src/preview/LiftList.jsx
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,47 @@
 +import { useState } from "react";
-+import { GearIcon } from "../components/analytics/GearIcon.jsx";
 +import { GainNumber } from "../components/analytics/StrengthTrendChart.jsx";
 +import { formatRepsValue } from "../lib/repsDisplay.js";
 +import { formatWeight } from "../lib/weightDisplay.js";
++import { LiftGroup } from "./LiftRow.jsx";
++import { Reveal } from "./Reveal.jsx";
 +
-+const FIRST = 5;
 +const topOf = (r) => {
 +  const top = r.st?.topSet;
 +  if (!top) return `${r.away} days ago`;
 +  return `${formatWeight(top.weight)}${top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}`;
 +};
 +
-+function Row({ r, onOpen }) {
-+  return (
-+    <li>
-+      <button type="button" className="li-row" onClick={() => onOpen(r.id)}>
-+        <GearIcon name={r.row.name} weight={r.st?.topSet?.weight} />
-+        <span className="li-row__main">
-+          <b>{r.row.name}</b>
-+          <span>
-+            {topOf(r)}
-+            {r.pr ? <em>new record</em> : null}
-+          </span>
-+        </span>
-+        {r.gain && Math.round(r.gain.delta) !== 0 ? <GainNumber gain={r.gain} /> : <i className="wk-chev" aria-hidden="true" />}
-+      </button>
-+    </li>
-+  );
-+}
++const rowOf = (r) => ({
++  id: r.id,
++  name: r.row.name,
++  weight: r.st?.topSet?.weight,
++  sub: topOf(r),
++  line: (r.st?.topSetSeries ?? []).map((p) => ({ x: new Date(p.performedAt).getTime(), y: p.weight })),
++  num: !r.st?.topSet ? <i className="wk-chev" aria-hidden="true" /> : r.gain && Math.round(r.gain.delta) !== 0 ? <GainNumber gain={r.gain} /> : null,
++  tag: r.pr ? "record" : null,
++});
 +
-+function Group({ title, rows, first = FIRST, onOpen }) {
-+  const [all, setAll] = useState(false);
-+  if (!rows.length) return null;
-+  const shown = all ? rows : rows.slice(0, first);
-+  return (
-+    <section className="li-group">
-+      <h2>
-+        {title} <span>{rows.length}</span>
-+      </h2>
-+      <ul>
-+        {shown.map((r) => (
-+          <Row key={r.id} r={r} onOpen={onOpen} />
-+        ))}
-+      </ul>
-+      {shown.length < rows.length ? (
-+        <button type="button" className="li-more" onClick={() => setAll(true)}>
-+          {rows.length - shown.length} more
-+        </button>
-+      ) : null}
-+    </section>
-+  );
-+}
-+
-+/** Which lift is moving, and which way. One number a row; the rest is on the lift's own page. */
++/** Which lift is moving, and which way. */
 +export function LiftList({ groups, weeks, finding, onOpen }) {
 +  const [query, setQuery] = useState("");
 +  const q = query.trim().toLowerCase();
 +  const found = groups.all.filter((r) => r.row.name.toLowerCase().includes(q));
++  const group = (title, rows, first) => <LiftGroup title={title} rows={rows.map(rowOf)} first={first} onOpen={onOpen} />;
 +  return (
 +    <>
-+      {finding ? (
-+        <input autoFocus type="search" className="exercises-search-input an-search" placeholder="Find a lift" aria-label="Find a lift" value={query} onChange={(e) => setQuery(e.target.value)} />
-+      ) : null}
-+      {finding ? (
-+        found.length ? <Group title={q ? "Found" : "All lifts"} rows={found} first={99} onOpen={onOpen} /> : <p className="muted">No lift by that name.</p>
++      <Reveal open={finding}>
++        <input type="search" className="exercises-search-input an-search" placeholder="Find a lift" aria-label="Find a lift" value={query} onChange={(e) => setQuery(e.target.value)} />
++      </Reveal>
++      {finding && q ? (
++        found.length ? group("Found", found, 99) : <p className="muted">No lift by that name.</p>
 +      ) : (
 +        <>
-+          <Group title="Going up" rows={groups.up} onOpen={onOpen} />
-+          <Group title="Slipping" rows={groups.down} onOpen={onOpen} />
-+          <Group title="Holding steady" rows={groups.same} first={3} onOpen={onOpen} />
-+          <Group title={`Not in the last ${weeks} weeks`} rows={groups.away} first={2} onOpen={onOpen} />
++          {group("Going up", groups.up, 5)}
++          {group("Slipping", groups.down, 5)}
++          {group("Holding steady", groups.same, 3)}
++          {group(`Not in the last ${weeks} weeks`, groups.away, 2)}
 +        </>
 +      )}
 +    </>
@@ -1441,29 +1789,92 @@ index 0000000..13f0c90
 +}
 diff --git a/src/preview/LiftPage.jsx b/src/preview/LiftPage.jsx
 new file mode 100644
-index 0000000..9880777
+index 0000000..78a5d63
 --- /dev/null
 +++ b/src/preview/LiftPage.jsx
-@@ -0,0 +1,76 @@
-+import { useEffect, useRef, useState } from "react";
+@@ -0,0 +1,129 @@
++import { useEffect, useState } from "react";
 +import * as analyticsApi from "../api/analyticsApi.js";
-+import { PersonalRecordsCard, RepTargetsCard, WeeklyVolumeMini, parseExerciseParam } from "../components/analytics/ExercisesView.jsx";
-+import { PickedLift } from "../components/analytics/StrengthTrendChart.jsx";
-+import { LoadingState } from "../components/LoadingState.jsx";
++import { WeeklyVolumeMini, parseExerciseParam } from "../components/analytics/ExercisesView.jsx";
++import { LineHistoryChart } from "../components/analytics/LineHistoryChart.jsx";
++import { GainNumber, gainBasis } from "../components/analytics/StrengthTrendChart.jsx";
 +import { setArenaPick } from "../lib/arenaPick.js";
 +import { localDayRange } from "../lib/dateRange.js";
 +import { formatRepsValue } from "../lib/repsDisplay.js";
-+import { formatWeight } from "../lib/weightDisplay.js";
-+import { Fold } from "./Fold.jsx";
++import { formatWeight, plainWeight, roundToPlate } from "../lib/weightDisplay.js";
++import { loadWeightUnit } from "../lib/weightUnitPref.js";
++import { LiftFrame } from "./LiftFrame.jsx";
 +
-+/** One lift: where it is, where it is going, and three closed lines with the rest. */
++const day = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
++
++/** What you could load for each rep count. A tap loads the bar on the platform above. */
++function RepMaxes({ name, rows, picked, onPick }) {
++  if (!rows?.length) return <p className="muted small">Log a weighted set and your rep maxes show here.</p>;
++  const most = Math.max(...rows.map((r) => r.weight));
++  const least = Math.min(...rows.map((r) => r.weight)) * 0.6;
++  return (
++    <>
++      <div className="rm" role="group" aria-label={`Rep maxes for ${name}`}>
++        {rows.map((r, i) => {
++          const load = roundToPlate(r.weight, loadWeightUnit());
++          return (
++            <button
++              key={r.reps}
++              type="button"
++              className={r.extrapolated ? "is-guess" : ""}
++              aria-pressed={picked === r.reps}
++              aria-label={`${r.reps} ${r.reps === 1 ? "rep" : "reps"}, about ${formatWeight(load)}`}
++              style={{ "--row": i }}
++              onClick={() => onPick(r.reps, { name, reps: r.reps, weight: load })}
++            >
++              <span>
++                <b>{plainWeight(load)}</b>
++                <i style={{ height: `${((r.weight - least) / (most - least)) * 82}%` }} />
++              </span>
++              {r.reps}
++            </button>
++          );
++        })}
++      </div>
++      <p className="lp__hint">Reps. Tap one to load it. Faded ones are a guess.</p>
++    </>
++  );
++}
++
++/** Your best sets. A tap puts that set on the platform. */
++function Records({ name, prs, lit, picked, onPick }) {
++  const rows = [
++    prs?.weightPR && { id: "weightPR", label: "Heaviest", pr: prs.weightPR, target: { name, reps: prs.weightPR.reps, weight: prs.weightPR.weight, done: true } },
++    prs?.repsAtWeightPR && { id: "repsAtWeightPR", label: "Most reps", pr: prs.repsAtWeightPR, target: { name, reps: prs.repsAtWeightPR.reps, weight: prs.repsAtWeightPR.weight, done: true } },
++    prs?.e1rmPR && { id: "e1rmPR", label: "Best 1RM guess", pr: prs.e1rmPR, value: formatWeight(Math.round(prs.e1rmPR.value)), target: { name, reps: 1, weight: Math.round(prs.e1rmPR.value) } },
++  ].filter(Boolean);
++  if (!rows.length) return <p className="muted small">No records yet.</p>;
++  return (
++    <ul className="rc">
++      {rows.map((r) => (
++        <li key={r.id}>
++          <button type="button" className={lit === r.id ? "is-landed" : ""} aria-pressed={picked === r.id} onClick={() => onPick(r.id, r.target)}>
++            <span>{r.label}</span>
++            <b>{r.value ?? `${formatWeight(r.pr.weight)} × ${formatRepsValue(r.pr.reps)}`}</b>
++            <span>{day(r.pr.performedAt)}</span>
++          </button>
++        </li>
++      ))}
++    </ul>
++  );
++}
++
++/** One lift from the list. */
 +export function LiftPage({ id, groups, weeks, scope, record, onBack }) {
 +  const [detail, setDetail] = useState(null);
-+  const page = useRef(null);
++  const [picked, setPicked] = useState(null);
 +  const r = groups.all.find((x) => x.id === id);
-+  const lift = r?.st?.exerciseId ?? null;
++  const st = r?.st;
++  const lift = st?.exerciseId ?? null;
++  const name = r?.row.name ?? detail?.name ?? "This lift";
 +  useEffect(() => {
 +    setArenaPick({ lift });
++    return () => setArenaPick({ target: null });
 +  }, [lift]);
 +  useEffect(() => {
 +    let on = true;
@@ -1473,66 +1884,153 @@ index 0000000..9880777
 +    };
 +  }, [id, weeks, scope]);
 +
-+  /* Sent here for one record: it is open, in view and lit. */
-+  const here = Boolean(detail);
-+  useEffect(() => {
-+    if (!record || !here) return undefined;
-+    const t = window.setTimeout(() => {
-+      const mark = page.current?.querySelector(`[data-pr="${record}"]`);
-+      if (!mark) return;
-+      window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top - window.innerHeight * 0.6, behavior: "smooth" });
-+      mark.classList.add("is-landed");
-+    }, 900);
-+    return () => window.clearTimeout(t);
-+  }, [record, here]);
-+
-+  const best = detail?.personalRecords?.weightPR;
-+  const eight = detail?.repTargets?.find((t) => t.reps === 8);
-+  const volume = detail?.weeklyVolume ?? [];
-+  const perWeek = volume.length ? volume.reduce((n, w) => n + w.effectiveSets, 0) / volume.length : 0;
++  const load = (key, target) => {
++    const off = picked === key;
++    setPicked(off ? null : key);
++    setArenaPick({ target: off ? null : target });
++  };
++  const top = st?.topSet;
++  const series = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight })) : (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
++  const wait = <p className="muted small">Loading</p>;
++  const tabs = [
++    {
++      id: "graph",
++      label: "Graph",
++      body: (
++        <div className="lp__graph" data-vt="graph">
++          {series.length ? <LineHistoryChart height={window.innerHeight < 720 ? 128 : 190} points={series} format={(n) => formatWeight(n)} label={top ? `${name} top set` : `${name} estimated 1RM`} /> : wait}
++        </div>
++      ),
++    },
++    { id: "records", label: "Records", body: detail ? <Records name={name} prs={detail.personalRecords} lit={record} picked={picked} onPick={load} /> : wait },
++    { id: "maxes", label: "Rep maxes", body: detail ? <RepMaxes name={name} rows={detail.repTargets} picked={picked} onPick={load} /> : wait },
++    { id: "sets", label: "Sets a week", body: detail ? <WeeklyVolumeMini weeklyVolume={detail.weeklyVolume ?? []} weeks={weeks} /> : wait },
++  ];
 +  return (
-+    <div ref={page} className="lp">
-+      <button type="button" className="lp__back" onClick={onBack}>
-+        <i className="wk-chev" aria-hidden="true" /> All lifts
++    <LiftFrame
++      name={name}
++      onBack={onBack}
++      big={top ? `${formatWeight(top.weight)}${top.reps != null ? ` × ${formatRepsValue(top.reps)}` : ""}` : `${r?.away ?? 0} days ago`}
++      gain={r?.gain && Math.round(r.gain.delta) !== 0 ? <GainNumber gain={r.gain} /> : null}
++      note={r?.gain && top ? gainBasis(r.gain, st) : top ? "top set" : "estimated 1RM, all time"}
++      tabs={tabs}
++      first={record ? "records" : "graph"}
++      onTab={() => {
++        setPicked(null);
++        setArenaPick({ target: null });
++      }}
++    />
++  );
++}
+diff --git a/src/preview/LiftRow.jsx b/src/preview/LiftRow.jsx
+new file mode 100644
+index 0000000..b54d172
+--- /dev/null
++++ b/src/preview/LiftRow.jsx
+@@ -0,0 +1,56 @@
++import { useState } from "react";
++import { GearIcon } from "../components/analytics/GearIcon.jsx";
++import { MiniLine } from "./MiniLine.jsx";
++import { Reveal } from "./Reveal.jsx";
++
++/** One lift in a list: its gear, where it is, its graph, one number. */
++function LiftRow({ r, onOpen }) {
++  return (
++    <li>
++      <button type="button" className="li-row li-row--graph" data-lift={r.id} onClick={(e) => onOpen(r.id, e.currentTarget)}>
++        <span className="li-row__gear" data-vt="gear">
++          <GearIcon name={r.name} weight={r.weight} />
++        </span>
++        <span className="li-row__main">
++          <b data-vt="name">{r.name}</b>
++          <span data-vt="top">{r.sub}</span>
++        </span>
++        <MiniLine line={r.line} plan={r.plan} />
++        <span className="li-row__num" data-vt="gain">
++          {r.num ?? <i className="li-row__flat">same</i>}
++          {r.tag ? <em>{r.tag}</em> : null}
++        </span>
 +      </button>
-+      {r?.st?.topSet ? (
-+        <PickedLift ex={r.st} />
-+      ) : (
-+        <div className="picked-lift">
-+          <h3 className="picked-lift__name">{r?.row.name ?? "This lift"}</h3>
-+          <p className="muted">Not in the last {weeks} weeks.</p>
-+        </div>
-+      )}
-+      {!detail ? (
-+        <LoadingState tone="skeleton" variant="list" rows={3} />
-+      ) : (
-+        <div className="lp__folds">
-+          <Fold title="Records" value={best ? `${formatWeight(best.weight)} × ${formatRepsValue(best.reps)}` : "none yet"} open={Boolean(record)}>
-+            <PersonalRecordsCard personalRecords={detail.personalRecords} />
-+          </Fold>
-+          <Fold title="What to load" value={eight ? `about ${Math.round(eight.weight / 5) * 5} for 8` : ""}>
-+            <RepTargetsCard name={detail.name} repTargets={detail.repTargets} />
-+          </Fold>
-+          <Fold title="Sets a week" value={perWeek ? perWeek.toFixed(1).replace(/\.0$/, "") : "0"}>
-+            <WeeklyVolumeMini weeklyVolume={volume} weeks={weeks} />
-+          </Fold>
-+        </div>
-+      )}
-+    </div>
++    </li>
++  );
++}
++
++/** A named handful of lifts; the rest slide out of "more". */
++export function LiftGroup({ title, rows, first = 5, onOpen }) {
++  const [all, setAll] = useState(false);
++  if (!rows.length) return null;
++  const rest = rows.slice(first);
++  const list = (some) => (
++    <ul>
++      {some.map((r) => (
++        <LiftRow key={r.id} r={r} onOpen={onOpen} />
++      ))}
++    </ul>
++  );
++  return (
++    <section className="li-group">
++      <h2>
++        {title} <span>{rows.length}</span>
++      </h2>
++      {list(rows.slice(0, first))}
++      {rest.length ? (
++        <>
++          <Reveal open={all}>{list(rest)}</Reveal>
++          <button type="button" className="li-more" aria-expanded={all} onClick={() => setAll((a) => !a)}>
++            {all ? "Show fewer" : `${rest.length} more`}
++          </button>
++        </>
++      ) : null}
++    </section>
++  );
++}
+diff --git a/src/preview/MiniLine.jsx b/src/preview/MiniLine.jsx
+new file mode 100644
+index 0000000..90354b8
+--- /dev/null
++++ b/src/preview/MiniLine.jsx
+@@ -0,0 +1,28 @@
++const W = 100;
++const H = 40;
++
++const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
++
++/** A row's small graph: `line` solid, `plan` dashed behind it. Both are [{ x, y }] in their own units. */
++export function MiniLine({ line, plan = [] }) {
++  const all = [...line, ...plan];
++  if (line.length < 2 && plan.length < 2) return <span className="ml-line" data-vt="graph" aria-hidden="true" />;
++  const xs = all.map((p) => p.x);
++  const ys = all.map((p) => p.y);
++  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
++  const put = (p) => ({
++    x: x1 > x0 ? 3 + ((p.x - x0) / (x1 - x0)) * (W - 6) : W / 2,
++    y: y1 > y0 ? H - 5 - ((p.y - y0) / (y1 - y0)) * (H - 10) : H / 2,
++  });
++  const did = line.map(put);
++  const end = did[did.length - 1];
++  return (
++    <span className="ml-line" data-vt="graph" aria-hidden="true">
++      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
++        {plan.length > 1 ? <path className="ml-line__plan" d={path(plan.map(put))} /> : null}
++        {did.length > 1 ? <path className="ml-line__did" d={path(did)} /> : null}
++        {end ? <path className="ml-line__end" d={`M${end.x} ${end.y}h0.01`} /> : null}
++      </svg>
++    </span>
 +  );
 +}
 diff --git a/src/preview/MuscleList.jsx b/src/preview/MuscleList.jsx
 new file mode 100644
-index 0000000..8c9d84c
+index 0000000..1d90066
 --- /dev/null
 +++ b/src/preview/MuscleList.jsx
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,82 @@
 +import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 +import { MusclePanel } from "../components/analytics/MuscleVolumeChart.jsx";
 +import { MuscleVolumeHeatmap } from "../components/analytics/MuscleVolumeHeatmap.jsx";
 +import { readArenaPick, setArenaPick, subscribeArenaPick } from "../lib/arenaPick.js";
 +import { BalanceSection, DataQualitySection } from "../pages/AnalyticsPage.jsx";
 +import { Fold } from "./Fold.jsx";
++import { Reveal } from "./Reveal.jsx";
 +
 +const FIRST = 6;
 +const WAIT_DAYS = 7;
@@ -1581,7 +2079,9 @@ index 0000000..8c9d84c
 +                    <i className="wk-track__now" style={{ width: `${(m.effectiveSets / most) * 100}%` }} />
 +                  </span>
 +                </button>
-+                {open ? <MusclePanel muscle={m} /> : null}
++                <Reveal open={open}>
++                  <MusclePanel muscle={m} />
++                </Reveal>
 +              </li>
 +            );
 +          })}
@@ -1604,62 +2104,6 @@ index 0000000..8c9d84c
 +        </Fold>
 +      </div>
 +    </>
-+  );
-+}
-diff --git a/src/preview/PlanPage.jsx b/src/preview/PlanPage.jsx
-new file mode 100644
-index 0000000..f9d2ce1
---- /dev/null
-+++ b/src/preview/PlanPage.jsx
-@@ -0,0 +1,50 @@
-+import { useEffect, useState } from "react";
-+import { Link, useSearchParams } from "react-router-dom";
-+import "../styles/analytics-motion.css";
-+import "./preview.css";
-+import * as analyticsApi from "../api/analyticsApi.js";
-+import { BlockScopeView } from "../components/analytics/block/BlockScopeView.jsx";
-+import { LoadingState } from "../components/LoadingState.jsx";
-+import { sortRuns } from "../lib/blockView.js";
-+
-+/** Plan vs. done: one block against what you did. Opened from Blocks. */
-+export function PlanPage() {
-+  const [params, setParams] = useSearchParams();
-+  const [runs, setRuns] = useState([]);
-+  const [block, setBlock] = useState(null);
-+  const id = params.get("block") ?? runs[0]?.id;
-+  useEffect(() => {
-+    analyticsApi.getBlockRuns().then((d) => setRuns(sortRuns(d.runs)));
-+  }, []);
-+  useEffect(() => {
-+    if (id != null) analyticsApi.getBlockRunSummary(id).then(setBlock);
-+  }, [id]);
-+  const patch = (p) => setParams((prev) => {
-+    const next = new URLSearchParams(prev);
-+    for (const [k, v] of Object.entries(p)) if (v == null) next.delete(k); else next.set(k, v);
-+    return next;
-+  }, { replace: true });
-+  return (
-+    <div className="stack analytics-page plan-page">
-+      <Link className="plan-back" to="/blocks">
-+        <i className="wk-chev" aria-hidden="true" /> Blocks
-+      </Link>
-+      <h1 className="page-title">Plan vs. done</h1>
-+      {block ? (
-+        <BlockScopeView
-+          key={block.run.id}
-+          summary={{ ...block, offBlockWorkouts: 0 }}
-+          runs={runs}
-+          loading={false}
-+          onSelectRun={(n) => patch({ block: n })}
-+          onOpenLift={() => {}}
-+          onRegular={() => {}}
-+          tab={params.get("show") === "days" ? "days" : "lifts"}
-+          onTab={(t) => patch({ show: t === "days" ? "days" : null })}
-+        />
-+      ) : (
-+        <LoadingState tone="skeleton" variant="analytics" delayed={false} />
-+      )}
-+    </div>
 +  );
 +}
 diff --git a/src/preview/PreviewNav.jsx b/src/preview/PreviewNav.jsx
@@ -1709,12 +2153,30 @@ index 0000000..06ee95f
 +    </div>
 +  );
 +}
+diff --git a/src/preview/Reveal.jsx b/src/preview/Reveal.jsx
+new file mode 100644
+index 0000000..4740dcd
+--- /dev/null
++++ b/src/preview/Reveal.jsx
+@@ -0,0 +1,12 @@
++import { useState } from "react";
++
++/** Opens and closes by growing, so nothing below it jumps. */
++export function Reveal({ open, children }) {
++  const [kept, setKept] = useState(open);
++  if (open && !kept) setKept(true);
++  return (
++    <div className={`rv${open ? " is-open" : ""}`} inert={!open}>
++      <div>{kept ? children : null}</div>
++    </div>
++  );
++}
 diff --git a/src/preview/WeekCard.jsx b/src/preview/WeekCard.jsx
 new file mode 100644
-index 0000000..a720b7a
+index 0000000..15b9607
 --- /dev/null
 +++ b/src/preview/WeekCard.jsx
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,123 @@
 +import { useState } from "react";
 +import { Link } from "react-router-dom";
 +import { deltaTone, formatCount, weeklyFacts } from "../components/analytics/WeeklyReport.jsx";
@@ -1726,6 +2188,7 @@ index 0000000..a720b7a
 +import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
 +import { daysBefore, workoutDay } from "../lib/workoutDay.js";
 +import "./preview.css";
++import { WeekDays } from "./WeekDays.jsx";
 +
 +const change = (now, was, fresh) => {
 +  if (fresh) return "first week";
@@ -1751,7 +2214,7 @@ index 0000000..a720b7a
 +};
 +
 +/** This week: tap a number and it opens; tap a row and you land on that exact thing. */
-+export function WeekCard({ report, sessions, weekStrip }) {
++export function WeekCard({ report, sessions }) {
 +  const [open, setOpen] = useState(null);
 +  if (report.status !== "ready") return <section className="card weekly-report skeleton__block" style={{ minHeight: 200 }} />;
 +  const { current, prior } = report;
@@ -1774,7 +2237,7 @@ index 0000000..a720b7a
 +
 +  return (
 +    <HomeSectionCard id="week" title="This week" aside="last 7 days">
-+      {weekStrip ? <div className="weekly-report__strip">{weekStrip}</div> : null}
++      <WeekDays sessions={sessions} />
 +      <div className="wk-tiles" role="tablist" aria-label="This week">
 +        {tiles.map((t) => (
 +          <button key={t.id} type="button" role="tab" aria-selected={shown === t.id} className="wk-tile" onClick={() => setOpen(t.id)}>
@@ -1835,6 +2298,53 @@ index 0000000..a720b7a
 +          : null}
 +      </div>
 +    </HomeSectionCard>
++  );
++}
+diff --git a/src/preview/WeekDays.jsx b/src/preview/WeekDays.jsx
+new file mode 100644
+index 0000000..93815a0
+--- /dev/null
++++ b/src/preview/WeekDays.jsx
+@@ -0,0 +1,41 @@
++import { Link } from "react-router-dom";
++import { sessionDisplayTitle } from "../lib/sessionDisplay.js";
++import { workoutDay } from "../lib/workoutDay.js";
++
++const keyOf = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
++
++/** The last 7 days. The ones you trained are lit, and open that workout. */
++export function WeekDays({ sessions }) {
++  const by = new Map();
++  for (const s of sessions ?? []) {
++    const at = workoutDay(s);
++    if (at == null) continue;
++    const key = keyOf(new Date(at));
++    by.set(key, [...(by.get(key) ?? []), s]);
++  }
++  const today = new Date();
++  const days = Array.from({ length: 7 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i));
++  return (
++    <div className="wd" aria-label="The last 7 days">
++      {days.map((d, i) => {
++        const done = by.get(keyOf(d));
++        const inside = (
++          <>
++            <span>{i === 6 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" })}</span>
++            <b>{d.getDate()}</b>
++          </>
++        );
++        const style = { "--row": i };
++        return done ? (
++          <Link key={i} to={`/sessions/${done[0].id}`} className="wd__day is-done" style={style} aria-label={`${d.toLocaleDateString(undefined, { weekday: "long" })}: ${done.map(sessionDisplayTitle).join(", ")}`}>
++            {inside}
++          </Link>
++        ) : (
++          <span key={i} className="wd__day" style={style}>
++            {inside}
++          </span>
++        );
++      })}
++    </div>
 +  );
 +}
 diff --git a/src/preview/WorkoutsPage.jsx b/src/preview/WorkoutsPage.jsx
@@ -2021,12 +2531,71 @@ index 0000000..ee825c6
 +    away: all.filter((r) => !r.st?.topSet).sort((a, b) => a.away - b.away),
 +  };
 +}
+diff --git a/src/preview/morph.js b/src/preview/morph.js
+new file mode 100644
+index 0000000..8454403
+--- /dev/null
++++ b/src/preview/morph.js
+@@ -0,0 +1,53 @@
++import { prefersReducedMotion } from "../lib/useReducedMotion.js";
++
++/* One lift growing out of its row, and back into it. The row and the lift's
++   page name the same pieces (data-vt); the browser moves one into the other.
++   Where it can't, or with reduced motion, the page just changes. */
++const can = typeof document !== "undefined" && typeof document.startViewTransition === "function";
++let landed = null;
++let running = null;
++
++const unmark = () => document.querySelectorAll(".is-picked").forEach((el) => el.classList.remove("is-picked"));
++
++/** `from`: the row (or box) that was tapped. `commit`: the change of page. `back`: it goes back into its row. */
++export function morph(from, commit, back = false) {
++  if (!can || prefersReducedMotion() || document.hidden) return commit();
++  running?.skipTransition();
++  const html = document.documentElement;
++  const sheet = document.querySelector(".arena-sheet");
++  if (sheet) html.style.setProperty("--pv-bg", getComputedStyle(sheet).backgroundColor);
++  unmark();
++  from?.classList.add("is-picked");
++  html.dataset.morph = back ? "leaving" : "in";
++  const t = document.startViewTransition(
++    () =>
++      new Promise((done) => {
++        landed = done;
++        commit();
++        window.setTimeout(done, 500); // the page never came: go on without it
++      })
++  );
++  running = t;
++  t.ready.catch(() => {});
++  t.finished
++    .catch(() => {})
++    .finally(() => {
++      if (running !== t) return;
++      running = null;
++      delete html.dataset.morph;
++      unmark();
++    });
++  return undefined;
++}
++
++/** The new page is in place. `to`: the row the lift goes back into. */
++export function morphLanded(to) {
++  if (!landed) return;
++  const done = landed;
++  landed = null;
++  unmark();
++  to?.classList.add("is-picked");
++  const html = document.documentElement;
++  if (html.dataset.morph === "leaving") html.dataset.morph = "back";
++  window.setTimeout(done, 24); // one beat for the charts to measure themselves
++}
 diff --git a/src/preview/preview.css b/src/preview/preview.css
 new file mode 100644
-index 0000000..8974a8d
+index 0000000..8a51927
 --- /dev/null
 +++ b/src/preview/preview.css
-@@ -0,0 +1,188 @@
+@@ -0,0 +1,327 @@
 +/* ---- shared small parts ---- */
 +.wk-chev { flex: none; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); opacity: .6; }
 +.wk-track { position: relative; height: 8px; background: color-mix(in srgb, var(--color-interactive) 14%, transparent); }
@@ -2215,6 +2784,174 @@ index 0000000..8974a8d
 +.sv-lifts li > span > span { display: block; color: var(--color-text-secondary); }
 +.sv-lifts em { font-style: normal; max-width: 150px; text-align: right; color: var(--color-text-secondary); }
 +html[data-arena] #root .fold__body > .card.card { padding: 0; border: 0; background: transparent; box-shadow: none; }
++
++/* ==== third round: graphs in the rows, one-screen lift, smooth moves ==== */
++.rv { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease; }
++.rv.is-open { grid-template-rows: 1fr; opacity: 1; }
++.rv > div { min-width: 0; min-height: 0; overflow: hidden; }
++.fold .wk-chev, .li-row .wk-chev, .an-cover .wk-chev, .bv-name .wk-chev { transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
++.an-cover__line [aria-expanded="true"] .wk-chev { transform: translateY(2px) rotate(-45deg); }
++.an-switch { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); }
++.li-group ul + .rv li:first-child { border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); }
++
++#root .li-row--graph { grid-template-columns: 48px minmax(0, 1fr) 66px 72px; gap: 10px; min-height: 68px; -webkit-tap-highlight-color: transparent; }
++.li-row__gear { display: block; line-height: 0; }
++.li-row--graph .gear-icon { width: 48px; height: 37px; }
++.li-row--graph .li-row__main b, .li-row--graph .li-row__main > span { justify-self: start; }
++.li-row__num { display: grid; justify-items: end; gap: 1px; text-align: right; white-space: nowrap; font-family: var(--font-display); font-size: 16px; font-weight: 700; }
++#root .li-row__num .lift-gain { font-size: 16px; }
++.li-row__num em, .li-row__flat { font-family: Inter, system-ui, sans-serif; font-size: 13px; font-style: normal; font-weight: 500; line-height: 1.2; }
++.li-row__num em { color: var(--color-interactive); }
++.li-row__flat { color: var(--color-text-secondary); }
++@media (hover: hover) { #root .li-row--graph:hover { background: color-mix(in srgb, var(--color-interactive) 8%, transparent); } }
++#root .li-row--graph:active { background: color-mix(in srgb, var(--color-interactive) 14%, transparent); }
++.ml-line { display: block; height: 34px; min-width: 0; }
++.ml-line svg { display: block; width: 100%; height: 100%; overflow: visible; }
++.ml-line path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
++.ml-line__did { stroke: var(--color-interactive); stroke-width: 2; }
++.ml-line__end { stroke: var(--color-text); stroke-width: 6; }
++.ml-line__plan { stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: .8; }
++
++/* one lift */
++.lp { position: relative; }
++.lp__pad { position: fixed; left: calc(50% - 134px); top: calc(var(--arena-top, 0px) + var(--arena-h, 46svh) - 262px); width: 268px; height: 205px; pointer-events: none; visibility: hidden; }
++html[data-morph] .lp__pad { visibility: visible; }
++#root .lp__back { min-height: 44px; margin: -6px 0 0 -2px; padding: 0 12px 0 4px; gap: 12px; color: var(--color-text); text-align: left; }
++.lp__back h2 { margin: 0; font-size: 19px; line-height: 1.15; }
++.lp__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; margin-top: -8px; }
++#root .lp__head .lp__back { justify-self: start; margin: 0 0 0 -2px; min-height: 40px; }
++.lp__gain { justify-self: end; font-family: var(--font-display); font-size: 20px; font-weight: 700; }
++#root .lp__gain .lift-gain { font-size: 20px; }
++.lp__big { display: inline-block; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.15; }
++.lp__note { font-size: 13px; text-align: right; color: var(--color-text-secondary); }
++.lp__tabs { position: relative; display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; margin-top: 8px; border-bottom: 1px solid color-mix(in srgb, var(--color-interactive) 26%, transparent); }
++#root .lp__tabs > button { position: relative; min-height: 44px; padding: 0 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text-secondary); background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; white-space: nowrap; }
++#root .lp__tabs > button[aria-pressed="true"] { color: var(--color-text); }
++#root .lp__tabs > .mx-slide-ind, html[data-arena] #root .lp__tabs > .mx-slide-ind { border: 0; border-bottom: 2px solid var(--color-interactive); border-radius: 0; background: transparent; box-shadow: none; }
++.lp__panel { min-height: 196px; padding-top: 12px; }
++.lp__hint { margin: 8px 0 0; font-size: 13px; color: var(--color-text-secondary); }
++
++@keyframes pv-grow { from { transform: scaleY(0); } }
++.rm { display: flex; gap: 4px; }
++#root .rm button { flex: 1; min-width: 0; padding: 0 0 4px; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text-secondary); background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
++.rm button > span { display: flex; flex-direction: column; justify-content: flex-end; height: 138px; margin-bottom: 5px; }
++.rm b { padding-bottom: 4px; font-size: 14px; color: var(--color-text); font-variant-numeric: tabular-nums; }
++.rm i { display: block; background: color-mix(in srgb, var(--color-interactive) 62%, var(--color-bg)); transform-origin: bottom; animation: pv-grow 520ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--row) * 28ms); transition: background 180ms; }
++.rm .is-guess i { background: color-mix(in srgb, var(--color-interactive) 30%, var(--color-bg)); }
++.rm [aria-pressed="true"] i { background: var(--color-interactive); box-shadow: inset 0 3px 0 var(--color-text); }
++#root .rm button[aria-pressed="true"] { color: var(--color-text); }
++
++.rc { list-style: none; margin: -6px 0 0; padding: 0; }
++#root .rc button { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 0 8px; font: inherit; font-size: 14px; text-align: left; color: var(--color-text); background: transparent; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; transition: background 180ms; }
++.rc li + li { border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); }
++.rc span { color: var(--color-text-secondary); }
++.rc b { font-size: 16px; }
++#root .rc button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-interactive) 18%, transparent); box-shadow: inset 3px 0 0 var(--color-interactive); }
++
++/* a block against its plan */
++.bv-head { padding-top: 6px; }
++#root .bv-name { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; font: inherit; font-size: 15px; font-weight: 600; text-align: left; color: var(--color-text); background: transparent; border: 0; box-shadow: none; opacity: 1; cursor: pointer; }
++.bv-name .wk-chev { transform: translateY(-2px) rotate(135deg); }
++.bv-name[aria-expanded="true"] .wk-chev { transform: translateY(2px) rotate(-45deg); }
++#root .bv-runs button { min-height: 44px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-interactive); background: transparent; border: 0; box-shadow: none; cursor: pointer; }
++.bv-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px 0 12px; }
++.bv-facts p { margin: 0; font-size: 13px; line-height: 1.3; color: var(--color-text-secondary); }
++.bv-facts b { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.15; color: var(--color-text); }
++.bv-facts .is-up, .bv-pace.is-up { color: var(--chart-up); }
++.bv-pace.is-down { color: var(--color-warning-text, var(--chart-down)); }
++.bv-key { display: flex; gap: 18px; margin: 0; font-size: 13px; color: var(--color-text-secondary); }
++.bv-key span { display: inline-flex; align-items: center; gap: 7px; }
++.bv-key i { width: 20px; border-top: 2px solid var(--color-interactive); }
++.bv-key .is-plan { border-top: 2px dashed var(--color-text-secondary); }
++.bv-finish { margin: 10px 0 0; }
++.bv-next { display: grid; gap: 16px; font-size: 14px; }
++.bv-next p { margin: 0; color: var(--color-text-secondary); }
++.bv-next b { display: block; font-size: 17px; color: var(--color-text); }
++.lp .ba-plot__svg { max-height: 190px; }
++.lp .ba-plot { gap: 4px; }
++.lp .ba-plot__read { margin-top: 0; }
++.bv-weeks { display: flex; gap: 5px; width: 100%; margin-top: 6px; }
++.bv-weeks i { flex: 1; height: 8px; background: color-mix(in srgb, var(--color-interactive) 16%, transparent); }
++.bv-weeks b { display: block; height: 100%; background: var(--color-interactive); }
++
++/* Home: the 7 days */
++.wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
++#root .wd__day { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 52px; font-size: 12px; text-decoration: none; color: var(--color-text-secondary); border: 1px solid color-mix(in srgb, var(--color-interactive) 18%, transparent); }
++.wd__day b { font-family: var(--font-display); font-size: 17px; line-height: 1.1; }
++#root .wd__day.is-done { color: var(--color-on-interactive, var(--color-bg)); background: var(--color-interactive); border-color: var(--color-interactive); }
++
++/* the move between a row and its lift */
++html[data-morph] .arena-sheet { view-transition-name: pv-sheet; }
++html[data-morph] .arena-strip { view-transition-name: pv-strip; }
++html[data-morph] .is-picked [data-vt="name"], html[data-morph] .lp [data-vt="name"] { view-transition-name: pv-name; }
++html[data-morph] .is-picked [data-vt="top"], html[data-morph] .lp [data-vt="top"] { view-transition-name: pv-top; }
++html[data-morph] .is-picked [data-vt="gain"], html[data-morph] .lp [data-vt="gain"] { view-transition-name: pv-gain; }
++html[data-morph] .is-picked [data-vt="graph"], html[data-morph] .lp [data-vt="graph"] { view-transition-name: pv-graph; }
++html[data-morph] .is-picked [data-vt="gear"], html[data-morph] .lp [data-vt="gear"] { view-transition-name: pv-gear; }
++/* Going back, the room stays as it was while the page slides up over it. */
++html[data-morph="leaving"] .arena-stage { view-transition-name: pv-stage; }
++html[data-morph]::view-transition-group(*) { animation-duration: 520ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
++html[data-morph]::view-transition-image-pair(*) { isolation: auto; }
++html[data-morph]::view-transition-old(*), html[data-morph]::view-transition-new(*) { mix-blend-mode: normal; animation-duration: 520ms; }
++html[data-morph]::view-transition-old(root), html[data-morph]::view-transition-new(root) { animation: none; }
++html[data-morph]::view-transition-old(pv-stage) { animation: none; opacity: 1; }
++/* The page: what you left clears first, then the new one comes in. */
++html[data-morph]::view-transition-group(pv-sheet) { background: var(--pv-bg, var(--color-bg)); }
++html[data-morph]::view-transition-old(pv-sheet) { animation: pv-out 110ms linear both; }
++html[data-morph]::view-transition-new(pv-sheet) { animation: pv-in 300ms 110ms ease-out both; }
++/* The lift: always the sharp, big picture, growing or shrinking. */
++html[data-morph="in"]::view-transition-old(*) { animation: pv-out 90ms linear both; }
++html[data-morph="in"]::view-transition-new(*) { animation: pv-in 120ms linear both; }
++html[data-morph="in"]::view-transition-old(root), html[data-morph]::view-transition-new(root), html[data-morph]::view-transition-new(mx-bottom-nav), html[data-morph]::view-transition-new(mx-masthead), html[data-morph]::view-transition-new(mx-workout-bar) { animation: none; }
++html[data-morph="back"]::view-transition-old(pv-name), html[data-morph="back"]::view-transition-old(pv-top), html[data-morph="back"]::view-transition-old(pv-gain), html[data-morph="back"]::view-transition-old(pv-graph) { animation: pv-out 130ms 330ms linear both; }
++html[data-morph="back"]::view-transition-new(pv-name), html[data-morph="back"]::view-transition-new(pv-top), html[data-morph="back"]::view-transition-new(pv-gain), html[data-morph="back"]::view-transition-new(pv-graph) { animation: pv-in 130ms 330ms linear both; }
++html[data-morph]::view-transition-old(pv-graph), html[data-morph]::view-transition-new(pv-graph), html[data-morph]::view-transition-old(pv-gear), html[data-morph]::view-transition-new(pv-gear) { width: 100%; height: 100%; }
++html[data-morph="in"]::view-transition-old(pv-gear) { image-rendering: pixelated; animation: pv-out 220ms 170ms ease-in both; }
++html[data-morph="back"]::view-transition-new(pv-gear) { image-rendering: pixelated; animation: pv-in 160ms 60ms linear both; }
++@keyframes pv-out { to { opacity: 0; } }
++@keyframes pv-in { from { opacity: 0; } }
++@media (prefers-reduced-motion: reduce) { .rv, .rv *, .wk-chev { transition: none !important; } .rm i { animation: none; } }
++/* The graph arrives with the row it grew from; it never draws itself twice. */
++#root .lp__graph *, #root .lp__graph *::before { animation: none !important; }
++@media (max-height: 720px) and (max-width: 719px) {
++  .lp__tabs { margin-top: 2px; }
++  #root .lp__tabs > button { min-height: 40px; }
++  .lp__panel { min-height: 0; padding-top: 8px; }
++  .rm button > span { height: 96px; }
++  #root .rc button { min-height: 44px; }
++  .lp .ba-plot__svg { max-height: 104px; }
++  .lp .ba-plot__key { display: none; }
++  .arena-sheet:has(.lp) { margin-top: -30px; }
++}
+diff --git a/src/preview/slideIn.js b/src/preview/slideIn.js
+new file mode 100644
+index 0000000..04bd0b7
+--- /dev/null
++++ b/src/preview/slideIn.js
+@@ -0,0 +1,23 @@
++import { useLayoutEffect, useRef } from "react";
++import { prefersReducedMotion } from "../lib/useReducedMotion.js";
++
++/** What changed comes in from the side you tapped toward. `at` is its place in the row of tabs. */
++export function useSlideIn(at) {
++  const ref = useRef(null);
++  const was = useRef(at);
++  useLayoutEffect(() => {
++    if (was.current === at) return undefined;
++    const x = at > was.current ? 36 : -36;
++    was.current = at;
++    if (prefersReducedMotion() || !ref.current?.animate) return undefined;
++    const a = ref.current.animate(
++      [
++        { opacity: 0, transform: `translateX(${x}px)` },
++        { opacity: 1, transform: "none" },
++      ],
++      { duration: 380, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
++    );
++    return () => a.cancel();
++  }, [at]);
++  return ref;
++}
 diff --git a/src/preview/useSummary.js b/src/preview/useSummary.js
 new file mode 100644
 index 0000000..cd8c045
