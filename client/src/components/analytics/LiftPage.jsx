@@ -13,6 +13,7 @@ import { CountUp } from "../motion/CountUp.jsx";
 import { ChartTableToggle } from "./ChartTableToggle.jsx";
 import { HowCalculatedButton } from "./HowCalculatedButton.jsx";
 import { GainNumber } from "./LiftNumbers.jsx";
+import { LiftRecords } from "./LiftRecords.jsx";
 import { LineHistoryChart } from "./LineHistoryChart.jsx";
 import { WeeklyVolumeMini } from "./WeeklyVolumeMini.jsx";
 
@@ -28,7 +29,6 @@ const MAXES = [
   { value: "e1rm", label: "1RM guess" },
 ];
 
-const day = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const setText = (s) => `${formatWeight(s.weight)}${s.reps != null ? ` × ${formatRepsValue(s.reps)}` : ""}`;
 
 /** What you could load for each rep count. A tap loads the bar on the platform above. */
@@ -38,7 +38,7 @@ function RepMaxes({ name, rows, picked, onPick }) {
   return (
     <div className="rm" role="group" aria-label={`Rep maxes for ${name}`}>
       {rows.map((r, i) => {
-        /* The 1 is the 1RM guess itself, the same number the graph and Records say. */
+        /* The 1 is the 1RM guess itself, the same number the graph says. */
         const load = r.reps === 1 ? Math.round(r.weight) : roundToPlate(r.weight, loadWeightUnit());
         return (
           <button
@@ -64,60 +64,6 @@ function RepMaxes({ name, rows, picked, onPick }) {
 
 const heaviest = (name, prs) =>
   prs?.weightPR ? { name, reps: prs.weightPR.reps, weight: prs.weightPR.weight, done: true } : null;
-
-/** Your records, then your best sets. A tap on a record puts that set on the platform. */
-function Records({ name, prs, sets, lit, picked, onPick }) {
-  const rows = [
-    prs?.weightPR && { id: "weightPR", label: "Heaviest", pr: prs.weightPR, target: heaviest(name, prs) },
-    prs?.repsAtWeightPR && {
-      id: "repsAtWeightPR",
-      label: "Most reps",
-      pr: prs.repsAtWeightPR,
-      target: { name, reps: prs.repsAtWeightPR.reps, weight: prs.repsAtWeightPR.weight, done: true },
-    },
-    prs?.e1rmPR && {
-      id: "e1rmPR",
-      label: "Best 1RM guess",
-      pr: prs.e1rmPR,
-      value: formatEstimate(prs.e1rmPR.value),
-      target: { name, reps: 1, weight: Math.round(prs.e1rmPR.value) },
-    },
-  ].filter(Boolean);
-  if (!rows.length) return <p className="muted small">Log a weighted set with reps and your records show here.</p>;
-  return (
-    <>
-      <ul className="rc">
-        {rows.map((r, i) => (
-          <li key={r.id} style={{ "--row": i }}>
-            <button
-              type="button"
-              className={lit === r.id ? "is-landed" : ""}
-              aria-pressed={picked === r.id}
-              onClick={() => onPick(r.id, r.target, r.id === "e1rmPR" ? "best 1RM guess" : `${r.label.toLowerCase()}, ${day(r.pr.performedAt)}`)}
-            >
-              <span>{r.label}</span>
-              <b>{r.value ?? setText(r.pr)}</b>
-              <span>{day(r.pr.performedAt)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {sets?.length > 1 ? (
-        <>
-          <h3 className="rc-more">Best sets</h3>
-          <ul className="rc rc--sets">
-            {sets.map((s, i) => (
-              <li key={`${s.performedAt}-${s.weight}-${s.reps}`} style={{ "--row": i + rows.length }}>
-                <b>{setText(s)}</b>
-                <span>{day(s.performedAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-    </>
-  );
-}
 
 function SetsAWeek({ detail, weeks }) {
   const { totals } = detail;
@@ -177,19 +123,19 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restKey says when `rest` changes
   }, [lift, restKey]);
 
-  const load = (key, target, note) => {
-    const off = picked === key;
-    setPick(off ? null : { key, target, note });
-    setArenaPick({ target: off ? rest : target });
-  };
-
-  const top = st?.topSet;
-  const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight })) : [];
-  const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
   const reset = () => {
     setPick(null);
     setArenaPick({ target: rest });
   };
+  const show = (key, target, note) => {
+    setPick({ key, target, note });
+    setArenaPick({ target });
+  };
+  const load = (key, target, note) => (picked === key ? reset() : show(key, target, note));
+
+  const top = st?.topSet;
+  const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight })) : [];
+  const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
   const guessGraph = (
     <LineHistoryChart
       height={window.innerHeight < 720 ? 128 : 190}
@@ -243,7 +189,15 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       id: "records",
       label: "Records",
       body: detail ? (
-        <Records name={name} prs={detail.personalRecords} sets={detail.topSets} lit={record} picked={picked} onPick={load} />
+        <LiftRecords
+          name={name}
+          prs={detail.personalRecords}
+          climb={detail.weightClimb}
+          lit={record}
+          picked={picked}
+          onPick={load}
+          onShow={show}
+        />
       ) : (
         wait
       ),

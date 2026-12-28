@@ -1020,47 +1020,119 @@ html[data-arena] #root .lp__tabs > .mx-slide-ind {
   color: var(--color-text);
 }
 
-.rc {
-  list-style: none;
-  margin: -6px 0 0;
-  padding: 0;
+/* The records that stand, side by side like the boards on a wall */
+.rcd {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 8px;
 }
 
-#root .rc button {
+#root .rcd button {
+  position: relative;
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 54px;
-  padding: 0 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: hidden;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
-  color: var(--color-text);
-  background: transparent;
-  border: 0;
+  color: var(--color-text-secondary);
+  background: linear-gradient(color-mix(in srgb, var(--color-interactive) 14%, transparent), transparent 70%);
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  border-top: 2px solid var(--color-interactive);
   border-radius: 0;
   box-shadow: none;
   cursor: pointer;
-  transition: background 180ms;
+  transition: background-color 180ms;
 }
 
-.rc li + li {
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent);
+#root .rcd button[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--color-interactive) 24%, transparent);
+  border-color: var(--color-interactive);
 }
 
-.rc span {
+.rcd b {
+  grid-column: 1 / -1;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rcd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: -2px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 
-.rc b {
-  font-size: 16px;
+.rcd i {
+  font-style: normal;
 }
 
-#root .rc button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-interactive) 18%, transparent);
-  box-shadow: inset 3px 0 0 var(--color-interactive);
+.rcd button > span:first-child {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+}
+
+.rcd em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-interactive-ink);
+}
+
+/* A record from this week catches the light once as it comes in. */
+.rcd .is-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--color-text) 30%, transparent) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: rcd-shine 900ms 420ms ease-out;
+}
+
+@keyframes rcd-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+#root .st--records > button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.st--records .st__col b {
+  font-size: 14px;
+}
+
+#root .rcd-play {
+  min-height: 44px;
+  margin: -4px -10px -4px 0;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-interactive-ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rcd .is-new::after {
+    animation: none;
+  }
 }
 
 /* a block against its plan */
@@ -1330,10 +1402,6 @@ html[data-morph="back"]::view-transition-new(lift-gear) {
 
   .rm button > span {
     height: 96px;
-  }
-
-  #root .rc button {
-    min-height: 44px;
   }
 
   .lp .ba-plot__svg {
@@ -2094,7 +2162,7 @@ html[data-morph] .pg--draw *,
   animation-delay: calc(120ms + var(--row, 0) * 45ms);
 }
 
-.rc li,
+.rcd button,
 .bl-beat button,
 .wk-panel > .wk-row {
   animation: mx-rise var(--mx-reveal) var(--mx-ease-out-expo) both;
@@ -2231,27 +2299,6 @@ html[data-morph] .pg--draw *,
   height: 180px;
 }
 
-.rc-more {
-  margin: 14px 0 2px;
-  padding: 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.rc--sets li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 38px;
-  padding: 0 8px;
-  font-size: 14px;
-}
-
-.rc--sets b {
-  font-size: 15px;
-}
-
 .bv-average {
   display: grid;
   gap: 2px;
@@ -2343,7 +2390,7 @@ html[data-arena] #root .bk-card.bk-lib-card--bare {
   .bl-prog .ml-line path,
   .li-row--graph .li-row__num > :not(.wk-chev),
   .bl-cells span,
-  .rc li,
+  .rcd button,
   .bl-beat button,
   .wk-panel > .wk-row,
   .mv-col__bar,

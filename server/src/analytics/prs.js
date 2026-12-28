@@ -228,7 +228,30 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
+/**
+ * Every time the heaviest weight went up, oldest first: one step per workout (the
+ * heaviest set of a ramp, not each set on the way), so the last step is the
+ * standing weightPR. Same guards as computeStandingPRs.
+ */
+function computeWeightClimb(enrichedSets) {
+  const sorted = [...(enrichedSets ?? [])].sort(
+    (a, b) => a.performedAt.getTime() - b.performedAt.getTime()
+  );
+  const steps = [];
+  for (const set of sorted) {
+    const { weight, reps } = set.input;
+    if (weight == null || weight <= 0 || reps == null || reps < 1) continue;
+    const last = steps[steps.length - 1];
+    if (last && weight <= last.weight) continue;
+    const step = { weight, reps, performedAt: set.performedAt.toISOString() };
+    if (last?.performedAt === step.performedAt) steps[steps.length - 1] = step;
+    else steps.push(step);
+  }
+  return steps;
+}
+
 module.exports = {
   detectPRs,
   computeStandingPRs,
+  computeWeightClimb,
 };

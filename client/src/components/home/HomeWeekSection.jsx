@@ -5,7 +5,7 @@ import { serializeExerciseParam } from "../../lib/liftIdentity.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { sessionDisplayTitle } from "../../lib/sessionDisplay.js";
 import { MX_DATA_LEAD_MS, MX_STAGGER_MS } from "../../lib/useCountUp.js";
-import { formatEstimate, formatWeight } from "../../lib/weightDisplay.js";
+import { formatWeight } from "../../lib/weightDisplay.js";
 import { daysBefore, workoutDay } from "../../lib/workoutDay.js";
 import { GearIcon } from "../analytics/GearIcon.jsx";
 import { deltaTone, formatCount, readWeeklyMode, weeklyFacts, writeWeeklyMode } from "../analytics/WeeklyReport.jsx";
@@ -19,9 +19,9 @@ const change = (now, was, fresh) => {
   const d = Number((now - was).toFixed(1));
   return d === 0 ? "same as last week" : `${d > 0 ? "+" : ""}${d} on last week`;
 };
-/* The record worth showing first for a lift: weight, then reps, then the estimate. */
-const RANK = { weightPR: 0, repsAtWeightPR: 1, e1rmPR: 2 };
-const NAME = { weightPR: "heaviest ever", repsAtWeightPR: "most reps at this weight", e1rmPR: "best estimated 1RM" };
+/* The record worth showing first for a lift: weight, then reps. */
+const RANK = { weightPR: 0, repsAtWeightPR: 1 };
+const NAME = { weightPR: "heaviest ever", repsAtWeightPR: "most reps at this weight" };
 
 function liftRecords(prs) {
   const by = new Map();
@@ -127,7 +127,7 @@ export function HomeWeekSection({ report, sessions }) {
                         <span>{NAME[pr.type]}</span>
                       </span>
                       <span className="wk-row__num">
-                        {pr.type === "e1rmPR" ? formatEstimate(pr.value) : `${formatWeight(pr.weight)} × ${formatRepsValue(pr.reps)}`}
+                        {formatWeight(pr.weight)} × {formatRepsValue(pr.reps)}
                       </span>
                       <i className="wk-chev" aria-hidden="true" />
                     </Link>
