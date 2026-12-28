@@ -2,9 +2,10 @@
 
 > **Dec 28, 2026 (cloud): NEXT WAVE, PLANNING. Docs only, no app code changed.** Seth wants to start with History + Library in
 > one tab and Analytics split in two; later the home screen workout card, then audio logging.
-> - **Five tabs preview, round 3,** waiting for his yes: Home | Analytics (Lifts, Muscles, Blocks) | Blocks | Workouts | Profile.
->   Round 3 = graphs in the rows, one-screen lift, smooth moves, block analytics in the open. Link, what goes where and known gaps:
->   `docs/design/mocks/five-tabs/README.md`. It answers item 6 below. Do not build before he says yes.
+> - **Five tabs preview, round 4,** waiting for his yes: Home | Analytics (Lifts, Muscles) | Blocks (Up next, Progress) | Workouts | Profile.
+>   Round 4 = block progress in the Blocks tab, in the weight room, with one graph for the whole block. Link, what goes where and known
+>   gaps: `docs/design/mocks/five-tabs/README.md`. It answers item 6 below. Do not build before he says yes.
+> - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28). Bring it up before Analytics is built.
 > - **39 missing gear models** waiting for his picks: `docs/design/mocks/gear-models/README.md`.
 
 **START HERE (next agent): THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
