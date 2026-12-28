@@ -1,5 +1,5 @@
 /* High cable, two ideas. NOT in the app. Same rules as gearMore.js. */
-import { ball, box, cyl, post, pulled, stackFrame } from "/home/user/logchamp/.claude/worktrees/agent-af510f934cc59dd45/client/src/components/arena/room/gearParts.js";
+import { ball, box, cyl, post, pulled, stackFrame } from "../../../../client/src/components/arena/room/gearParts.js";
 const both = (f) => [-1, 1].flatMap(f);
 export const GEAR = {
   /* A: a tall tower with a standing plate; the rope hangs from a short arm and spreads as it is pushed down */
