@@ -12,6 +12,7 @@ export const GEAR_KINDS = [
   ["smith", "Smith machine"],
   ["cable", "Cable station"],
   ["lowcable", "Low cable"],
+  ["hicable", "High cable"],
   ["pulldown", "Pulldown"],
   ["row", "Cable row"],
   ["chest", "Chest machine"],

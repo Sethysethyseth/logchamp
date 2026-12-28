@@ -14,7 +14,7 @@ const TALL = new Set([
   "pulldown", "row", "belt", "peg", "smith", "legpress", "hack", "legext", "legcurl", "chest", "shoulder", "calf", "cable", "lowcable",
   "dips", "preacher", "thrustmachine", "pecdeck", "seatedcurl", "seatedcalf", "csrow", "hips", "assisted", "armmachine", "backext", "beltsquat",
   "straps", "sled", "situp", "ghd", "safetybar", "latraise", "abcrunch", "kickback", "standcurl", "pendulum", "shrug", "reversehyper", "pullover",
-  "dipmachine", "rotary",
+  "dipmachine", "rotary", "hicable",
 ]);
 
 /** The picture's height in room pixels. A board needs room over the gear. */

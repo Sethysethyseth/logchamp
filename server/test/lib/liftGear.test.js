@@ -36,9 +36,13 @@ const KINDS = {
     "Standing Barbell Press Behind Neck", "Z Press",
   ],
   belt: ["Pullups", "Chin-Up", "Weighted Pull Ups", "Neutral Grip Pull-Up", "Dead Hang", "Toes to Bar", "Hanging Leg Raise", "Muscle Up", "Band Assisted Pull-Up"],
+  hicable: [
+    "Triceps Pushdown", "Triceps Pushdown - Rope Attachment", "Face Pull", "Cable Crunch", "Rope Crunch", "Straight-Arm Pulldown",
+    "Kneeling High Pulley Row", "Kneeling Lat Pulldown",
+  ],
   pulldown: [
-    "Wide-Grip Lat Pulldown", "V-Bar Pulldown", "Triceps Pushdown", "Face Pull", "Kneeling High Pulley Row",
-    "Kneeling Lat Pulldown", "Cable Crunch", "Rope Crunch",
+    "Wide-Grip Lat Pulldown", "V-Bar Pulldown",
+    "Underhand Cable Pulldowns", "Close-Grip Front Lat Pulldown",
   ],
   row: ["Seated Cable Rows", "Elevated Cable Rows"],
   floor: [
@@ -141,7 +145,7 @@ describe("gearFor", () => {
     ["Barbell Bench Press", "bench"], ["Barbell Squat", "rack"], ["Barbell Deadlift", "floor"],
     ["Bent Over Barbell Row", "floor"], ["Close-Grip Bench Press", "bench"], ["Romanian Deadlift", "floor"],
     ["Standing Military Press", "stand"], ["Incline Dumbbell Press", "db"], ["Pullups", "belt"],
-    ["Seated Cable Rows", "row"], ["Wide-Grip Lat Pulldown", "pulldown"],
+    ["Seated Cable Rows", "row"], ["Wide-Grip Lat Pulldown", "pulldown"], ["band pushdown", "band"],
   ])("draws the preview's %s on %s", (name, kind) => expect(gearFor(name)).toBe(kind));
 
   it("gives every catalog name a kind", () => {
