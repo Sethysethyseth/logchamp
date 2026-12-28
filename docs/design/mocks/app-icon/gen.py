@@ -1,6 +1,7 @@
 """LogChamp app icon concepts. Draws each one on an 80 x 80 grid with the app's
 own crown and the arena picture's nine blues,
-then blows it up to 1040 px. Run: python3 gen.py [out dir]"""
+then blows it up to 1040 px. Run: python3 gen.py [out dir]
+The app's own icon files: python3 gen.py ../../../../client/public --ship"""
 import sys, os, math
 import numpy as np
 from PIL import Image
@@ -24,7 +25,7 @@ CROWN = """...........###...........
 ..#####################..
 ..#####################..""".split("\n")
 BAYER = np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])
-ACCENT = dict(champ="8b9bff", iron="fbbf24", forest="4ade80", crimson="f87171", chill="7c9fd4")
+ACCENT = dict(champ="8b9bff", iron="fbbf24", forest="4ade80", crimson="f87171", chill="7c9fd4", soft="8b9bff")
 # ramp steps: 0 darkest .. 7 the accent, 8 nearly white
 DARK, DIM, MID, SOFT, FULL, TIP = 1, 3, 5, 6, 7, 8
 
@@ -33,6 +34,9 @@ CHAMP = ["05071a", "080c26", "0d1236", "141b4d", "1e2870", "2f3c9c", "4f5fd0", "
 def rgb(h): return [int(h[i:i+2], 16) for i in (0, 2, 4)]
 def ramp(pal):
     if pal == "champ": return np.array([rgb(h) for h in CHAMP], "uint8")
+    if pal == "soft":
+        a = np.array(rgb(ACCENT["champ"]), float)
+        return np.array([a*q for q in (.05, .09, .14, .21, .31, .45, .64, 1)] + [255+(a-255)*.3]).round().astype("uint8")
     a = np.array(rgb(ACCENT[pal]), float)          # same steps, darks pulled toward the hue
     rows = [a*q*(a/a.max())**(2.4*(1-q)) for q in (.10, .15, .21, .30, .44, .61, .82, 1)]
     return np.array(rows + [255+(a-255)*.3]).round().astype("uint8")
@@ -134,8 +138,50 @@ def lifter():
     c = mask(["#..##..#", "##.##.##", "########", "########"], 2); p[28:36, 32:48][c] = TIP
     return p
 
-ALL = dict(spotlit=spotlit, barbell=barbell, plate=plate, bars=bars, letter=letter, lifter=lifter)
+def coin(light):
+    """Round 2 (Seth): the thin, quiet plate with the spotlit crown's light. light = through | inside | cross"""
+    d = np.hypot(xx-40, yy-40); up = (40-yy)/34; inside = d < 26
+    if light == "cross":                                            # the arena's two beams
+        beam = np.maximum(cone(2, -8, 46, 66, 3, 15, 5.6), cone(78, -8, 34, 66, 3, 15, 5.6))
+        hit = np.abs(np.abs(xx-40)-24) < 9
+    else:
+        beam = cone(40, -16, 40, 70, 6, 29, 6); hit = np.abs(xx-40) < 13
+    room = np.zeros((N, N)) if light == "inside" else beam*.8*np.clip((44-yy)/24, 0, 1)
+    p = dither(1 + room)                                            # wall behind the plate
+    face = 4.4 + 1.5*up - np.clip((31-d)/6, 0, 1)*2.6 + np.where(hit & (yy < 40), beam*.35, 0)
+    p = np.where(d < 34, dither(np.clip(face, 1, 7)), p)
+    rim = np.where(up > .05, FULL, np.where(up > -.55, SOFT, MID))
+    soft = hit | ((np.abs(np.abs(xx-40)-(24 if light == 'cross' else 0)) < (13 if light == 'cross' else 18)) & ((xx.astype(int)+yy.astype(int)) % 2 == 0))
+    rim = np.where(soft & (up > .2), TIP, rim) if light != "inside" else np.where(up > .3, TIP, rim)
+    p = np.where((d >= 31) & (d < 34), rim, p)
+    beam = beam*np.clip((61-yy)/9, 0, 1)                            # dies on the floor
+    pool = glow(40, 56, 27, 6.6, 2.9)
+    p = np.where(inside, dither(.7 + np.maximum(beam*.85, pool)), p)
+    big = np.array(Image.fromarray((mask(CROWN)*255).astype("uint8")).resize((35, 24), Image.NEAREST)) > 0
+    big |= big[:, ::-1]
+    lit(p, big, 22, 27)
+    rect(p, 25, 51, 29, 1, DARK)
+    for k, y in enumerate(range(52, 57)):                           # reflection on the floor
+        for x in range(26+k*2, 53-k*2):
+            if (x+y) % 2 == 0: p[y, x] = max(p[y, x], SOFT-k//2)
+    return p
+
+ALL = dict(coin_through=lambda: coin("through"), coin_inside=lambda: coin("inside"), coin_cross=lambda: coin("cross"),
+           spotlit=spotlit, barbell=barbell, plate=plate, bars=bars, letter=letter, lifter=lifter)
+def ship(public):
+    """The picked icon (Light inside, Arena blue) as the files the web app serves from client/public."""
+    art = ramp("champ")[coin("inside")]
+    wide = np.full((92, 92, 3), art[0, 0], "uint8"); wide[6:86, 6:86] = art      # room for Android's crop
+    os.makedirs(f"{public}/icons", exist_ok=True)
+    def save(a, size, name):
+        big = Image.fromarray(a).resize((len(a)*16,)*2, Image.NEAREST)
+        big.resize((size, size), Image.BOX).save(f"{public}/{name}", optimize=True)
+    for size in (192, 512):
+        save(art, size, f"icons/icon-{size}.png"); save(wide, size, f"icons/icon-maskable-{size}.png")
+    save(art, 180, "apple-touch-icon.png"); save(art, 48, "icons/favicon-48.png")
+
 if __name__ == "__main__":
+    if "--ship" in sys.argv: ship(sys.argv[1]); sys.exit()
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
     os.makedirs(out, exist_ok=True)
     for n, f in ALL.items():

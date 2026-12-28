@@ -12,6 +12,7 @@ Design and what Seth said each round: `docs/design/mocks/five-tabs/README.md`.
 LANDED dca2360 | the five tabs | Home, Analytics, Blocks, Workouts, Profile (PR 34) | opus, in-seat
 LANDED 4d77b4c | 38 gear models | new machines and bars, each with a landing and a rep (PR 35) | drawn by a helper agent, reviewed and landed by opus
 LANDED 5ed9744 | high cable | Seth's pick B, cable straight down (PR 36) | opus, in-seat
+LANDED Dec 28 in-seat | fp8-pwa-icons.md | home screen + tab icons, "Light inside" | drawn by `docs/design/mocks/app-icon/gen.py`, not Seth's PNGs
 NEXT, needs Seth's computer | phone app, then the one-row lock screen card | `docs/specs/phone-app.md`; then audio logging | ask his OK on Capacitor first
 
 **What's New walkthrough (WN), opened December 25, 2026 (Opus seat, desktop).** Seth
