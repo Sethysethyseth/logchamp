@@ -29,8 +29,11 @@ History + Library in one tab is agreed.
 
 - **List:** Going up / Slipping / Holding steady / Not in the last N weeks. A row is its gear, name, top set, small graph, one number.
   Five a group, then "more". One line of controls: weeks, Block workouts switch, find.
-- **One lift** (`?exercise=`) fits on one screen: the room is a little shorter (46svh), then number, four tabs, one panel.
-  Graph | Records | Rep maxes | Sets a week. A tap on a record or a rep max loads **the model already standing there** and the board says it.
+- **One lift** (`?exercise=`) fits on one screen: the room is a little shorter (46svh), then number, three tabs, one panel.
+  A tap on a record or a rep max loads **the model already standing there**, and the board and the big number say it.
+  - Graph: the top set, with sets a week as bars under it on the same dates. A line between weeks; the week you tap lights up.
+  - Records: Heaviest and Most reps, then the climb, one step for each time the heaviest went up (`weightClimb` from the server).
+  - Rep maxes: the bars, or the 1RM guess over time. The 1 IS that guess. A 1RM guess is never a record (Seth, Dec 28).
 
 ## Blocks > Progress
 

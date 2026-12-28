@@ -1,6 +1,25 @@
 # HANDOFF - current state
 
-> **NEXT: THE PHONE APP, THEN THE LOCK SCREEN CARD (planned with Seth Dec 28, 2026).** Read `docs/specs/phone-app.md` first: what is
+> **Dec 28, 2026 (cloud): THE NEXT RELEASE IS ON `dev` AND STAGING, not on prod. No migration, no new packages.** The five tabs, 39 gear
+> models, the app icon, and Seth's critique of the lift page (PRs 34 to 47). Why each thing is where it is:
+> `docs/design/mocks/five-tabs/README.md`, `docs/design/mocks/gear-models/README.md`. Code map and what was checked: archive, top entry.
+> - **NEXT: Seth finishes his critique of the tabs' wording, then "push to main".** Not raised by him yet: Home still says "Browse
+>   templates" (Saved everywhere else); "same effort, 1 rep left"; "9 days off" on Muscles; "Plan and what you did". Blocks: leave it
+>   alone for now (his words), including its 1RM lines.
+> - **Done from the critique:** a lift has three tabs, Graph (top set, sets a week under it, weeks split), Records (`LiftRecords.jsx`, server
+>   `weightClimb`), Rep maxes (with the 1RM guess graph). The 1 rep max is the 1RM guess itself, and a logged single is its own 1RM
+>   (`setMetrics.js`; guesses that came from a single drop about 3%). 1RM guesses are records nowhere (`getSummary` drops them once).
+>   No "Play the climb" (he turned it down).
+> - **What's New is written** (`2026-12-five-tabs`, his message word for word: don't tidy it). Set its date to the ship day.
+>   Staging: `/profile/whats-new?preview=1`.
+> - **Clickable copy for the critique** (private, saved answers from `test`): https://claude.ai/artifact/LQWYsjNCpQUUarLMiVZ9JQ
+> - **NOT checked:** a real phone, Safari, real writes from the new pages.
+> - **SMOKE (staging):** tap a lift in the middle of the list, then Back (same place, no redraw); drag along its graph; tap records and rep
+>   maxes; Muscles, tap one; Blocks > Progress, the big graph, then a lift; Home > This week, each number, then a row; start the next
+>   block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs; tap the gear on a
+>   few machine lifts; Change gear on one of your own exercises.
+
+> **AFTER THAT: THE PHONE APP, THEN THE LOCK SCREEN CARD (planned with Seth Dec 28, 2026).** Read `docs/specs/phone-app.md` first: what is
 > decided, what is not, the steps for Android and Apple.
 > - **Waiting on his computer:** he has no access to it for now. When he is back: ask for his OK on Capacitor (new package, gate item 5),
 >   then a bare Android app on his Pixel to prove the card's buttons work while it is locked.
@@ -14,40 +33,8 @@
 > - **App icon PICKED (Seth, Dec 28): "Light inside"**, `docs/design/mocks/app-icon/README.md`. Also the web app's home screen icon now
 >   (manifest, apple-touch, tab icon), on `dev`, no migration. SMOKE after "push to main", on his phone: remove the old LogChamp icon,
 >   add it again. The staging link asks for a Vercel login, so its install may not show the icon.
->   **TODO (Seth):** get the new icon to people who already installed LogChamp from the browser, if possible. Findings and an idea: the
->   same README, last section. Decide it with the What's New entry, before "push to main".
-> - **What's New is written, on `dev`** (`2026-12-five-tabs`, his message word for word; set its date to the ship day). The icon TODO is
->   answered there as a detail ("Getting the new icon"), not as a home-screen-only line. See it on staging: `/profile/whats-new?preview=1`.
-> - **NEXT: Seth critiques the wording on the tabs (asked Dec 28), BEFORE "push to main".** Seen for it: Home still says "Browse templates".
->   Done from it so far: the 1 rep max is the 1RM guess itself (was 3% under: Epley run backwards), a logged single is its own 1RM
->   (`setMetrics.js`; best 1RM guesses that came from a single drop about 3%), the number on a lift follows what you tap, the 1RM guess graph
->   moved from Graph to Rep maxes (Graph is the top set only), Sets a week is bars under the line in Graph
->   (its tab is gone, three left), Records is two boards and the climb (`LiftRecords.jsx`,
->   server `weightClimb`), 1RM guesses are not records anywhere (`getSummary` drops them once), What's New shows his message.
->   Clickable copy for the critique (private): https://claude.ai/artifact/LQWYsjNCpQUUarLMiVZ9JQ
+>   People who already installed it: What's New tells them how ("Getting the new icon"); findings in the same README.
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
-
-> **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
-> Home | Analytics (Lifts, Muscles) | Blocks (Up next, Progress) | Workouts (History, Saved) | Profile. What goes where and why:
-> `docs/design/mocks/five-tabs/README.md`.
-> - **Code:** `pages/{AnalyticsPage,BlocksPage,WorkoutsPage}.jsx`, `components/{lifts,workouts,blocks/progress}/`, `styles/five-tabs.css`.
->   A row growing into its lift: `components/motion/{morph,useOpenLift}.js` (`data-vt` names the pieces). Charts wait until you
->   scroll to them: `useHoldUntilSeen.js` (`whenSeen`), now on Home's week too.
-> - **Old addresses go on:** `/templates` -> `/sessions?show=saved`; Analytics' `scope=blocks` or `block=` -> Blocks, Progress;
->   `view=execution` -> Saved.
-> - **Gone on purpose:** Analytics' own Edit (lists fold instead; Edit Home stays), its four number tiles, its Table buttons on
->   muscles and strength, Library's visibility filter, Home's separate day strip. Home starts with Beat last time, Highlights and
->   Recent hidden (Edit Home brings them back); a layout someone already saved is kept.
-> - **Checked** in Chromium with saved answers from the staging `test` account: 360, 412 and 1280 px, four palettes, no block / no
->   workouts / failed calls, reduced motion, films of every entrance. **NOT checked:** a real phone, Safari, real writes from the new pages.
-> - **SMOKE (staging):** tap a lift in the middle of the list, then Back (same place, no redraw); Muscles bars charge with the bright
->   tip, tap one; Blocks > Progress, tap the big graph, then a lift, all three tabs; Home > This week, tap each number, then a row;
->   start the next block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs.
-> - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28).
-> - **39 gear models, on `dev`, no migration:** pec deck, belt squat, chest supported row, trap bar, ... each with a landing and a rep.
->   272 lifts got a new model. `docs/design/mocks/gear-models/README.md`. SMOKE: open a few of your machine lifts, tap the gear; Change
->   gear on one of your own exercises now offers 60.
-> - **On `dev` and staging, NOT on prod** (PRs 34, 35, 36). Seth has not smoked it on his phone yet.
 
 **PROD: THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
 Vercel prod live on it, checked by its text. No migration was needed. AI access now speaks to any AI that supports MCP, not just Claude.
@@ -86,7 +73,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **The phone app and its icon, at the top.** Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
+1. **Seth's critique, then "push to main": the top.** Then the phone app. Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
    picks). Known and left alone: an assistant's on-plan number counts differently from "Sets done"; wrong muscle guesses for some
    made-up names. When search changes, compare `similarLift` on many names.
 2. New user-visible work goes in ONE new What's New entry (written Dec 28: add to it until it ships).
@@ -131,14 +118,14 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## Open branches (work NOT on main) - verified Dec 28 from git
 
-`dev` (home branch) is about 20 commits ahead of `main`: the five tabs and the gear. No migration among them.
+`dev` (home branch) is about 45 commits ahead of `main`: the next release, see the top. No migration among them.
 
 | Branch | State | What happens next |
 |---|---|---|
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34, 35, 36, the five tabs and the gear). | Prune from the desktop. |
+| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 47, and this session's notes). | Prune from the desktop. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
 ## Repo / deploy state (`dev` checked Dec 28, prod Dec 27)
@@ -220,8 +207,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 28, 2026 (cloud: phone app plan, app icon concepts; before that five tabs and 39 gear models). Before that: December 27 (shipped to
-`main`). Older logs: archive, top entry.
+**Updated:** December 28, 2026 (cloud: the lift page after Seth's critique, What's New, app icon, phone app plan). Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
 state, on the branch that session works on; kept CAPPED (~200 lines).

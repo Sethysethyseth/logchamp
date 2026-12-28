@@ -70,6 +70,16 @@ export const RELEASES = [
         ],
       },
       {
+        heading: "Inside a lift",
+        body: [
+          "Graph is your top set, with your sets each week right under it. Tap a week to see both.",
+          "Records has your heaviest, your most reps, and every time you beat your heaviest. Tap one to put it back on the bar.",
+          "Rep maxes is about what you could lift for 1 to 15 reps, plus your 1RM guess over time.",
+          "Records now only count what you really lifted, not a 1RM guess, so you may see fewer than before. And one rep counts as exactly what you lifted, so some 1RM guesses come down a little.",
+        ],
+        where: "Analytics, then tap a lift",
+      },
+      {
         heading: "Block progress",
         body: [
           "See the whole block as one graph: you, the plan, and our guess for the weeks ahead. Under it, every lift is marked ahead, on plan or behind. Tap one to see it week by week.",

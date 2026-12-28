@@ -1,3 +1,43 @@
+## ARCHIVED December 28, 2026 (cloud: moved from HANDOFF after the lift page critique)
+
+**From HANDOFF, the five tabs note:**
+
+> **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
+> Home | Analytics (Lifts, Muscles) | Blocks (Up next, Progress) | Workouts (History, Saved) | Profile. What goes where and why:
+> `docs/design/mocks/five-tabs/README.md`.
+> - **Code:** `pages/{AnalyticsPage,BlocksPage,WorkoutsPage}.jsx`, `components/{lifts,workouts,blocks/progress}/`, `styles/five-tabs.css`.
+>   A row growing into its lift: `components/motion/{morph,useOpenLift}.js` (`data-vt` names the pieces). Charts wait until you
+>   scroll to them: `useHoldUntilSeen.js` (`whenSeen`), now on Home's week too.
+> - **Old addresses go on:** `/templates` -> `/sessions?show=saved`; Analytics' `scope=blocks` or `block=` -> Blocks, Progress;
+>   `view=execution` -> Saved.
+> - **Gone on purpose:** Analytics' own Edit (lists fold instead; Edit Home stays), its four number tiles, its Table buttons on
+>   muscles and strength, Library's visibility filter, Home's separate day strip. Home starts with Beat last time, Highlights and
+>   Recent hidden (Edit Home brings them back); a layout someone already saved is kept.
+> - **Checked** in Chromium with saved answers from the staging `test` account: 360, 412 and 1280 px, four palettes, no block / no
+>   workouts / failed calls, reduced motion, films of every entrance. **NOT checked:** a real phone, Safari, real writes from the new pages.
+> - **SMOKE (staging):** tap a lift in the middle of the list, then Back (same place, no redraw); Muscles bars charge with the bright
+>   tip, tap one; Blocks > Progress, tap the big graph, then a lift, all three tabs; Home > This week, tap each number, then a row;
+>   start the next block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs.
+> - **REMIND SETH: he wants to critique some of the Analytics wording** (asked Dec 28).
+> - **39 gear models, on `dev`, no migration:** pec deck, belt squat, chest supported row, trap bar, ... each with a landing and a rep.
+>   272 lifts got a new model. `docs/design/mocks/gear-models/README.md`. SMOKE: open a few of your machine lifts, tap the gear; Change
+>   gear on one of your own exercises now offers 60.
+> - **On `dev` and staging, NOT on prod** (PRs 34, 35, 36). Seth has not smoked it on his phone yet.
+
+**From HANDOFF, icon, What's New and critique notes under the phone app:**
+
+>   **TODO (Seth):** get the new icon to people who already installed LogChamp from the browser, if possible. Findings and an idea: the
+>   same README, last section. Decide it with the What's New entry, before "push to main".
+> - **What's New is written, on `dev`** (`2026-12-five-tabs`, his message word for word; set its date to the ship day). The icon TODO is
+>   answered there as a detail ("Getting the new icon"), not as a home-screen-only line. See it on staging: `/profile/whats-new?preview=1`.
+> - **NEXT: Seth critiques the wording on the tabs (asked Dec 28), BEFORE "push to main".** Seen for it: Home still says "Browse templates".
+>   Done from it so far: the 1 rep max is the 1RM guess itself (was 3% under: Epley run backwards), a logged single is its own 1RM
+>   (`setMetrics.js`; best 1RM guesses that came from a single drop about 3%), the number on a lift follows what you tap, the 1RM guess graph
+>   moved from Graph to Rep maxes (Graph is the top set only), Sets a week is bars under the line in Graph
+>   (its tab is gone, three left), Records is two boards and the climb (`LiftRecords.jsx`,
+>   server `weightClimb`), 1RM guesses are not records anywhere (`getSummary` drops them once), What's New shows his message.
+>   Clickable copy for the critique (private): https://claude.ai/artifact/LQWYsjNCpQUUarLMiVZ9JQ
+
 ## ARCHIVED December 28, 2026 (cloud: moved from HANDOFF after the five tabs)
 
 **From HANDOFF, pointer line:**
