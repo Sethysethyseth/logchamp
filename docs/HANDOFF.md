@@ -1,5 +1,22 @@
 # HANDOFF - current state
 
+> **NEXT: THE LOCK SCREEN WORKOUT CARD (Seth, Dec 28, 2026: "I'll do the lock screen card with another agent").** Start here.
+> - **Everything so far is on `claude/bold-curie-s6vatv`** (docs, two mocks, a working demo, the shared logic + its tests). It holds all
+>   of `claude/exciting-galileo-a1sro8` (draft PR 4) and more, so PR 4 can be closed once this lands.
+> - **How to start:** branch from `dev`, `git merge origin/claude/bold-curie-s6vatv`. Tried Dec 28 on `5ed9744`: one conflict, this file
+>   (keep `dev`'s). Unit tests pass, the client builds, the demo opens with no errors.
+> - **Read:** `docs/specs/lock-screen-card.md`, "Tiny HUD" first. **Look:** `docs/design/mocks/lock-screen/tiny-hud.html` (his latest idea,
+>   also https://claude.ai/artifact/39HAVMefUgVAQXUwinds5Q) and `npm run dev`, then `/lock-screen-demo.html` (the bigger card).
+> - **Ask Seth first, nothing here is decided:** (1) does the tiny HUD replace the bigger card? He saw it and has not said yes. (2) Wrap
+>   LogChamp as a real phone app, Android first (he has a Pixel)? A web app cannot put a card on a lock screen on either phone. (3) Android:
+>   pinned, or full color? (4) While resting, Undo where the app has -15s?
+> - **Needs his OK or his computer:** Capacitor is a new package (gate item 5; whether it can do this is NOT verified). Building an Android
+>   app needs the Android tools on his desktop; an iPhone app needs a Mac and a paid Apple account.
+> - **Changed since that spec (Dec 23):** a set that does not save now keeps what was typed, offers "Try again" and holds Finish back
+>   (`unsavedRef`, `createFailuresRef` in `SessionDetailPage.jsx`, `BlockSetRow.jsx`). Its build step 1 (app and card share one save path)
+>   must keep that; `lockScreenCard.js` does not know about it yet.
+> - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
+
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
 > Home | Analytics (Lifts, Muscles) | Blocks (Up next, Progress) | Workouts (History, Saved) | Profile. What goes where and why:
 > `docs/design/mocks/five-tabs/README.md`.
@@ -21,9 +38,9 @@
 > - **39 gear models, on `dev`, no migration:** pec deck, belt squat, chest supported row, trap bar, ... each with a landing and a rep.
 >   272 lifts got a new model. `docs/design/mocks/gear-models/README.md`. SMOKE: open a few of your machine lifts, tap the gear; Change
 >   gear on one of your own exercises now offers 60.
-> - **Next in this wave:** the lock screen workout card, then audio logging.
+> - **On `dev` and staging, NOT on prod** (PRs 34, 35, 36). Seth has not smoked it on his phone yet.
 
-**START HERE (next agent): THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
+**PROD: THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
 Vercel prod live on it, checked by its text. No migration was needed. AI access now speaks to any AI that supports MCP, not just Claude.
 What is left, one at a time with Seth:
 1. **Prod smoke on his phone:** "Smoke on PROD after the big push" below. Not done yet.
@@ -35,34 +52,13 @@ What is left, one at a time with Seth:
 5. **The sunshine** is an edited photo of LeBron James, live on prod, in a PUBLIC repo; Seth calls it temporary. The old tour's files
    are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`, `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`,
    the `tour` block in `whatsNew.js`): delete on his OK.
-6. **Analytics tabs:** settled by the five tabs (above).
-7. **PR 25 (connector)** has a migration: "migrate prod" before it ever reaches `main`; merging to `dev` migrates staging.
+6. **PR 25 (connector)** has a migration: "migrate prod" before it ever reaches `main`; merging to `dev` migrates staging.
 Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
 
-(The Dec 26 wave note, with its review and what was left for later, moved to the archive on Dec 28.)
-
-**New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half
-way through a tab swipe and an arena pull; airplane mode, log a set, tap Finish, signal back, Try again; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
-
-**Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
-these he tried. Shipped Dec 27 without a word on them; still worth a pass:
-- Tap and swipe through all five tabs with the arena open: the lights dip and come up, the
-  scoreboard stays lit, on Analytics the lift lands after. Stop a swipe half way and let go.
-- Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
-  arena never comes back down by itself. Same with a workout running, and by tapping.
-- Each tab with the arena open: the short version, then pull up slowly and let go partway
-  (the content finishes, the page stays put). Library: Open block and Pick another.
-- History: a 15 week streak on `test`; tap the cat, then pick it up and drop it on someone.
-- Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
-  (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
-  If Claude does not see the new tools, reconnect the connector.
-- Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
-- Blocks: Lifts (open one, slide along its graph, Table), Days (tap the board), Switch block.
-- Block page > Analytics opens that block; one tap returns to Regular. Days is its own page.
-- Still open from the Exercises wave: a made-up lift mid-workout (gear line, Change,
-  Auto, Plain plates), "Bulgarian split squat" and "assisted dips", a leg press in
-  Analytics, search ("assisted pull up", "single leg rdl", "landmine row"), left/right
-  sets, the custom exercise sheet.
+**Still worth a pass on a phone (shipped Dec 27, never confirmed):** throw every crown; swipe through all five tabs with the arena open, half pulled
+and with a workout running; airplane mode, log a set, tap Finish, signal back, Try again; a made-up exercise mid-workout (gear line, Change,
+Auto); left / right sets; the custom exercise sheet; Profile > AI access: ask Claude to fix a set, then Undo it; the History cat. The full old
+list, in the words of the old tabs: archive, Dec 28.
 
 > **Read this first, every session (desktop or cloud).** This file only
 > knows what is on `dev` (the integration branch; `main` = what is live
@@ -81,15 +77,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **START HERE at the top.** No word yet = item 4, or the ~30 rarer lifts
-   (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks). Known and left alone: an assistant's
-   on-plan number counts differently from "Sets done"; wrong muscle guesses for some made-up names.
-   The Exercises wave (se1-se10) is all on `dev` and staging; how each part works:
-   archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
-   `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
-   though the number is help; told Seth Dec 22, not asked for.
-2. **The big update: SHIPPED Dec 27** (`f649d46`). His staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
-   December 5, 2026 (desktop session, dev merge)") was never confirmed. New user-visible work starts a NEW What's New entry.
+1. **The lock screen card, at the top.** Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
+   picks). Known and left alone: an assistant's on-plan number counts differently from "Sets done"; wrong muscle guesses for some
+   made-up names. When search changes, compare `similarLift` on many names.
+2. New user-visible work goes in ONE new What's New entry (the five tabs and the gear are the first things in it), written at "push to main".
 3. **Prod migration-history drift. Reconcile under "migrate prod" before
    anyone points `prisma migrate deploy` at prod** (found Oct 9):
    - prod HAS the schema for `20260929120000_blocks_v2` and
@@ -102,7 +93,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
    - method: RUNBOOK section 3 ritual, one transaction, never print the URL.
 4. **Next wave: Seth picks.** Candidates: MX units still TODO in
    `docs/design/mocks/motion/ROADMAP.md` (re-check against the Arena first);
-   QUEUE "Candidates"; the lock screen workout card (parked, PR 4); small fixes
+   QUEUE "Candidates"; small fixes
    offered Nov 10, not re-checked under the Arena (nav highlights History while
    logging, exercise header truncates early, logger X means discard, notes box
    open by default, RPE helper repeated per set, two near-duplicate Finish
@@ -129,19 +120,19 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 - What's New pops up once (prod only): read it, close it, press the sunshine, rate a page, check `/dev/feedback`. Arena is the look on a fresh device.
 - Dec 2 security pass: change password on one device -> the other is signed out.
 
-## Open branches (work NOT on main) - verified Dec 27 from git
+## Open branches (work NOT on main) - verified Dec 28 from git
 
-Shipped to `main` Dec 27: everything on `dev` (home branch, stays).
+`dev` (home branch) is about 20 commits ahead of `main`: the five tabs and the gear. No migration among them.
 
 | Branch | State | What happens next |
 |---|---|---|
+| `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | **Being picked up: see the top.** |
+| `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/bold-curie-s6vatv` | PARKED Dec 23 (Seth): tiny workout HUD mock + audio logging idea. Docs only. | Later, on his word. |
-| `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
-| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9`, `claude/vibrant-planck-wb5y3c` | Merged. | Prune from the desktop once idle, with the `worktree-agent-*` worktrees (wn1's delivery is on `dev`). |
-| `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
+| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34, 35, 36, the five tabs and the gear). | Prune from the desktop. |
+| Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
-## Repo / deploy state (checked Dec 27)
+## Repo / deploy state (`dev` checked Dec 28, prod Dec 27)
 
 - **`main` = `f649d46`** (Dec 27; before it `bb77683`). Any push to `main` is prod-bound (gate 2).
 - **Prod Render** `workout-db` (`srv-d7fsvlhj2pic73bq5rd0`): branch `main`,
@@ -220,9 +211,8 @@ Shipped to `main` Dec 27: everything on `dev` (home branch, stays).
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 27, 2026 (`Sethj` desktop, shipped to `main`). Before that: December 27 (cloud, last look).
-Before that: December 26 (`Sethy`, the sunshine and the crowns), December 25 (`Sethy` computer set up; the tour).
-Older logs: archive, top entry.
+**Updated:** December 28, 2026 (cloud: five tabs, 39 gear models, handover to the lock screen card). Before that: December 27 (shipped to
+`main`). Older logs: archive, top entry.
 
 **Rule:** rewritten at the end of every working session that changes
 state, on the branch that session works on; kept CAPPED (~200 lines).

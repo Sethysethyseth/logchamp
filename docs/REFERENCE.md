@@ -114,7 +114,8 @@ Where things live under `client/src/`, for anyone changing the arena.
   Finish was tapped, and reopening an old workout stamps it again.
 - **Drawing loop:** `components/arena/arenaEngine.js`. Home and Analytics are
   one 3D room seen from two seats (`room/room.js`); `fly` moves between them.
-- **History / Library / Profile:** `room/halls.js`, each its own part of the
+- **Workouts / Blocks / Profile** (`history`, `library`, `profile` in the code: the names stayed when the tabs changed on Dec 28):
+  `room/halls.js`, each its own part of the
   arena, not the bowl again: the stands (a row per week, a section per day; the dim house around them grows with
   all-time workouts, most of it by 40, full at 1,000), the
   weight room under them, the locker room. The `tabs-3d` mock is outdated on
@@ -125,7 +126,8 @@ Where things live under `client/src/`, for anyone changing the arena.
   workouts everyone wears a crown. The cat (`room/cat.js`,
   `bindCat` in ArenaStage): tap it for a backflip, or pick it up and drop it on someone lit up. Placed to fit the arena over a page. Not announced
   anywhere, on purpose.
-- **Gear:** `room/gear.js`. Plates always add up to the board's weight (tested).
+- **Gear:** `room/gear.js` and `room/gearMore.js` (60 kinds; shared shapes and weight stacks in `room/gearParts.js`; the same list in
+  `gearKinds.js` in client and server). A stack lights up the slabs you added since you started. Plates always add up to the board's weight (tested).
   Name -> gear and board name: `lib/liftGear.js`. `gearShow.js` is the small
   stage used by Home's New best and the rep targets in Exercises.
 - **What stands on the platform and what the board says:**
@@ -142,7 +144,7 @@ Where things live under `client/src/`, for anyone changing the arena.
   threw out a fly-through that bent finished pictures. The halls' 12 steps are drawn ahead
   by `room/hallWorker.js` once nothing moves; without them only the lights move.
 - **Rulings that replaced older ones:** figures stand on a board, Home has no
-  live bar, Analytics tabs go Strength, Exercises, Muscles, Execution.
+  live bar, Analytics has two views, Lifts and Muscles (Dec 28).
 - Test the opening crown on a build: a long-running vite dev server can hold
   two copies of `crownIntroStore.js` and the crown misses the board.
 

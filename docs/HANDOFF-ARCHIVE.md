@@ -1,3 +1,66 @@
+## ARCHIVED December 28, 2026 (cloud: moved from HANDOFF after the five tabs)
+
+**From HANDOFF, pointer line:**
+
+(The Dec 26 wave note, with its review and what was left for later, moved to the archive on Dec 28.)
+
+**From HANDOFF, the Dec 27 smoke lists:**
+
+**New to try, on a phone:** throw every crown you see; finish a workout with the Start card moved low; scroll down Analytics and tap through its four tabs from there; put a second finger down half
+way through a tab swipe and an arena pull; airplane mode, log a set, tap Finish, signal back, Try again; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
+
+**Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
+these he tried. Shipped Dec 27 without a word on them; still worth a pass:
+- Tap and swipe through all five tabs with the arena open: the lights dip and come up, the
+  scoreboard stays lit, on Analytics the lift lands after. Stop a swipe half way and let go.
+- Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
+  arena never comes back down by itself. Same with a workout running, and by tapping.
+- Each tab with the arena open: the short version, then pull up slowly and let go partway
+  (the content finishes, the page stays put). Library: Open block and Pick another.
+- History: a 15 week streak on `test`; tap the cat, then pick it up and drop it on someone.
+- Profile > AI access: turn on "Let assistants see and fix sets", ask Claude to fix a set
+  (it must show the change and wait for a yes), then Undo it under "Fixes by assistants".
+  If Claude does not see the new tools, reconnect the connector.
+- Analytics: switch Regular / Blocks / Everything, leave, come back (same one opens).
+- Blocks: Lifts (open one, slide along its graph, Table), Days (tap the board), Switch block.
+- Block page > Analytics opens that block; one tap returns to Regular. Days is its own page.
+- Still open from the Exercises wave: a made-up lift mid-workout (gear line, Change,
+  Auto, Plain plates), "Bulgarian split squat" and "assisted dips", a leg press in
+  Analytics, search ("assisted pull up", "single leg rdl", "landmine row"), left/right
+  sets, the custom exercise sheet.
+
+**From HANDOFF, "Pick up here", items 1 and 2:**
+
+1. **START HERE at the top.** No word yet = item 4, or the ~30 rarer lifts
+   (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks). Known and left alone: an assistant's
+   on-plan number counts differently from "Sets done"; wrong muscle guesses for some made-up names.
+   The Exercises wave (se1-se10) is all on `dev` and staging; how each part works:
+   archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
+   `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
+   though the number is help; told Seth Dec 22, not asked for.
+2. **The big update: SHIPPED Dec 27** (`f649d46`). His staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
+   December 5, 2026 (desktop session, dev merge)") was never confirmed. New user-visible work starts a NEW What's New entry.
+
+**From HANDOFF, "Open branches" as of Dec 27:**
+
+### Open branches (work NOT on main) - verified Dec 27 from git
+
+Shipped to `main` Dec 27: everything on `dev` (home branch, stays).
+
+| Branch | State | What happens next |
+|---|---|---|
+| `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
+| `claude/bold-curie-s6vatv` | PARKED Dec 23 (Seth): tiny workout HUD mock + audio logging idea. Docs only. | Later, on his word. |
+| `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
+| `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9`, `claude/vibrant-planck-wb5y3c` | Merged. | Prune from the desktop once idle, with the `worktree-agent-*` worktrees (wn1's delivery is on `dev`). |
+| `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
+
+**From HANDOFF, the "Updated" line:**
+
+**Updated:** December 27, 2026 (`Sethj` desktop, shipped to `main`). Before that: December 27 (cloud, last look).
+Before that: December 26 (`Sethy`, the sunshine and the crowns), December 25 (`Sethy` computer set up; the tour).
+Older logs: archive, top entry.
+
 ## Dec 26, 2026 wave note (moved from HANDOFF Dec 28, 2026)
 
 > **Dec 26, 2026 (desktop): the whole wave, one note.** On `main` since Dec 27, no migration. Full notes: archive, top entries.
