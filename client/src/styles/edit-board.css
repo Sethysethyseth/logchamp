@@ -611,9 +611,7 @@ html[data-arena] .hb-dock button {
     white-space: nowrap;
   }
 
-  .hb-content .home-section__aside,
-  .hb-content .weekly-report__strip,
-  .hb-content .weekly-report__skel-strip {
+  .hb-content .home-section__aside {
     display: none;
   }
 
@@ -626,11 +624,6 @@ html[data-arena] .hb-dock button {
   .hb-content .workout-tab-recent__view-all::after {
     content: "\2192" / "";
     font-size: 14px;
-  }
-
-  .hb-content .weekly-report__stats.home-section__stats,
-  .hb-content .home-section__skel-stats {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .hb-content .home-beat__list {

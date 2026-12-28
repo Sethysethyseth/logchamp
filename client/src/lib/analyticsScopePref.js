@@ -1,26 +1,21 @@
 const STORAGE_KEY = "workoutdb-analytics-scope";
 
-/* regular = workouts outside any block, blocks = one block at a time,
-   all = everything together. */
-const VALID = new Set(["regular", "blocks", "all"]);
-
 /**
- * The Analytics view you last tapped, on this device. Null until you tap one:
- * nothing is chosen for you and then remembered (same pattern as
- * analyticsRangePref).
+ * Whether Analytics > Lifts counts block workouts ("all") or leaves them out
+ * ("regular"), on this device. Null until you flip the switch. "blocks" is a
+ * value older versions stored; blocks have their own tab now.
  */
 export function loadAnalyticsScope() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return VALID.has(raw) ? raw : null;
+    return raw === "regular" || raw === "all" ? raw : null;
   } catch {
     return null;
   }
 }
 
-/** @param {"regular" | "blocks" | "all"} scope */
+/** @param {"regular" | "all"} scope */
 export function saveAnalyticsScope(scope) {
-  if (!VALID.has(scope)) return;
   try {
     localStorage.setItem(STORAGE_KEY, scope);
   } catch {

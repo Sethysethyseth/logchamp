@@ -77,20 +77,14 @@
 }
 
 /* Desktop: match the page column.
-   Home, Analytics, and History fill .container (max-width 980px, padding 0 16px
+   The tabs fill .container (max-width 980px, padding 0 16px
    in index.css). The bar sits in that same container, so width 100% lines up.
-   Library is .bk-lib { max-width: 720px; margin: 0 auto } in bk-library.css.
    Training is .settings-page { max-width: 42rem; margin-inline: auto }. */
 @media (min-width: 900px) {
   .persistent-workout-bar-wrap .persistent-workout-bar {
     max-width: none;
     width: 100%;
     margin-inline: 0;
-  }
-
-  .persistent-workout-bar-wrap .persistent-workout-bar--library {
-    max-width: 720px;
-    margin-inline: auto;
   }
 
   .persistent-workout-bar-wrap .persistent-workout-bar--training {

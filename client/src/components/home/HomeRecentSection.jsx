@@ -30,7 +30,7 @@ export function HomeRecentSection({ sessions, loading, unit }) {
           Recent workouts
         </h2>
         <Link className="workout-tab-recent__view-all" to="/sessions">
-          View all → History
+          View all
         </Link>
       </div>
       {loading && sessions.length === 0 ? (

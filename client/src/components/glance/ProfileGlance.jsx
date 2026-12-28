@@ -4,7 +4,7 @@ import { pullUpPage } from "../../lib/glance.js";
 const TILES = [
   { to: "/profile/training", title: "Training", note: "Units, rest timer" },
   { to: "/profile/appearance", title: "Appearance", note: "Look and color" },
-  { to: "/profile/layout", title: "Layout", note: "Home and Analytics" },
+  { to: "/profile/layout", title: "Layout", note: "What Home shows" },
 ];
 
 /** Under the arena on Profile: the settings you come for, and your workouts toward the next banner. */

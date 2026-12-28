@@ -208,7 +208,9 @@ describe("the three halls", () => {
 
   test("the crown's row is where the board's crown is drawn", () => {
     const pic = app("library", { ...SIZE, lines: ["BLOCK W3", ""], cells });
-    const row = (y) => Array.from({ length: pic.w }, (_, x) => pic.data[y * 2 * pic.w + x]).filter((v) => v === 8).length;
+    // the weight room's board hangs in front of the gear, so it is its own layer
+    const { hung } = pic;
+    const row = (y) => Array.from({ length: hung.w }, (_, x) => hung.data[y * hung.w + x]).filter((v) => v === 8).length;
     expect(row(pic.crown)).toBeGreaterThan(0);
     expect(row(pic.crown - 1)).toBe(0);
   });

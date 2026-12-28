@@ -1,5 +1,7 @@
 import { periodLabel as dayLabel } from "../../lib/muscleWeeks.js";
-import { EFFORT_COVERAGE_HEADLINE_THRESHOLD } from "./StatTiles.jsx";
+
+/** When effort coverage clears this, the hard sets lead. */
+const EFFORT_COVERAGE_HEADLINE_THRESHOLD = 0.6;
 
 /**
  * Binned volume heatmap (replaces the weekly small multiples): rows =

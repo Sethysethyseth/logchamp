@@ -1,13 +1,13 @@
 import { useLayoutEffect } from "react";
 
 /**
- * The Analytics tabs (Strength, Exercises, Muscles, Execution) stay on screen
- * once the page scrolls past them (Seth, Dec 24). CSS does the sticking
+ * The switch at the top of Analytics and Blocks stays on screen once the page
+ * scrolls past it (Seth, Dec 24). CSS does the sticking
  * (analytics-motion.css, .analytics-tabs); this measures what they have to
  * clear, marks them while they are stuck, and tells the page where they end.
  */
 
-const SELECTOR = "[data-pinned-tabs]";
+const SELECTOR = "[data-pinned-tabs]:not([inert] *)"; // not a page drawn unseen (TabWarm.jsx)
 /* The tabs land a fraction of a pixel off on some screens. */
 const SLACK = 1.5;
 

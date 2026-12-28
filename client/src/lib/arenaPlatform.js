@@ -59,8 +59,8 @@ function dueLines(rows) {
 }
 
 /** The board's two lines for a rep target: "BENCH", "3RM 245". */
-export function targetLines({ name, reps, weight }) {
-  return [boardName(name), `${reps}RM ${short(weight)}`];
+export function targetLines({ name, reps, weight, done = false }) {
+  return [boardName(name), done ? `${short(weight)} X ${reps}` : `${reps}RM ${short(weight)}`];
 }
 
 function targetStand(target) {
@@ -79,6 +79,7 @@ function liftStand(summary, lift) {
     lines: [boardName(ex.name), reps == null ? short(weight) : `${short(weight)} X ${reps}`],
     gear,
     weight,
+    from: Number(list(ex.topSetSeries)[0]?.weight) || null, // where this range started
     name: ex.name,
   };
 }

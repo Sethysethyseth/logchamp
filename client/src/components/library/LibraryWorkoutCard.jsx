@@ -4,7 +4,10 @@ import { PUBLIC_PROGRAMS } from "../../lib/featureFlags.js";
 import { Card, Chip } from "../blocks/ui/index.js";
 import "../../styles/blocks/bk-library.css";
 
+/** `bare`: inside a row that already says its name (SavedRow); `children` go where the count was. */
 export function LibraryWorkoutCard({
+  bare = false,
+  children,
   workout: t,
   isCurrent,
   busy,
@@ -37,12 +40,17 @@ export function LibraryWorkoutCard({
   }, [confirmDelete]);
 
   return (
-    <Card className="bk-lib-card">
+    <Card className={`bk-lib-card${bare ? " bk-lib-card--bare" : ""}`}>
       <div>
-        <h2 className="bk-lib-card__title">{t.name}</h2>
-        <p className="bk-lib-card__meta">
-          {exerciseCount} exercise{exerciseCount === 1 ? "" : "s"}
-        </p>
+        {bare ? null : (
+          <>
+            <h2 className="bk-lib-card__title">{t.name}</h2>
+            <p className="bk-lib-card__meta">
+              {exerciseCount} exercise{exerciseCount === 1 ? "" : "s"}
+            </p>
+          </>
+        )}
+        {children}
         {t.description ? <p className="bk-lib-card__desc">{t.description}</p> : null}
         <div className="bk-lib-card__chips">
           {PUBLIC_PROGRAMS || t.isPublic ? (

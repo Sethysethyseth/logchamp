@@ -4616,7 +4616,7 @@ export function SessionDetailPage() {
 
       {isCompleted && isQuickLog ? (
         <p className="muted small session-summary-footnote" style={{ margin: 0 }}>
-          One-time session. Saved in History only, not as a reusable workout.
+          One-time session. It goes in your history, not into your saved workouts.
         </p>
       ) : null}
 

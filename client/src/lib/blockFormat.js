@@ -1,4 +1,5 @@
-import { formatEstimate, formatWeight } from "../../../lib/weightDisplay.js";
+import { formatRepsValue } from "./repsDisplay.js";
+import { formatEstimate, formatWeight, plainWeight } from "./weightDisplay.js";
 
 /** "Jan 14". */
 export function shortDate(iso) {
@@ -16,4 +17,9 @@ export function setText(set, unit) {
   if (!set || set.weight == null) return null;
   const load = formatWeight(set.weight, unit).trim();
   return set.reps != null ? `${load} × ${Number(set.reps)}` : load;
+}
+
+/** "185 × 8", for where the unit is already said. */
+export function plainSet(set) {
+  return `${plainWeight(set.weight)}${set.reps != null ? ` × ${formatRepsValue(set.reps)}` : ""}`;
 }

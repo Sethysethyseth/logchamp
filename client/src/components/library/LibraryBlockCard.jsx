@@ -5,7 +5,7 @@ import { Card, Chip } from "../blocks/ui/index.js";
 import { blockMetaLine } from "./meta.js";
 import "../../styles/blocks/bk-library.css";
 
-function leftOffProgressLine(leftOff) {
+export function leftOffProgressLine(leftOff) {
   if (!leftOff?.nextDay) return null;
   const weekOrder = leftOff.nextDay.weekOrder;
   const dayName = leftOff.dayName || `Day ${leftOff.nextDay.workoutOrder}`;
@@ -22,7 +22,9 @@ function resumeChoiceLabel(leftOff) {
   return `Resume at W${leftOff.nextDay.weekOrder} · ${dayName}`;
 }
 
+/** `bare`: inside a row that already says its name and where it is (SavedRow). */
 export function LibraryBlockCard({
+  bare = false,
   block: t,
   isActive,
   leftOff = null,
@@ -99,13 +101,11 @@ export function LibraryBlockCard({
   }, [confirmDelete]);
 
   return (
-    <Card className="bk-lib-card">
+    <Card className={`bk-lib-card${bare ? " bk-lib-card--bare" : ""}`}>
       <div>
-        <h2 className="bk-lib-card__title">
-          {t.name}
-        </h2>
-        {meta ? <p className="bk-lib-card__meta">{meta}</p> : null}
-        {leftOffLine ? (
+        {bare ? null : <h2 className="bk-lib-card__title">{t.name}</h2>}
+        {meta && !bare ? <p className="bk-lib-card__meta">{meta}</p> : null}
+        {leftOffLine && !bare ? (
           <p className="bk-lib-card__left-off muted small">{leftOffLine}</p>
         ) : null}
         {t.description ? <p className="bk-lib-card__desc">{t.description}</p> : null}
@@ -113,9 +113,9 @@ export function LibraryBlockCard({
           {PUBLIC_PROGRAMS || t.isPublic ? (
             <Chip tone={t.isPublic ? "accent" : "neutral"}>{t.isPublic ? "Public" : "Private"}</Chip>
           ) : null}
-          {isDraft ? <Chip tone="warn">Draft</Chip> : null}
+          {isDraft && !bare ? <Chip tone="warn">Draft</Chip> : null}
           {isActive ? <Chip tone="good">Running</Chip> : null}
-          {isPaused ? <Chip tone="warn">Paused</Chip> : null}
+          {isPaused && !bare ? <Chip tone="warn">Paused</Chip> : null}
         </div>
       </div>
 

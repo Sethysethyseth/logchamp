@@ -36,7 +36,7 @@ import { drawRail } from "./hall.js";
 import { BODY_H, BODY_W, drawBody, MUSCLE_KEYS, shadow } from "./room/body.js";
 import { gearLayer, paintLayer, planLayer } from "./room/gear.js";
 import { CAT_BOX, makeCat } from "./room/cat.js";
-import { BACK, drawHall, hangOver } from "./room/halls.js";
+import { BACK, drawHall, hangOver, underSeat } from "./room/halls.js";
 import { keepsakeWeeks } from "./room/keepsakes.js";
 import { BAY, blit, CROWN, makePix, rampFor } from "./room/pix.js";
 import { blendSeat, boardOver, drawRoof, drawRoom, glide, GS, project, seat, upscale } from "./room/room.js";
@@ -152,6 +152,7 @@ export function createArena(canvas, strip) {
   let stood = null; // s.stand, but the old one until the platform is out of sight (Analytics opens on Strength next time)
   let standing = null; // the layer on the platform now, for a tap to find
   const land = { key: "", t: 1, t0: 0, on: false, held: false }; // the platform's gear dropping in; held = waiting to be seen
+  const mat = { key: "", t: 1, t0: 0 }; // the same for the weight room's mat
   const zoom = { z: 1, from: 1, to: 1, t0: 0, dur: 0, focus: { x: 50, y: 40 } };
   const ease = { power: 0.35, wide: 0, stir: 0 };
   const s = {
@@ -176,6 +177,7 @@ export function createArena(canvas, strip) {
     blockKnown: false, // so has whether a block is running
     stoodAt: 0, // when s.stand last changed
     homeFaces: null, // [[line1, line2], ...] Home's week faces (arenaBoards.weekFaces); null = sets / workouts
+    rack: null, // what stands on the weight room's mat, shaped like `stand`; null = a loaded bar on the floor
     stand: null, // the Analytics view's { key, lines, gear | bodies | plan } (arenaPlatform.js); null = an empty platform
     unit: "lb",
     yaw: 0, // the Analytics seat's turn, in degrees
@@ -332,8 +334,18 @@ export function createArena(canvas, strip) {
     bar(x + w - 1, y, 1, h, 3);
     bar(x, y + h - 1, w, 1, 2);
     bar(x + 2, y + 2, w - 4, h - 4, 0);
-    for (let j = y + 5; j < y + h - 3; j += 4) for (let i = x + 5; i < x + w - 3; i += 4) bar(i, j, 1, 1, 1);
-    bar(x + w / 2, y + 7, 1, h - 14, 2);
+    // a mirror: the floor's light low in the glass, and two slants of glare
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let j = 0; j < h - 4; j += 1) {
+      for (let i = 0; i < w - 4; i += 1) {
+        const low = Math.max(0, (j - h * 0.72) / (h * 0.28));
+        const slant = (i + j * 0.55) % (w * 0.62);
+        const glare = slant > 14 && slant < 22 ? 0.55 : slant > 25 && slant < 28 ? 0.4 : 0;
+        const v = 0.12 + low * 1.1 + glare;
+        const step = Math.floor(v) + (v % 1 > (BAYER[(j % 4) * 4 + (i % 4)] + 0.5) / 16 ? 1 : 0);
+        if (step) bar(x + 2 + i, y + 2 + j, 1, 1, step);
+      }
+    }
   }
 
   /* Muscles: the front and back figures on their board as one layer, with the map a tap reads. */
@@ -361,7 +373,7 @@ export function createArena(canvas, strip) {
     if (fly.f === 0) return null;
     const item = stood;
     if (!item) return null;
-    if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, unit: s.unit, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
+    if (item.gear) return gearLayer({ kind: item.gear, weight: item.weight, from: item.from, unit: s.unit, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
     if (item.plan) return planLayer({ stacks: item.plan, t, act: fly.f === 1 ? rep.t : 0, seat: st, power, fast });
     if (item.bodies) return bodyLayer(st, item.bodies, t);
     return null;
@@ -526,6 +538,7 @@ export function createArena(canvas, strip) {
 
   /* What a hall's picture is made of. */
   function hallFacts(name) {
+    if (name === "library" && s.rack?.lines) return { lines: s.rack.lines, cells: null };
     const lines = hallLines(name, { workouts: s.seats, block: s.block, streak: s.streak, known: name === "library" ? s.blockKnown : s.workoutsKnown });
     if (name === "history") return { lines, crowd: s.crowd, spot: s.spot, workouts: s.seats, weeks: keepsakeWeeks(s.bestStreak) };
     if (name === "library") return { lines, cells: s.block ? s.block.cells : null };
@@ -625,7 +638,7 @@ export function createArena(canvas, strip) {
     const pic = (had?.key === hall.bare && had.pics[step()]) || hall.pic;
     const from = s.rows ? Math.max(0, H - s.rows) : 0;
     dim(pics.fine, pic, dip.light, from);
-    hangOver(pics.fine, hall.pic.hung, from, s.crownAway === "board");
+    hangOver(pics.fine, hall.pic.hung, from, s.crownAway === "board", name === "library" ? hallDrop(hall) : 0);
     blit(pics.fine, pics.img, RAMP);
     bowlG.putImageData(pics.img, 0, 0);
   }
@@ -651,9 +664,40 @@ export function createArena(canvas, strip) {
     });
   }
 
+  /* The hung board comes down as far as a short stage needs, so its crown is never cut. */
+  const hallDrop = (hall) => (s.rows ? Math.max(0, H - s.rows + 4 - hall.pic.crown) : 0);
+
+  /* What stands on the weight room's mat, as a layer for its camera. */
+  function rackLayer(fast = false) {
+    const st = { ...underSeat({ w: W, h: H, tilt: 13 }), yaw: s.yaw };
+    const o = { t: mat.t, act: rep.on ? rep.t : 0, seat: st, power: 1, fast };
+    if (!s.rack?.gear && !s.rack?.plan) return gearLayer({ kind: "floor", weight: 225, turn: -24, ...o });
+    if (s.rack.plan) return planLayer({ stacks: s.rack.plan, ...o });
+    return gearLayer({ kind: s.rack.gear, weight: s.rack.weight, from: s.rack.from, unit: s.unit, ...o });
+  }
+
+  /* The weight room with its gear in it, lit at `light`. The board hangs in front, always lit. */
+  function drawRack(hall) {
+    const turning = Date.now() - s.turnedAt < TURN_REST_MS;
+    const layer = rackLayer(mat.t < 1 || turning || rep.on);
+    pics.fine.data.set(hall.pic.data);
+    paintLayer(pics.fine, layer);
+    if (dip.light < 1) dim(pics.fine, pics.fine, dip.light, 0);
+    standing = mat.t >= 1 && !dip.phase ? layer : null;
+    if (standing) glint(pics.fine, layer);
+    hangOver(pics.fine, hall.pic.hung, 0, s.crownAway === "board", hallDrop(hall));
+    blit(pics.fine, pics.img, RAMP);
+    bowlG.putImageData(pics.img, 0, 0);
+  }
+
   /* The hall on screen, and at rest History's cat and camera flashes. */
   function drawHallNow(name, flashing) {
     const hall = hallPic(name, Boolean(dip.phase));
+    if (name === "library" && step() === STEPS) {
+      drawRack(hall);
+      G.drawImage(bowlCanvas, 0, 0);
+      return;
+    }
     if (dip.light < 1 || step() < STEPS) {
       drawStep(hall, name);
       G.drawImage(bowlCanvas, 0, 0);
@@ -834,9 +878,21 @@ export function createArena(canvas, strip) {
       land.t = 1;
     }
 
+    /* The weight room's gear lands the same way: once you are in, and again for something new. */
+    if (cam.at !== "library") mat.key = "";
+    else if (dip.phase !== "down") {
+      const now2 = s.rack?.key || "bar";
+      if (now2 !== mat.key) {
+        mat.key = now2;
+        mat.t0 = tNow;
+        mat.t = cut ? 1 : 0;
+      } else if (dip.phase) mat.t0 = tNow;
+      else if (mat.t < 1) mat.t = cut ? 1 : clamp((tNow - mat.t0) / LAND_MS, 0, 1);
+    }
+
     if (rep.on) {
       rep.t = clamp((tNow - rep.t0) / REP_MS, 0, 1);
-      if (cut || rep.t >= 1 || fly.f !== 1 || land.t < 1 || dip.phase) {
+      if (cut || rep.t >= 1 || (cam.at === "library" ? mat.t < 1 : fly.f !== 1 || land.t < 1) || dip.phase) {
         rep.on = false;
         rep.t = 0;
       }
@@ -900,6 +956,7 @@ export function createArena(canvas, strip) {
         fly.dur > 0 ||
         zoom.dur > 0 ||
         (fly.f === 1 && land.on && land.t < 1 && !land.held) ||
+        (cam.at === "library" && mat.t < 1) ||
         rep.on ||
         cat.busy() ||
         cheering(now) ||
@@ -1080,7 +1137,7 @@ export function createArena(canvas, strip) {
     /** The hung board's crown on the canvas ({ x, y, w }: centre and width, as fractions), or null while no board shows. */
     crownAt() {
       if (!cam.ready || s.covered || s.strip || zoom.to > 1) return null;
-      const row = inBowl(s.place) ? boardY(seatNow()) - CROWN_UP : hallPic(s.place, true).pic.crown;
+      const row = inBowl(s.place) ? boardY(seatNow()) - CROWN_UP : hallPic(s.place, true).pic.crown + (s.place === "library" ? hallDrop(halls.library) : 0);
       return { x: (Math.round(W / 2) + 0.5) / W, y: (row + 3) / H, w: 9 / W };
     },
     /**
@@ -1096,7 +1153,7 @@ export function createArena(canvas, strip) {
       }
       if (inBowl(s.place)) return [{ id: "board", x, y: (boardY(seatNow()) - CROWN_UP) / H, w: 9 / W, lit: Date.now() < s.savedUntil }];
       const spots = hallPic(s.place, true).pic.crowns;
-      return Object.entries(spots).map(([id, c]) => ({ id, x: c.x / (W * GS), y: c.y / (H * GS), w: c.w / (W * GS) }));
+      return Object.entries(spots).map(([id, c]) => ({ id, x: c.x / (W * GS), y: c.y / (H * GS) + (s.place === "library" ? hallDrop(halls.library) / H : 0), w: c.w / (W * GS) }));
     },
     /** A crown was picked up ("board" | "shelf") or is back (""): its place stays empty meanwhile. */
     crownAway(id) {
@@ -1172,7 +1229,7 @@ export function createArena(canvas, strip) {
     },
     /** A tap on what stands on the platform: it does a rep. Returns whether the tap was on it. */
     tapGear(point) {
-      if (!standing || !bowlShown() || fly.f !== 1 || prefersReducedMotion()) return false;
+      if (!standing || (cam.at !== "library" && (!bowlShown() || fly.f !== 1)) || prefersReducedMotion()) return false;
       const x = point.x * GS;
       const y = point.y * GS;
       const near = 5; // a finger is wider than a bar

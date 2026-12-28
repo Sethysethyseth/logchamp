@@ -83,7 +83,7 @@ export function CreateTemplatePage() {
         useRPE,
         exercises,
       });
-      navigate("/templates");
+      navigate("/sessions?show=saved");
     } catch (err) {
       setError(err);
     } finally {
@@ -98,7 +98,7 @@ export function CreateTemplatePage() {
           <h1>Create</h1>
           <p className="muted">
             A workout is one reusable template. A block is a multi-week plan with several workouts.
-            Training sessions are separate — you record completed workouts under History.
+            Training sessions are separate — the ones you finish are under Workouts.
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export function CreateTemplatePage() {
           >
             <strong>Create block</strong>
             <p className="muted small" style={{ margin: 0 }}>
-              Multi-week plan: several workouts across weeks. Saved to Programs.
+              Multi-week plan: several workouts across weeks. It goes in Blocks.
             </p>
           </button>
           <button
@@ -120,7 +120,7 @@ export function CreateTemplatePage() {
           >
             <strong>Create workout</strong>
             <p className="muted small" style={{ margin: 0 }}>
-              One reusable workout with exercises and sets. Saved to Programs.
+              One reusable workout with exercises and sets. It goes in Workouts, under Saved.
             </p>
           </button>
         </div>
@@ -135,8 +135,8 @@ export function CreateTemplatePage() {
           <div>
             <h1>New workout</h1>
             <p className="muted">
-              Build exercises and sets, then save a reusable workout to your library. For a one-time
-              session only, use <strong>Start workout</strong> on the Workout tab.
+              Build exercises and sets, then save the workout to use again. For a one-time
+              session only, use <strong>Start workout</strong> on Home.
             </p>
           </div>
           <button type="button" className="btn btn-secondary" onClick={resetFlow}>
@@ -245,7 +245,7 @@ export function CreateTemplatePage() {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => navigate("/templates")}
+              onClick={() => navigate("/sessions?show=saved")}
               disabled={workoutSubmitting}
             >
               Cancel

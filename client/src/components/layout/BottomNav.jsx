@@ -23,18 +23,23 @@ const ICONS = {
       <path d="M20 20V4" />
     </>
   ),
-  history: (
+  blocks: (
     <>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 8v4l3 2" />
+      <rect x="4" y="5.5" width="16" height="14.5" rx="1.5" />
+      <path d="M8 3.5v4" />
+      <path d="M16 3.5v4" />
+      <path d="M8 11.5h2" />
+      <path d="M14 11.5h2" />
+      <path d="M8 15.5h2" />
     </>
   ),
-  library: (
+  workouts: (
     <>
-      <rect x="4" y="4" width="6" height="6" rx="1" />
-      <rect x="14" y="4" width="6" height="6" rx="1" />
-      <rect x="4" y="14" width="6" height="6" rx="1" />
-      <rect x="14" y="14" width="6" height="6" rx="1" />
+      <path d="M7 6v12" />
+      <path d="M17 6v12" />
+      <path d="M3.5 9v6" />
+      <path d="M20.5 9v6" />
+      <path d="M7 12h10" />
     </>
   ),
   profile: (

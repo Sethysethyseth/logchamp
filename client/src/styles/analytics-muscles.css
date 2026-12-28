@@ -21,27 +21,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.mv-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.mv-head .mv-name {
-  min-width: 0;
-}
-
 .mv-chart button.mv-row .mv-track {
   display: block;
-}
-
-.mv-chart button.mv-row[aria-expanded="true"] .mv-name {
-  color: var(--color-interactive-ink);
-}
-
-.mv-chart .mv-axis {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The panel's unwrapped dates must not widen the card on a narrow phone. */

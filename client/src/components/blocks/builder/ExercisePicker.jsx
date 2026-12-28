@@ -308,7 +308,7 @@ export function ExercisePicker({
                         onClick={addTypedToLibrary}
                       >
                         <span>
-                          Add &lsquo;{trimmedQuery}&rsquo; to your library
+                          Add &lsquo;{trimmedQuery}&rsquo; to your own exercises
                         </span>
                       </button>
                     </li>

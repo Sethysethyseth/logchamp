@@ -517,7 +517,7 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
   function handleExit() {
     discardLeavingRef.current = true;
     if (onBack) onBack();
-    else navigate("/templates");
+    else navigate("/blocks");
   }
 
   function showToast(message, undoState) {
@@ -722,7 +722,7 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
       setDirty(false);
       setSaveStatus("saved");
       savedSnapshotRef.current = JSON.stringify(payload);
-      showToast("Saved to your library");
+      showToast("Saved to your blocks");
     } catch (err) {
       setError(err);
     } finally {
@@ -736,7 +736,7 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
     try {
       await blockTemplateApi.deleteBlockTemplate(id);
       discardLeavingRef.current = true;
-      navigate("/templates");
+      navigate("/blocks");
     } catch (err) {
       setError(err);
     }
@@ -752,7 +752,7 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
     try {
       await blockTemplateApi.deleteBlockTemplate(id);
       discardLeavingRef.current = true;
-      navigate("/templates");
+      navigate("/blocks");
     } catch (err) {
       setError(err);
     }
@@ -1417,7 +1417,7 @@ export function BlockBuilder({ mode = "create", templateId, onBack }) {
         }}
         onCreateCommitted={async ({ name }) => {
           commitLibraryExercise(name);
-          setToast({ message: `Added '${name}' to your library.` });
+          setToast({ message: `Added '${name}' to your own exercises.` });
         }}
       />
 

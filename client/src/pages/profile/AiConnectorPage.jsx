@@ -447,7 +447,7 @@ export function AiConnectorPage() {
               <p className="ai-switch-row__title">Let assistants draft blocks</p>
               <p className="muted small ai-switch-row__sub">
                 {granted
-                  ? "A connected assistant can add DRAFT blocks to your library. It can't change or delete your blocks, and nothing is used until you review and save it."
+                  ? "A connected assistant can add DRAFT blocks to your Blocks tab. It can't change or delete your blocks, and nothing is used until you review and save it."
                   : "Turn on AI access above first."}
               </p>
             </div>

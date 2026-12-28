@@ -64,8 +64,8 @@ function enterKeyframes(dir) {
 const GHOST_SKELETON = {
   home: { variant: "card" },
   analytics: { variant: "analytics" },
-  history: { variant: "history", rows: 5 },
-  library: { variant: "library", rows: 4 },
+  blocks: { variant: "library", rows: 3 },
+  workouts: { variant: "history", rows: 5 },
   profile: { variant: "settings" },
 };
 
@@ -132,7 +132,7 @@ export function RouteTransition() {
 
     /* Fade (no slide, no View Transition snapshot) when a shrink will run:
        the forward tap set the flag, or we are leaving a shrink source for
-       History - the source is still mounted at this point, so ask it.
+       Workouts - the source is still mounted at this point, so ask it.
        Under Arena, also fade when leaving the live-logger strip: a view
        transition snapshot across the stage height change aborts with a
        page error ("Viewport size changed"). */

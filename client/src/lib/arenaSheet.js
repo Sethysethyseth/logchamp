@@ -16,13 +16,14 @@ export const ARENA_RAIL_ROWS = 11;
 /* The room's share at the open size. One size for every tab, so the page's
    top edge stays still when you change tab (Seth, Dec 23). */
 const OPEN_SVH = 58;
-const OPEN_PATHS = new Set(["/", "/analytics", "/sessions", "/templates", "/profile"]);
+const LIFT_SVH = 46;
+const OPEN_PATHS = new Set(["/", "/analytics", "/sessions", "/blocks", "/profile"]);
 
 /**
  * @param {{ pathname: string, tour?: boolean, live?: boolean, activeId?: string | number | null, restOn?: boolean }} args
  * @returns {{ mode: "tour" | "open" | "strip" | "rail", svh?: number, rows?: number }}
  */
-export function arenaSize({ pathname, tour, live, activeId, restOn = true }) {
+export function arenaSize({ pathname, search = "", tour, live, activeId, restOn = true }) {
   if (tour) return { mode: "tour", svh: 100 };
   const path = String(pathname || "/").replace(/\/+$/, "") || "/";
   const liveOn = Boolean(live);
@@ -41,6 +42,8 @@ export function arenaSize({ pathname, tour, live, activeId, restOn = true }) {
     return { mode: "rail", rows: ARENA_RAIL_ROWS };
   }
 
+  /* One lift: a little less room, so its number, graph and tabs all fit under it. */
+  if ((path === "/analytics" || path === "/blocks") && /[?&](exercise|lift)=/.test(search)) return { mode: "open", svh: LIFT_SVH, lift: true };
   if (OPEN_PATHS.has(path)) return { mode: "open", svh: OPEN_SVH };
   return { mode: "rail", rows: ARENA_RAIL_ROWS };
 }

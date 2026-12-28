@@ -8,7 +8,7 @@
 
 const byKey = new Map();
 let runs = null;
-let auto = null;
+let index = null;
 let entrancePlayed = false;
 let quiet = false;
 
@@ -29,13 +29,13 @@ export function putRuns(next) {
   runs = next;
 }
 
-/** The view opened for you before you had tapped one (blockView.autoScope). */
-export function peekAutoScope() {
-  return auto;
+/** Every lift ever logged, or null before the first load. */
+export function peekIndex() {
+  return index;
 }
 
-export function putAutoScope(next) {
-  auto = next;
+export function putIndex(next) {
+  index = next;
 }
 
 export function hasPlayedEntrance() {
@@ -46,7 +46,7 @@ export function markEntrancePlayed() {
   entrancePlayed = true;
 }
 
-/** Read by CountUp during render. AnalyticsPage sets it before its children. */
+/** Read by CountUp during render. Analytics sets it before its children. */
 export function analyticsQuiet() {
   return quiet;
 }
@@ -58,5 +58,5 @@ export function setAnalyticsQuiet(next) {
 export function clearAnalyticsCache() {
   byKey.clear();
   runs = null;
-  auto = null;
+  index = null;
 }

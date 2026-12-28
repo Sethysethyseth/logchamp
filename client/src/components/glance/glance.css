@@ -178,14 +178,6 @@
   fill: color-mix(in srgb, var(--chart-accent) 10%, transparent);
 }
 
-.glance__label {
-  color: var(--color-interactive-ink);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .glance__note {
   color: var(--color-text-secondary);
   font-size: 12px;
@@ -272,27 +264,6 @@
   }
 }
 
-.glance__weeks {
-  display: flex;
-  gap: 5px;
-  margin-top: 6px;
-}
-
-.glance__weeks i {
-  flex: 1;
-  height: 7px;
-  border: 1px solid var(--color-border);
-}
-
-.glance__weeks .is-done {
-  border-color: var(--color-interactive);
-  background: var(--color-interactive);
-}
-
-.glance__weeks .is-now {
-  border-color: var(--color-interactive);
-}
-
 /* ---------- History ---------- */
 
 .week-line {
@@ -331,10 +302,6 @@
 .week-line__days .is-on {
   border-color: var(--color-interactive);
   background: var(--color-interactive);
-}
-
-.history-week {
-  padding: 11px 12px;
 }
 
 @media (max-width: 379px) {
@@ -435,31 +402,6 @@
   flex: 1;
 }
 
-.glance__links {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 4cqw, 18px);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.glance .glance__links a,
-.glance .glance__links button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0;
-}
-
-.glance .glance__links a:first-child {
-  color: var(--color-interactive-ink);
-}
-
-.glance__links button {
-  margin-left: auto !important;
-}
-
 /* ---------- Profile ---------- */
 
 .glance__tiles {
@@ -514,7 +456,6 @@
 
 /* a workout is running on a short phone: the box alone */
 @container glance (max-height: 142px) {
-  .glance__links,
   .glance > .glance__line {
     display: none;
   }

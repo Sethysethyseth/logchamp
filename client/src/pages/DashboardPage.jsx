@@ -5,9 +5,8 @@ import { workoutDay } from "../lib/workoutDay.js";
 import * as templateApi from "../api/templateApi.js";
 import * as blockRunApi from "../api/blockRunApi.js";
 import { ErrorMessage } from "../components/ErrorMessage.jsx";
-import { useWeeklyReport, weeklyReportWindows } from "../components/analytics/WeeklyReport.jsx";
+import { useWeeklyReport } from "../components/analytics/WeeklyReport.jsx";
 import { StartWorkoutPicker } from "../components/workout/StartWorkoutPicker.jsx";
-import { WeekStrip } from "../components/workout/WeekStrip.jsx";
 import {
   HomeBeatSection,
   HomeBestSection,
@@ -22,6 +21,7 @@ import { HomeBoard } from "../components/home/HomeBoard.jsx";
 import { isRunFinished } from "../components/blocks/run/dayStatusTiles.js";
 import { GlyphIcon } from "../components/GlyphIcon.jsx";
 import { useActiveSession } from "../context/ActiveSessionContext.jsx";
+import { publishArenaFacts } from "../lib/arenaFacts.js";
 import { readCurrentProgram } from "../lib/currentProgramStorage.js";
 import { ACTIVE_WORKOUT_ERROR, startAdHocWorkoutAndNavigate } from "../lib/startAdHocWorkoutFlow.js";
 import { countWorkoutVolume } from "../components/blocks/run/runExerciseHelpers.js";
@@ -101,7 +101,6 @@ export function DashboardPage() {
   const [activeBlockReady, setActiveBlockReady] = useState(false);
   const [homeHasRunHint, setHomeHasRunHint] = useState(() => readHomeHasRunHint());
   const [upNextStarting, setUpNextStarting] = useState(false);
-  const reportWindows = useMemo(() => weeklyReportWindows(), []);
 
   const quickPickTemplates = useMemo(() => {
     const list = Array.isArray(templates) ? [...templates] : [];
@@ -150,6 +149,8 @@ export function DashboardPage() {
       try {
         const data = await blockRunApi.getActiveBlockRun();
         if (cancelled) return;
+        /* The arena's weeks board and Blocks' hall read it (null: nothing running). */
+        publishArenaFacts({ block: data?.run ? { name: data.block?.name || "", progress: data.progress ?? null } : null });
         if (data?.run && data.block && data.progress && !isRunFinished(data.progress)) {
           setActiveBlock({
             run: data.run,
@@ -276,7 +277,7 @@ export function DashboardPage() {
     };
   }, [activeSession]);
 
-  /** Mirrors UpNextCard's own render guard so the week-strip rule never leaves Home with none. */
+  /** Mirrors UpNextCard's own render guard. */
   const showBlockCard = Boolean(
     !hasActive &&
       activeBlockReady &&
@@ -305,9 +306,6 @@ export function DashboardPage() {
 
   /** Reserve the block-card slot while the run fetch is pending (warm visitors with a run). */
   const showBlockCardPlaceholder = Boolean(!hasActive && !activeBlockReady && homeHasRunHint);
-
-  /** Day strip only when no block card (or its placeholder) occupies the slot. */
-  const showDayStrip = !showBlockCard && !showBlockCardPlaceholder;
 
   /** Planned/logged sets for ActiveWorkoutHero when the live session is a block day. */
   const liveSetsProgress = useMemo(() => {
@@ -374,23 +372,7 @@ export function DashboardPage() {
           />
         ) : null;
       case "week":
-        /* One week strip on Home (Seth, Oct 5): the block card's week strip
-           wins; the day strip shows only when no block card does. Same
-           from/to window as the week summary (rolling 7 days). */
-        return (
-          <HomeWeekSection
-            report={weeklyReport}
-            weekStrip={
-              showDayStrip ? (
-                <WeekStrip
-                  sessions={sessions}
-                  from={reportWindows.current.from}
-                  to={reportWindows.current.to}
-                />
-              ) : null
-            }
-          />
-        );
+        return <HomeWeekSection report={weeklyReport} sessions={sessions} />;
       case "beat":
         return <HomeBeatSection reloadKey={weeklyReportKey} />;
       case "due":
@@ -471,7 +453,7 @@ export function DashboardPage() {
         }}
         onBrowseTemplates={() => {
           setPickerOpen(false);
-          navigate("/templates");
+          navigate("/sessions?show=saved");
         }}
         emptyBusy={quickStarting}
         templateBusyId={startingTemplateId}

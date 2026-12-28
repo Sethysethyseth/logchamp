@@ -191,6 +191,7 @@ function measureStage(st) {
 function stageHeight(size) {
   if (size.mode === "tour") return `calc(${size.svh}svh - var(--arena-tour-gap) - var(--arena-top))`;
   if (size.mode === "rail") return `calc(${size.rows} * var(--arena-px, 4px))`;
+  if (size.lift) return `max(${size.svh}svh, min(372px, 56svh))`; // short screens keep the board clear of the gear
   return `${size.svh}svh`;
 }
 
@@ -638,9 +639,9 @@ export function ArenaStage() {
   const [place, facet] = placeFor(pathname, activeId);
   const live = activeId != null;
   const restOn = useTrainingPrefs().restTimer?.enabled !== false;
-  const size = arenaSize({ pathname, tour, live, activeId, restOn });
+  const size = arenaSize({ pathname, search, tour, live, activeId, restOn });
   /* Where this route's stage rests once the full view ends (the swipe's other end). */
-  const rest = tour ? arenaSize({ pathname, tour: false, live, activeId, restOn }) : size;
+  const rest = tour ? arenaSize({ pathname, search, tour: false, live, activeId, restOn }) : size;
   const toStrip = stripPlace({ pathname, live, activeId, restOn });
   /* The working pages (live Home, the live logger): leaving one fades and
      opens the next page at the top (RouteTransition reads this). */
@@ -891,11 +892,17 @@ export function ArenaStage() {
     arenaRef.current?.set({ stand, unit });
   }, [stand, unit]);
   /* Gear and plates turn under a sideways drag; the figure faces you. */
-  const turns = place === "analytics" && Boolean(stand.gear || stand.plan);
+  const rackNamed = place === "library" ? published.rack ?? null : null;
+  const rackGear = useGear(rackNamed?.gear ? rackNamed.name : "");
+  const rack = useMemo(() => (rackNamed?.gear ? { ...rackNamed, gear: rackGear, key: `${rackNamed.key} ${rackGear}` } : rackNamed), [rackNamed, rackGear]);
+  useEffect(() => {
+    if (place === "library") arenaRef.current?.set({ rack });
+  }, [rack, place]);
+  const turns = (place === "analytics" && Boolean(stand.gear || stand.plan)) || Boolean(rack?.gear || rack?.plan);
   useEffect(() => {
     if (stageRef.current) stageRef.current.turns = turns;
   }, [turns]);
-  const kind = stand.gear ? "gear" : stand.plan ? "plan" : "";
+  const kind = place === "library" ? (rack?.plan ? "plan" : rack?.gear ?? "") : stand.gear ? "gear" : stand.plan ? "plan" : "";
   useEffect(() => {
     arenaRef.current?.turn(0); // something else on the platform, or another place, faces front
   }, [kind, place]);
@@ -1107,10 +1114,10 @@ export function ArenaStage() {
               st.swallow = false;
               return;
             }
-            if (place === "analytics") {
+            if (place === "analytics" || place === "library") {
               const r = canvasRef.current.getBoundingClientRect();
               const at = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
-              const hit = view === "muscles" && !onBlock ? st?.arena.muscleAt(...at) : null;
+              const hit = place === "analytics" && view === "muscles" ? st?.arena.muscleAt(...at) : null;
               if (hit) {
                 const muscle = muscleNamed(summary, hit);
                 setArenaPick({ muscle: muscle === pick.muscle ? null : muscle });

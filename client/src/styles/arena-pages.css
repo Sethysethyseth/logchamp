@@ -61,46 +61,10 @@ html[data-arena] #root .sessions-page .history-row:focus-visible {
 
 /* ---------- Library header: History's header ---------- */
 
-html[data-arena] #root .bk-lib .lib-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-html[data-arena] #root .bk-lib .bk-lib__header {
-  min-width: 0;
-}
-
-html[data-arena] #root .bk-lib .bk-lib__header .bk-display-title {
-  margin: 0 0 4px;
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4.5vw, 1.7rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-  text-transform: none;
-}
-
-html[data-arena] #root .bk-lib .lib-head__line {
-  margin: 0;
-  max-width: 28rem;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-@media (max-width: 719px) {
-  html[data-arena] #root .bk-lib .bk-lib__actions {
-    flex-basis: 100%;
-  }
-}
-
 /* ---------- buttons ---------- */
 
 html[data-arena] #root .bk-lib .bk-lib-btn:not(.bk-lib-btn--primary),
 html[data-arena] #root .bk-lib .bk-lib__refresh,
-html[data-arena] #root .bk-lib .bk-lib-running__go,
 html[data-arena] #root .bk-lib .session-discard-confirm__discard,
 html[data-arena] #root .bk-lib .session-discard-confirm .btn {
   border-radius: 0;
@@ -151,66 +115,6 @@ html[data-arena] #root .bk-lib .bk-segmented__option--selected {
 
 /* ---------- type chips and filter: the Analytics range chips ---------- */
 
-html[data-arena] #root .bk-lib .bk-lib-type-tab,
-html[data-arena] #root .bk-lib .bk-lib-filter-toggle,
-html[data-arena] #root .bk-lib .bk-lib-filter-chip {
-  position: relative;
-  min-height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font: 600 12.5px/1.2 var(--font-display);
-  letter-spacing: 0.02em;
-}
-
-/* 36px to look at, 44px to hit (as on Analytics). */
-html[data-arena] #root .bk-lib .bk-lib-type-tab::before,
-html[data-arena] #root .bk-lib .bk-lib-filter-toggle::before,
-html[data-arena] #root .bk-lib .bk-lib-filter-chip::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, 44px);
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
-
-html[data-arena] #root .bk-lib .bk-lib-type-tab--active,
-html[data-arena] #root .bk-lib .bk-lib-filter-toggle--active,
-html[data-arena] #root .bk-lib .bk-lib-filter-chip--active {
-  border-color: var(--color-interactive);
-  background: var(--color-nav-active-bg);
-  box-shadow: var(--shadow-ring-accent);
-}
-
-html[data-arena] #root .bk-lib .bk-lib-type-tabs {
-  padding-block: 4px;
-}
-
-html[data-arena] #root .bk-lib .bk-lib-type-tab {
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 6px;
-}
-
-html[data-arena] #root .bk-lib .bk-lib-type-tab__title {
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: none;
-}
-
-html[data-arena] #root .bk-lib .bk-lib-type-tab__count {
-  font: inherit;
-}
-
-html[data-arena] #root .bk-lib .bk-lib-filter-wrap {
-  align-self: center;
-}
-
 /* ---------- cards ---------- */
 
 /* Home's plain card: 1px border and square corners come from arena-skin. */
@@ -223,9 +127,7 @@ html[data-arena] #root .bk-lib .bk-lib-confirm {
 html[data-arena] #root .bk-lib .bk-lib-card__title,
 html[data-arena] #root .bk-lib .bk-lib-empty__title,
 html[data-arena] #root .bk-lib .bk-lib-confirm__title,
-html[data-arena] #root .bk-lib .bk-lib-feedback__title,
-html[data-arena] #root .bk-lib .bk-lib-note__title,
-html[data-arena] #root .bk-lib .bk-lib-running__name {
+html[data-arena] #root .bk-lib .bk-lib-note__title {
   font-family: var(--font-display);
   letter-spacing: normal;
   text-transform: none;
@@ -246,16 +148,6 @@ html[data-arena] #root .bk-lib .bk-chip {
   text-transform: none;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-html[data-arena] #root .bk-lib .bk-lib-running {
-  border: 1px solid color-mix(in srgb, var(--color-interactive) 45%, var(--color-border));
-  border-radius: 0;
-  background: transparent;
-}
-
-html[data-arena] #root .bk-lib .bk-lib-running:hover {
-  border-color: var(--color-interactive);
 }
 
 /* Four quiet actions on one line at 412px. */

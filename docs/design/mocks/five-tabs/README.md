@@ -1,19 +1,20 @@
-# Five tabs: Home | Analytics | Blocks | Workouts | Profile (proposal, round 4, Dec 28, 2026)
+# Five tabs: Home | Analytics | Blocks | Workouts | Profile (built Dec 28, 2026, from round 5)
 
-**Status: a preview for Seth, waiting for his yes. Nothing in the app changed.**
-Preview (private): https://claude.ai/artifact/GJFqn379sjXrRJU4MvxAAd
+**Status: BUILT in the app Dec 28, 2026 (Seth: "start building"). This page is the why; the code is the truth now.**
+The preview it was built from (private): https://claude.ai/artifact/GJFqn379sjXrRJU4MvxAAd
 It is the real client on saved answers from the staging `test` account, clock held at Dec 28, 2026.
 Nothing saves. The sunshine photo is left out on purpose.
 
-![Round 4](five-tabs.webp)
+![Round 5](five-tabs.webp)
 
 Round 1 (Lifts | Muscles | Training) was turned down: blocks were squeezed in with History and Library. Round 2 (`5c2b12d`) got the
 direction right. Round 3 (`2892a24`) put graphs back in the rows, a lift on one screen, smooth moves, the 7 days on Home; Seth said
 Analytics "is looking good". Round 4 is his next ask: block progress lives in the Blocks tab, in the weight room instead of the
 arena, with the whole block as one graph on top of the lift by lift ones.
+Round 5: What's next and Each week are pictures you can tap, not text and a table; a weight stack shows what you added.
 History + Library in one tab is agreed.
 
-**Owed to Seth: he wants to critique some of the Analytics wording. Remind him before Analytics is built.**
+**Owed to Seth: he wants to critique some of the Analytics wording. Remind him.**
 
 ## What goes where
 
@@ -38,7 +39,12 @@ History + Library in one tab is agreed.
   what we guessed before each week. A half-logged week goes by how the logged lifts did against their own plan, is drawn as a hollow
   dot, and says "so far, 3 of 11 lifts". Under each week are its training days. No server work needed.
 - Open it (`&lift=all`): Graph (tap a week) | Days | Numbers. A stack of plates a week stands on the mat.
-- **One lift** (`&lift=<key>`): Graph | What's next | Each week. Tap a week and that week's set is on the bar and the board.
+- **One lift** (`&lift=<key>`), three pictures of the same weeks. Tap a week in any of them and that week's set is on the bar and the board.
+  - Graph: you, the plan, our guess. What's next: the end of that graph up close, "1RM 321 to ~327 in week 5", with the set to go for
+    under each coming week (it loads the next one). Gone once a block has ended.
+  - Each week (`Stairs.jsx`): top sets as stairs. Solid = lifted, dashed = planned.
+- **Weight stacks** (`gear.js` in the diff: `stack`, `gained`): small add-ons on top so every 2.5 lb shows (it was every 10), and what you
+  added since the first week, or since the start of the weeks shown in Analytics, stands a shade brighter and comes up as the stack settles.
 - **The room** (`rackLayer` in `arenaEngine.js`): the weight room's own bar is no longer painted into its picture. What stands there is
   published as the `rack` fact, drops in, turns under a finger and does a rep on a tap, like the arena's. In Up next, tapping a lift sets it up.
   On a short stage its board comes down so the crown is never cut (`hallDrop`).
@@ -50,13 +56,10 @@ History + Library in one tab is agreed.
   motion: it just changes.
 - Tabs and views come in from the side you tapped toward (`slideIn.js`). Anything that opens grows (`Reveal.jsx`).
 
-## Known gaps if this is built
+## Known gaps
 
-- Custom exercises have no home yet: a "Yours" line in Lifts, or Find. Their edit cards still have to move from Library.
-- Old addresses need redirects: `/analytics?view=strength|exercises|execution`, `?scope=`, and `/templates`.
-- "Edit Analytics" is not in here; the stored section ids in `screenLayout.js` need a plan.
-- Copy that still says History, Library or Analytics (Profile > Layout, a finished one-time workout, the block page).
-- Not drawn: Blocks with no block running, and a brand new account.
+- Settled in the build: custom exercises live in Workouts > Saved, old addresses go on to their new place, no running block and a
+  brand new account are drawn, "Edit Analytics" is gone (`resolveAnalyticsLayout` in `screenLayout.js` is still there, unused by a page).
 - On short screens (under about 670 px of page) a panel can still need a small scroll.
 - Checked in Chromium only: phone sizes 360 to 412 px, desktop, Champ dark and light, Chill, Crimson, Iron, reduced motion.
   Not on a real phone or in Safari.

@@ -876,10 +876,6 @@ html.bk-builder-kbd .bk-builder__weeks {
   background: var(--bk-accent-soft);
 }
 
-.bk-ex-card__ctrl--danger {
-  color: var(--bk-bad);
-}
-
 .bk-ex-card__range {
   display: inline-flex;
   align-items: center;

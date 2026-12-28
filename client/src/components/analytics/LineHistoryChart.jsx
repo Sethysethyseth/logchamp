@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "../../styles/analytics-lifts.css";
 
-const H = 180;
 const PAD_TOP = 26;
 const PAD_BOTTOM = 24;
 const PAD_RIGHT = 10;
@@ -42,7 +41,7 @@ const longDate = (ms) =>
  * @param {(n: number) => string} props.format
  * @param {string} props.label - what the line is, for assistive tech
  */
-export function LineHistoryChart({ points, format, label }) {
+export function LineHistoryChart({ points, format, label, height: H = 180 }) {
   const hostRef = useRef(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState(null);
