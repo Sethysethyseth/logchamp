@@ -66,10 +66,6 @@ html[data-arena] .mx-tab-ghost {
   transform: scaleX(0);
 }
 
-.mx-tab-ghost .ex-weekly-volume-bar {
-  transform: scaleY(0);
-}
-
 /* No dimming either: the picture may have been taken mid-refresh. */
 .mx-tab-ghost .is-refreshing {
   opacity: 1;
