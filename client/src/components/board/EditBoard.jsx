@@ -14,6 +14,10 @@ import { GlyphIcon } from "../GlyphIcon.jsx";
 import { useBoardDrag } from "./useBoardDrag.js";
 import "../../styles/edit-board.css";
 
+/* Hidden cards list under everything that shows, so the page being edited
+   looks like the page. Their saved place is untouched: Show puts them back. */
+const hiddenLast = (rows) => [...rows.filter((r) => r.on), ...rows.filter((r) => !r.on)];
+
 const ARROWS = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
 const NONE = {};
 
@@ -38,9 +42,8 @@ function arrange(lines, rows, drag, blank) {
   const halves = new Set(
     list.filter((line) => line.filter((id) => !blank.has(id)).length > 1).flat()
   );
-  /* Order as it would be saved, so hidden cards sit where they will land. */
   const landed = drag ? list.map((l) => l.map((id) => (id === "slot" ? drag.id : id))) : list;
-  toRows(landed, rows, drag?.id).forEach(({ id }, order) => {
+  hiddenLast(toRows(landed, rows, drag?.id)).forEach(({ id }, order) => {
     if (id !== drag?.id) place.set(id, { order, half: halves.has(id) });
     else if (list.flat().includes("slot")) slot = { order, half: halves.has("slot") };
   });
@@ -221,10 +224,10 @@ export function EditBoard({
 
   const blank = editing ? new Set() : empty;
   const { place, slot } = arrange(lines, rows, drag, blank);
-  /* While editing, a hidden card leaves a strip in its place. It is the same
-     cell, so it springs there; its section is not mounted. */
+  /* While editing, a hidden card becomes a strip under the others. It is the
+     same cell, so it springs there; its section is not mounted. */
   const cells = editing
-    ? toRows(lines, rows).map((r) => ({ id: r.id, ghost: !r.on }))
+    ? hiddenLast(toRows(lines, rows)).map((r) => ({ id: r.id, ghost: !r.on }))
     : lines.flat().map((id) => ({ id, ghost: false }));
   const pairAt = pairUp && !drag ? cells.findIndex((c) => c.id === pairUp[0]) : -1;
   const sideBySide =
