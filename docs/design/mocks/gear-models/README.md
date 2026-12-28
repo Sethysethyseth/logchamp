@@ -1,15 +1,16 @@
-# Missing gear models (proposal, Dec 28, 2026)
+# Gear models (38 built, high cable open, Dec 28, 2026)
 
-**Status: waiting for Seth's picks. Nothing in the app changed.**
-Page (private): https://claude.ai/artifact/SATWx4wUH6hzfHiYh8y3dn - 39 models drawn with the app's own renderer, today's
-picture beside each, Keep / Skip, "Copy picks" to paste back.
+**Status: 38 are in the app (Seth: "all but high cable are good"). The high cable waits for his pick, A or B.**
+Page (private): https://claude.ai/artifact/SATWx4wUH6hzfHiYh8y3dn - every model, tap one for a rep, the 12 redrawn ones first.
 
-- 19 must have (191 lifts), 20 nice to have (84 lifts). `assign.mjs` says which lift gets which model.
-- Biggest wrong picture today: triceps pushdown, face pull and cable crunch are drawn as the lat pulldown.
-- 22 lifts only need a name match fixed in `client/src/lib/liftGear.js` (Hanging Leg Raise, Cable Crossover, ...).
+- The code: `client/src/components/arena/room/gearMore.js` (the 38), `gearParts.js` (shapes, plates, stacks, motions both files use),
+  `BY_NAME` in `client/src/lib/liftGear.js` (which lift gets which, first match wins), `gearKinds.js` in client AND server (same order).
+- 252 lifts got a new model, 22 more a better one the app already had. A lift named for its dumbbells keeps the dumbbells
+  (Dumbbell Hip Thrust, Dumbbell Seated One-Leg Calf Raise), and Barbell Seated Calf Raise keeps its bar: `assign.mjs` had moved those three.
+- **High cable:** `hicable.mjs` draws A (tall tower, rope) and B (lower stack, bent neck, short bar). Until he picks, pushdowns, face
+  pulls and cable crunches keep the lat pulldown.
+- Weakest three: rotary torso (busy when small), back extension (a small rep), standing leg curl (dark roller).
 - No lift in the catalog yet, so a migration comes first: Swiss bar, lower back machine, standing hip machine, neck machine,
   cambered bar, Viking press, seated tib raise.
-- Weakest drawings: rotary torso, lateral raise machine, seated dip machine, pendulum squat.
 
-Files: `models.mjs` (the shapes), `assign.mjs`, `setup.mjs` (copies the app's `gear.js` with the new kinds in it),
-`render.mjs`, `page.mjs`. Paths inside point at `/home/user/logchamp`.
+`models.mjs`, `assign.mjs`, `setup.mjs`, `render.mjs`, `page.mjs` are the proposal it grew from, kept as history.
