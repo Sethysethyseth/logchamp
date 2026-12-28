@@ -14,11 +14,14 @@ const src = (file) =>
 const scope = (file, out) => `const { ${out} } = (() => {\n${src(file)}\nreturn { ${out} };\n})();`;
 const PIX = scope("pix.js", "BAY, CROWN, FONT, makePix");
 const ROOM = (out) => scope("room.js", out);
-const GEAR = `const { box, cyl, gearLayer, paintLayer, shade } = (() => {\n${ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale")}\n${src("gear.js")}\nreturn { box, cyl, gearLayer, paintLayer, shade };\n})();`;
+const GEAR_PARTS =
+  scope("gearParts.js", "along, ball, barbell, box, clamp01, cyl, drop, ease, GROOVE, hyp, inPounds, pad, pegs, plateSizes, post, PR, pressMachine, PT, pulled, racked, rails, shift, sidePlates, sled, stack, stackFrame, sway, swing, widthOf") +
+  scope("gearMore.js", "GEAR_MORE, ICON_CAMS_MORE, STAND_MORE");
+const GEAR = `const { box, cyl, gearLayer, paintLayer, shade } = (() => {\n${ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale")}\n${GEAR_PARTS}\n${src("gear.js")}\nreturn { box, cyl, gearLayer, paintLayer, shade };\n})();`;
 const KEEP = scope("cat.js", "CAT_BOX, drawCat, makeCat, pickVictim") + scope("keepsakes.js", "KEEPSAKES, LIGHTS, ROOF, YEAR, drawConfetti, drawKeepsakes, keepsakeWeeks");
 const { drawHall: app, hangOver } = new Function([PIX, GEAR, ROOM("GS, HD, drawRoom, project, upscale"), KEEP, src("halls.js"), "return { drawHall, hangOver };"].join("\n"))();
 const gear = new Function(
-  [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), src("gear.js"), "return { gearLayer, planLayer, plateSizes, seat };"].join("\n")
+  [PIX, ROOM("GS, HD, PLAT, PX, PZ, project, seat, upscale"), GEAR_PARTS, src("gear.js"), "return { gearLayer, planLayer, plateSizes, seat };"].join("\n")
 )();
 
 const { CAT_BOX, drawCat, makeCat, pickVictim, KEEPSAKES, YEAR, keepsakeWeeks } = new Function([PIX, KEEP, "return { CAT_BOX, drawCat, makeCat, pickVictim, KEEPSAKES, YEAR, keepsakeWeeks };"].join("\n"))();

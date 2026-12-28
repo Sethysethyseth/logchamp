@@ -17,48 +17,83 @@ const KINDS = {
   db: [
     "Dumbbell Bench Press", "Incline Dumbbell Press", "Dumbbell Squat", "Hammer Curls", "Goblet Squat",
     "Side Lateral Raise", "Concentration Curls", "Hex Press", "Y Raise", "Lateral Lunge", "Curtsy Lunge",
-    "Front Foot Elevated Split Squat", "Single-Leg Romanian Deadlift", "B-Stance Romanian Deadlift", "Kettlebell Swing",
-    "Suitcase Carry",
+    "Front Foot Elevated Split Squat", "Single-Leg Romanian Deadlift", "B-Stance Romanian Deadlift", "Suitcase Carry",
+    "One Arm Dumbbell Preacher Curl", "Zottman Preacher Curl", "Iron Cross",
   ],
   bench: [
     "Barbell Bench Press - Medium Grip", "Close-Grip Barbell Bench Press", "Bench Press - Powerlifting", "Board Press",
     "Paused Bench Press",
   ],
   incline: ["Barbell Incline Bench Press - Medium Grip"],
-  decline: ["Decline Barbell Bench Press", "Wide-Grip Decline Barbell Bench Press"],
+  decline: ["Decline Barbell Bench Press", "Wide-Grip Decline Barbell Bench Press", "Decline Close-Grip Bench To Skull Crusher"],
   rack: [
     "Barbell Squat", "Barbell Full Squat", "Front Barbell Squat", "Barbell Lunge", "Barbell Step Ups", "Good Morning",
-    "Standing Barbell Calf Raise", "Zercher Squats", "Safety Bar Squat", "Barbell Reverse Lunge",
+    "Standing Barbell Calf Raise", "Zercher Squats", "Barbell Reverse Lunge",
+    "Inverted Row", "Squat with Bands", "Jerk Dip Squat",
   ],
   stand: [
     "Standing Military Press", "Barbell Shoulder Press", "Seated Barbell Military Press", "Push Press",
     "Standing Barbell Press Behind Neck", "Z Press",
   ],
-  belt: ["Pullups", "Chin-Up", "Weighted Pull Ups", "Dips - Triceps Version", "Parallel Bar Dip", "Weighted Dip", "Neutral Grip Pull-Up", "Dead Hang", "Toes to Bar"],
+  belt: ["Pullups", "Chin-Up", "Weighted Pull Ups", "Neutral Grip Pull-Up", "Dead Hang", "Toes to Bar", "Hanging Leg Raise", "Muscle Up", "Band Assisted Pull-Up"],
   pulldown: [
     "Wide-Grip Lat Pulldown", "V-Bar Pulldown", "Triceps Pushdown", "Face Pull", "Kneeling High Pulley Row",
-    "Cable Crossover", "Kneeling Lat Pulldown",
+    "Kneeling Lat Pulldown", "Cable Crunch", "Rope Crunch",
   ],
   row: ["Seated Cable Rows", "Elevated Cable Rows"],
   floor: [
-    "Barbell Deadlift", "Romanian Deadlift", "Bent Over Barbell Row", "Barbell Curl", "EZ-Bar Curl", "Barbell Shrug",
-    "Barbell Hip Thrust", "Clean and Press", "Sumo Deadlift", "Upright Barbell Row", "Floor Press",
+    "Barbell Deadlift", "Romanian Deadlift", "Bent Over Barbell Row", "Barbell Curl", "Barbell Shrug",
+    "Clean and Press", "Sumo Deadlift", "Upright Barbell Row", "Floor Press", "Barbell Hack Squat", "Barbell Glute Bridge", "Rack Pull with Bands",
   ],
   smith: ["Smith Machine Squat", "Decline Smith Press", "Smith Machine Leg Press", "Smith Machine Calf Raise"],
   legpress: ["Leg Press", "Narrow Stance Leg Press", "Calf Press On The Leg Press Machine", "Single-Leg Press"],
-  hack: ["Hack Squat", "Lying Machine Squat", "Pendulum Squat", "V-Squat", "Hack Squat Calf Raise"],
+  hack: ["Hack Squat", "Lying Machine Squat", "V-Squat", "Hack Squat Calf Raise"],
   legext: ["Leg Extensions", "Single-Leg Leg Extension"],
-  legcurl: ["Lying Leg Curls", "Seated Leg Curl", "Single-Leg Curl"],
-  chest: ["Machine Bench Press", "Leverage Incline Chest Press", "Butterfly", "Reverse Machine Flyes"],
+  legcurl: ["Lying Leg Curls", "Single-Leg Curl"],
+  chest: ["Machine Bench Press", "Leverage Incline Chest Press"],
   shoulder: ["Leverage Shoulder Press", "Machine Shoulder (Military) Press"],
   calf: ["Standing Calf Raises", "Calf-Machine Shoulder Shrug"],
-  cable: ["Cable Chest Press", "Pallof Press", "Standing Cable Wood Chop", "Cable Rear Delt Fly", "Seated Cable Fly", "Cross-Body Cable Triceps Extension"],
+  cable: ["Cable Chest Press", "Pallof Press", "Standing Cable Wood Chop", "Cable Rear Delt Fly", "Seated Cable Fly", "Cross-Body Cable Triceps Extension", "Cable Crossover"],
   lowcable: ["Standing Biceps Cable Curl", "Upright Cable Row", "Pull Through", "Bayesian Curl", "Low Cable Crossover", "Cable Hip Abduction", "Cable Triceps Kickback"],
-  peg: [
-    "Bodyweight Squat", "Bench Press - With Bands", "Dip Machine", "Plank", "Ball Leg Curl",
-    "Seated Band Hamstring Curl", "Single-Leg Calf Raise", "Belt Squat", "Chest Supported Row",
-    "Assisted Pull-Up", "Cossack Squat", "Pistol Squat", "Sissy Squat", "Single-Leg Hip Thrust", "Machine Hip Thrust", "Reverse Nordic Curl",
-  ],
+  mat: ["Bodyweight Squat", "Plank", "Pushups", "Crunches", "Single-Leg Calf Raise", "Cossack Squat", "Pistol Squat", "Sissy Squat", "Reverse Nordic Curl", "Side Bridge"],
+  kettlebell: ["Kettlebell Swing", "One-Arm Kettlebell Row", "Alternating Floor Press", "Bent Press"],
+  ezbar: ["EZ-Bar Curl", "EZ-Bar Skullcrusher", "Lying Triceps Press"],
+  trapbar: ["Trap Bar Deadlift", "Rickshaw Carry"],
+  safetybar: ["Safety Bar Squat"],
+  landmine: ["T-Bar Row with Handle", "Landmine Press", "Meadows Row"],
+  farmers: ["Farmer's Walk"],
+  dips: ["Dips - Triceps Version", "Parallel Bar Dip", "Weighted Dip"],
+  assisted: ["Assisted Pull-Up", "Assisted Dip"],
+  preacher: ["Preacher Curl", "Spider Curl"],
+  hipthrust: ["Barbell Hip Thrust", "Single-Leg Hip Thrust"],
+  flatbench: ["Bench Dips", "Incline Push-Up", "Decline Push-Up", "Copenhagen Plank"],
+  situp: ["Decline Sit-Up", "Decline Crunch"],
+  backext: ["Hyperextensions (Back Extensions)", "Single-Leg Back Extension"],
+  ghd: ["Glute Ham Raise", "Nordic Curl"],
+  reversehyper: ["Reverse Hyperextension"],
+  band: ["Bench Press - With Bands", "Seated Band Hamstring Curl", "Band Pull Apart", "Monster Walk"],
+  straps: ["Ring Dips", "Suspended Row", "Inverted Row with Straps"],
+  exball: ["Ball Leg Curl", "Physioball Hip Bridge"],
+  abwheel: ["Ab Roller"],
+  sled: ["Sled Push"],
+  pecdeck: ["Butterfly", "Reverse Machine Flyes"],
+  latraise: ["Machine Lateral Raise"],
+  csrow: ["Chest Supported Row", "Leverage High Row", "Lying T-Bar Row"],
+  pullover: ["Lat Pullover"],
+  armmachine: ["Machine Bicep Curl", "Machine Triceps Extension"],
+  dipmachine: ["Dip Machine"],
+  shrug: ["Leverage Shrug", "Leverage Deadlift"],
+  beltsquat: ["Belt Squat"],
+  pendulum: ["Pendulum Squat"],
+  thrustmachine: ["Machine Hip Thrust"],
+  hips: ["Thigh Abductor", "Thigh Adductor"],
+  kickback: ["Machine Glute Kickback"],
+  seatedcurl: ["Seated Leg Curl"],
+  standcurl: ["Standing Leg Curl"],
+  seatedcalf: ["Seated Calf Raise"],
+  abcrunch: ["Ab Crunch Machine"],
+  rotary: ["Rotary Torso"],
+  peg: ["Atlas Stones", "Tire Flip", "Svend Press", "Front Plate Raise", "Plyo Push-up", "Adductor"],
 };
 
 describe("gearFor", () => {
@@ -74,25 +109,29 @@ describe("gearFor", () => {
   it("ignores case, and takes names the catalog does not have", () => {
     expect(gearFor("BARBELL BENCH PRESS")).toBe("bench");
     expect(gearFor("barbell squat")).toBe("rack");
-    expect(gearFor("Kettlebell Swing")).toBe("db");
+    expect(gearFor("Kettlebell Swing")).toBe("kettlebell");
     expect(gearFor("Overhead Press")).toBe("stand");
     expect(gearFor("")).toBe("peg");
     expect(gearFor(undefined)).toBe("peg");
   });
 
   it("knows machines by the names people type", () => {
-    expect(gearFor("pec deck")).toBe("chest");
+    expect(gearFor("pec deck")).toBe("pecdeck");
     expect(gearFor("Chest Press")).toBe("chest");
     expect(gearFor("Hamstring Curl")).toBe("legcurl");
     expect(gearFor("Smith Bench")).toBe("smith");
-    expect(gearFor("Barbell Hack Squat")).toBe("rack");
+    expect(gearFor("Barbell Hack Squat")).toBe("floor");
+    expect(gearFor("hip abduction machine")).toBe("hips");
+    expect(gearFor("Swiss Bar Bench Press")).toBe("bench");
+    expect(gearFor("Cambered Bar Squat")).toBe("rack");
   });
 
   it("only names gear the arena can draw", () => {
-    const file = path.join(__dirname, "../../../client/src/components/arena/room/gear.js");
-    const text = fs.readFileSync(file, "utf8");
-    for (const table of ["GEAR", "STAND", "ICON_CAMS"]) {
-      const body = text.split(`const ${table} = {`)[1].split("\n};")[0];
+    const read = (file) => fs.readFileSync(path.join(__dirname, "../../../client/src/components/arena/room", file), "utf8");
+    const [gear, more] = [read("gear.js"), read("gearMore.js")];
+    const table = (text, name) => text.split(`const ${name} = {`)[1].split("\n};")[0];
+    for (const name of ["GEAR", "STAND", "ICON_CAMS"]) {
+      const body = table(gear, name) + table(more, `${name}_MORE`);
       expect(Object.keys(KINDS).filter((kind) => !new RegExp(`\\b${kind}: `).test(body))).toEqual([]);
     }
   });
@@ -118,14 +157,15 @@ describe("customGearFor", () => {
 
   it.each([
     // the closest known lift decides
-    ["eagle row", "row"], ["pec fly", "chest"], ["incline curl", "db"], ["single leg ham curl", "legcurl"],
-    ["rear delt machine", "chest"], ["overhead tricep extension", "lowcable"], ["flat press", "bench"], ["strict curl", "floor"],
+    ["eagle row", "row"], ["pec fly", "pecdeck"], ["incline curl", "db"], ["single leg ham curl", "legcurl"],
+    ["rear delt machine", "pecdeck"], ["overhead tricep extension", "lowcable"], ["flat press", "bench"], ["strict curl", "floor"],
     // the name says it, whatever it is close to
-    ["dumbbell bayesian curls", "db"], ["megamass t bar row", "floor"], ["landmine row", "floor"], ["cable fly", "cable"],
+    ["dumbbell bayesian curls", "db"], ["megamass t bar row", "landmine"], ["landmine row", "landmine"], ["cable fly", "cable"],
     ["supinated incline smith machine press", "smith"],
     // a machine never turns into a barbell, and no idea is the plain peg
-    ["hip thrust machine", "peg"], ["good girl machine", "peg"], ["hammer strength row", "peg"],
-    ["seated calf raise machine", "peg"], ["iso press", "peg"], ["fart press", "peg"],
+    ["hip thrust machine", "thrustmachine"], ["good girl machine", "peg"], ["hammer strength row", "csrow"],
+    ["Dumbbell Hip Thrust", "db"], ["Dumbbell Seated One-Leg Calf Raise", "db"], ["Barbell Seated Calf Raise", "rack"],
+    ["seated calf raise machine", "seatedcalf"], ["iso press", "peg"], ["fart press", "peg"],
   ])("%s -> %s", (name, kind) => expect(gear(name)).toBe(kind));
 });
 
@@ -141,6 +181,7 @@ describe("gear kinds", () => {
 
 describe("boardName", () => {
   it.each([
+    ["Belt Squat", "BELT SQ"], ["Chest Supported Row", "CHEST ROW"], ["Hyperextensions (Back Extensions)", "BACK EXT"],
     ["Barbell Bench Press", "BENCH"],
     ["Barbell Squat", "SQUAT"],
     ["Barbell Deadlift", "DEADLIFT"],
@@ -161,7 +202,7 @@ describe("boardName", () => {
     expect(boardName("Barbell Curl")).toBe("CURL");
     expect(boardName("Barbell Incline Bench Press - Medium Grip")).toBe("INCLINE");
     expect(boardName("Dumbbell Bench Press")).toBe("BENCH");
-    expect(boardName("Hyperextensions (Back Extensions)")).toBe("HYPEREXTE");
+    expect(boardName("Hyperextensions")).toBe("HYPEREXTE");
   });
 
   it("shortens long openers instead of cutting them off", () => {
