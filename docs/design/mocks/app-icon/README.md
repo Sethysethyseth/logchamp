@@ -1,7 +1,21 @@
 # App icon concepts (Dec 28, 2026)
 
-Round 1, for Seth to pick from. Nothing chosen, nothing in the app.
+Nothing chosen, nothing in the app. Canvas pages: Round 1, Round 2.
 Canvas (private to Seth): https://claude.ai/artifact/QsjRRqTyDJNAbdjCy38T6a
+
+## Round 2: where it is going
+
+Seth, Dec 28: "kinda like the less prominent version of the plate" (the thin ring of the very first draft) "mayyybe
+with the light coming down of the spotlit". Waiting on him: which light, which blue.
+
+| File | Light |
+|---|---|
+| `coin_through.png` | one beam from above, through the plate |
+| `coin_inside.png` | the beam stays inside the plate |
+| `coin_cross.png` | the Arena's two beams crossing |
+| `coin_through-soft.png` | the first one in the first draft's greyer blue |
+
+## Round 1
 
 | File | Idea |
 |---|---|
@@ -12,7 +26,7 @@ Canvas (private to Seth): https://claude.ai/artifact/QsjRRqTyDJNAbdjCy38T6a
 | `letter.png` | an L holding the crown |
 | `lifter.png` | the login lifter, crowned |
 
-`python3 gen.py [out dir] [--all]` redraws them (`--all` adds the other four palettes; needs Pillow
+`python3 gen.py [out dir] [--all]` redraws them (`--all` adds the other four palettes and the softer blue; needs Pillow
 and numpy). Champ uses the nine blues sampled from `champ-live.png`.
 
 Once one is picked: it replaces the "LC" monogram idea in `docs/tasks/fp8-pwa-icons.md`. Still to make then:

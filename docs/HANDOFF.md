@@ -11,7 +11,7 @@
 > - **Changed since that spec (Dec 23):** a set that does not save now keeps what was typed, offers "Try again" and holds Finish back
 >   (`unsavedRef`, `createFailuresRef` in `SessionDetailPage.jsx`, `BlockSetRow.jsx`). App and card sharing one save path
 >   must keep that; `lockScreenCard.js` does not know about it yet.
-> - **App icon, in progress with Seth:** six concepts, none picked: `docs/design/mocks/app-icon/README.md`.
+> - **App icon, in progress with Seth:** round 2 (a thin plate with the crown in a beam of light), not picked: `docs/design/mocks/app-icon/README.md`.
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
 > **Dec 28, 2026 (cloud): THE FIVE TABS ARE BUILT, on `dev`. No migration.** Seth said "start building" after preview round 5.
