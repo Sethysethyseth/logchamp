@@ -42,6 +42,10 @@ describe("estimateOneRepMax", () => {
     expect(at20.brzycki).toBeCloseTo((160 * 36) / (37 - 20), 5);
   });
 
+  test("a single is its own 1RM", () => {
+    expect(estimateOneRepMax(315, 1).epley).toBe(315);
+  });
+
   test("reps >= 37: brzycki null (singularity guard unchanged)", () => {
     const { epley, brzycki } = estimateOneRepMax(100, 37);
     expect(brzycki).toBe(null);

@@ -15,8 +15,8 @@ export function LatestUpdateCard({ preview = false }) {
     <article className="card latest-update">
       <h2 className="latest-update__title">{LATEST_RELEASE.title}</h2>
       <p className="latest-update__date muted small">{formatReleaseDate(LATEST_RELEASE.date)}</p>
-      {LATEST_RELEASE.tagline ? (
-        <p className="latest-update__tagline muted">{LATEST_RELEASE.tagline}</p>
+      {(LATEST_RELEASE.tagline ?? LATEST_RELEASE.hello) ? (
+        <p className="latest-update__tagline muted">{LATEST_RELEASE.tagline ?? LATEST_RELEASE.hello}</p>
       ) : null}
       <Link className="latest-update__action" to={to}>
         See what&apos;s new

@@ -16,7 +16,10 @@ function estimateOneRepMax(weight, reps) {
     return { epley: null, brzycki: null };
   }
 
-  const epley = reps > EPLEY_VALIDITY_MAX_REPS ? null : weight * (1 + reps / 30);
+  let epley = null;
+  // Epley overshoots at one rep (315 x 1 would guess 325.5): a single IS its own 1RM.
+  if (reps === 1) epley = weight;
+  else if (reps <= EPLEY_VALIDITY_MAX_REPS) epley = weight * (1 + reps / 30);
   const brzycki =
     reps >= BRZYCKI_SINGULARITY_REPS ? null : (weight * 36) / (37 - reps);
 
