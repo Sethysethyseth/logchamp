@@ -20,7 +20,8 @@
 >   answered there as a detail ("Getting the new icon"), not as a home-screen-only line. See it on staging: `/profile/whats-new?preview=1`.
 > - **NEXT: Seth critiques the wording on the tabs (asked Dec 28), BEFORE "push to main".** Seen for it: Home still says "Browse templates".
 >   Done from it so far: the 1 rep max is the 1RM guess itself (was 3% under: Epley run backwards), a logged single is its own 1RM
->   (`setMetrics.js`; best 1RM guesses that came from a single drop about 3%), the number on a lift follows what you tap, What's New shows his message.
+>   (`setMetrics.js`; best 1RM guesses that came from a single drop about 3%), the number on a lift follows what you tap, the 1RM guess graph
+>   moved from Graph to Rep maxes (Graph is the top set only), What's New shows his message.
 >   Clickable copy for the critique (private): https://claude.ai/artifact/LQWYsjNCpQUUarLMiVZ9JQ
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
