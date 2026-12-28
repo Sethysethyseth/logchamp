@@ -1,24 +1,25 @@
 # HANDOFF - current state
 
-**START HERE (next agent): finish the Dec 26 wave with Seth, then ship.**
-1. **The sunshine replaced the What's New tour** (Seth, Dec 26). On `dev`, and it STAYS: he said
-   trash it, then changed his mind the same night. The picture is an edited photo of LeBron James and this repo is
-   PUBLIC; he calls it temporary. The tour's files are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`,
-   `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`, the `tour` block in `whatsNew.js`): delete on his OK.
-2. **His call, asked Dec 26:** bring back the plain summary ("Mostly chest - assists triceps") and the Upper body / Core /
-   Lower body headings on the custom exercise sheet? Both are on `main`, lost on `dev` (commit b0a4414). The comparison
-   of `main` and `dev` is finished; everything else lost by accident is back.
-3. **Then the Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by
-   "like Mississippi Muscle"? Do the tabs need to START higher (four number tiles sit above them)? Where should
-   Regular / Blocks / Everything and the week buttons go? That last one is his "another problem": agree a design
-   before building. Code: `AnalyticsPage.jsx` (`LayoutViewTabs`), `lib/pinnedTabs.js`.
-4. **Then he says "push to main".** Before it: set the release `date` in `whatsNew.js` to the day it ships; he adds
-   `VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel (Production; confirmed missing Dec 25, so Dev feedback is hidden there)
-   and checks `FEEDBACK_REVIEWER_EMAILS` on Render prod; he decides on PR 25 (connector). The pre-main review is a PASS (note below).
-   Prod's database is ready (checked Dec 25).
-   Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
+**START HERE (next agent): THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
+Vercel prod live on it, checked by its text. No migration was needed. AI access now speaks to any AI that supports MCP, not just Claude.
+What is left, one at a time with Seth:
+1. **Prod smoke on his phone:** "Smoke on PROD after the big push" below. Not done yet.
+2. **Dev feedback on prod:** he adds `VITE_FEEDBACK_REVIEWER_EMAILS` on Vercel (Production; missing Dec 25; needs a redeploy) and
+   checks `FEEDBACK_REVIEWER_EMAILS` on Render prod. Until then ratings from the sunshine are stored but he cannot see that page.
+3. **Custom exercise sheet, his call (asked Dec 26, and Dec 27):** bring back the plain summary ("Mostly chest - assists triceps") and
+   the Upper body / Core / Lower body headings? Lost in commit b0a4414; the old version is in `bb77683` (the previous `main`).
+4. **What's New list, offered Dec 27, not answered:** 12 bullets, the file's own rule is five. He shipped it as it was.
+5. **The sunshine** is an edited photo of LeBron James, live on prod, in a PUBLIC repo; Seth calls it temporary. The old tour's files
+   are unhooked but still here (`WhatsNewTour.jsx`, `TourGhost.jsx`, `TourRestart.jsx`, `lib/tourSteps.js`, `lib/useTourHaunted.js`,
+   the `tour` block in `whatsNew.js`): delete on his OK.
+6. **Analytics tabs:** `/analytics`, scroll down, tap the four tabs from there. Is this what he meant by "like Mississippi Muscle"?
+   Do the tabs need to START higher (four number tiles sit above them)? Where should Regular / Blocks / Everything and the week
+   buttons go? That last one is his "another problem": agree a design before building. Code: `AnalyticsPage.jsx`
+   (`LayoutViewTabs`), `lib/pinnedTabs.js`.
+7. **PR 25 (connector)** has a migration: "migrate prod" before it ever reaches `main`; merging to `dev` migrates staging.
+Never open the files in `C:\dev\secrets`; `node scripts/prod-db.mjs` reads them.
 
-> **Dec 26, 2026 (desktop): the whole wave, one note.** On `dev`, no migration. Full notes: archive, top entries.
+> **Dec 26, 2026 (desktop): the whole wave, one note.** On `main` since Dec 27, no migration. Full notes: archive, top entries.
 > - **Sunshine** (`SlopSun.jsx`): press him, rate the page 1 (slop) to 10 (wicked), note, send. Rows in `Feedback`, category
 >   `Slop`, read on `/dev/feedback` by reviewers. What is typed stays on the device (`slop-draft`, never sent by itself); a
 >   failed send waits in `slop-waiting` (`lib/slopDraft.js`).
@@ -50,7 +51,7 @@
 way through a tab swipe and an arena pull; airplane mode, log a set, tap Finish, signal back, Try again; type a made-up exercise name and tap Done (it must not save); delete a right side, then + Add set.
 
 **Smoke list.** His "looks good" was about the preview as a whole; he did not say which of
-these he tried. Not blockers for the review; worth a pass before "push to main":
+these he tried. Shipped Dec 27 without a word on them; still worth a pass:
 - Tap and swipe through all five tabs with the arena open: the lights dip and come up, the
   scoreboard stays lit, on Analytics the lift lands after. Stop a swipe half way and let go.
 - Pull the page part way up, swipe through all five tabs and back, slowly and fast: the
@@ -86,21 +87,15 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **START HERE at the top, then ship it** (item 2). No word yet = item 4, or the ~30 rarer lifts
+1. **START HERE at the top.** No word yet = item 4, or the ~30 rarer lifts
    (`docs/specs/missing-lifts.md` section 2, NOT approved: he picks). Known and left alone: an assistant's
    on-plan number counts differently from "Sets done"; wrong muscle guesses for some made-up names.
    The Exercises wave (se1-se10) is all on `dev` and staging; how each part works:
    archive, the December 22 entries. Lift names stay as they are (Seth). When search changes, compare
    `similarLift` on many names. Open: a heavier assisted dip or pull-up reads as progress
    though the number is help; told Seth Dec 22, not asked for.
-2. **The big update** (only when Seth says "push to main"). Before it:
-   - his staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
-     December 5, 2026 (desktop session, dev merge)"), not confirmed yet;
-   - a real date on the unreleased What's New entry (`whatsNew.js`:
-     `2026-12-arena-floor`); new user-visible work goes into it.
-   What prod gains besides the looks: `/templates/public` and
-   `/block-templates/public` stop sending authors' emails to anyone without a
-   login, and the opening crown can be thrown.
+2. **The big update: SHIPPED Dec 27** (`f649d46`). His staging smoke of Block Lens (checklist: HANDOFF-ARCHIVE, "ARCHIVED
+   December 5, 2026 (desktop session, dev merge)") was never confirmed. New user-visible work starts a NEW What's New entry.
 3. **Prod migration-history drift. Reconcile under "migrate prod" before
    anyone points `prisma migrate deploy` at prod** (found Oct 9):
    - prod HAS the schema for `20260929120000_blocks_v2` and
@@ -140,21 +135,24 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 - What's New pops up once (prod only): read it, close it, press the sunshine, rate a page, check `/dev/feedback`. Arena is the look on a fresh device.
 - Dec 2 security pass: change password on one device -> the other is signed out.
 
-## Open branches (work NOT on main) - verified Dec 23 from git
+## Open branches (work NOT on main) - verified Dec 27 from git
+
+Shipped to `main` Dec 27: everything on `dev` (home branch, stays).
 
 | Branch | State | What happens next |
 |---|---|---|
-| `dev` | **Integration branch + GitHub default.** Block Lens wave, on-page editors, UI refresh 1 + 2, Exercises wave, Block analytics, assistant set fixes, tab changes + growing stands. Four migrations (se4 rows, se8 column, se10 rows, AI set changes), on staging and prod. `main` is behind it, so shipping is a fast-forward. | `push-to-main` only on Seth's word (one big update). |
+| `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
+| `claude/bold-curie-s6vatv` | PARKED Dec 23 (Seth): tiny workout HUD mock + audio logging idea. Docs only. | Later, on his word. |
 | `claude/exciting-galileo-a1sro8` | PARKED Dec 21 (Seth): lock screen workout card - idea, spec, tappable preview. Docs only. Draft PR 4 into `dev`. | Seth's notes on the design; do not merge yet. |
 | `se6-gear-models`, `se8-gear-pick`, `se9-search`, `se10-everyday-lifts`, `claude/fervent-edison-4ikq8z`, `bl6-block-views`, `ai-set-fixes`, `claude/sweet-meitner-wx80ze`, `claude/magical-pasteur-5ofge9`, `claude/vibrant-planck-wb5y3c` | Merged. | Prune from the desktop once idle, with the `worktree-agent-*` worktrees (wn1's delivery is on `dev`). |
 | `claude/laughing-hawking-5jgf10` | 1 old docs commit, superseded. | Prune from the desktop. |
 
-## Repo / deploy state (`main` checked Dec 23 from git; prod Render last checked Dec 5)
+## Repo / deploy state (checked Dec 27)
 
-- **`main` = `bb77683`** (Dec 5). Any push to `main` is prod-bound (gate 2).
+- **`main` = `f649d46`** (Dec 27; before it `bb77683`). Any push to `main` is prod-bound (gate 2).
 - **Prod Render** `workout-db` (`srv-d7fsvlhj2pic73bq5rd0`): branch `main`,
-  live on `8353a8f`. Build never migrates. Root dir `server`: it only redeploys
-  when `server/` changes (the big push does change it).
+  live on the Dec 27 push (seen by a route only the new code has, not in the Render dashboard). Build never migrates. Root dir `server`: it only
+  redeploys when `server/` changes.
 - **Staging Render** `workout-db-staging` (`srv-d7gnb2vavr4c73ae3pu0`): branch
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
   is a staging migration). If staging looks stale, check Settings -> Branch.
@@ -228,7 +226,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `documentElement.scrollWidth` equals the screen width under a PHONE
   device profile.
 
-**Updated:** December 27, 2026 (cloud, last look before `main`).
+**Updated:** December 27, 2026 (`Sethj` desktop, shipped to `main`). Before that: December 27 (cloud, last look).
 Before that: December 26 (`Sethy`, the sunshine and the crowns), December 25 (`Sethy` computer set up; the tour).
 Older logs: archive, top entry.
 
