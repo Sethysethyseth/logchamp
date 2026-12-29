@@ -137,6 +137,120 @@
   }
 }
 
+/* -- Left against right (SidesHistory.jsx): same two inks as Blocks -- */
+.sides__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.sides__verdict b {
+  font-size: 18px;
+  color: var(--color-text);
+}
+.sides__plot {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+}
+.sides__plot:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-interactive) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.sides__plot svg {
+  display: block;
+  overflow: visible;
+}
+.sides__between {
+  fill: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 20%, transparent);
+}
+.sides__line {
+  fill: none;
+  stroke: var(--chart-accent, var(--color-interactive));
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sides__line--right {
+  stroke: var(--color-text);
+}
+.sides__dot {
+  fill: var(--chart-accent, var(--color-interactive));
+  stroke: var(--color-surface-1);
+  stroke-width: 1.5;
+}
+.sides__dot--right {
+  fill: var(--color-text);
+}
+.sides__even {
+  stroke: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+.sides__bar rect {
+  fill: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 60%, var(--color-bg));
+}
+.sides__bar.is-right rect {
+  fill: color-mix(in srgb, var(--color-text) 60%, var(--color-bg));
+}
+.sides__bar.is-at rect {
+  fill: var(--chart-accent, var(--color-interactive));
+}
+.sides__bar.is-right.is-at rect {
+  fill: var(--color-text);
+}
+.sides__bar text {
+  fill: var(--color-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.sides__bar.is-at text {
+  fill: var(--color-text);
+  font-weight: 700;
+}
+.sides__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.sides__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sides__key i {
+  width: 16px;
+  border-top: 2px solid var(--chart-accent, var(--color-interactive));
+}
+.sides__key i.is-right {
+  border-top-color: var(--color-text);
+}
+.sides__key i.is-gap {
+  height: 10px;
+  border: 0;
+  background: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 20%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sides__lines {
+    animation: ax-wipe var(--mx-draw) var(--mx-ease-draw) both;
+  }
+  .sides__bar {
+    animation: sides-in 260ms ease-out both;
+    animation-delay: calc(240ms + var(--row) * 24ms);
+  }
+}
+@keyframes sides-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* -- Exercises roster: the gear picture joins the row -- */
 
 /* Phones: the numbers move under the name so the picture does not squeeze it. */

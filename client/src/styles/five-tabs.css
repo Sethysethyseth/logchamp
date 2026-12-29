@@ -1011,6 +1011,38 @@ html[data-arena] #root .lp__tabs > .mx-slide-ind {
   background: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 30%, var(--color-bg));
 }
 
+/* The other arm's rep max, across this one's bar */
+.rm button > span {
+  position: relative;
+}
+
+.rm s {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed var(--color-text);
+  transition: bottom 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Its number stands clear of both. */
+.rm--sides b {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.lp__which s {
+  display: inline-block;
+  width: 16px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--color-text);
+}
+
+.lp__which.lp__which--top {
+  margin: 0 0 10px;
+}
+
 .rm [aria-pressed="true"] i {
   background: var(--chart-accent, var(--color-interactive));
   box-shadow: inset 0 3px 0 var(--color-text);
@@ -1062,6 +1094,10 @@ html[data-arena] #root .lp__tabs > .mx-slide-ind {
   line-height: 1.25;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+}
+
+.rcd .rcd__other {
+  grid-column: 1 / -1;
 }
 
 .rcd-bar {
@@ -1360,6 +1396,10 @@ html[data-morph="back"]::view-transition-new(lift-gear) {
 
   .rm i {
     animation: none;
+  }
+
+  .rm s {
+    transition: none;
   }
 }
 

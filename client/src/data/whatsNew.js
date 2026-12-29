@@ -80,6 +80,15 @@ export const RELEASES = [
         where: "Analytics, then tap a lift",
       },
       {
+        heading: "Left and right",
+        body: [
+          "Log a lift by side and Graph can show left against right, with the difference in percent.",
+          "Records and Rep maxes are kept for each side on its own.",
+          "Logging left and right is steadier too: pairs stay together, and a side you delete stays deleted.",
+        ],
+        where: "Analytics, then tap a one-arm or one-leg lift",
+      },
+      {
         heading: "Block progress",
         body: [
           "See the whole block as one graph: you, the plan, and our guess for the weeks ahead. Under it, every lift is marked ahead, on plan or behind. Tap one to see it week by week.",

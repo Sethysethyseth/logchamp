@@ -41,3 +41,25 @@ describe("left and right rows are one set against a plan", () => {
     expect(out.actual.setsPerSession).toBe(3);
   });
 });
+
+describe("buildSideHistory", () => {
+  const { buildSideHistory } = require("../../src/analytics/sides");
+  const { enrichSet } = require("../../src/analytics");
+  const set = (day, side, weight, reps) =>
+    enrichSet({ exerciseName: "One-Arm Dumbbell Row", performedAt: `2026-12-${day}T10:00:00Z`, side, weight, reps });
+
+  test("each side's best 1RM guess per workout, oldest first", () => {
+    const days = buildSideHistory([
+      set("10", "L", 70, 8), set("10", "R", 75, 10),
+      set("03", "L", 60, 10), set("03", "L", 70, 10), set("03", "R", 70, 10),
+    ]);
+    expect(days.map((d) => d.date.slice(0, 10))).toEqual(["2026-12-03", "2026-12-10"]);
+    expect(days[0].left).toEqual({ weight: 70, reps: 10, e1rm: 93.33 });
+    expect(days[1].right).toEqual({ weight: 75, reps: 10, e1rm: 100 });
+  });
+
+  test("a workout with one side keeps the other empty; no sides at all is null", () => {
+    expect(buildSideHistory([set("03", "L", 70, 10)])[0].right).toBeNull();
+    expect(buildSideHistory([set("03", null, 70, 10), set("03", "L", null, 10)])).toBeNull();
+  });
+});
