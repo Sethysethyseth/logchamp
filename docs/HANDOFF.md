@@ -1,5 +1,9 @@
 # HANDOFF - current state
 
+> **Dec 29, 2026 (cloud): Analytics search is a quiet line above the lifts** ("Find any of your N lifts"), in place of the icon Seth kept
+> missing. `FindLift` in `AnalyticsPage.jsx`; styled by id because the arena boxes every input in. Part of the next release, no migration.
+> - **SMOKE (staging):** Analytics, tap the line, type part of a name, open a lift, Back: the search is still there.
+
 > **Dec 29, 2026 (cloud): LEFT AND RIGHT on the lift page: graph, records, rep maxes. On `dev` (PR 52, Seth said add it), part of the next release.**
 > Any lift with left / right sets gets "Top set | Left and right" under its Graph, like a lift in Blocks: each side's best 1RM guess per
 > workout, the space between filled in, and the difference in percent under it. Wording and limits are the ones settled in
@@ -12,7 +16,7 @@
 > - Still counted for the whole lift, not by arm: the top number and its gain, the Lifts list, and which new records Home announces.
 > - Preview on made-up numbers (private): https://claude.ai/artifact/3Q6mi3o1woxjsxrEcoMsdQ
 > - `test` on staging has a one-arm lift to try it on: One-Arm Dumbbell Row, the left catching up to the right on Dec 28.
-> - In What's New (`2026-12-five-tabs`, "Left and right"). Offered to Seth, not decided: new records on Home by arm; the gap in the Lifts list.
+> - In What's New (`2026-12-five-tabs`, "Left and right"). Seth turned down new records by arm on Home (clutter): it stays by lift. Offered, not decided: the gap in the Lifts list.
 > - **SMOKE (staging):** Analytics, open a one-arm lift: Graph > Left and right, drag along it; Records and Rep maxes: switch sides, tap one
 >   to load it. A normal lift has no switch.
 
