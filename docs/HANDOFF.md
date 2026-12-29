@@ -1,5 +1,14 @@
 # HANDOFF - current state
 
+> **Dec 29, 2026 (cloud): left/right logging fixed again (Seth's report), part of the next release. No migration.** The readiness check
+> below was before this. A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
+> stays a pair whatever was deleted or logged since; two halves of different sets no longer merge; a deleted side or set stays gone
+> with Repeat last on, also after a reload (`quickRowChoices.js`, on the device), and "+ Right side" / "+ Left side" brings it back;
+> lowering Pairs or Sets only hides empty rows. Block days use their own rows and did not change. Checked in a phone-size browser.
+> Known: in a superset, logging both lefts and then the SECOND right first can still pair it with the first left.
+> - **SMOKE (staging):** a one-arm lift with Repeat last on: log 2 sets, delete the right of set 2, log set 3 both sides, tap away: set 2
+>   has only its left. Tap "+ Right side" and log it. Then lower Pairs: no set is added.
+
 > **Dec 29, 2026 (cloud): `dev` IS READY FOR "push to main"; Seth pushes later, from another session.** Checked on `e1157b9`: fast-forwards
 > onto `main` `f649d46`, no migration, no package or env change, 1274 unit tests and the client build pass, CI green, staging healthy.
 > PR 25 has the only waiting migration and is not in this push. At push time, in this order:

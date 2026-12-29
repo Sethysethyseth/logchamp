@@ -39,13 +39,16 @@ import { useArenaView } from "../lib/arenaPref.js";
 import { publishArenaFacts } from "../lib/arenaFacts.js";
 import { TrainingPrefsSheet } from "../components/prefs/TrainingPrefsSheet.jsx";
 import { TrainingPrefsStrip } from "../components/prefs/TrainingPrefsStrip.jsx";
+import { loadRowChoices, saveRowChoices } from "../lib/quickRowChoices.js";
 import {
+  afterRemoval,
   applyQuickHold,
   buildCanonicalQuickSlots,
   cloneQuickRows,
+  countNeedsSets,
+  orderForSide,
   pairBySide,
   pairStartOrder,
-  quickHoldIsStale,
 } from "../lib/quickSetSlots.js";
 import { keyboardLooksOpen, restLeaveDecision } from "../lib/restLeave.js";
 import { keyboardCap, nextKeyboardBaseline, readViewportReading, visibleBandFromReading } from "../lib/visibleBand.js";
@@ -381,6 +384,11 @@ function nextSetOrder(session) {
   return max + 1;
 }
 
+/** Every order in use in the workout, whatever exercise it belongs to. */
+function setOrders(session) {
+  return (Array.isArray(session?.sets) ? session.sets : []).map((s) => s.order);
+}
+
 function buildCreateSetBodyFromLast(last, sessionExerciseId, order, side) {
   const body = { sessionExerciseId, order };
   if (side) body.side = side;
@@ -398,7 +406,7 @@ function buildCreateSetBodyFromLast(last, sessionExerciseId, order, side) {
   return body;
 }
 
-function groupSetsIntoRenderUnits(sortedSets, perSideMode) {
+function groupSetsIntoRenderUnits(sortedSets, perSideMode, sessionOrders) {
   if (!perSideMode) {
     return sortedSets.map((s, i) => ({
       type: "single",
@@ -407,7 +415,7 @@ function groupSetsIntoRenderUnits(sortedSets, perSideMode) {
       setOrdinal: i + 1,
     }));
   }
-  return pairBySide(sortedSets).map(({ left, right, plain }, i) => ({
+  return pairBySide(sortedSets, sessionOrders).map(({ left, right, plain }, i) => ({
     type: left && right ? "pair" : "single",
     pairOrdinal: i + 1,
     setOrdinal: i + 1,
@@ -429,7 +437,7 @@ async function createSetPairForExercise(sessionId, sessionExerciseId, getLatestS
       .filter((s) => s.sessionExerciseId === sessionExerciseId)
       .sort((a, b) => a.order - b.order);
     const next = nextSetOrder(latest);
-    const order = side === "L" ? pairStartOrder(setsList, next) : next;
+    const order = side === "L" ? pairStartOrder(setsList, next, setOrders(latest)) : next;
     const lastSameSide = [...setsList].reverse().find((s) => s.side === side) ?? null;
     const body = buildCreateSetBodyFromLast(lastSameSide, sessionExerciseId, order, side);
     await sessionApi.createSet(sessionId, body);
@@ -1844,6 +1852,8 @@ function SessionExerciseBlock({
   weightUnit = undefined,
   /** Last time for this exercise, when mirror-last is on. Null leaves the logger unchanged. */
   lastPerformance = null,
+  /** Orders of every set in the workout: tells a deleted side from a set of another exercise. */
+  sessionOrders = null,
 }) {
   const [draftResumeVersion, setDraftResumeVersion] = useState(0);
   const [draftTrackedStatus, setDraftTrackedStatus] = useState(null);
@@ -1851,8 +1861,9 @@ function SessionExerciseBlock({
   const prevSetsLenRef = useRef(null);
   const autoCreateBusyRef = useRef(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  /** Sets-select cap on last-time ghost rows (null = show every last-time row). */
-  const [ghostCap, setGhostCap] = useState(null);
+  /** Last-time rows the lifter put away: { cap, sides }, kept across a reload. */
+  const [rowChoices, setRowChoices] = useState(() => loadRowChoices(sessionId, se.id));
+  useEffect(() => saveRowChoices(sessionId, se.id, rowChoices), [sessionId, se.id, rowChoices]);
   /** Rows held in place while focus is inside the set stack: { rows, bindings } or null. */
   const [quickHold, setQuickHold] = useState(null);
 
@@ -1885,7 +1896,7 @@ function SessionExerciseBlock({
     !isCompleted && plan == null && Array.isArray(lastPerformance?.sets)
       ? lastPerformance.sets
       : [];
-  const lastSets = capLastSets(allLastSets, ghostCap);
+  const lastSets = capLastSets(allLastSets, rowChoices.cap);
   const lastTimeLabel =
     lastSets.length > 0 ? formatLastTimeCaption(lastPerformance.lastPerformedAt) : null;
 
@@ -1934,21 +1945,43 @@ function SessionExerciseBlock({
         lastTimeRowsForSide(lastSets, "L").length,
         lastTimeRowsForSide(lastSets, "R").length
       ),
+      sessionOrders,
+      sideChoices: rowChoices.sides,
     });
-  }, [quickLive, se.id, sortedSets, lastSets, perSideMode]);
+  }, [quickLive, se.id, sortedSets, lastSets, perSideMode, sessionOrders, rowChoices.sides]);
   const freshQuickHold = () => ({ rows: cloneQuickRows(quickCanonical.rows), bindings: new Map() });
-  // A deleted set ends the hold: hold the new shape instead, or its row would
-  // come back as an empty one.
-  if (quickHold && quickCanonical && quickHoldIsStale(quickHold.rows, sortedSets, quickHold.bindings)) {
-    setQuickHold(freshQuickHold());
+  const lastRowCount = (list) =>
+    perSideMode
+      ? Math.max(lastTimeRowsForSide(list, "L").length, lastTimeRowsForSide(list, "R").length)
+      : list.filter((_, i) => lastTimeFieldsForRow(list, i, null)).length;
+  // A set that went takes its row with it: no empty last-time row in its place,
+  // and the rows held for the finger that is on them start over.
+  const [seenSets, setSeenSets] = useState(sortedSets);
+  if (seenSets !== sortedSets) {
+    setSeenSets(sortedSets);
+    if (seenSets.some((s) => !sortedSets.some((left) => left.id === s.id))) {
+      setQuickHold(null);
+      const before = perSideMode
+        ? pairBySide(seenSets, [...(sessionOrders ?? []), ...seenSets.map((s) => s.order)])
+        : seenSets.map((s) => ({ left: null, right: null, plain: s }));
+      const { cap, closed } = afterRemoval({
+        before,
+        sets: sortedSets,
+        rowCount: Math.max(before.length, lastRowCount(lastSets)),
+      });
+      setRowChoices((prev) => ({
+        cap: cap != null && allLastSets.length > 0 ? cap : prev.cap,
+        sides: { ...prev.sides, ...Object.fromEntries(closed.map((id) => [id, "closed"])) },
+      }));
+    }
   }
   const quickModel =
     quickHold && quickCanonical
-      ? applyQuickHold(quickHold.rows, sortedSets, quickHold.bindings)
+      ? applyQuickHold(quickHold.rows, sortedSets, quickHold.bindings, sessionOrders)
       : quickCanonical;
   const renderUnits = useMemo(
-    () => groupSetsIntoRenderUnits(sortedSets, perSideMode),
-    [sortedSets, perSideMode]
+    () => groupSetsIntoRenderUnits(sortedSets, perSideMode, sessionOrders),
+    [sortedSets, perSideMode, sessionOrders]
   );
   const pairCount = visibleSetCountForExercise({
     perSideMode,
@@ -2047,8 +2080,8 @@ function SessionExerciseBlock({
 
   const isLiveCollapsible = collapsible && !isCompleted;
 
-  async function promoteQuickSlot(slotKey, side, draft) {
-    const payload = side === "L" || side === "R" ? { ...draft, side } : draft;
+  async function promoteQuickSlot(slotKey, side, draft, besideSetId) {
+    const payload = side === "L" || side === "R" ? { ...draft, side, besideSetId } : draft;
     const created = await onPromoteDraftSet(se.id, payload);
     if (created?.id != null) {
       setQuickHold((hold) =>
@@ -2074,6 +2107,7 @@ function SessionExerciseBlock({
         }
       : {};
     if (!set) {
+      const besideSetId = pair?.sides.find((other) => other.side !== slot.side)?.setId ?? null;
       return (
         <SessionSetRow
           key={slot.key}
@@ -2087,7 +2121,7 @@ function SessionExerciseBlock({
           useRPE={useRPE}
           useSetNotes={useSetNotes}
           onInteractStart={onActivateExercise}
-          onPromoteDraft={(d) => promoteQuickSlot(slot.key, slot.side, d)}
+          onPromoteDraft={(d) => promoteQuickSlot(slot.key, slot.side, d, besideSetId)}
           onUpdateSet={onUpdateSet}
           writesFrozenRef={writesFrozenRef}
           disabled={writesFrozen}
@@ -2229,9 +2263,13 @@ function SessionExerciseBlock({
                     value={pairCount}
                     disabled={setCountBusy || writesFrozen}
                     onChange={(n) => {
-                      // With ghost rows on screen the select counts them, so the
-                      // chosen number also caps how many last-time rows ghost.
-                      if (allLastSets.length > 0) setGhostCap(n);
+                      // With last-time rows on screen the select counts them too:
+                      // empty ones are only shown or hidden, never saved.
+                      if (allLastSets.length > 0) {
+                        setQuickHold(null);
+                        setRowChoices((prev) => ({ ...prev, cap: n }));
+                        if (!countNeedsSets(n, sets.length === 0 ? 0 : renderUnits.length, lastRowCount(allLastSets))) return;
+                      }
                       onAdjustSetCount(se.id, n, perSideMode ? { perSide: true } : undefined);
                     }}
                   />
@@ -2241,6 +2279,7 @@ function SessionExerciseBlock({
                     title="Log left/right sides separately"
                     aria-pressed={perSideMode}
                     onClick={() => {
+                      setQuickHold(null);
                       if (perSideMode) {
                         setPerSideOverride(false);
                         return;
@@ -2274,6 +2313,24 @@ function SessionExerciseBlock({
                       row.type === "pair" ? (
                         <div key={row.key} className="session-set-pair stack">
                           {row.sides.map((side) => renderQuickSlot(side, row))}
+                        </div>
+                      ) : perSideMode && row.side && row.setId != null ? (
+                        <div key={row.key} className="session-set-pair stack">
+                          {renderQuickSlot(row, null)}
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm session-set-add-side"
+                            disabled={writesFrozen}
+                            onClick={() => {
+                              setQuickHold(null);
+                              setRowChoices((prev) => ({
+                                ...prev,
+                                sides: { ...prev.sides, [row.setId]: "open" },
+                              }));
+                            }}
+                          >
+                            + {row.side === "L" ? "Right" : "Left"} side
+                          </button>
                         </div>
                       ) : (
                         renderQuickSlot(row, null)
@@ -2750,6 +2807,8 @@ export function SessionDetailPage() {
     }
     return map;
   }, [session]);
+
+  const sessionOrders = useMemo(() => setOrders(session), [session]);
 
   const orderedSessionExercises = useMemo(() => {
     const ex = session?.sessionExercises;
@@ -3701,7 +3760,15 @@ export function SessionDetailPage() {
           await load();
           return;
         }
-        const order = nextSetOrder(sess);
+        let order = nextSetOrder(sess);
+        // The quick logger says which side is already in the row (null = neither).
+        if (draft?.besideSetId !== undefined) {
+          const own = (sess.sets ?? [])
+            .filter((s) => s.sessionExerciseId === sessionExerciseId)
+            .sort((a, b) => a.order - b.order);
+          const beside = own.find((s) => s.id === draft.besideSetId) ?? null;
+          order = orderForSide(draft.side, beside, own, setOrders(sess));
+        }
         const body = { sessionExerciseId, order, ...promotionPayloadFromDraft(draft) };
         // Block-day per-side grids pass side on the draft; keep the existing
         // create path (sessionController validateOptionalSide) intact.
@@ -3751,8 +3818,8 @@ export function SessionDetailPage() {
         .sort((a, b) => a.order - b.order);
 
       if (perSide) {
-        const units = pairBySide(sorted);
-        const cur = Math.max(1, units.length);
+        const units = pairBySide(sorted, setOrders(sess));
+        const cur = units.length;
         if (targetCount === cur) {
           setSession(sess);
           return;
@@ -4809,6 +4876,7 @@ export function SessionDetailPage() {
                     <SessionExerciseBlock
                       se={se}
                       sets={sets}
+                      sessionOrders={sessionOrders}
                       sessionId={sessionId}
                       isCompleted={false}
                       showPlannedTargets={isFromTemplate}

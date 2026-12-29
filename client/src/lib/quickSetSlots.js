@@ -82,29 +82,44 @@ const isSided = (set) => set?.side === "L" || set?.side === "R";
  * Left/right sets as the pairs they were logged in. Never pairs two of the
  * same side: whatever has lost its partner stands alone under its own side.
  *
- * Pairs are created back to back, and deleting a set leaves a gap in `order`
- * that never closes, so each unbroken run is paired first: "L R _ R" keeps the
- * last right alone. What is left over (all lefts logged before the rights, with
- * other lifts in between) is then paired 1st left with 1st right, and so on.
+ * A right sits at the order right after its left (orderForSide), and deleting a
+ * set leaves a gap in `order` that never closes, so each unbroken run is paired
+ * first: "L R _ R" keeps the last right alone. What is left over (all lefts
+ * logged before the rights, with other lifts in between) is then paired 1st
+ * left with 1st right, and so on, unless each still has its own partner's place
+ * standing empty: "L _ _ R" is two half sets, not one whole one.
  *
  * @param {{id: number, side?: string|null, order?: number}[]} sortedSets by order
+ * @param {Iterable<number>|null} [sessionOrders] every order used in the workout,
+ *   other exercises included. Without it no place is known to be empty.
  * @returns {{ left: object|null, right: object|null, plain: object|null }[]}
  */
-export function pairBySide(sortedSets) {
+export function pairBySide(sortedSets, sessionOrders = null) {
   const sets = Array.isArray(sortedSets) ? sortedSets : [];
+  const used = sessionOrders ? new Set(sessionOrders) : null;
+  const isFree = (order) => used != null && order >= 1 && !used.has(order);
+  /** Two halves of different sets: both partners' places are empty, and not the same place. */
+  const apart = (left, right) =>
+    isFree(left.order + 1) && isFree(right.order - 1) && left.order + 1 !== right.order - 1;
   const partner = new Map();
   const join = (left, right) => {
     partner.set(left, right);
     partner.set(right, left);
   };
   const match = (list) => {
-    const lefts = list.filter((s) => s.side === "L");
     const rights = list.filter((s) => s.side === "R");
-    lefts.slice(0, rights.length).forEach((left, i) => join(left, rights[i]));
+    for (const left of list.filter((s) => s.side === "L")) {
+      const i = rights.findIndex((right) => !apart(left, right));
+      if (i >= 0) join(left, rights.splice(i, 1)[0]);
+    }
   };
   const matchRun = (list) => {
+    if (list.length === 0) return;
     const lefts = list.filter((s) => s.side === "L").length;
-    if (lefts * 2 === list.length) return match(list);
+    const [first, last] = [list[0], list[list.length - 1]];
+    // "R L R L" with a place empty at both ends lost its first left and last right.
+    const cutAtBothEnds = first.side === "R" && last.side === "L" && apart(last, first);
+    if (lefts * 2 === list.length && !cutAtBothEnds) return match(list);
     // Uneven: a side is missing. A right only belongs to a left before it.
     const waiting = [];
     for (const set of list) {
@@ -145,12 +160,69 @@ export function pairBySide(sortedSets) {
  *
  * @param {{side?: string|null, order: number}[]} sortedSets this exercise's sets, by order
  * @param {number} nextOrder the first free order in the workout
+ * @param {Iterable<number>|null} [sessionOrders]
  */
-export function pairStartOrder(sortedSets, nextOrder) {
-  const last = pairBySide(sortedSets).find(
+export function pairStartOrder(sortedSets, nextOrder, sessionOrders = null) {
+  const last = pairBySide(sortedSets, sessionOrders).find(
     ({ left, right }) => Boolean(left) !== Boolean(right) && (left ?? right).order === nextOrder - 1
   );
   return last ? nextOrder + 1 : nextOrder;
+}
+
+/**
+ * The order one side is saved at when it is typed into a row. Next to the side
+ * already in that row, so the two stay a pair whatever was logged since. A side
+ * that comes first keeps its partner's place free.
+ *
+ * @param {"L"|"R"} side
+ * @param {{order: number}|null} partner the other side of the same row, if saved
+ * @param {object[]} sortedSets this exercise's sets, by order
+ * @param {number[]} sessionOrders every order used in the workout
+ */
+export function orderForSide(side, partner, sortedSets, sessionOrders) {
+  const used = new Set(sessionOrders);
+  const next = Math.max(0, ...used) + 1;
+  if (partner) {
+    const beside = partner.order + (side === "R" ? 1 : -1);
+    return beside >= 1 && !used.has(beside) ? beside : next;
+  }
+  const start = pairStartOrder(sortedSets, next, sessionOrders);
+  return side === "R" ? start + 1 : start;
+}
+
+/**
+ * What the last-time rows should do after sets were removed. A removed side
+ * stays gone (its partner is remembered), and a removed row is not replaced by
+ * an empty one at the bottom.
+ *
+ * @param {object} input
+ * @param {{left: object|null, right: object|null, plain: object|null}[]} input.before rows before
+ * @param {object[]} input.sets the sets that are left
+ * @param {number} input.rowCount rows on screen before, empty ones included
+ * @returns {{ cap: number|null, closed: number[] }} cap: rows to show, null = unchanged
+ */
+export function afterRemoval({ before, sets, rowCount }) {
+  const ids = new Set(sets.map((s) => s.id));
+  const closed = [];
+  let rowsGone = 0;
+  for (const { left, right, plain } of before) {
+    const had = [left, right, plain].filter(Boolean);
+    const kept = had.filter((s) => ids.has(s.id));
+    if (kept.length === 0) rowsGone += 1;
+    else if (kept.length < had.length) closed.push(kept[0].id);
+  }
+  return { cap: rowsGone > 0 ? Math.max(1, rowCount - rowsGone) : null, closed };
+}
+
+/**
+ * What picking a number in the Sets / Pairs list means while last-time rows are
+ * on screen. Empty rows are only shown or hidden; sets are saved or deleted
+ * just for the part the empty rows cannot cover.
+ *
+ * @returns {boolean} true when saved sets have to be added or removed
+ */
+export function countNeedsSets(target, loggedRows, lastTimeRows) {
+  return target < loggedRows || (target > loggedRows && target > lastTimeRows);
 }
 
 /**
@@ -160,6 +232,9 @@ export function pairStartOrder(sortedSets, nextOrder) {
  * @param {boolean} input.perSideMode
  * @param {number[]} input.plainGhostIndexes last-time indexes that ghost
  * @param {number} input.sideGhostPairs max(L, R) last-time rows
+ * @param {Iterable<number>|null} [input.sessionOrders] see pairBySide
+ * @param {Record<string, "open"|"closed">} [input.sideChoices] by the id of the side that is
+ *   there: whether the side missing next to it has an empty row
  */
 export function buildCanonicalQuickSlots(input) {
   const seId = input.seId;
@@ -167,6 +242,7 @@ export function buildCanonicalQuickSlots(input) {
   const perSideMode = Boolean(input.perSideMode);
   const plainGhostIndexes = Array.isArray(input.plainGhostIndexes) ? input.plainGhostIndexes : [];
   const sideGhostPairs = Number.isInteger(input.sideGhostPairs) ? input.sideGhostPairs : 0;
+  const sideChoices = input.sideChoices ?? {};
 
   if (perSideMode) {
     if (sortedSets.length === 0 && sideGhostPairs === 0) {
@@ -177,10 +253,13 @@ export function buildCanonicalQuickSlots(input) {
       for (let i = 0; i < sideGhostPairs; i += 1) rows.push(pairRow(seId, i, null, null));
       return { kind: "rows", rows };
     }
-    const rows = pairBySide(sortedSets).map(({ left, right, plain }, i) => {
-      // A side still to log keeps its last-time row next to the one that is in.
-      if ((left && right) || (!plain && i < sideGhostPairs)) return pairRow(seId, i, left, right);
+    const rows = pairBySide(sortedSets, input.sessionOrders).map(({ left, right, plain }, i) => {
       const set = plain ?? left ?? right;
+      // A side still to log keeps its last-time row next to the one that is in,
+      // unless it was removed. One asked back for has a row either way.
+      const choice = sideChoices[set.id];
+      const showMissing = choice ? choice === "open" : i < sideGhostPairs;
+      if ((left && right) || (!plain && showMissing)) return pairRow(seId, i, left, right);
       return savedSingle(seId, set, i, {
         key: `qset-${set.id}`,
         ghostIndex: i,
@@ -235,22 +314,12 @@ function reviveSlot(slot, sortedSets, bindings, used) {
   return { ...slot, setId: set.id, isDraft: false };
 }
 
-/** True when a set the held rows show is gone: it was deleted, so the shape is out of date. */
-export function quickHoldIsStale(heldRows, sortedSets, bindings) {
-  const ids = new Set((sortedSets || []).map((s) => s.id));
-  const slots = (heldRows || []).flatMap((row) => (row.type === "pair" ? row.sides : [row]));
-  return slots.some((slot) => {
-    const id = bindings?.get?.(slot.key) ?? slot.setId;
-    return id != null && !ids.has(id);
-  });
-}
-
 /**
  * Held shape wins. Bindings fill the slot that promoted. Sets that belong
  * to none of those slots append after them, so a row never jumps upward
  * while the hold is active.
  */
-export function applyQuickHold(heldRows, sortedSets, bindings) {
+export function applyQuickHold(heldRows, sortedSets, bindings, sessionOrders = null) {
   const sets = Array.isArray(sortedSets) ? sortedSets : [];
   const held = Array.isArray(heldRows) ? heldRows : [];
   const used = new Set();
@@ -260,7 +329,10 @@ export function applyQuickHold(heldRows, sortedSets, bindings) {
     }
     return reviveSlot(row, sets, bindings, used);
   });
-  for (const { left, right, plain } of pairBySide(sets.filter((s) => !used.has(s.id)))) {
+  for (const { left, right, plain } of pairBySide(
+    sets.filter((s) => !used.has(s.id)),
+    sessionOrders
+  )) {
     const i = rows.length;
     if (left && right) {
       rows.push(pairRow(`x${left.id}`, i, left, right));

@@ -4,9 +4,9 @@ const path = require("path");
 /* The client file is an ES module that imports nothing: dropping `export` is
    enough to run it here (same approach as liftGear.test.js). */
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/quickSetSlots.js"), "utf8");
-const { pairBySide, pairStartOrder, buildCanonicalQuickSlots, applyQuickHold, quickHoldIsStale } = new Function(
-  `${src.replace(/^export /gm, "")}\nreturn { pairBySide, pairStartOrder, buildCanonicalQuickSlots, applyQuickHold, quickHoldIsStale };`
-)();
+const NAMES = "pairBySide, pairStartOrder, orderForSide, afterRemoval, countNeedsSets, buildCanonicalQuickSlots, applyQuickHold";
+const { pairBySide, pairStartOrder, orderForSide, afterRemoval, countNeedsSets, buildCanonicalQuickSlots, applyQuickHold } =
+  new Function(`${src.replace(/^export /gm, "")}\nreturn { ${NAMES} };`)();
 
 /* "L1 R2 _ R4": side + order, which is also the id. A plain set is "S3". */
 const sets = (text) =>
@@ -14,8 +14,8 @@ const sets = (text) =>
     const order = Number(t.slice(1));
     return { id: order, order, side: t[0] === "S" ? null : t[0] };
   });
-const show = (text) =>
-  pairBySide(sets(text)).map(({ left, right, plain }) =>
+const show = (text, sessionOrders) =>
+  pairBySide(sets(text), sessionOrders).map(({ left, right, plain }) =>
     [left && `L${left.id}`, right && `R${right.id}`, plain && `S${plain.id}`].filter(Boolean).join("+")
   );
 
@@ -78,10 +78,12 @@ describe("quick logger rows after a side is deleted", () => {
     expect(rows[1].sides.every((s) => s.isDraft)).toBe(true);
   });
 
-  test("a hold that shows a deleted set is stale; one that only gains a set is not", () => {
-    const held = build("L1 R2");
-    expect(quickHoldIsStale(held, sets("L1"), new Map())).toBe(true);
-    expect(quickHoldIsStale(held, sets("L1 R2 L3"), new Map())).toBe(false);
+  test("a side that was removed stays gone, and can be asked back for", () => {
+    const rows = (sideChoices) =>
+      buildCanonicalQuickSlots({ seId: 9, sortedSets: sets("L1 _ L3 R4"), perSideMode: true, sideGhostPairs: 3, sideChoices }).rows;
+    expect(rows({ 1: "closed" })[0]).toMatchObject({ type: "single", setId: 1, side: "L" });
+    expect(rows({ 1: "open" })[0].sides.map((s) => s.setId)).toEqual([1, null]);
+    expect(build("L1 _ L3 R4")[0].type).toBe("single");
   });
 
   test("a pair added while rows are held arrives as the next numbered pair", () => {
@@ -89,5 +91,95 @@ describe("quick logger rows after a side is deleted", () => {
     expect(added.sides.map((s) => s.labelOverride)).toEqual(["Set 2 - Left", "Set 2 - Right"]);
     const half = applyQuickHold(build("L1 R2"), sets("L1 R2 L3"), new Map()).rows[1];
     expect(half.labelOverride).toBe("Set 2 - Left");
+  });
+});
+
+/* The workout knows every order in use, so a deleted side is told from another lift's set. */
+describe("halves of different sets stay apart", () => {
+  const own = (text) => sets(text).map((s) => s.order);
+  test.each([
+    ["right of set 1 and left of set 2 deleted", "L1 _ _ R4 L5 R6", ["L1", "R4", "L5+R6"]],
+    ["first left and last right deleted", "_ R2 L3 _", ["R2", "L3"]],
+    ["first left and last right deleted, three sets", "_ R2 L3 R4 L5 _", ["R2", "L3+R4", "L5"]],
+    ["whole middle set deleted", "L1 R2 _ _ L5 R6", ["L1+R2", "L5+R6"]],
+    ["right side always first", "R1 L2 R3 L4", ["L2+R1", "L4+R3"]],
+  ])("%s", (_, text, expected) => {
+    expect(show(text, own(text))).toEqual(expected);
+  });
+
+  test("another lift in between is not a deleted side", () => {
+    expect(show("L1 R3", [1, 2, 3])).toEqual(["L1+R3"]);
+    expect(show("L1 L3 R5 R7", [1, 2, 3, 4, 5, 6, 7])).toEqual(["L1+R5", "L3+R7"]);
+  });
+});
+
+describe("where a side is saved", () => {
+  /* Plays a workout the way the logger does: type into a row, delete, look at the rows. */
+  function play(steps) {
+    let list = [];
+    const rows = new Map(); // row name -> { L, R } ids
+    let id = 0;
+    for (const step of steps) {
+      const [verb, side, row] = step.split(" ");
+      const slot = rows.get(row) ?? {};
+      if (verb === "del") {
+        list = list.filter((s) => s.id !== slot[side]);
+        delete slot[side];
+      } else {
+        const beside = list.find((s) => s.id === slot[side === "L" ? "R" : "L"]) ?? null;
+        const order = orderForSide(side, beside, list, list.map((s) => s.order));
+        slot[side] = id += 1;
+        list = [...list, { id, side, order }].sort((a, b) => a.order - b.order);
+      }
+      rows.set(row, slot);
+    }
+    const got = pairBySide(list, list.map((s) => s.order)).map(({ left, right }) => `${left?.id ?? "-"}/${right?.id ?? "-"}`);
+    const want = [...rows.values()].filter((r) => r.L || r.R).map((r) => `${r.L ?? "-"}/${r.R ?? "-"}`);
+    return { got: got.sort(), want: want.sort(), orders: list.map((s) => s.order) };
+  }
+
+  test.each([
+    ["in order", ["log L a", "log R a", "log L b", "log R b"]],
+    ["next set logged after a deleted right", ["log L a", "log R a", "log L b", "log R b", "del R b", "log L c", "log R c"]],
+    ["the deleted right logged again, last", ["log L a", "log R a", "log L b", "log R b", "del R a", "log R a"]],
+    ["both lefts first, then the second right", ["log L a", "log L b", "log R b", "log R a"]],
+    ["both rights first", ["log R a", "log R b", "log L a", "log L b"]],
+  ])("%s", (_, steps) => {
+    const { got, want } = play(steps);
+    expect(got).toEqual(want);
+  });
+
+  test("any mix of logging and deleting keeps every pair together", () => {
+    let seed = 7;
+    const rand = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (let round = 0; round < 3000; round += 1) {
+      const has = {};
+      const steps = [];
+      for (let i = 0; i < 10; i += 1) {
+        const key = `${"LR"[rand(2)]} ${"abcd"[rand(4)]}`;
+        steps.push(`${has[key] ? "del" : "log"} ${key}`);
+        has[key] = !has[key];
+      }
+      const { got, want, orders } = play(steps);
+      expect([steps, got]).toEqual([steps, want]);
+      expect(new Set(orders).size).toBe(orders.length);
+    }
+  });
+});
+
+describe("last-time rows after a removal", () => {
+  const before = pairBySide(sets("L1 R2 L3 R4"));
+  test("one side: its row stays, the missing side is closed", () => {
+    expect(afterRemoval({ before, sets: sets("L1 L3 R4"), rowCount: 3 })).toEqual({ cap: null, closed: [1] });
+  });
+  test("a whole row: one row fewer on screen, never none", () => {
+    expect(afterRemoval({ before, sets: sets("L3 R4"), rowCount: 3 })).toEqual({ cap: 2, closed: [] });
+    expect(afterRemoval({ before: before.slice(0, 1), sets: [], rowCount: 1 }).cap).toBe(1);
+  });
+  test("the count only saves or deletes sets for what empty rows cannot cover", () => {
+    expect(countNeedsSets(2, 1, 3)).toBe(false); // hide one empty row
+    expect(countNeedsSets(3, 1, 3)).toBe(false); // show it again
+    expect(countNeedsSets(4, 1, 3)).toBe(true); // more than last time
+    expect(countNeedsSets(1, 2, 3)).toBe(true); // fewer than logged
   });
 });

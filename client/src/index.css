@@ -4561,6 +4561,11 @@ html[data-theme="dark"] .session-set-field--needs-value input {
   border-left: 2px solid color-mix(in srgb, var(--color-interactive) 28%, var(--color-border));
 }
 
+.session-set-add-side {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
 .set-row-remove--icon {
   display: inline-flex;
   align-items: center;
