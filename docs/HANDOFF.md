@@ -1,6 +1,6 @@
 # HANDOFF - current state
 
-> **Dec 29, 2026 (cloud): LEFT AND RIGHT GRAPH built, waiting for Seth to look. On `claude/trusting-bardeen-6dzasc` (open PR), NOT on `dev`.**
+> **Dec 29, 2026 (cloud): LEFT AND RIGHT on the lift page: graph, records, rep maxes. On `dev` (PR 52, Seth said add it), part of the next release.**
 > Any lift with left / right sets gets "Top set | Left and right" under its Graph, like a lift in Blocks: each side's best 1RM guess per
 > workout, the space between filled in, and the difference in percent under it. Wording and limits are the ones settled in
 > `docs/specs/strength-score-per-side.md` (under 5% balanced, over 10% leads, 3 workouts with both sides), except it covers the weeks picked
@@ -11,10 +11,12 @@
 >   in `exerciseDetail.js`, sent as `bySide`. On these lifts the 1RM guess over time is in Graph > Left and right, not in Rep maxes.
 > - Still counted for the whole lift, not by arm: the top number and its gain, the Lifts list, and which new records Home announces.
 > - Preview on made-up numbers (private): https://claude.ai/artifact/3Q6mi3o1woxjsxrEcoMsdQ
-> - **NEXT:** his notes, then merge the PR and add a line to What's New (`2026-12-five-tabs`).
+> - In What's New (`2026-12-five-tabs`, "Left and right"). Offered to Seth, not decided: new records on Home by arm; the gap in the Lifts list.
+> - **SMOKE (staging):** Analytics, open a one-arm lift: Graph > Left and right, drag along it; Records and Rep maxes: switch sides, tap one
+>   to load it. A normal lift has no switch.
 
 > **Dec 29, 2026 (cloud): left/right logging fixed again (Seth's report), part of the next release. No migration.** The readiness check
-> below was before this. A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
+> below was before this and the left / right views. A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
 > stays a pair whatever was deleted or logged since; two halves of different sets no longer merge; a deleted side or set stays gone
 > with Repeat last on, also after a reload (`quickRowChoices.js`, on the device), and "+ Right side" / "+ Left side" brings it back;
 > lowering Pairs or Sets only hides empty rows. Block days use their own rows and did not change. Checked in a phone-size browser.
