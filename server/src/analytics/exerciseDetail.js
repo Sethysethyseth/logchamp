@@ -2,7 +2,7 @@ const { computeMatchedEffortTrend } = require("./matchedEffort");
 const { computeWeeksInRange, filterInRange, toDate, MS_PER_WEEK } = require("./aggregate");
 const { computeStandingPRs, computeWeightClimb } = require("./prs");
 const { isTimedSet } = require("./enrichSet");
-const { buildSideHistory } = require("./sides");
+const { buildSideHistory, splitBySide } = require("./sides");
 
 // Fixed rep ladder for the rep-target calculator (N5). SETTLED July 10:
 // 15 is in for hypertrophy-range lifters; 20 is rejected - that far above
@@ -109,6 +109,46 @@ function computeRepTargets(bestE1rm, loggedRepRange) {
   }));
 }
 
+/** The best 1RM guess in these sets, and the reps the guesses came from. */
+function bestGuess(sets) {
+  let best = null;
+  let range = null;
+  for (const set of sets) {
+    if (isTimedSet(set.input)) continue;
+    const epley = set.metrics.e1rm.epley;
+    if (epley === null) continue;
+    if (best === null || epley > best) best = epley;
+    const { reps } = set.input;
+    if (reps == null) continue;
+    range = range ? { min: Math.min(range.min, reps), max: Math.max(range.max, reps) } : { min: reps, max: reps };
+  }
+  return { best, range };
+}
+
+/**
+ * Records and rep maxes for each arm on its own: the whole-lift ones are always
+ * the stronger arm's, too heavy a load for the other. A side with nothing to
+ * show is null; the whole thing is null for a lift never logged by side.
+ */
+function buildBySide(sets, forRecords) {
+  const recordSides = splitBySide(forRecords);
+  if (recordSides === null) return null;
+  const setSides = splitBySide(sets);
+  const one = (side) => {
+    const personalRecords = computeStandingPRs(recordSides[side]);
+    if (!personalRecords.weightPR) return null;
+    /* `sets` can be narrower than the records' (scope): nothing by side there, no rep maxes. */
+    const { best, range } = bestGuess(setSides ? setSides[side] : side === "both" ? sets : []);
+    return {
+      personalRecords,
+      weightClimb: computeWeightClimb(recordSides[side]),
+      repTargets: computeRepTargets(best, range),
+    };
+  };
+  const out = { left: one("left"), right: one("right"), both: one("both") };
+  return out.left || out.right ? out : null;
+}
+
 function computeWeeklyVolume(sets, { from, to }) {
   const toDate_ = toDate(to);
   const fromDate = toDate(from);
@@ -182,7 +222,7 @@ function dedupeTopSets(weightedSets, limit) {
  * Whole-exercise detail payload. `enrichedSets` may be the user's full
  * all-time set list - the identity filter runs here (controller fetches,
  * engine computes). Core stats (totals, topSet(s), bestE1rm, e1rmHistory,
- * matchedEffortTrend, repTargets, sides) are ALL-TIME - the detail is the long
+ * matchedEffortTrend, repTargets, sides, bySide) are ALL-TIME - the detail is the long
  * view; `{ from, to }` bounds ONLY weeklyVolume (defaults to the trailing
  * DEFAULT_WEEKLY_VOLUME_WEEKS ending now). Returns null when the identity
  * has no sets. When `recordSets` is given, personalRecords is computed from
@@ -211,9 +251,6 @@ function buildExerciseDetail(
   let stimulatingTotal = 0;
   let hasEffortData = false;
   let topSet = null;
-  let bestE1rm = null;
-  let repMin = null;
-  let repMax = null;
   const sessionBestE1rm = new Map();
 
   for (const set of sets) {
@@ -228,11 +265,6 @@ function buildExerciseDetail(
 
     const epley = set.metrics.e1rm.epley;
     if (epley !== null) {
-      if (bestE1rm === null || epley > bestE1rm) bestE1rm = epley;
-      if (set.input.reps != null) {
-        if (repMin === null || set.input.reps < repMin) repMin = set.input.reps;
-        if (repMax === null || set.input.reps > repMax) repMax = set.input.reps;
-      }
       const performedMs = set.performedAt.getTime();
       const current = sessionBestE1rm.get(performedMs);
       if (current === undefined || epley > current.e1rm) {
@@ -255,7 +287,7 @@ function buildExerciseDetail(
 
   const forRecords = recordSets ? recordSets.filter((s) => identityKeyOf(s) === wantedKey) : sets;
 
-  const loggedRepRange = repMin === null ? null : { min: repMin, max: repMax };
+  const { best: bestE1rm, range: loggedRepRange } = bestGuess(sets);
 
   const now = new Date();
   const weeklyFrom =
@@ -282,6 +314,7 @@ function buildExerciseDetail(
     personalRecords: computeStandingPRs(forRecords),
     weightClimb: computeWeightClimb(forRecords),
     sides: buildSideHistory(sets),
+    bySide: buildBySide(sets, forRecords),
   };
 }
 

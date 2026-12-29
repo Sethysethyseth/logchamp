@@ -13,7 +13,7 @@ const PLANK = "Plank"; // bodyweight - weight-less sets, no computable e1RM
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-function benchSet({ performedAt, weight = 100, reps = 5, rir, rpe, byId = false }) {
+function benchSet({ performedAt, weight = 100, reps = 5, rir, rpe, byId = false, side }) {
   return enrichSet({
     exerciseName: byId ? null : BENCH,
     exerciseId: byId ? BENCH_ID : null,
@@ -22,6 +22,7 @@ function benchSet({ performedAt, weight = 100, reps = 5, rir, rpe, byId = false 
     rir,
     rpe,
     performedAt,
+    side,
   });
 }
 
@@ -381,5 +382,38 @@ describe("buildExerciseDetail recordSets", () => {
     );
     expect(detail.weightClimb.map((s) => [s.weight, s.reps])).toEqual([[100, 5], [125, 3]]);
     expect(detail.weightClimb.at(-1).weight).toBe(detail.personalRecords.weightPR.weight);
+  });
+
+  test("bySide: each arm has its own records and rep maxes, and sets without a side stay apart", () => {
+    const at = (d, side, weight, reps) =>
+      benchSet({ performedAt: `2026-06-0${d}T10:00:00Z`, weight, reps, side });
+    const sets = [
+      at(1, "L", 60, 10), at(1, "R", 70, 10),
+      at(2, "L", 65, 8), at(2, "R", 80, 8),
+      at(3, null, 150, 5),
+    ];
+    const { bySide, personalRecords } = buildExerciseDetail(sets, { exerciseId: BENCH_ID });
+    expect(personalRecords.weightPR.weight).toBe(150);
+    expect(bySide.left.personalRecords.weightPR.weight).toBe(65);
+    expect(bySide.right.personalRecords.weightPR.weight).toBe(80);
+    expect(bySide.both.personalRecords.weightPR.weight).toBe(150);
+    expect(bySide.left.weightClimb.map((s) => s.weight)).toEqual([60, 65]);
+    const one = (side) => bySide[side].repTargets.find((r) => r.reps === 1).weight;
+    expect(one("left")).toBeCloseTo(65 * (1 + 8 / 30), 1);
+    expect(one("right")).toBeCloseTo(80 * (1 + 8 / 30), 1);
+    // The left arm never did 5 reps: the 5 there is a guess outside its own reps.
+    expect(bySide.left.repTargets.find((r) => r.reps === 5).extrapolated).toBe(true);
+  });
+
+  test("bySide: null for a lift never logged by side, a side with nothing is null", () => {
+    const plain = benchSet({ performedAt: "2026-06-01T10:00:00Z", weight: 100, reps: 5 });
+    expect(buildExerciseDetail([plain], { exerciseId: BENCH_ID }).bySide).toBeNull();
+    const left = benchSet({ performedAt: "2026-06-01T10:00:00Z", weight: 40, reps: 8, side: "L" });
+    const only = buildExerciseDetail([left], { exerciseId: BENCH_ID }).bySide;
+    expect([only.right, only.both]).toEqual([null, null]);
+    // Records reach past the scope; rep maxes do not.
+    const scoped = buildExerciseDetail([plain], { exerciseId: BENCH_ID, recordSets: [plain, left] }).bySide;
+    expect(scoped.left.repTargets).toBeNull();
+    expect(scoped.both.repTargets).not.toBeNull();
   });
 });

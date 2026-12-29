@@ -31,6 +31,15 @@ const GRAPHS = [
   { value: "sides", label: "Left and right" },
 ];
 
+const HOW_BY_SIDE =
+  "Each arm or leg has its own, from the sets you logged for it. Both is the sets you logged without a side.";
+
+const SIDES = [
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+  { value: "both", label: "Both" },
+];
+
 const MAXES = [
   { value: "bars", label: "Rep maxes" },
   { value: "e1rm", label: "1RM guess" },
@@ -38,12 +47,15 @@ const MAXES = [
 
 const setText = (s) => `${formatWeight(s.weight)}${s.reps != null ? ` × ${formatRepsValue(s.reps)}` : ""}`;
 
-/** What you could load for each rep count. A tap loads the bar on the platform above. */
-function RepMaxes({ name, rows, picked, onPick }) {
-  const most = Math.max(...rows.map((r) => r.weight));
-  const least = Math.min(...rows.map((r) => r.weight)) * 0.6;
+/** What you could load for each rep count. A tap loads the bar on the platform above.
+    `other`: the other arm's rows, a mark across each bar on the same scale. */
+function RepMaxes({ name, load: lift = name, rows, other, picked, onPick }) {
+  const all = [...rows, ...(other ?? [])].map((r) => r.weight);
+  const most = Math.max(...all);
+  const least = Math.min(...all) * 0.6;
+  const tall = (weight) => `${((weight - least) / (most - least)) * 82}%`;
   return (
-    <div className="rm" role="group" aria-label={`Rep maxes for ${name}`}>
+    <div className={`rm${other ? " rm--sides" : ""}`} role="group" aria-label={`Rep maxes for ${name}`}>
       {rows.map((r, i) => {
         /* The 1 is the 1RM guess itself, the same number the graph says. */
         const load = r.reps === 1 ? Math.round(r.weight) : roundToPlate(r.weight, loadWeightUnit());
@@ -55,11 +67,12 @@ function RepMaxes({ name, rows, picked, onPick }) {
             aria-pressed={picked === r.reps}
             aria-label={`${r.reps} ${r.reps === 1 ? "rep" : "reps"}, about ${formatWeight(load)}`}
             style={{ "--row": i }}
-            onClick={() => onPick(r.reps, { name, reps: r.reps, weight: load }, r.reps === 1 ? "1RM guess" : `${r.reps} rep max guess`)}
+            onClick={() => onPick(r.reps, { name: lift, reps: r.reps, weight: load }, r.reps === 1 ? "1RM guess" : `${r.reps} rep max guess`)}
           >
             <span>
-              <b>{plainWeight(load)}</b>
-              <i style={{ height: `${((r.weight - least) / (most - least)) * 82}%` }} />
+              <b style={other ? { bottom: tall(Math.max(r.weight, other[i].weight)) } : undefined}>{plainWeight(load)}</b>
+              <i style={{ height: tall(r.weight) }} />
+              {other ? <s style={{ bottom: tall(other[i].weight) }} aria-hidden="true" /> : null}
             </span>
             {r.reps}
           </button>
@@ -79,6 +92,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const picked = pick?.key ?? null;
   const [maxes, setMaxes] = useState("bars"); // Rep maxes: the bars, or the 1RM guess over time
   const [graph, setGraph] = useState("top"); // Graph, for a one-sided lift: its top set, or left against right
+  const [sidePick, setSidePick] = useState(null); // Records, Rep maxes: which arm
   /* Grown out of its row, the graph is already drawn. */
   const [grown, setGrown] = useState(() => document.documentElement.dataset.morph != null);
   const st = row?.st;
@@ -134,6 +148,33 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       format={formatEstimate}
       label={`${name} estimated 1RM`}
     />
+  );
+  /* Records and Rep maxes, one arm at a time. A record from Home opens on the arm that set it. */
+  const bySide = detail?.bySide ?? null;
+  const sideOptions = SIDES.filter((s) => bySide?.[s.value]);
+  const setIt = (s) =>
+    record && ["weight", "reps", "performedAt"].every((k) => bySide[s.value].personalRecords[record]?.[k] === detail.personalRecords[record]?.[k]);
+  const side = sidePick ?? (sideOptions.find(setIt) ?? sideOptions[0])?.value ?? null;
+  const own = side ? bySide[side] : detail;
+  const otherSide = { left: "right", right: "left" }[side] ?? null;
+  const other = otherSide ? bySide[otherSide] : null;
+  const ownName = side && side !== "both" ? `${name}, ${side} side` : name;
+  const sideNote = side && side !== "both" ? `, ${side}` : "";
+  const whichSide = (hint) => (
+    <div className="lp__which lp__which--top">
+      <ChartTableToggle
+        value={side}
+        onChange={(v) => {
+          setSidePick(v);
+          reset();
+        }}
+        cardName={name}
+        options={sideOptions}
+      />
+      <span>
+        {hint} <HowCalculatedButton title="Left and right" copy={HOW_BY_SIDE} />
+      </span>
+    </div>
   );
   const allTime = (
     <>
@@ -210,14 +251,20 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       id: "records",
       label: "Records",
       body: detail ? (
-        <LiftRecords
-          name={name}
-          prs={detail.personalRecords}
-          climb={detail.weightClimb}
-          lit={record}
-          picked={picked}
-          onPick={load}
-        />
+        <>
+          {side ? whichSide("Each side's own.") : null}
+          <LiftRecords
+            key={side}
+            name={ownName}
+            load={name}
+            prs={own.personalRecords}
+            climb={own.weightClimb}
+            versus={other ? { side: otherSide, prs: other.personalRecords } : null}
+            lit={record}
+            picked={picked}
+            onPick={(key, target, note) => load(key, target, note + sideNote)}
+          />
+        </>
       ) : (
         wait
       ),
@@ -225,7 +272,32 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
     {
       id: "maxes",
       label: "Rep maxes",
-      body: detail?.repTargets?.length ? (
+      body: side ? (
+        <>
+          {whichSide(
+            own.repTargets && other?.repTargets ? (
+              <>
+                <s /> {otherSide} side
+              </>
+            ) : (
+              "Tap one to load it."
+            )
+          )}
+          {own.repTargets?.length ? (
+            <RepMaxes
+              key={side}
+              name={ownName}
+              load={name}
+              rows={own.repTargets}
+              other={other?.repTargets}
+              picked={picked}
+              onPick={(key, target, note) => load(key, target, note + sideNote)}
+            />
+          ) : (
+            <p className="muted small">Log a weighted set with reps on this side and its rep maxes show here.</p>
+          )}
+        </>
+      ) : detail?.repTargets?.length ? (
         <>
           {maxes === "bars" ? (
             <RepMaxes name={name} rows={detail.repTargets} picked={picked} onPick={load} />

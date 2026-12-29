@@ -52,8 +52,11 @@ function Climb({ steps, height, picked, onPick }) {
 /**
  * Your records on one lift: the two that stand, then the climb to the heaviest.
  * A tap puts that set on the platform, a second one lets go of it.
+ *
+ * `load`: the lift's plain name for the platform, when `name` says more.
+ * `versus`: { side, prs }, the other arm's records, said on each card.
  */
-export function LiftRecords({ name, prs, climb, lit, picked, onPick }) {
+export function LiftRecords({ name, load = name, prs, climb, versus, lit, picked, onPick }) {
   const all = climb ?? [];
   const steps = all
     .map((s, i) => {
@@ -62,7 +65,7 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick }) {
       return {
         ...s,
         key: next ? s.performedAt : "weightPR",
-        target: { name, reps: s.reps, weight: s.weight, done: true },
+        target: { name: load, reps: s.reps, weight: s.weight, done: true },
         note: next ? `your record for ${held} ${held === 1 ? "day" : "days"}` : "heaviest ever",
       };
     })
@@ -95,6 +98,7 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick }) {
       <div className="rcd" role="group" aria-label={`Records for ${name}`}>
         {cards.map((c, i) => {
           const fresh = isFresh(c.pr.performedAt);
+          const theirs = versus?.prs[c.id];
           return (
             <button
               key={c.id}
@@ -102,7 +106,7 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick }) {
               className={`${fresh ? "is-new" : ""}${lit === c.id ? " is-landed" : ""}`}
               aria-pressed={picked === c.id}
               style={{ "--row": i }}
-              onClick={() => onPick(c.id, { name, reps: c.pr.reps, weight: c.pr.weight, done: true }, c.note)}
+              onClick={() => onPick(c.id, { name: load, reps: c.pr.reps, weight: c.pr.weight, done: true }, c.note)}
             >
               <span>
                 {c.label}
@@ -110,6 +114,11 @@ export function LiftRecords({ name, prs, climb, lit, picked, onPick }) {
               </span>
               <b>{c.big}</b>
               <span>{c.small}</span>
+              {theirs ? (
+                <span className="rcd__other">
+                  {versus.side} {formatWeight(theirs.weight)} × {formatRepsValue(theirs.reps)}
+                </span>
+              ) : null}
             </button>
           );
         })}

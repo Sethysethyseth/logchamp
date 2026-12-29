@@ -6,6 +6,10 @@
 > `docs/specs/strength-score-per-side.md` (under 5% balanced, over 10% leads, 3 workouts with both sides), except it covers the weeks picked
 > on the page, not a fixed 8. Code: `buildSideHistory` (`server/src/analytics/sides.js`, sent as `sides` with the lift, so AI assistants
 > see it too), `client/src/lib/sideGap.js`, `SidesHistory.jsx`. No migration. Seen in Champ, Crimson, Forest, Iron, light and dark.
+> - **Records and Rep maxes by arm too** (Seth asked, same PR): a Left | Right switch on top of both, plus Both when some sets were logged
+>   without a side (kept apart: on a machine that is usually both legs together). Before, they were always the stronger arm's. `buildBySide`
+>   in `exerciseDetail.js`, sent as `bySide`. On these lifts the 1RM guess over time is in Graph > Left and right, not in Rep maxes.
+> - Still counted for the whole lift, not by arm: the top number and its gain, the Lifts list, and which new records Home announces.
 > - Preview on made-up numbers (private): https://claude.ai/artifact/3Q6mi3o1woxjsxrEcoMsdQ
 > - **NEXT:** his notes, then merge the PR and add a line to What's New (`2026-12-five-tabs`).
 

@@ -83,4 +83,18 @@ function buildSideHistory(sets) {
     .map(([, day]) => ({ ...day, left: rounded(day.left), right: rounded(day.right) }));
 }
 
-module.exports = { countSets, foldSides, buildSideHistory };
+/**
+ * The sets of ONE exercise by how they were logged: left, right, and `both` for
+ * the ones without a side. `both` stays its own group and never counts toward
+ * an arm: on a machine it is usually the two together. Null = never by side.
+ */
+function splitBySide(sets) {
+  const out = { left: [], right: [], both: [] };
+  for (const set of sets) {
+    const side = sideOf(set.input.side);
+    out[side === "L" ? "left" : side === "R" ? "right" : "both"].push(set);
+  }
+  return out.left.length + out.right.length === 0 ? null : out;
+}
+
+module.exports = { countSets, foldSides, buildSideHistory, splitBySide };
