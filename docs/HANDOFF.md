@@ -1,5 +1,14 @@
 # HANDOFF - current state
 
+> **Dec 29, 2026 (cloud): `dev` IS READY FOR "push to main"; Seth pushes later, from another session.** Checked on `e1157b9`: fast-forwards
+> onto `main` `f649d46`, no migration, no package or env change, 1274 unit tests and the client build pass, CI green, staging healthy.
+> PR 25 has the only waiting migration and is not in this push. At push time, in this order:
+> 1. Seth's short staging smoke on his phone (NOT done; nobody has saved for real from the new pages): start the next block day from
+>    Blocks; start a saved workout; log a set and finish; tap a lift, then Back; Change gear on one of his own exercises.
+> 2. Set the `2026-12-five-tabs` date in `client/src/data/whatsNew.js` to the ship day (now `2026-12-28`), land it on `dev`.
+> 3. "push to main". This cloud environment cannot reach the prod API (Seth declined adding it), so confirm prod came up from the
+>    desktop or by opening the app.
+
 > **Dec 28, 2026 (cloud): no custom copy of a lift that already exists (Seth). Part of the next release below. No migration.**
 > Exact names and aliases were refused already; now so is the same lift said another way ("Incline DB press", "Hack Squat Machine",
 > "Cable Lateral Raise"), from the catalog or your own list, on create and rename. `server/src/analytics/sameLift.js` (whole words only:
