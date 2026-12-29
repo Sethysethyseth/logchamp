@@ -32,7 +32,7 @@ const VIEWS = [
 ];
 
 /** What the numbers cover: the weeks, and on Lifts whether block workouts count. */
-function Cover({ weeks, onWeeks, blocks, onBlocks, finding, onFind }) {
+function Cover({ weeks, onWeeks, blocks, onBlocks }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="an-cover">
@@ -47,19 +47,32 @@ function Cover({ weeks, onWeeks, blocks, onBlocks, finding, onFind }) {
             <i aria-hidden="true" />
           </button>
         ) : null}
-        {onFind ? (
-          <button type="button" className="an-find" aria-label="Find a lift" aria-expanded={finding} onClick={onFind}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6" />
-              <path d="m15.2 15.2 4.8 4.8" />
-            </svg>
-          </button>
-        ) : null}
       </div>
       <Reveal open={open}>
         <RangeBar weeks={weeks} onWeeks={onWeeks} />
       </Reveal>
     </div>
+  );
+}
+
+/** Always there above the list, and quiet: a line, not a box. `count`: every lift ever logged, once known. */
+function FindLift({ count, query, onQuery }) {
+  return (
+    <label className="an-find">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6" />
+        <path d="m15.2 15.2 4.8 4.8" />
+      </svg>
+      <input
+        id="find-a-lift"
+        type="search"
+        enterKeyHint="search"
+        placeholder={count > 1 ? `Find any of your ${count} lifts` : "Find a lift"}
+        aria-label="Find a lift"
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+      />
+    </label>
   );
 }
 
@@ -115,7 +128,6 @@ function LiftsAndMuscles() {
   const asked = ["regular", "all"].includes(params.get("scope")) ? params.get("scope") : null;
   const [saved, setSaved] = useState(loadAnalyticsScope);
   const liftScope = asked ?? saved ?? "all";
-  const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState("");
   const { summary, shownWeeks, shownScope, shownKey, weeks, setWeeks, busy, error } = useAnalyticsSummary(
     view === "muscles" ? "all" : liftScope
@@ -229,21 +241,8 @@ function LiftsAndMuscles() {
               onWeeks={setWeeks}
               blocks={liftScope === "all"}
               onBlocks={view === "lifts" && (blockWorkouts > 0 || liftScope === "regular") ? setBlocks : null}
-              finding={finding}
-              onFind={view === "lifts" && groups.all.length ? () => setFinding((f) => !f) : null}
             />
-            {view === "lifts" ? (
-              <Reveal open={finding}>
-                <input
-                  type="search"
-                  className="exercises-search-input an-search"
-                  placeholder="Find a lift"
-                  aria-label="Find a lift"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </Reveal>
-            ) : null}
+            {view === "lifts" && groups.all.length ? <FindLift count={index.exercises?.length} query={query} onQuery={setQuery} /> : null}
             <ErrorMessage error={error} />
             {summary && !error ? (
               <div key={listKey} className={`analytics-content${busy ? " is-refreshing" : ""}`}>
@@ -262,7 +261,7 @@ function LiftsAndMuscles() {
                   />
                 ) : null}
                 {view === "lifts" ? (
-                  <LiftList groups={empty ? away : groups} weeks={shownWeeks} query={finding ? query : ""} onOpen={open} />
+                  <LiftList groups={empty ? away : groups} weeks={shownWeeks} query={query} onOpen={open} />
                 ) : muscles.length ? (
                   <MuscleList summary={summary} rows={muscles} wanted={muscle} />
                 ) : empty ? null : (

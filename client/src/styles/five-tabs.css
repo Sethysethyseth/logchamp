@@ -369,10 +369,6 @@ html[data-arena] #root .an-switch > .mx-slide-ind {
   cursor: pointer;
 }
 
-#root .an-cover__line .an-find {
-  justify-content: flex-end;
-  color: var(--color-text);
-}
 
 .an-cover__line .wk-chev {
   transform: translateY(-2px) rotate(135deg);
@@ -382,8 +378,36 @@ html[data-arena] #root .an-switch > .mx-slide-ind {
   padding: 2px 0 10px;
 }
 
-.an-search {
-  margin-bottom: 6px;
+.an-find {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+}
+
+.an-find:focus-within {
+  color: var(--color-text);
+  border-bottom-color: var(--color-interactive);
+}
+
+/* By id: the arena boxes every input in, and this one is only a line. */
+#root #find-a-lift {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.an-find input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
 }
 
 .li-group {
