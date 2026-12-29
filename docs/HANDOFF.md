@@ -11,6 +11,7 @@
 >   in `exerciseDetail.js`, sent as `bySide`. On these lifts the 1RM guess over time is in Graph > Left and right, not in Rep maxes.
 > - Still counted for the whole lift, not by arm: the top number and its gain, the Lifts list, and which new records Home announces.
 > - Preview on made-up numbers (private): https://claude.ai/artifact/3Q6mi3o1woxjsxrEcoMsdQ
+> - `test` on staging has a one-arm lift to try it on: One-Arm Dumbbell Row, the left catching up to the right on Dec 28.
 > - In What's New (`2026-12-five-tabs`, "Left and right"). Offered to Seth, not decided: new records on Home by arm; the gap in the Lifts list.
 > - **SMOKE (staging):** Analytics, open a one-arm lift: Graph > Left and right, drag along it; Records and Rep maxes: switch sides, tap one
 >   to load it. A normal lift has no switch.
@@ -218,8 +219,8 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   5173, Playwright through the session's proxy with localhost bypassed.
   Integration tests: throwaway local Postgres + `prisma/seed.js`; don't export
   JWT_SECRET for the unit lane. Also REFERENCE "Cloud smoke rig".
-- **Staging accounts:** `test` / `password` (Seth's smoke login; 51
-  workouts, 27 of them in two blocks added Dec 23: "Winter Strength" running, "Fall Base
+- **Staging accounts:** `test` / `password` (Seth's smoke login; 63
+  workouts, 10 of them "One-arm rows" added Dec 29 for left / right (ids 645-654), 27 of them in two blocks added Dec 23: "Winter Strength" running, "Fall Base
   Builder" ended; 15 week streak); `test123` /
   `password` (Seth's, READ-ONLY for agents); `demo.critic@example.com` /
   `CriticDemo!2026` (writable; no custom exercises, leave it that way).
