@@ -77,6 +77,7 @@ async function fetchAllTimeEnrichedSets(userId, { scope = "all" } = {}) {
             rir: set.rir,
             rpe: set.rpe,
             durationSec: set.durationSec,
+            side: set.side,
             order: set.order,
           },
           userIndex

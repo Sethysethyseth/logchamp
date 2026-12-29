@@ -54,4 +54,33 @@ function foldSides(inputs) {
   return out;
 }
 
-module.exports = { countSets, foldSides };
+/**
+ * Left against right over time: per workout, each side's best 1RM guess and the
+ * set it came from. 1RM guesses, so 70 x 10 against 70 x 8 is a difference too.
+ *
+ * @param {object[]} sets enriched sets of ONE exercise
+ * @returns {{ date: string, left: object|null, right: object|null }[]|null}
+ *   oldest first; null when the lift was never logged by side
+ */
+function buildSideHistory(sets) {
+  const days = new Map();
+  for (const set of sets) {
+    const side = sideOf(set.input.side);
+    const e1rm = set.metrics.e1rm?.epley ?? null;
+    if (!side || e1rm === null) continue;
+    const at = set.performedAt.getTime();
+    if (!days.has(at)) days.set(at, { date: set.performedAt.toISOString(), left: null, right: null });
+    const day = days.get(at);
+    const key = side === "L" ? "left" : "right";
+    if (day[key] === null || e1rm > day[key].e1rm) {
+      day[key] = { weight: set.input.weight, reps: set.input.reps, e1rm };
+    }
+  }
+  if (days.size === 0) return null;
+  const rounded = (s) => s && { ...s, e1rm: Math.round(s.e1rm * 100) / 100 };
+  return [...days.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([, day]) => ({ ...day, left: rounded(day.left), right: rounded(day.right) }));
+}
+
+module.exports = { countSets, foldSides, buildSideHistory };

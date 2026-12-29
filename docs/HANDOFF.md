@@ -1,5 +1,14 @@
 # HANDOFF - current state
 
+> **Dec 29, 2026 (cloud): LEFT AND RIGHT GRAPH built, waiting for Seth to look. On `claude/trusting-bardeen-6dzasc` (open PR), NOT on `dev`.**
+> Any lift with left / right sets gets "Top set | Left and right" under its Graph, like a lift in Blocks: each side's best 1RM guess per
+> workout, the space between filled in, and the difference in percent under it. Wording and limits are the ones settled in
+> `docs/specs/strength-score-per-side.md` (under 5% balanced, over 10% leads, 3 workouts with both sides), except it covers the weeks picked
+> on the page, not a fixed 8. Code: `buildSideHistory` (`server/src/analytics/sides.js`, sent as `sides` with the lift, so AI assistants
+> see it too), `client/src/lib/sideGap.js`, `SidesHistory.jsx`. No migration. Seen in Champ, Crimson, Forest, Iron, light and dark.
+> - Preview on made-up numbers (private): https://claude.ai/artifact/3Q6mi3o1woxjsxrEcoMsdQ
+> - **NEXT:** his notes, then merge the PR and add a line to What's New (`2026-12-five-tabs`).
+
 > **Dec 29, 2026 (cloud): left/right logging fixed again (Seth's report), part of the next release. No migration.** The readiness check
 > below was before this. A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
 > stays a pair whatever was deleted or logged since; two halves of different sets no longer merge; a deleted side or set stays gone

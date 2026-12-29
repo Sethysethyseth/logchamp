@@ -14,6 +14,7 @@ import { HowCalculatedButton } from "./HowCalculatedButton.jsx";
 import { GainNumber } from "./LiftNumbers.jsx";
 import { LiftRecords } from "./LiftRecords.jsx";
 import { LineHistoryChart } from "./LineHistoryChart.jsx";
+import { SidesHistory } from "./SidesHistory.jsx";
 
 const HOW_REP_MAXES =
   "The most you could lift for each number of reps, worked out from your best 1RM guess (Epley). The 1 is that guess; the rest are rounded to plates you can actually load. Faded ones are outside the reps you have logged, so they are less sure.";
@@ -21,6 +22,14 @@ const HOW_MATCHED_EFFORT =
   "Compares your estimated 1RM only across sets you took at the same RIR (RPE counts too: RIR = 10 − RPE), so progress shows up even when you never max out. Uses the RIR you log most often for this exercise; needs 2 or more sessions at the same RIR.";
 const HOW_E1RM =
   "Each point is your best estimated 1RM for that session (Epley), using the heaviest comparable set you logged that day.";
+
+const HOW_SIDES =
+  "Each side's best 1RM guess (Epley) in each workout. The percent is how much stronger one side is than the other. Under 5% counts as balanced: that is a rep or a small plate. It needs 3 workouts with both sides.";
+
+const GRAPHS = [
+  { value: "top", label: "Top set" },
+  { value: "sides", label: "Left and right" },
+];
 
 const MAXES = [
   { value: "bars", label: "Rep maxes" },
@@ -69,6 +78,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const [pick, setPick] = useState(null); // what was tapped: { key, target, note }
   const picked = pick?.key ?? null;
   const [maxes, setMaxes] = useState("bars"); // Rep maxes: the bars, or the 1RM guess over time
+  const [graph, setGraph] = useState("top"); // Graph, for a one-sided lift: its top set, or left against right
   /* Grown out of its row, the graph is already drawn. */
   const [grown, setGrown] = useState(() => document.documentElement.dataset.morph != null);
   const st = row?.st;
@@ -112,6 +122,10 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const counted = detail?.weeklyVolume?.slice(-weeks).map((w) => w.effectiveSets);
   const weekSets = counted?.length === weeks && counted.some((n) => n > 0) ? counted : null;
   const rangeEnd = new Date(localDayRange(1).to).getTime() + 1; // midnight tonight
+  /* Nothing by side in these weeks: all of it, like the 1RM guess. */
+  const sideDays = detail?.sides ?? [];
+  const sideFrom = rangeEnd - weeks * 7 * 864e5;
+  const sidesInRange = sideDays.filter((d) => new Date(d.date).getTime() >= sideFrom);
   const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
   const guessGraph = (
     <LineHistoryChart
@@ -126,6 +140,24 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       all time <HowCalculatedButton title="1RM guess" copy={HOW_E1RM} />
     </>
   );
+  const whichGraph = sideDays.length ? (
+    <div className="lp__which">
+      <ChartTableToggle
+        value={graph}
+        onChange={(v) => {
+          setGrown(false);
+          setGraph(v);
+        }}
+        cardName={name}
+        options={GRAPHS}
+      />
+      {graph === "sides" ? (
+        <span>
+          1RM guess, {sidesInRange.length ? `last ${weeks} weeks` : "all time"} <HowCalculatedButton title="Left and right" copy={HOW_SIDES} />
+        </span>
+      ) : null}
+    </div>
+  ) : null;
   const wait = error ? (
     error.status === 404 ? (
       <p className="muted small">{scope === "regular" ? "You have only done this one in a block." : "No sets logged for this lift."}</p>
@@ -140,7 +172,17 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       id: "graph",
       label: "Graph",
       /* Nothing in these weeks: the 1RM guess goes back further, so it stands in. */
-      body: inRange.length || guesses.length ? (
+      body: graph === "sides" && sideDays.length ? (
+        <>
+          <SidesHistory
+            name={name}
+            days={sidesInRange.length ? sidesInRange : sideDays}
+            span={sidesInRange.length ? { from: sideFrom, to: rangeEnd } : undefined}
+            height={window.innerHeight < 720 ? 184 : 230}
+          />
+          {whichGraph}
+        </>
+      ) : inRange.length || guesses.length ? (
         <>
           <div className={`lp__graph${grown ? " is-grown" : ""}`} data-vt="graph">
             {inRange.length ? (
@@ -156,6 +198,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
             )}
           </div>
           <p className="lp__hint">{inRange.length ? `Top set${weekSets ? " and sets a week" : ""}, last ${weeks} weeks` : <>1RM guess, {allTime}</>}</p>
+          {whichGraph}
         </>
       ) : detail ? (
         <p className="muted small">Log a weighted set with reps and its graph starts here.</p>

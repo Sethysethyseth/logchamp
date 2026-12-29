@@ -2,6 +2,7 @@ const { computeMatchedEffortTrend } = require("./matchedEffort");
 const { computeWeeksInRange, filterInRange, toDate, MS_PER_WEEK } = require("./aggregate");
 const { computeStandingPRs, computeWeightClimb } = require("./prs");
 const { isTimedSet } = require("./enrichSet");
+const { buildSideHistory } = require("./sides");
 
 // Fixed rep ladder for the rep-target calculator (N5). SETTLED July 10:
 // 15 is in for hypertrophy-range lifters; 20 is rejected - that far above
@@ -181,7 +182,7 @@ function dedupeTopSets(weightedSets, limit) {
  * Whole-exercise detail payload. `enrichedSets` may be the user's full
  * all-time set list - the identity filter runs here (controller fetches,
  * engine computes). Core stats (totals, topSet(s), bestE1rm, e1rmHistory,
- * matchedEffortTrend, repTargets) are ALL-TIME - the detail is the long
+ * matchedEffortTrend, repTargets, sides) are ALL-TIME - the detail is the long
  * view; `{ from, to }` bounds ONLY weeklyVolume (defaults to the trailing
  * DEFAULT_WEEKLY_VOLUME_WEEKS ending now). Returns null when the identity
  * has no sets. When `recordSets` is given, personalRecords is computed from
@@ -280,6 +281,7 @@ function buildExerciseDetail(
     loggedRepRange,
     personalRecords: computeStandingPRs(forRecords),
     weightClimb: computeWeightClimb(forRecords),
+    sides: buildSideHistory(sets),
   };
 }
 
