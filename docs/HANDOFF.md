@@ -1,7 +1,7 @@
 # HANDOFF - current state
 
 > **Dec 30, 2026 (cloud): DROP SETS ARE BUILT AND ON `dev` (PR 54). Prod does not have the migration: "migrate prod" BEFORE the next "push to main".**
-> Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Staging adds it itself when it builds the merge (Seth said "migrate staging"). Why, what counts, what was checked:
+> Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Staging has it (its build ran it on the merge, Seth said "migrate staging"; saving and reading drops checked on the live API). Why, what counts, what was checked:
 > `docs/design/mocks/drop-sets/README.md`. Preview (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
 > - A "Drop sets" chip puts a "Drop set" button on every exercise; it acts on the set you are on. Finished ones stay dimly lit. Each drop is a full set a week and
 >   lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and Graph > Drop sets.
@@ -238,9 +238,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   5173, Playwright through the session's proxy with localhost bypassed.
   Integration tests: throwaway local Postgres + `prisma/seed.js`; don't export
   JWT_SECRET for the unit lane. Also REFERENCE "Cloud smoke rig".
-- **Staging accounts:** `test` / `password` (Seth's smoke login; 63
-  workouts, 10 of them "One-arm rows" added Dec 29 for left / right (ids 645-654), 27 of them in two blocks added Dec 23: "Winter Strength" running, "Fall Base
-  Builder" ended; 15 week streak); `test123` /
+- **Staging accounts:** `test` / `password` (Seth's smoke login; 73
+  workouts, 10 of them "One-arm rows" added Dec 29 for left / right (ids 645-654), 10 "Leg day + drop sets" added Dec 30, a week apart to Dec 29 (ids 655-664: Leg Extensions, Hammer Curls),
+  27 of them in two blocks added Dec 23: "Winter Strength" running, "Fall Base
+  Builder" ended; 16 week streak); `test123` /
   `password` (Seth's, READ-ONLY for agents); `demo.critic@example.com` /
   `CriticDemo!2026` (writable; no custom exercises, leave it that way).
 - **Two computers (Dec 25; rules in CLAUDE.md):** run `node scripts/sync.mjs` on either.
