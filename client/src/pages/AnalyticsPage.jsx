@@ -12,7 +12,6 @@ import { RangeBar } from "../components/analytics/RangeBar.jsx";
 import { Lift as LiftBox, Muscles as MusclesBox } from "../components/glance/AnalyticsGlance.jsx";
 import { GlancePage } from "../components/glance/GlancePage.jsx";
 import { PinnedViewSwitch, ViewSwitch } from "../components/lifts/ViewSwitch.jsx";
-import { Reveal } from "../components/motion/Reveal.jsx";
 import { useHoldUntilSeen } from "../components/motion/useHoldUntilSeen.js";
 import { useOpenLift } from "../components/motion/useOpenLift.js";
 import { useSlideIn } from "../components/motion/useSlideIn.js";
@@ -31,26 +30,17 @@ const VIEWS = [
   ["muscles", "Muscles"],
 ];
 
-/** What the numbers cover: the weeks, and on Lifts whether block workouts count. */
+/** What the numbers cover: the weeks, always showing, and on Lifts whether block workouts count. */
 function Cover({ weeks, onWeeks, blocks, onBlocks }) {
-  const [open, setOpen] = useState(false);
   return (
     <div className="an-cover">
-      <div className="an-cover__line">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          Last {weeks} weeks
-          <i className="wk-chev" aria-hidden="true" />
+      <RangeBar weeks={weeks} onWeeks={onWeeks} />
+      {onBlocks ? (
+        <button type="button" role="switch" aria-checked={blocks} className="rb__blocks" onClick={() => onBlocks(!blocks)}>
+          <span>Block workouts</span>
+          <i aria-hidden="true" />
         </button>
-        {onBlocks ? (
-          <button type="button" role="switch" aria-checked={blocks} className="rb__blocks" onClick={() => onBlocks(!blocks)}>
-            <span>Block workouts</span>
-            <i aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
-      <Reveal open={open}>
-        <RangeBar weeks={weeks} onWeeks={onWeeks} />
-      </Reveal>
+      ) : null}
     </div>
   );
 }

@@ -154,14 +154,6 @@
 }
 
 /* ---- range bar ---- */
-.rb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
 .rb__weeks {
   position: relative;
   display: flex;
@@ -169,9 +161,9 @@
 }
 
 #root .rb__week {
-  min-width: 46px;
+  min-width: 41px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 5px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -344,38 +336,12 @@ html[data-arena] #root .an-switch > .mx-slide-ind {
 }
 
 .an-cover {
-  padding: 4px 0 2px;
-}
-
-.an-cover__line {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-}
-
-#root .an-cover__line button {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0;
-  font: inherit;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  cursor: pointer;
-}
-
-
-.an-cover__line .wk-chev {
-  transform: translateY(-2px) rotate(135deg);
-}
-
-.an-cover .rb {
-  padding: 2px 0 10px;
+  gap: 0 12px;
+  padding: 10px 0 6px;
 }
 
 .an-find {
@@ -740,13 +706,8 @@ html[data-arena] #root .fold__body > .card.card {
 
 .fold .wk-chev,
 .li-row .wk-chev,
-.an-cover .wk-chev,
 .bv-name .wk-chev {
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.an-cover__line [aria-expanded="true"] .wk-chev {
-  transform: translateY(2px) rotate(-45deg);
 }
 
 .an-switch {

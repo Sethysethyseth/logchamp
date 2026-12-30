@@ -16,6 +16,10 @@
 > - **Next: Seth's phone smoke on prod** (the SMOKE lines below, on the prod link), and the new icon: remove the old LogChamp icon, add it again.
 > - Every "on `dev`, not on prod" / "part of the next release" below now means shipped. The next What's New goes in a NEW entry.
 
+> **Dec 30, 2026 (cloud): Analytics weeks (2w / 4w / 8w / 12w) always show**, in place of the "Last N weeks" fold Seth found hard to
+> spot. `Cover` in `AnalyticsPage.jsx`. No migration. Same release fixes the lift graph's label running off the right edge (live app has it).
+> - **SMOKE (staging):** Analytics, tap 12w on Lifts, then Muscles: same range. Open a lift, tap the last block: the whole label shows.
+
 > **Dec 29, 2026 (cloud): Analytics search is a quiet line above the lifts** ("Find any of your N lifts"), in place of the icon Seth kept
 > missing. `FindLift` in `AnalyticsPage.jsx`; styled by id because the arena boxes every input in. Part of the next release, no migration.
 > - **SMOKE (staging):** Analytics, tap the line, type part of a name, open a lift, Back: the search is still there.
