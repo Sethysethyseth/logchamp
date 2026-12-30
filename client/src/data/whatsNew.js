@@ -37,7 +37,7 @@
 export const RELEASES = [
   {
     id: "2026-12-five-tabs",
-    date: "2026-12-28",
+    date: "2026-12-29",
     title: "Sneaky little second update",
     action: { label: "See it on Analytics", to: "/analytics" },
     // Seth's own words, exactly as he typed them. Don't tidy.

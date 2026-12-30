@@ -20,8 +20,7 @@
 > - **SMOKE (staging):** Analytics, open a one-arm lift: Graph > Left and right, drag along it; Records and Rep maxes: switch sides, tap one
 >   to load it. A normal lift has no switch.
 
-> **Dec 29, 2026 (cloud): left/right logging fixed again (Seth's report), part of the next release. No migration.** The readiness check
-> below was before this and the left / right views. A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
+> **Dec 29, 2026 (cloud): left/right logging fixed again (Seth's report), part of the next release. No migration.** A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
 > stays a pair whatever was deleted or logged since; two halves of different sets no longer merge; a deleted side or set stays gone
 > with Repeat last on, also after a reload (`quickRowChoices.js`, on the device), and "+ Right side" / "+ Left side" brings it back;
 > lowering Pairs or Sets only hides empty rows. Block days use their own rows and did not change. Checked in a phone-size browser.
@@ -29,14 +28,15 @@
 > - **SMOKE (staging):** a one-arm lift with Repeat last on: log 2 sets, delete the right of set 2, log set 3 both sides, tap away: set 2
 >   has only its left. Tap "+ Right side" and log it. Then lower Pairs: no set is added.
 
-> **Dec 29, 2026 (cloud): `dev` IS READY FOR "push to main"; Seth pushes later, from another session.** Checked on `e1157b9`: fast-forwards
-> onto `main` `f649d46`, no migration, no package or env change, 1274 unit tests and the client build pass, CI green, staging healthy.
-> PR 25 has the only waiting migration and is not in this push. At push time, in this order:
-> 1. Seth's short staging smoke on his phone (NOT done; nobody has saved for real from the new pages): start the next block day from
->    Blocks; start a saved workout; log a set and finish; tap a lift, then Back; Change gear on one of his own exercises.
-> 2. Set the `2026-12-five-tabs` date in `client/src/data/whatsNew.js` to the ship day (now `2026-12-28`), land it on `dev`.
-> 3. "push to main". This cloud environment cannot reach the prod API (Seth declined adding it), so confirm prod came up from the
->    desktop or by opening the app.
+> **Dec 29, 2026 (desktop, `Sethj`): `dev` IS READY FOR "push to main", rechecked on `144a3cd` with the left / right work and the search line in.**
+> Fast-forwards onto `main` `f649d46`; no migration, package or env change; 1300 unit tests and the client build pass; CI green; staging API healthy.
+> PR 25 has the only waiting migration and is not in this push. What's New is dated `2026-12-29`: change it if the push slips a day.
+> - **Real saves checked** on the local rig (throwaway Postgres, phone-size Chromium, Champ dark): start the next block day from Blocks, log,
+>   finish, see it in Progress; start a saved workout, log, finish, open the lift, Back; left / right with Repeat last (delete the right of
+>   set 2, reload, log set 3: pairs hold); a copy of an existing lift is refused; Change gear on your own exercise saves. Every tab opens with no
+>   page errors and no sideways scroll.
+> - **Still NOT checked:** a real phone and Safari. Seth's short staging smoke is his call before or after the push.
+> - Then: "push to main". The desktop can confirm prod came up.
 
 > **Dec 28, 2026 (cloud): no custom copy of a lift that already exists (Seth). Part of the next release below. No migration.**
 > Exact names and aliases were refused already; now so is the same lift said another way ("Incline DB press", "Hack Squat Machine",
@@ -164,7 +164,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## Open branches (work NOT on main) - verified Dec 28 from git
 
-`dev` (home branch) is about 45 commits ahead of `main`: the next release, see the top. No migration among them.
+`dev` (home branch) is about 60 commits ahead of `main`: the next release, see the top. No migration among them.
 
 | Branch | State | What happens next |
 |---|---|---|
