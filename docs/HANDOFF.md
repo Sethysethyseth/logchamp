@@ -1,5 +1,11 @@
 # HANDOFF - current state
 
+> **Dec 30, 2026 (cloud): DROP SETS, a preview on the side for Seth. Nothing in the app, nothing on `dev`.** Try it (private):
+> https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5. The why, what counts and how to rebuild it: `docs/design/mocks/drop-sets/README.md`.
+> - A "Drop sets" chip puts a button on every exercise that acts on the set you are on. Drops add volume only, never a decline; drop sets
+>   get their own graph. Needs one nullable column on `WorkoutSet`: **"migrate staging" from the desktop BEFORE any of its code reaches `dev`.**
+> - **Waiting on Seth:** build it for real? Is each drop half a set in sets a week?
+
 > **Dec 29, 2026 (desktop, `Sethj`): THE FIVE TABS RELEASE IS MERGED TO MAIN `1a7e2e4` (ff, 59 commits). Vercel prod live on it (seen in its bundle).**
 > Prod API `/health` and `/health/db` answer ok, but Render's deploy of `1a7e2e4` was NOT confirmed: no Render key on this computer and the
 > dashboard was signed out. Seth: Render > `workout-db` > Events should say live on `1a7e2e4`. No migration, no package change.
@@ -176,7 +182,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 53). | Prune from the desktop. |
+| `claude/trusting-bardeen-6dzasc` | Drop sets preview: docs only (`docs/design/mocks/drop-sets/`). PRs 34 to 53 merged. | Seth decides on drop sets: see the top. Do not prune yet. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
 ## Repo / deploy state (checked Dec 29)

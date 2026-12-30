@@ -1,0 +1,1697 @@
+diff --git a/client/index.html b/client/index.html
+index 546e061..44d0634 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -2,24 +2,20 @@
+ <html lang="en">
+   <head>
+     <meta charset="UTF-8" />
+-    <!-- Icons are drawn by docs/design/mocks/app-icon/gen.py (--ship). -->
+-    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
+-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+-    <link rel="manifest" href="/manifest.webmanifest" />
+-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+-    <meta name="theme-color" content="#060913" />
+-    <meta name="color-scheme" content="dark light" />
+-    <title>LogChamp</title>
+-    <!-- Display face only (titles, hero headlines, headline numerals); the
+-         system stack carries body text. Falls back cleanly when offline. -->
+-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
++    <title>Drop set mock</title>
++    <meta name="claude:search" content="Clickable preview of drop sets in the LogChamp workout tracker, on a made-up leg day. A Drop sets switch at the top of the workout puts a small button on every exercise; it shows the set number it acts on. Log the lighter steps, end it, and it folds into a staircase. The lift page gets a drop set graph that compares drop sets only with each other. Dark arena look, phone size." />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <link
+       rel="stylesheet"
+       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap"
+     />
+-    <!-- vercel-preview: verify staging API via Network tab -->
++    <script>
++      /* A fresh preview starts with the options this is about switched on. */
++      try {
++        localStorage.setItem("authToken", "preview");
++        for (const [k, v] of [["workoutdb-drop-sets", "true"], ["workoutdb-mirror-last", "true"]]) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
++      } catch { /* storage off */ }
++    </script>
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/client/src/api/http.js b/client/src/api/http.js
+index d837be0..a0d4cef 100644
+--- a/client/src/api/http.js
++++ b/client/src/api/http.js
+@@ -1,33 +1,11 @@
+-const rawBaseUrl = import.meta.env.VITE_API_URL?.trim();
+-const BASE_URL =
+-  rawBaseUrl ||
+-  (import.meta.env.DEV ? "http://localhost:3000" : "");
+-
+-if (!BASE_URL) {
+-  throw new Error(
+-    "Missing VITE_API_URL. In production you must set VITE_API_URL (e.g. https://workout-db-l3gc.onrender.com)."
+-  );
+-}
+-
+-const normalizedBaseUrl = BASE_URL.replace(/\/+$/, "");
+-
+-/** Resolved API origin, for callers that must stream (coach) instead of reading JSON. */
+-export const API_BASE_URL = normalizedBaseUrl;
+-
+-if (import.meta.env.DEV) {
+-  console.log("[API] BASE_URL =", BASE_URL);
+-}
+-
+-async function readJsonSafely(res) {
+-  const text = await res.text();
+-  if (!text) return null;
+-  try {
+-    return JSON.parse(text);
+-  } catch {
+-    return null;
+-  }
+-}
+-
++/* PREVIEW ONLY: a small made-up account in memory, read by the app's own analytics. Nothing is sent anywhere. */
++import { seed } from "../preview/seed.js";
++import analytics from "../preview/engine/index.js";
++import lastPerformance from "../preview/engine/lastPerformance.js";
++import nextTargets from "../preview/engine/nextTargets.js";
++import similar from "../preview/engine/similarLift.js";
++
++export const API_BASE_URL = "";
+ export class ApiError extends Error {
+   constructor(message, { status, body } = {}) {
+     super(message);
+@@ -36,114 +14,103 @@ export class ApiError extends Error {
+     this.body = body;
+   }
+ }
+-
+-function payloadTooLargeError(body) {
+-  return new ApiError(
+-    "That's too large to send. Try a smaller file or paste less text.",
+-    { status: 413, body }
++export const readAuthToken = () => "preview";
++
++const hot = window.claude?.hot;
++const db = hot?.data?.db ?? seed();
++hot?.snapshot(() => ({ db }));
++const find = (id) => db.sessions.find((s) => s.id === Number(id));
++const user = { id: "p", username: "you", usernameKey: "you", email: "", createdAt: "2026-08-01T00:00:00.000Z" };
++
++const enriched = (keep = () => true) =>
++  db.sessions.filter(keep).flatMap((s) =>
++    s.sets.map((set) => {
++      const se = s.sessionExercises.find((e) => e.id === set.sessionExerciseId);
++      return analytics.enrichSet({ ...set, performedAt: s.performedAt, exerciseName: se?.exerciseName, exerciseId: se?.exerciseId });
++    })
+   );
+-}
+-
+-export function readAuthToken() {
+-  try {
+-    if (typeof window === "undefined") return null;
+-    const t = window.localStorage.getItem("authToken");
+-    return t && t.trim() ? t.trim() : null;
+-  } catch {
+-    return null;
++const full = (s) => ({
++  ...s,
++  _count: { sets: s.sets.length, sessionExercises: s.sessionExercises.length },
++  sets: [...s.sets].sort((a, b) => a.order - b.order).map((set) => ({ ...set, sessionExercise: s.sessionExercises.find((e) => e.id === set.sessionExerciseId) ?? null })),
++});
++const prior = () => db.sessions.filter((s) => s.completedAt).map((s) => ({ performedAt: s.performedAt, exercises: s.sessionExercises.map((se) => ({ ...se, sets: s.sets.filter((x) => x.sessionExerciseId === se.id) })) }));
++const num = (v) => (v === "" || v == null ? null : Number(v));
++const NUMBERS = ["order", "weight", "reps", "rir", "rpe", "durationSec"];
++const clean = (body) => Object.fromEntries(Object.entries(body).map(([k, v]) => [k, NUMBERS.includes(k) ? num(v) : v === "" ? null : v]));
++const resolved = (name) => {
++  const r = analytics.resolveExercise({ exerciseName: name });
++  return { name, resolved: Boolean(r.resolved), source: r.resolved ? "catalog" : null, catalogId: r.catalogEntry?.id ?? null, userExerciseId: null, canonicalName: r.catalogEntry?.name ?? null };
++};
++const muscles = () => [...new Set([...analytics.loadCatalog().byId.values()].flatMap((e) => [...e.primaryMuscles, ...e.secondaryMuscles]))].sort();
++
++const ROUTES = [
++  ["GET", /^\/auth\/me$/, () => ({ user })],
++  ["GET", /^\/health\/db$/, () => ({ ok: true })],
++  ["GET", /^\/sessions\/mine$/, () => ({ sessions: [...db.sessions].sort((a, b) => (a.performedAt < b.performedAt ? 1 : -1)).map(full) })],
++  ["GET", /^\/sessions\/next-targets$/, () => ({ source: { kind: "top", name: null }, rows: nextTargets.buildNextTargets({ targets: nextTargets.rankTopLifts({ sessions: prior() }), priorSessions: prior() }) })],
++  ["GET", /^\/sessions\/(\d+)$/, ([id]) => find(id) && { session: full(find(id)) }],
++  ["GET", /^\/sessions\/(\d+)\/last-performance$/, ([id]) => ({ exercises: lastPerformance.buildLastPerformance({ targets: find(id).sessionExercises.map((e) => ({ ...e, sessionExerciseId: e.id })), priorSessions: prior() }) })],
++  ["POST", /^\/sessions$/, () => {
++    const now = new Date().toISOString();
++    const s = { ...find(900), id: (db.next += 1), name: null, notes: null, performedAt: now, startedAt: now, completedAt: null, sessionExercises: [], sets: [] };
++    db.sessions.push(s);
++    return { session: full(s) };
++  }],
++  ["PATCH", /^\/sessions\/(\d+)$/, ([id], body) => ({ session: full(Object.assign(find(id), body)) })],
++  ["POST", /^\/sessions\/(\d+)\/complete$/, ([id], body) => ({ session: full(Object.assign(find(id), body, { completedAt: new Date().toISOString() })) })],
++  ["POST", /^\/sessions\/(\d+)\/reopen$/, ([id]) => ({ session: full(Object.assign(find(id), { completedAt: null, reopenedAt: new Date().toISOString() })) })],
++  ["POST", /^\/sessions\/(\d+)\/discard$|^\/sessions\/(\d+)$/, ([id]) => { db.sessions = db.sessions.filter((s) => s.id !== Number(id)); return {}; }],
++  ["POST", /^\/sessions\/(\d+)\/sets$/, ([id], body) => {
++    const set = { id: (db.next += 1), weight: null, reps: null, rir: null, rpe: null, notes: null, side: null, durationSec: null, drops: null, ...clean(body) };
++    const s = find(id);
++    for (const x of s.sets) if (x.order >= set.order && s.sets.some((y) => y.order === set.order)) x.order += 1;
++    s.sets.push(set);
++    return { set };
++  }],
++  ["PATCH", /^\/sessions\/sets\/(\d+)$/, ([id], body) => ({ set: Object.assign(db.sessions.flatMap((s) => s.sets).find((x) => x.id === Number(id)), clean(body)) })],
++  ["DELETE", /^\/sessions\/sets\/(\d+)$/, ([id]) => { for (const s of db.sessions) s.sets = s.sets.filter((x) => x.id !== Number(id)); return {}; }],
++  ["POST", /^\/sessions\/(\d+)\/exercises$/, ([id], body) => {
++    const s = find(id);
++    const se = { id: (db.next += 1), order: s.sessionExercises.length + 1, exerciseId: null, userExerciseId: null, notes: null, plan: null, workoutSessionId: s.id, ...body };
++    s.sessionExercises.push(se);
++    return { sessionExercise: se };
++  }],
++  ["PATCH", /^\/sessions\/(\d+)\/exercises\/(\d+)$/, ([id, eid], body) => ({ sessionExercise: Object.assign(find(id).sessionExercises.find((e) => e.id === Number(eid)), body) })],
++  ["DELETE", /^\/sessions\/exercises\/(\d+)$/, ([id]) => { for (const s of db.sessions) { s.sets = s.sets.filter((x) => x.sessionExerciseId !== Number(id)); s.sessionExercises = s.sessionExercises.filter((e) => e.id !== Number(id)); } return {}; }],
++  ["POST", /^\/exercises\/resolve$/, (_, body) => ({ results: body.names.map(resolved) })],
++  ["GET", /^\/exercises\/search$/, (_, __, q) => ({ ...analytics.searchCatalog(analytics.loadCatalog(), new Map(), q.get("q"), { limit: Number(q.get("limit")) || 10 }) })],
++  ["GET", /^\/exercises\/similar$/, (_, __, q) => ({ similar: similar.similarLift(analytics.loadCatalog(), q.get("name")), existing: null })],
++  ["GET", /^\/exercises\/muscles$/, () => ({ muscles: muscles() })],
++  ["GET", /^\/exercises\/custom$/, () => ({ exercises: [] })],
++  ["GET", /^\/analytics\/summary$/, (_, __, q) => {
++    const [from, to] = [new Date(q.get("from")), new Date(q.get("to"))];
++    const all = enriched();
++    const sum = analytics.buildSummary(all.filter((s) => s.performedAt >= from && s.performedAt <= to), { from, to, planLookup: {}, userExercises: [], allTimeEnrichedSets: all });
++    return { ...sum, meta: { ...sum.meta, scope: q.get("scope") || "all", blockWorkouts: 0 } };
++  }],
++  ["GET", /^\/analytics\/exercises$/, () => ({ exercises: analytics.buildExerciseIndex(enriched()) })],
++  ["GET", /^\/analytics\/exercise$/, (_, __, q) => analytics.buildExerciseDetail(enriched(), { exerciseId: q.get("exerciseId"), from: new Date(q.get("from")), to: new Date(q.get("to")) })],
++  ["GET", /^\/analytics\/block-runs$/, () => ({ runs: [] })],
++  ["GET", /^\/block-runs\/active$/, () => ({ run: null })],
++  ["GET", /^\/block-runs\/left-off$/, () => ({ leftOff: null })],
++  ["GET", /^\/block-templates\/mine$/, () => ({ blockTemplates: [] })],
++  ["GET", /^\/templates\/mine$/, () => ({ templates: [] })],
++  ["GET", /^\/ai\/consent$/, () => ({ enabled: false })],
++  ["GET", /^\/ai\/set-changes$/, () => ({ changes: [] })],
++  ["GET", /^\/coach\/status$/, () => ({ configured: false })],
++  ["GET", /^\/coach\/old-chats$/, () => ({ chats: [] })],
++];
++
++export async function http(path, { method = "GET", body } = {}) {
++  await new Promise((r) => setTimeout(r, 60));
++  const [p, q] = path.split("?");
++  for (const [m, re, answer] of ROUTES) {
++    const hit = m === method && p.match(re);
++    if (!hit) continue;
++    const out = answer(hit.slice(1).filter((x) => x != null), body ?? {}, new URLSearchParams(q || ""));
++    if (out) return structuredClone(out);
+   }
++  if (method === "GET") console.warn("preview has no answer for", path);
++  throw new ApiError("This part isn't in the preview.", { status: 404 });
+ }
+-
+-export async function http(
+-  path,
+-  { method = "GET", body, headers, credentials = "include", signal } = {}
+-) {
+-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+-  const url = `${normalizedBaseUrl}${normalizedPath}`;
+-
+-  const token = readAuthToken();
+-
+-  const res = await fetch(url, {
+-    method,
+-    credentials,
+-    signal,
+-    headers: {
+-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+-      ...(headers || {}),
+-    },
+-    body: body !== undefined ? JSON.stringify(body) : undefined,
+-  });
+-
+-  const data = await readJsonSafely(res);
+-
+-  if (!res.ok) {
+-    if (res.status === 413) {
+-      throw payloadTooLargeError(data);
+-    }
+-
+-    const skipGlobalUnauthorized =
+-      res.status === 401 && method === "GET" && path === "/auth/me";
+-
+-    if (res.status === 401 && typeof window !== "undefined") {
+-      let retryToken = null;
+-      try {
+-        const t = window.localStorage.getItem("authToken");
+-        retryToken = t && t.trim() ? t.trim() : null;
+-      } catch {
+-        retryToken = null;
+-      }
+-
+-      if (retryToken) {
+-        const resRetry = await fetch(url, {
+-          method,
+-          credentials,
+-          signal,
+-          headers: {
+-            ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+-            Authorization: `Bearer ${retryToken}`,
+-            ...(headers || {}),
+-          },
+-          body: body !== undefined ? JSON.stringify(body) : undefined,
+-        });
+-        const dataRetry = await readJsonSafely(resRetry);
+-        if (resRetry.ok) {
+-          return dataRetry;
+-        }
+-        if (resRetry.status === 413) {
+-          throw payloadTooLargeError(dataRetry);
+-        }
+-        if (resRetry.status === 401) {
+-          if (!skipGlobalUnauthorized) {
+-            window.dispatchEvent(new Event("auth:unauthorized"));
+-          }
+-          const messageRetry =
+-            (dataRetry && dataRetry.error) ||
+-            `Request failed (${resRetry.status} ${resRetry.statusText})`;
+-          throw new ApiError(messageRetry, {
+-            status: resRetry.status,
+-            body: dataRetry,
+-          });
+-        }
+-        const messageRetry =
+-          (dataRetry && dataRetry.error) ||
+-          `Request failed (${resRetry.status} ${resRetry.statusText})`;
+-        throw new ApiError(messageRetry, {
+-          status: resRetry.status,
+-          body: dataRetry,
+-        });
+-      }
+-
+-      if (!skipGlobalUnauthorized) {
+-        window.dispatchEvent(new Event("auth:unauthorized"));
+-      }
+-    }
+-
+-    const message =
+-      (data && data.error) || `Request failed (${res.status} ${res.statusText})`;
+-    throw new ApiError(message, { status: res.status, body: data });
+-  }
+-
+-  return data;
+-}
+-
+diff --git a/client/src/components/analytics/DropsHistory.jsx b/client/src/components/analytics/DropsHistory.jsx
+new file mode 100644
+index 0000000..eadc35e
+--- /dev/null
++++ b/client/src/components/analytics/DropsHistory.jsx
+@@ -0,0 +1,127 @@
++import { useEffect, useRef, useState } from "react";
++import "../../styles/analytics-lifts.css";
++import "../../styles/drop-sets.css";
++import { niceTicks, plotRange } from "../../lib/blockPlot.js";
++import { dropsVerdict, stepScore } from "../../lib/dropSets.js";
++import { formatRepsValue } from "../../lib/repsDisplay.js";
++import { plainWeight } from "../../lib/weightDisplay.js";
++
++const PAD = { top: 12, right: 52, bottom: 22, left: 40 };
++const SHADES = ["100%", "74%", "54%", "40%"]; // one colour, lighter as the weight goes down
++const shade = (i) => SHADES[Math.min(i, SHADES.length - 1)];
++const shortDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
++
++/**
++ * Drop sets against drop sets: a line for each step (start, drop 1, drop 2), so
++ * more weight or more reps on any of them shows.
++ *
++ * @param {{ date: string, total: number, steps: { weight: number, reps: number }[] }[]} props.days server analytics/dropSets.js
++ * @param {{ from: number, to: number }} [props.span] the dates on screen; left out = the days' own
++ */
++export function DropsHistory({ name, days, span, height: H = 230 }) {
++  const hostRef = useRef(null);
++  const [W, setW] = useState(0);
++  const [picked, setPicked] = useState(null);
++
++  useEffect(() => {
++    const host = hostRef.current;
++    if (!host) return undefined;
++    setW(host.clientWidth);
++    if (typeof ResizeObserver === "undefined") return undefined;
++    const ro = new ResizeObserver(([entry]) => setW(Math.round(entry.contentRect.width)));
++    ro.observe(host);
++    return () => ro.disconnect();
++  }, []);
++
++  const n = days.length;
++  const at = days.map((d) => new Date(d.date).getTime());
++  const from = span?.from ?? at[0];
++  const to = span?.to ?? at[n - 1];
++  const shown = Math.min(picked ?? n - 1, n - 1);
++  const verdict = dropsVerdict(days);
++
++  const plotW = Math.max(1, W - PAD.left - PAD.right);
++  const x = at.map((v) => PAD.left + 6 + (to > from ? (v - from) / (to - from) : 0.5) * (plotW - 12));
++  const { min, max } = plotRange(days.flatMap((d) => d.steps.map(stepScore)));
++  const y = (v) => PAD.top + (1 - (v - min) / (max - min)) * (H - PAD.bottom - PAD.top);
++  const longest = Math.max(...days.map((d) => d.steps.length));
++  const lines = Array.from({ length: longest }, (_, k) =>
++    days.flatMap((d, i) => (d.steps[k] ? [{ i, x: x[i], y: y(stepScore(d.steps[k])) }] : []))
++  );
++
++  function nearest(clientX) {
++    const px = clientX - hostRef.current.getBoundingClientRect().left;
++    let best = 0;
++    for (let i = 1; i < n; i += 1) if (Math.abs(x[i] - px) < Math.abs(x[best] - px)) best = i;
++    setPicked(best);
++  }
++
++  function onKeyDown(e) {
++    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
++    if (!step) return;
++    e.preventDefault();
++    setPicked(Math.min(n - 1, Math.max(0, shown + step)));
++  }
++
++  return (
++    <div className="sides">
++      <p className="sides__verdict">
++        <b>{verdict.text}</b>
++        <span>{verdict.was}</span>
++      </p>
++      <p className="bv-said" aria-live="polite">
++        <b>{shortDate(at[shown])}</b>
++        <span>
++          <em>{days[shown].steps.map((s) => `${plainWeight(s.weight)} × ${formatRepsValue(s.reps)}`).join(", ")}</em>
++        </span>
++      </p>
++      <div
++        ref={hostRef}
++        className="sides__plot"
++        style={{ height: H }}
++        tabIndex={0}
++        role="group"
++        data-no-tab-swipe=""
++        aria-label={`${name}, drop sets. ${verdict.text} ${verdict.was}. ${n} workouts. Arrow keys read each one.`}
++        onKeyDown={onKeyDown}
++        onPointerMove={(e) => nearest(e.clientX)}
++        onPointerDown={(e) => nearest(e.clientX)}
++      >
++        {W > 0 ? (
++          <svg width={W} height={H} aria-hidden="true">
++            {niceTicks(min, max).map((v) => (
++              <g key={v}>
++                <line className="line-history__grid" x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} />
++                <text className="line-history__axis" x={PAD.left - 8} y={y(v) + 4} textAnchor="end">
++                  {plainWeight(v)}
++                </text>
++              </g>
++            ))}
++            <line className="line-history__cross" x1={x[shown]} x2={x[shown]} y1={PAD.top} y2={H - PAD.bottom} />
++            <g className="sides__lines">
++              {lines.map((line, k) => (
++                <g key={k} className="drops-graph__step" style={{ "--shade": shade(k) }}>
++                  <polyline points={line.map((p) => `${p.x},${p.y}`).join(" ")} />
++                  {line.map((p) => (
++                    <circle key={p.i} cx={p.x} cy={p.y} r={p.i === shown ? 5 : 3.5} />
++                  ))}
++                  <text className="line-history__axis" x={W - PAD.right + 8} y={line.at(-1).y + 4}>
++                    {k === 0 ? "start" : `drop ${k}`}
++                  </text>
++                </g>
++              ))}
++            </g>
++            <text className="line-history__axis" x={PAD.left} y={H - 5}>
++              {shortDate(from)}
++            </text>
++            {to > from ? (
++              <text className="line-history__axis" x={W - PAD.right} y={H - 5} textAnchor="end">
++                {span ? "today" : shortDate(to)}
++              </text>
++            ) : null}
++          </svg>
++        ) : null}
++      </div>
++    </div>
++  );
++}
+diff --git a/client/src/components/analytics/LiftPage.jsx b/client/src/components/analytics/LiftPage.jsx
+index b67d515..d7d710c 100644
+--- a/client/src/components/analytics/LiftPage.jsx
++++ b/client/src/components/analytics/LiftPage.jsx
+@@ -14,6 +14,7 @@ import { HowCalculatedButton } from "./HowCalculatedButton.jsx";
+ import { GainNumber } from "./LiftNumbers.jsx";
+ import { LiftRecords } from "./LiftRecords.jsx";
+ import { LineHistoryChart } from "./LineHistoryChart.jsx";
++import { DropsHistory } from "./DropsHistory.jsx";
+ import { SidesHistory } from "./SidesHistory.jsx";
+ 
+ const HOW_REP_MAXES =
+@@ -26,9 +27,13 @@ const HOW_E1RM =
+ const HOW_SIDES =
+   "Each side's best 1RM guess (Epley) in each workout. The percent is how much stronger one side is than the other. Under 5% counts as balanced: that is a rep or a small plate. It needs 3 workouts with both sides.";
+ 
++const HOW_DROPS =
++  "A line for each step of your heaviest drop set in each workout: weight and reps together, as a 1RM guess. The percent compares your newest with your first, step by step, on the steps both have. It needs 3 workouts with one. The lighter steps never touch your top set, records or 1RM guess.";
++
+ const GRAPHS = [
+   { value: "top", label: "Top set" },
+   { value: "sides", label: "Left and right" },
++  { value: "drops", label: "Drop sets" },
+ ];
+ 
+ const HOW_BY_SIDE =
+@@ -140,6 +145,9 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
+   const sideDays = detail?.sides ?? [];
+   const sideFrom = rangeEnd - weeks * 7 * 864e5;
+   const sidesInRange = sideDays.filter((d) => new Date(d.date).getTime() >= sideFrom);
++  const dropDays = detail?.dropSets ?? [];
++  const dropsInRange = dropDays.filter((d) => new Date(d.date).getTime() >= sideFrom);
++  const graphs = GRAPHS.filter((g) => ({ top: true, sides: sideDays.length > 0, drops: dropDays.length > 0 })[g.value]);
+   const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
+   const guessGraph = (
+     <LineHistoryChart
+@@ -181,7 +189,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
+       all time <HowCalculatedButton title="1RM guess" copy={HOW_E1RM} />
+     </>
+   );
+-  const whichGraph = sideDays.length ? (
++  const whichGraph = graphs.length > 1 ? (
+     <div className="lp__which">
+       <ChartTableToggle
+         value={graph}
+@@ -190,8 +198,13 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
+           setGraph(v);
+         }}
+         cardName={name}
+-        options={GRAPHS}
++        options={graphs}
+       />
++      {graph === "drops" ? (
++        <span>
++          1RM guess, {dropsInRange.length ? `last ${weeks} weeks` : "all time"} <HowCalculatedButton title="Drop sets" copy={HOW_DROPS} />
++        </span>
++      ) : null}
+       {graph === "sides" ? (
+         <span>
+           1RM guess, {sidesInRange.length ? `last ${weeks} weeks` : "all time"} <HowCalculatedButton title="Left and right" copy={HOW_SIDES} />
+@@ -223,6 +236,16 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
+           />
+           {whichGraph}
+         </>
++      ) : graph === "drops" && dropDays.length ? (
++        <>
++          <DropsHistory
++            name={name}
++            days={dropsInRange.length ? dropsInRange : dropDays}
++            span={dropsInRange.length ? { from: sideFrom, to: rangeEnd } : undefined}
++            height={window.innerHeight < 720 ? 184 : 230}
++          />
++          {whichGraph}
++        </>
+       ) : inRange.length || guesses.length ? (
+         <>
+           <div className={`lp__graph${grown ? " is-grown" : ""}`} data-vt="graph">
+diff --git a/client/src/components/prefs/TrainingPrefsForm.jsx b/client/src/components/prefs/TrainingPrefsForm.jsx
+index 93b88c3..520d14c 100644
+--- a/client/src/components/prefs/TrainingPrefsForm.jsx
++++ b/client/src/components/prefs/TrainingPrefsForm.jsx
+@@ -125,6 +125,12 @@ export function TrainingPrefsForm({ variant = "page", effortNote, layout = null
+           checked={prefs.mirrorLast}
+           onChange={(on) => setTrainingPref("mirrorLast", on)}
+         />
++        <PrefSwitch
++          label="Drop sets"
++          helper="Puts a drop set button on every exercise. It acts on the set you are on."
++          checked={prefs.dropSets}
++          onChange={(on) => setTrainingPref("dropSets", on)}
++        />
+       </Group>
+ 
+       <Group variant={variant} title="Rest timer">
+diff --git a/client/src/components/prefs/TrainingPrefsStrip.jsx b/client/src/components/prefs/TrainingPrefsStrip.jsx
+index e8279f5..148efb8 100644
+--- a/client/src/components/prefs/TrainingPrefsStrip.jsx
++++ b/client/src/components/prefs/TrainingPrefsStrip.jsx
+@@ -60,8 +60,10 @@ export function TrainingPrefsStrip({ effortSignal, effortNote, edit = true, onEd
+           className={`training-prefs-chip${prefs.useExerciseNotes ? " training-prefs-chip--lit" : ""}`}
+           aria-pressed={prefs.useExerciseNotes}
+           onClick={() => setTrainingPref("useExerciseNotes", !prefs.useExerciseNotes)}
++          aria-label="Exercise notes"
+         >
+-          Exercise notes
++          <span className="chip-wide">Exercise notes</span>
++          <span className="chip-narrow">Notes</span>
+         </button>
+         <button
+           type="button"
+@@ -71,6 +73,16 @@ export function TrainingPrefsStrip({ effortSignal, effortNote, edit = true, onEd
+         >
+           Repeat last
+         </button>
++        {timer ? (
++          <button
++            type="button"
++            className={`training-prefs-chip${prefs.dropSets ? " training-prefs-chip--lit" : ""}`}
++            aria-pressed={prefs.dropSets}
++            onClick={() => setTrainingPref("dropSets", !prefs.dropSets)}
++          >
++            Drop sets
++          </button>
++        ) : null}
+         {timer ? (
+           <button
+             type="button"
+diff --git a/client/src/components/whatsnew/WhatsNewGate.jsx b/client/src/components/whatsnew/WhatsNewGate.jsx
+index 3be99c2..cebc422 100644
+--- a/client/src/components/whatsnew/WhatsNewGate.jsx
++++ b/client/src/components/whatsnew/WhatsNewGate.jsx
+@@ -1,75 +1,2 @@
+-import { useEffect, useState } from "react";
+-import { useLocation } from "react-router-dom";
+-import { useAuth } from "../../context/AuthContext.jsx";
+-import { useTheme } from "../../context/ThemeContext.jsx";
+-import { LATEST_RELEASE } from "../../data/whatsNew.js";
+-import { loadLastSeenRelease, saveLastSeenRelease } from "../../lib/whatsNewStorage.js";
+-import { sendLeftoverSlop } from "../../lib/slopDraft.js";
+-import { isProdEnv } from "../../lib/appEnv.js";
+-import { setWhatsNewTour, useWhatsNewTour } from "../../lib/whatsNewTour.js";
+-import { useCrownInPlay } from "../motion/crownIntroStore.js";
+-import { SlopSun } from "./SlopSun.jsx";
+-import { UpdateHello } from "./UpdateHello.jsx";
+-import { WhatsNewModal } from "./WhatsNewModal.jsx";
+-
+-/* Never over someone who is lifting. */
+-const LOGGING = /^\/(log-workout|sessions\/.+)/;
+-
+-/**
+- * Shows What's New once per device per release: only in prod (never staging
+- * or local dev), only when logged in, and only while the latest release id
+- * differs from the stored last-seen id. A release with a `hello` opens with
+- * that message above the bullets (UpdateHello.jsx), any other as the bullets. Closing it, by any way out, marks the release seen. It waits for a
+- * loader crown still in someone's hand, and for a workout page to be left. The
+- * card also opens when the What's New page asks (lib/whatsNewTour.js), on any
+- * environment.
+- * With a `hello`, the sunshine is on every page, on any environment: press it
+- * for the slop meter (SlopSun.jsx). It took the place of the tour, its ghost
+- * and its restart button (Seth, Dec 26); those files are not used any more.
+- * Scores that could not be sent earlier go out from here.
+- */
+-export function WhatsNewGate() {
+-  const { currentUser } = useAuth();
+-  const { theme } = useTheme();
+-  const userId = currentUser?.id;
+-  const crownInPlay = useCrownInPlay();
+-  const { pathname } = useLocation();
+-  const helloOpen = useWhatsNewTour();
+-  const [calling, setCalling] = useState(false);
+-  const [lastSeen, setLastSeen] = useState(() => loadLastSeenRelease());
+-
+-  const due = isProdEnv() && Boolean(LATEST_RELEASE) && lastSeen !== LATEST_RELEASE.id;
+-  useEffect(() => {
+-    if (userId) sendLeftoverSlop(userId, theme);
+-  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps -- not again on a theme change
+-
+-  const popUp = due && Boolean(userId) && !crownInPlay && !LOGGING.test(pathname);
+-  const hasHello = Boolean(LATEST_RELEASE?.hello);
+-  useEffect(() => {
+-    if (popUp && hasHello) setWhatsNewTour(true);
+-  }, [popUp, hasHello]);
+-  useEffect(() => {
+-    if (!userId) setWhatsNewTour(false);
+-  }, [userId]);
+-
+-  if (!currentUser) return null;
+-
+-  const dismiss = () => {
+-    setWhatsNewTour(false);
+-    setCalling(true);
+-    if (!isProdEnv()) return;
+-    saveLastSeenRelease(LATEST_RELEASE.id);
+-    setLastSeen(LATEST_RELEASE.id);
+-  };
+-
+-  if (hasHello) {
+-    if (crownInPlay) return null;
+-    return (
+-      <>
+-        <SlopSun key={userId} userId={userId} releaseId={LATEST_RELEASE.id} calling={calling} onAnswer={() => setCalling(false)} />
+-        {helloOpen ? <UpdateHello release={LATEST_RELEASE} onClose={dismiss} /> : null}
+-      </>
+-    );
+-  }
+-  return popUp ? <WhatsNewModal release={LATEST_RELEASE} onDismiss={dismiss} /> : null;
+-}
++/* PREVIEW ONLY: no pop-up and no sunshine here. */
++export const WhatsNewGate = () => null;
+diff --git a/client/src/components/workout/CompletedSessionSummary.jsx b/client/src/components/workout/CompletedSessionSummary.jsx
+index ef7b576..6e8f58f 100644
+--- a/client/src/components/workout/CompletedSessionSummary.jsx
++++ b/client/src/components/workout/CompletedSessionSummary.jsx
+@@ -1,4 +1,6 @@
+-import { useMemo } from "react";
++import { Fragment, useMemo } from "react";
++import "../../styles/drop-sets.css";
++import { dropsLifted, realDrops } from "../../lib/dropSets.js";
+ import { formatEffort } from "../../lib/effortDisplay.js";
+ import { formatRepsValue } from "../../lib/repsDisplay.js";
+ import { formatWeight } from "../../lib/weightDisplay.js";
+@@ -102,7 +104,7 @@ export function CompletedSessionSummary({
+     let reps = 0;
+     for (const s of allSets) {
+       // Volume stays strength-only - timed sets (reps null) add nothing.
+-      if (s.weight != null && s.reps != null) volume += Number(s.weight) * Number(s.reps);
++      if (s.weight != null && s.reps != null) volume += Number(s.weight) * Number(s.reps) + dropsLifted(s);
+       if (s.reps != null) reps += Number(s.reps);
+     }
+     return {
+@@ -177,7 +179,7 @@ export function CompletedSessionSummary({
+           const seenPR = new Set();
+           const exerciseVolume = sets.reduce(
+             (sum, s) =>
+-              s.weight != null && s.reps != null ? sum + Number(s.weight) * Number(s.reps) : sum,
++              s.weight != null && s.reps != null ? sum + Number(s.weight) * Number(s.reps) + dropsLifted(s) : sum,
+             0
+           );
+           return (
+@@ -236,7 +238,8 @@ export function CompletedSessionSummary({
+                       const timed = s.durationSec != null;
+                       const timedLabel = timed ? formatTimedSetRow(s, weightUnit) : null;
+                       return (
+-                        <tr key={s.id} className={pr ? "session-summary__set--pr" : undefined}>
++                        <Fragment key={s.id}>
++                        <tr className={pr ? "session-summary__set--pr" : undefined}>
+                           <td className="session-summary__col-set">
+                             <span className="session-summary__set-no">{i + 1}</span>
+                             {pr ? (
+@@ -273,6 +276,14 @@ export function CompletedSessionSummary({
+                             </td>
+                           ) : null}
+                         </tr>
++                        {realDrops(s.drops).map((d, k) => (
++                          <tr key={k} className="drop-line">
++                            <td className="session-summary__col-set">drop {k + 1}</td>
++                            <td className="session-summary__num">{formatWeight(d.weight, weightUnit)}</td>
++                            <td className="session-summary__num">{formatRepsValue(d.reps)}</td>
++                          </tr>
++                        ))}
++                        </Fragment>
+                       );
+                     })}
+                   </tbody>
+diff --git a/client/src/components/workout/DropSet.jsx b/client/src/components/workout/DropSet.jsx
+new file mode 100644
+index 0000000..6e85985
+--- /dev/null
++++ b/client/src/components/workout/DropSet.jsx
+@@ -0,0 +1,92 @@
++import "../../styles/drop-sets.css";
++import { GlyphIcon } from "../GlyphIcon.jsx";
++import { dropGain, lifted, realDrops, stepsOf } from "../../lib/dropSets.js";
++import { formatRepsValue } from "../../lib/repsDisplay.js";
++import { formatWeight, plainWeight } from "../../lib/weightDisplay.js";
++
++/** The button on top of an exercise. The number is the set it will act on. */
++export function DropSetButton({ setLabel, open, on, disabled, onClick }) {
++  return (
++    <button
++      type="button"
++      className={`drop-btn${open ? " is-open" : ""}`}
++      aria-pressed={open}
++      aria-label={open ? `End the drop set, set ${setLabel}` : on ? `Edit the drop set, set ${setLabel}` : `Make set ${setLabel} a drop set`}
++      disabled={disabled}
++      onClick={onClick}
++    >
++      <svg viewBox="0 0 18 18" aria-hidden="true">
++        <path d="M1 2h4v14H1zM7 7h4v9H7zM13 12h4v4h-4z" />
++      </svg>
++      <b>{setLabel}</b>
++    </button>
++  );
++}
++
++/** A finished drop set: its steps as a staircase, and how it did against last time's. */
++export function DropSteps({ set, last }) {
++  const steps = stepsOf(set);
++  const most = Math.max(...steps.map((s) => s.weight));
++  const gain = last ? Math.round(dropGain(steps, stepsOf(last)) ?? 0) : null;
++  return (
++    <div className="drop-steps">
++      <ol>
++        {steps.map((s, i) => (
++          <li key={i} style={{ "--w": s.weight / most, "--row": i }}>
++            {plainWeight(s.weight)} × {formatRepsValue(s.reps)}
++          </li>
++        ))}
++      </ol>
++      <p>
++        <b>{formatWeight(lifted(steps))}</b> lifted
++        {gain != null ? <span>{gain === 0 ? "same as last drop set" : `${Math.abs(gain)}% ${gain > 0 ? "better" : "under"} ${gain > 0 ? "than " : ""}last drop set`}</span> : null}
++      </p>
++    </div>
++  );
++}
++
++/** The lighter steps of the set being logged, under its own weight and reps. */
++export function DropRows({ rows, last, ready, onChange, onAdd, onRemove, onEnd }) {
++  const lastDrops = realDrops(last?.drops);
++  return (
++    <div className="drop-rows">
++      {rows.map((row, i) => {
++        const field = (key, label, hint) => (
++          <label className="session-set-field session-set-field--primary">
++            <span className="session-set-field-label">{label}</span>
++            <input
++              type="number"
++              inputMode="decimal"
++              min="0"
++              step={key === "weight" ? "0.01" : "1"}
++              value={row[key]}
++              data-drop-field={`${row.id}-${key}`}
++              aria-label={`Drop ${i + 1}, ${label.toLowerCase()}`}
++              placeholder={hint}
++              onWheel={(e) => e.currentTarget.blur()}
++              onChange={(e) => onChange(row.id, { [key]: e.target.value })}
++            />
++          </label>
++        );
++        return (
++          <div className="drop-row" key={row.id}>
++            <span className="drop-row__name">Drop {i + 1}</span>
++            {field("weight", "Weight", "")}
++            {field("reps", "Reps", lastDrops[i] ? String(lastDrops[i].reps) : "")}
++            <button type="button" className="drop-row__x" aria-label={`Remove drop ${i + 1}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onRemove(row.id)}>
++              <GlyphIcon name="close" size={18} />
++            </button>
++          </div>
++        );
++      })}
++      <div className="drop-rows__foot">
++        <button type="button" className="btn btn-secondary" disabled={!ready} onClick={onAdd}>
++          + Add drop
++        </button>
++        <button type="button" className="btn" onClick={onEnd}>
++          End drop set
++        </button>
++      </div>
++    </div>
++  );
++}
+diff --git a/client/src/lib/dropSets.js b/client/src/lib/dropSets.js
+new file mode 100644
+index 0000000..1411890
+--- /dev/null
++++ b/client/src/lib/dropSets.js
+@@ -0,0 +1,60 @@
++/* A drop set is one set: its row holds what you started with, `drops` the lighter steps after it. */
++
++const filled = (v) => Number(v) > 0;
++
++/** The steps that count: weight and reps both in. */
++export function realDrops(drops) {
++  return (Array.isArray(drops) ? drops : [])
++    .filter((d) => filled(d?.weight) && filled(d?.reps))
++    .map((d) => ({ weight: Number(d.weight), reps: Number(d.reps) }));
++}
++
++export const isDropSet = (set) => realDrops(set?.drops).length > 0;
++
++/** Start and drops of a logged set, in order. */
++export const stepsOf = (set) => [{ weight: Number(set.weight), reps: Number(set.reps) }, ...realDrops(set.drops)];
++
++export const lifted = (steps) => steps.reduce((sum, s) => sum + s.weight * s.reps, 0);
++
++/** Weight the drops of a set add on top of its own. */
++export const dropsLifted = (set) => lifted(realDrops(set?.drops));
++
++/** What to put on next: last time's step when it is lighter, else about 20% off, rounded to what a stack has. */
++export function nextWeight(from, lastStep, unit = "lbs") {
++  const now = Number(from);
++  if (!(now > 0)) return "";
++  if (lastStep && lastStep.weight < now) return String(lastStep.weight);
++  const step = unit === "kg" ? 2.5 : 5;
++  return String(Math.max(step, Math.min(now - step, Math.round((now * 0.8) / step) * step)));
++}
++
++/** One number for a step's weight and reps together (Epley): 150 x 9 and 145 x 11 are about the same work. */
++export const stepScore = (s) => s.weight * (1 + s.reps / 30);
++
++/**
++ * Drop set against drop set, step by step (start with start, first drop with
++ * first drop), on the steps both have. Not by pounds lifted: going up in weight
++ * costs reps, and would read as getting weaker. Percent, or null when there is
++ * nothing to compare.
++ */
++export function dropGain(steps, before) {
++  const n = Math.min(steps?.length ?? 0, before?.length ?? 0);
++  if (n < 2) return null;
++  let sum = 0;
++  for (let i = 0; i < n; i += 1) sum += stepScore(steps[i]) / stepScore(before[i]) - 1;
++  return (sum / n) * 100;
++}
++
++const MIN_WORKOUTS = 3;
++
++/** One line over the graph. `days`: server analytics/dropSets.js, oldest first. */
++export function dropsVerdict(days) {
++  if (days.length < MIN_WORKOUTS) {
++    const left = MIN_WORKOUTS - days.length;
++    return { text: "Just started", was: `${left} more ${left === 1 ? "workout" : "workouts"} with one and you see a trend` };
++  }
++  const gain = Math.round(dropGain(days.at(-1).steps, days[0].steps) ?? 0);
++  const since = new Date(days[0].date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
++  if (Math.abs(gain) < 3) return { text: "Holding steady", was: `since ${since}` };
++  return { text: `${gain > 0 ? "Up" : "Down"} ${Math.abs(gain)}%`, was: `since ${since}` };
++}
+diff --git a/client/src/lib/sessionFacts.js b/client/src/lib/sessionFacts.js
+index 6e8a1c6..18efd07 100644
+--- a/client/src/lib/sessionFacts.js
++++ b/client/src/lib/sessionFacts.js
+@@ -1,3 +1,4 @@
++import { dropsLifted } from "./dropSets.js";
+ import { formatWeight } from "./weightDisplay.js";
+ 
+ /**
+@@ -21,7 +22,7 @@ export function sessionTonnage(session) {
+   const sets = Array.isArray(session?.sets) ? session.sets : [];
+   let total = 0;
+   for (const s of sets) {
+-    if (s?.weight != null && s?.reps != null) total += Number(s.weight) * Number(s.reps);
++    if (s?.weight != null && s?.reps != null) total += Number(s.weight) * Number(s.reps) + dropsLifted(s);
+   }
+   return total;
+ }
+diff --git a/client/src/lib/trainingPrefs.js b/client/src/lib/trainingPrefs.js
+index 6717af0..f3ec970 100644
+--- a/client/src/lib/trainingPrefs.js
++++ b/client/src/lib/trainingPrefs.js
+@@ -4,6 +4,7 @@ import { loadQuickWorkoutLogPrefs, saveQuickWorkoutLogPrefs } from "./quickWorko
+ import { loadWeightUnit, saveWeightUnit } from "./weightUnitPref.js";
+ 
+ const MIRROR_KEY = "workoutdb-mirror-last";
++const DROP_KEY = "workoutdb-drop-sets";
+ const REST_KEY = "workoutdb-rest-timer";
+ const PREF_EVENT = "workoutdb-training-prefs";
+ 
+@@ -24,6 +25,14 @@ function loadMirrorLast() {
+   }
+ }
+ 
++function loadDropSets() {
++  try {
++    return localStorage.getItem(DROP_KEY) === "true";
++  } catch {
++    return false;
++  }
++}
++
+ function loadRestTimer() {
+   try {
+     const raw = localStorage.getItem(REST_KEY);
+@@ -56,6 +65,7 @@ export function getTrainingPrefs() {
+     useExerciseNotes: loadUseExerciseNotes(),
+     useSetNotes: loadUseSetNotes(),
+     mirrorLast: loadMirrorLast(),
++    dropSets: loadDropSets(),
+     restTimer: loadRestTimer(),
+   };
+ }
+@@ -68,7 +78,7 @@ function notify() {
+   }
+ }
+ 
+-/** @param {"weightUnit"|"effortSignal"|"useExerciseNotes"|"useSetNotes"|"mirrorLast"|"restTimer"} name */
++/** @param {"weightUnit"|"effortSignal"|"useExerciseNotes"|"useSetNotes"|"mirrorLast"|"dropSets"|"restTimer"} name */
+ export function setTrainingPref(name, value) {
+   if (name === "weightUnit") {
+     if (value !== "lbs" && value !== "kg") return;
+@@ -82,10 +92,10 @@ export function setTrainingPref(name, value) {
+   } else if (name === "useSetNotes") {
+     if (typeof value !== "boolean") return;
+     saveQuickWorkoutLogPrefs({ useSetNotes: value });
+-  } else if (name === "mirrorLast") {
++  } else if (name === "mirrorLast" || name === "dropSets") {
+     if (typeof value !== "boolean") return;
+     try {
+-      localStorage.setItem(MIRROR_KEY, value ? "true" : "false");
++      localStorage.setItem(name === "dropSets" ? DROP_KEY : MIRROR_KEY, value ? "true" : "false");
+     } catch {
+       /* quota / private mode */
+     }
+diff --git a/client/src/main.jsx b/client/src/main.jsx
+index 4bfdc88..0f42372 100644
+--- a/client/src/main.jsx
++++ b/client/src/main.jsx
+@@ -1,6 +1,7 @@
+ import { StrictMode } from "react";
+ import { createRoot } from "react-dom/client";
+-import { BrowserRouter } from "react-router-dom";
++import { MemoryRouter } from "react-router-dom";
++import { PreviewNav } from "./preview/PreviewNav.jsx";
+ import "./index.css";
+ import "./styles/arena-skin.css";
+ import App from "./App.jsx";
+@@ -11,16 +12,17 @@ import { SessionLiveLoggingGuardProvider } from "./context/SessionLiveLoggingGua
+ 
+ createRoot(document.getElementById('root')).render(
+   <StrictMode>
+-    <BrowserRouter>
++    <MemoryRouter initialEntries={["/sessions/900"]}>
+       <SessionLiveLoggingGuardProvider>
+         <ThemeProvider>
+           <AuthProvider>
+             <ActiveSessionProvider>
+               <App />
++              <PreviewNav />
+             </ActiveSessionProvider>
+           </AuthProvider>
+         </ThemeProvider>
+       </SessionLiveLoggingGuardProvider>
+-    </BrowserRouter>
++    </MemoryRouter>
+   </StrictMode>,
+ )
+diff --git a/client/src/pages/ProfilePage.jsx b/client/src/pages/ProfilePage.jsx
+index 1054807..edf1132 100644
+--- a/client/src/pages/ProfilePage.jsx
++++ b/client/src/pages/ProfilePage.jsx
+@@ -8,7 +8,7 @@ import { canReviewFeedback } from "../lib/reviewerEmails.js";
+ import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
+ import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
+ import { LayoutMap } from "../components/board/LayoutMap.jsx";
+-import sunshine from "../assets/sunshine.webp";
++const sunshine = ""; // PREVIEW ONLY: the photo stays out
+ import { LATEST_RELEASE } from "../data/whatsNew.js";
+ import { useLayout } from "../lib/layoutPref.js";
+ import { setSunshineHidden, useSunshineHidden } from "../lib/sunshine.js";
+diff --git a/client/src/pages/SessionDetailPage.jsx b/client/src/pages/SessionDetailPage.jsx
+index 897ab0b..a953b05 100644
+--- a/client/src/pages/SessionDetailPage.jsx
++++ b/client/src/pages/SessionDetailPage.jsx
+@@ -52,9 +52,12 @@ import {
+ } from "../lib/quickSetSlots.js";
+ import { keyboardLooksOpen, restLeaveDecision } from "../lib/restLeave.js";
+ import { keyboardCap, nextKeyboardBaseline, readViewportReading, visibleBandFromReading } from "../lib/visibleBand.js";
+-import { restDurationFor, startRestRun } from "../lib/restTimer.js";
++import { clearRestRun, restDurationFor, startRestRun } from "../lib/restTimer.js";
++import { isDropSet, nextWeight, realDrops } from "../lib/dropSets.js";
++import { DropRows, DropSetButton, DropSteps } from "../components/workout/DropSet.jsx";
+ import { RestTimerBar } from "../components/workout/RestTimerBar.jsx";
+ import { loadWeightUnit } from "../lib/weightUnitPref.js";
++import { makeId } from "../lib/makeId.js";
+ import "../styles/training-prefs.css";
+ import "../styles/logger.css";
+ import "../styles/logger-motion.css";
+@@ -1096,6 +1099,8 @@ const SessionSetRow = memo(function SessionSetRow({
+   draftSlot = null,
+   /** When set, this row's plan is last time: ghost placeholders and the set-number button. */
+   lastTimeSetNumber = null,
++  /** This row is a drop set: { open, last, onEdit, rows(start) }. Absent on every other row. */
++  dropSet = null,
+ }) {
+   const rootRef = useRef(null);
+   const [draft, setDraft] = useState(() =>
+@@ -1507,6 +1512,9 @@ const SessionSetRow = memo(function SessionSetRow({
+     prevSyncedRef.current = synced;
+   }, [isDraft, synced]);
+ 
++  const dropOpen = Boolean(dropSet?.open);
++  /* Folded once it is done, unless it still has to be given an effort. */
++  const dropFolded = Boolean(dropSet && !dropOpen && !needsRirHighlight && !needsRpeHighlight);
+   const showNextCue = Boolean(!disabled && isNext && !coreLogged);
+   const shellClass = isDraft
+     ? ["session-set-row-card", corePartial ? "session-set-row-card--partial" : ""].filter(Boolean).join(" ")
+@@ -1519,6 +1527,7 @@ const SessionSetRow = memo(function SessionSetRow({
+       ]
+         .filter(Boolean)
+         .join(" ");
++  const cardClass = dropOpen ? `${shellClass} is-drop-open` : shellClass;
+ 
+   const statusBadge =
+     !isDraft && !disabled && coreLogged && synced ? (
+@@ -1589,8 +1598,9 @@ const SessionSetRow = memo(function SessionSetRow({
+       <WorkoutSetRowShell
+         label={setLabel}
+         headerExtra={
+-          isDraft && !showLastTimeButton ? null : (
++          isDraft && !showLastTimeButton && !dropSet ? null : (
+             <>
++              {dropSet ? <span className="drop-tag">Drop set</span> : null}
+               {showLastTimeButton ? (
+                 <span className="logger-last-time-cue">
+                   <AsPlannedControl
+@@ -1608,13 +1618,18 @@ const SessionSetRow = memo(function SessionSetRow({
+                   PR
+                 </span>
+               ) : null}
++              {dropFolded ? (
++                <button type="button" className="drop-edit" onClick={dropSet.onEdit}>
++                  Edit
++                </button>
++              ) : null}
+             </>
+           )
+         }
+         canRemove={!isDraft}
+         onRemove={isDraft ? undefined : () => onDeleteSet(set.id)}
+         disabled={isDraft ? false : disabled}
+-        className={shellClass}
++        className={cardClass}
+         removeButtonMode={isDraft || !disabled ? "icon" : "default"}
+       >
+         {showNextHint ? (
+@@ -1629,7 +1644,8 @@ const SessionSetRow = memo(function SessionSetRow({
+             <AsPlannedControl onFill={applyAsPlanned} disabled={disabled} />
+           </div>
+         ) : null}
+-        <div key="set-fields" className="session-set-field-groups">
++        {dropFolded ? <DropSteps set={set} last={dropSet.last} /> : null}
++        <div key="set-fields" className="session-set-field-groups" hidden={dropFolded || undefined}>
+           <div className="session-set-core-row grid-set-row" style={{ "--set-cols": 2 }}>
+             <label
+               className={[
+@@ -1780,7 +1796,9 @@ const SessionSetRow = memo(function SessionSetRow({
+           ) : null}
+         </div>
+ 
+-        {useSetNotes ? (
++        {dropOpen ? dropSet.rows({ weight: draft.weight, ready: coreLogged }) : null}
++
++        {useSetNotes && !dropFolded ? (
+           <label className="session-set-notes-field mt-2">
+             <span className="session-set-field-label session-set-field-label--secondary">Notes</span>
+             <input
+@@ -1854,6 +1872,12 @@ function SessionExerciseBlock({
+   lastPerformance = null,
+   /** Orders of every set in the workout: tells a deleted side from a set of another exercise. */
+   sessionOrders = null,
++  /** The drop set button is on (Setup, or the chip at the top). Sets that are one show either way. */
++  dropSets = false,
++  /** The last drop set of this lift, whatever set it was. */
++  lastDropSet = null,
++  /** (sessionExerciseId, "start" | "end" | "edit" | "close"): holds rest back between drops. */
++  onDropSet,
+ }) {
+   const [draftResumeVersion, setDraftResumeVersion] = useState(0);
+   const [draftTrackedStatus, setDraftTrackedStatus] = useState(null);
+@@ -1866,6 +1890,12 @@ function SessionExerciseBlock({
+   useEffect(() => saveRowChoices(sessionId, se.id, rowChoices), [sessionId, se.id, rowChoices]);
+   /** Rows held in place while focus is inside the set stack: { rows, bindings } or null. */
+   const [quickHold, setQuickHold] = useState(null);
++  /** The row you were last in: { key, setId }. What the drop set button acts on. */
++  const [at, setAt] = useState(null);
++  /** The drop set being logged: { key, setId, rows, ending, fresh } or null. */
++  const [drop, setDrop] = useState(null);
++  const dropSavedRef = useRef(null);
++  const addedRef = useRef(false);
+ 
+   useEffect(() => {
+     // eslint-disable-next-line react-hooks/set-state-in-effect -- a different exercise starts from its own defaults
+@@ -2084,6 +2114,9 @@ function SessionExerciseBlock({
+     const payload = side === "L" || side === "R" ? { ...draft, side, besideSetId } : draft;
+     const created = await onPromoteDraftSet(se.id, payload);
+     if (created?.id != null) {
++      const bind = (row) => (row && row.setId == null && row.key === slotKey ? { ...row, setId: created.id } : row);
++      setAt(bind);
++      setDrop(bind);
+       setQuickHold((hold) =>
+         hold ? { ...hold, bindings: new Map(hold.bindings).set(slotKey, created.id) } : hold
+       );
+@@ -2091,6 +2124,143 @@ function SessionExerciseBlock({
+     return created;
+   }
+ 
++  const slots = (quickModel?.rows ?? []).flatMap((row) => (row.type === "pair" ? row.sides : [row]));
++  const isRow = (slot, row) => row != null && (row.setId != null ? slot.setId === row.setId : slot.setId == null && slot.key === row.key);
++  const setOf = (slot) => (slot?.setId != null ? sortedSets.find((s) => s.id === slot.setId) ?? null : null);
++  const openSlot = drop ? slots.find((slot) => isRow(slot, drop)) ?? null : null;
++  /* The set you are on: the open one, the one you were last in, else the next empty one, else the last. */
++  const dropTarget =
++    openSlot ??
++    slots.find((slot) => isRow(slot, at)) ??
++    slots.find((slot) => !sessionSetHasCoreLogged(setOf(slot))) ??
++    slots.at(-1) ??
++    null;
++  const dropTargetLabel = dropTarget
++    ? `${dropTarget.pairOrdinal ?? dropTarget.ordinal ?? ""}${dropTarget.side ?? ""}`
++    : perSideMode
++      ? "1L"
++      : "1";
++
++  const saveDrops = (setId, rows) => {
++    const drops = realDrops(rows);
++    const key = JSON.stringify(drops);
++    if (setId == null || key === dropSavedRef.current) return;
++    dropSavedRef.current = key;
++    onUpdateSet(setId, { drops: drops.length ? drops : null });
++  };
++  const focusIn = (selector) => document.querySelector(selector)?.focus();
++  const newRow = (weight) => ({ id: makeId(), weight, reps: "" });
++
++  function addDrop(from, open) {
++    const rows = open.rows;
++    const blank = rows.find((r) => !(Number(r.reps) > 0));
++    if (blank) return focusIn(`[data-drop-field="${blank.id}-reps"]`);
++    const step = realDrops(lastDropSet?.drops)[rows.length] ?? null;
++    const row = newRow(nextWeight(rows.at(-1)?.weight ?? from, step, loadWeightUnit()));
++    flushSync(() => setDrop({ ...open, rows: [...rows, row] }));
++    return focusIn(`[data-drop-field="${row.id}-${row.weight ? "reps" : "weight"}"]`);
++  }
++
++  function openDrop(slot) {
++    const set = setOf(slot);
++    const rows = realDrops(set?.drops).map((d) => ({ id: makeId(), weight: String(d.weight), reps: String(d.reps) }));
++    const next = { key: slot.key, setId: slot.setId, rows, ending: false, fresh: rows.length === 0 };
++    dropSavedRef.current = JSON.stringify(realDrops(rows));
++    setAt({ key: slot.key, setId: slot.setId });
++    onActivateExercise?.();
++    onDropSet?.(se.id, next.fresh ? "start" : "edit");
++    if (next.fresh && sessionSetHasCoreLogged(set)) return addDrop(set.weight, next);
++    flushSync(() => setDrop(next));
++    if (next.fresh) focusIn(`[data-drop-exercise="${se.id}"] .is-drop-open input`);
++    return undefined;
++  }
++
++  function endDrop() {
++    if (!drop) return;
++    document.activeElement?.blur?.();
++    /* Its first weight and reps are still on their way: end it when they are in. */
++    const started = document.querySelector(`[data-drop-exercise="${se.id}"] .is-drop-open`);
++    const typed = [...(started?.querySelectorAll(".session-set-core-row input") ?? [])].every((el) => el.value !== "");
++    if (drop.setId == null && typed) {
++      setDrop({ ...drop, ending: true });
++      return;
++    }
++    closeDrop(drop);
++  }
++  function closeDrop(open) {
++    saveDrops(open.setId, open.rows);
++    const done = open.setId != null && realDrops(open.rows).length > 0;
++    if (done && open.fresh) sceneSignal("set");
++    const logged = sessionSetHasCoreLogged(sortedSets.find((s) => s.id === open.setId));
++    onDropSet?.(se.id, open.fresh && logged ? "end" : "close"); // also when it was undone: the set itself still earns a rest
++    setDrop(null);
++  }
++
++  const dropFlushRef = useRef(null);
++  useLayoutEffect(() => {
++    dropFlushRef.current = () => drop && saveDrops(drop.setId, drop.rows);
++  });
++  useEffect(() => registerLiveSetDraftFlush(() => dropFlushRef.current?.()), []);
++  useEffect(() => {
++    if (!drop || drop.setId == null) return undefined;
++    if (drop.ending) {
++      closeDrop(drop);
++      return undefined;
++    }
++    const t = setTimeout(() => dropFlushRef.current?.(), 700);
++    return () => clearTimeout(t);
++    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeDrop reads only what `drop` holds
++  }, [drop]);
++  /* Its set was deleted. */
++  const dropGone = drop != null && drop.setId != null && !sortedSets.some((s) => s.id === drop.setId);
++  useEffect(() => {
++    if (!dropGone) return;
++    // eslint-disable-next-line react-hooks/set-state-in-effect -- the set it was on is no longer there
++    setDrop(null);
++    onDropSet?.(se.id, "close");
++  }, [dropGone, onDropSet, se.id]);
++  /* "+ Add set": the new set is the one you are on. */
++  useEffect(() => {
++    if (!addedRef.current) return;
++    const forDrop = addedRef.current === "drop";
++    const newest = [...sortedSets].sort((a, b) => b.id - a.id)[0];
++    if (!newest) return;
++    addedRef.current = false;
++    const pair = (quickModel?.rows ?? []).find((row) => row.type === "pair" && row.sides.some((x) => x.setId === newest.id));
++    const row = { key: null, setId: pair?.sides[0]?.setId ?? newest.id };
++    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the set the button just made
++    setAt(row);
++    if (forDrop) queueMicrotask(() => openDrop(row));
++    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new set moves it
++  }, [sortedSets]);
++
++  const addSet = (then) => {
++    onActivateExercise?.();
++    addedRef.current = then;
++    onCreateSet(se.id, perSideMode ? { perSide: true } : undefined);
++  };
++
++  function dropPropFor(slot, set) {
++    const open = openSlot === slot;
++    if (!open && !isDropSet(set)) return null;
++    return {
++      open,
++      last: lastDropSet,
++      onEdit: () => openDrop(slot),
++      rows: ({ weight, ready }) => (
++        <DropRows
++          rows={drop.rows}
++          last={lastDropSet}
++          ready={ready}
++          onChange={(id, edit) => setDrop((d) => d && { ...d, rows: d.rows.map((r) => (r.id === id ? { ...r, ...edit } : r)) })}
++          onRemove={(id) => setDrop((d) => d && { ...d, rows: d.rows.filter((r) => r.id !== id) })}
++          onAdd={() => addDrop(weight, drop)}
++          onEnd={endDrop}
++        />
++      ),
++    };
++  }
++
+   function renderQuickSlot(slot, pair) {
+     const set = slot.setId != null ? sortedSets.find((s) => s.id === slot.setId) : null;
+     const ghost =
+@@ -2120,7 +2290,11 @@ function SessionExerciseBlock({
+           useRIR={useRIR}
+           useRPE={useRPE}
+           useSetNotes={useSetNotes}
+-          onInteractStart={onActivateExercise}
++          onInteractStart={() => {
++            setAt({ key: slot.key, setId: null });
++            onActivateExercise?.();
++          }}
++          dropSet={dropPropFor(slot, null)}
+           onPromoteDraft={(d) => promoteQuickSlot(slot.key, slot.side, d, besideSetId)}
+           onUpdateSet={onUpdateSet}
+           writesFrozenRef={writesFrozenRef}
+@@ -2147,7 +2321,15 @@ function SessionExerciseBlock({
+         useRPE={useRPE}
+         useSetNotes={useSetNotes || String(set.notes ?? "").trim() !== ""}
+         isNext={!isCompleted && nextIncompleteSetId != null && set.id === nextIncompleteSetId}
+-        onInteractStart={!writesFrozen ? onActivateExercise : undefined}
++        dropSet={dropPropFor(slot, set)}
++        onInteractStart={
++          !writesFrozen
++            ? () => {
++                setAt({ key: slot.key, setId: set.id });
++                onActivateExercise?.();
++              }
++            : undefined
++        }
+         onUpdateSet={onUpdateSet}
+         onDeleteSet={() => handleDeleteSet(set)}
+         hasPR={false}
+@@ -2159,7 +2341,7 @@ function SessionExerciseBlock({
+   }
+ 
+   return (
+-    <div className={blockClass}>
++    <div className={blockClass} data-drop-exercise={se.id}>
+       <div
+         className={
+           isLiveCollapsible
+@@ -2193,6 +2375,15 @@ function SessionExerciseBlock({
+             {trackedIndicator}
+             {headingSummary}
+           </div>
++          {dropSets && quickLive ? (
++            <DropSetButton
++              setLabel={dropTargetLabel}
++              open={drop != null}
++              on={isDropSet(setOf(dropTarget))}
++              disabled={writesFrozen}
++              onClick={() => (drop ? endDrop() : dropTarget ? openDrop(dropTarget) : addSet("drop"))}
++            />
++          ) : null}
+           {!isCompleted && onDeleteExercise ? (
+             <button
+               type="button"
+@@ -2637,10 +2828,7 @@ function SessionExerciseBlock({
+                   <button
+                     type="button"
+                     className="btn btn-secondary session-add-set-footer-btn"
+-                    onClick={() => {
+-                      onActivateExercise?.();
+-                      onCreateSet(se.id, perSideMode ? { perSide: true } : undefined);
+-                    }}
++                    onClick={() => addSet("add")}
+                     disabled={setCountBusy || writesFrozen}
+                   >
+                     + Add set
+@@ -2818,8 +3006,9 @@ export function SessionDetailPage() {
+ 
+   const [lastPerformanceById, setLastPerformanceById] = useState(() => new Map());
+   const mirrorLast = trainingPrefs.mirrorLast === true;
++  const wantsLast = mirrorLast || trainingPrefs.dropSets;
+   const mirrorExerciseKey =
+-    mirrorLast && session && !session.completedAt
++    wantsLast && session && !session.completedAt
+       ? orderedSessionExercises
+           .map((e) =>
+             [e.id, e.exerciseId ?? "", e.userExerciseId ?? "", e.exerciseName ?? ""].join(":")
+@@ -2828,7 +3017,7 @@ export function SessionDetailPage() {
+       : "";
+ 
+   useEffect(() => {
+-    if (!mirrorLast || session?.id == null || session.completedAt || !Number.isInteger(sessionId)) {
++    if (!wantsLast || session?.id == null || session.completedAt || !Number.isInteger(sessionId)) {
+       setLastPerformanceById((prev) => (prev.size === 0 ? prev : new Map()));
+       return;
+     }
+@@ -2849,7 +3038,25 @@ export function SessionDetailPage() {
+     return () => {
+       cancelled = true;
+     };
+-  }, [mirrorLast, session?.id, session?.completedAt, sessionId, mirrorExerciseKey]);
++  }, [wantsLast, session?.id, session?.completedAt, sessionId, mirrorExerciseKey]);
++
++  /* No rest between drops: it starts when the drop set ends. */
++  const droppingRef = useRef(new Set());
++  const onDropSet = useCallback(
++    (sessionExerciseId, what) => {
++      if (what === "start") {
++        droppingRef.current.add(sessionExerciseId);
++        clearRestRun(sessionId);
++        return;
++      }
++      droppingRef.current.delete(sessionExerciseId);
++      const rest = getTrainingPrefs().restTimer;
++      if (what !== "end" || !rest.enabled) return;
++      const name = sessionRef.current?.sessionExercises?.find((e) => e.id === sessionExerciseId)?.exerciseName;
++      startRestRun(sessionId, { durationSec: rest.seconds, exerciseName: String(name ?? "").trim() || "Exercise" });
++    },
++    [sessionId]
++  );
+ 
+   const nextIncompleteSetId = useMemo(() => {
+     if (!session || session.completedAt) return null;
+@@ -3328,6 +3535,7 @@ export function SessionDetailPage() {
+       const prefs = getTrainingPrefs();
+       if (!prefs.restTimer.enabled) return;
+       const set = (session.sets || []).find((s) => String(s.id) === String(id));
++      if (droppingRef.current.has(set?.sessionExerciseId)) return;
+       const names = new Map();
+       for (const se of session.sessionExercises || []) {
+         const n = String(se.exerciseName ?? "").trim();
+@@ -3965,6 +4173,7 @@ export function SessionDetailPage() {
+             rir: "rir" in apiSet ? apiSet.rir : nextSets[idx].rir,
+             notes: "notes" in apiSet ? apiSet.notes : nextSets[idx].notes,
+             side: "side" in apiSet ? apiSet.side : nextSets[idx].side,
++            drops: "drops" in apiSet ? apiSet.drops : nextSets[idx].drops,
+             durationSec:
+               "durationSec" in apiSet ? apiSet.durationSec : nextSets[idx].durationSec,
+           };
+@@ -4916,6 +5125,9 @@ export function SessionDetailPage() {
+                       lastPerformance={
+                         mirrorLast ? lastPerformanceById.get(se.id) ?? null : null
+                       }
++                      dropSets={trainingPrefs.dropSets}
++                      lastDropSet={(lastPerformanceById.get(se.id)?.sets ?? []).findLast(isDropSet) ?? null}
++                      onDropSet={onDropSet}
+                     />
+                   </div>
+                 );
+diff --git a/client/src/preview/PreviewNav.jsx b/client/src/preview/PreviewNav.jsx
+new file mode 100644
+index 0000000..34299b2
+--- /dev/null
++++ b/client/src/preview/PreviewNav.jsx
+@@ -0,0 +1,10 @@
++import { useEffect } from "react";
++import { useNavigate } from "react-router-dom";
++/* Lets the screenshot script move around: the preview has no address bar of its own. */
++export function PreviewNav() {
++  const navigate = useNavigate();
++  useEffect(() => {
++    window.__go = (to) => navigate(to);
++  }, [navigate]);
++  return null;
++}
+diff --git a/client/src/preview/seed.js b/client/src/preview/seed.js
+new file mode 100644
+index 0000000..b8e885b
+--- /dev/null
++++ b/client/src/preview/seed.js
+@@ -0,0 +1,56 @@
++/* Made-up training: one leg day a week, a drop set on the last Leg Extensions set since October. */
++const DAY = 864e5;
++const LIFTS = [
++  ["Hack Squat", "Hack_Squat"],
++  ["Leg Extensions", "Leg_Extensions"],
++  ["Single-Leg Curl", "Single-Leg_Curl"],
++];
++const s = (weight, reps, rir, extra) => ({ weight, reps, rir, ...extra });
++const legExt = [
++  [130, 12, null],
++  [130, 13, null],
++  [135, 11, [[110, 8], [85, 8]]],
++  [135, 12, [[110, 8], [85, 9]]],
++  [140, 10, [[110, 9], [90, 7]]],
++  [140, 11, [[110, 10], [90, 8]]],
++  [145, 10, [[115, 8], [90, 9]]],
++  [145, 11, [[115, 9], [90, 9]]],
++  [150, 10, [[120, 8], [95, 8]]],
++];
++
++export function seed() {
++  let id = 100;
++  const now = Date.now();
++  const sessions = legExt.map(([w, r, drops], i) => {
++    const at = new Date(now - (legExt.length - i) * 7 * DAY);
++    at.setHours(17, 20, 0, 0);
++    const sid = i + 1;
++    const session = {
++      id: sid, userId: "p", name: "Leg day", notes: null, workoutTemplateId: null, workoutTemplate: null, blockRunId: null, blockWeekOrder: null,
++      performedAt: at.toISOString(), startedAt: at.toISOString(), completedAt: new Date(+at + 52 * 6e4).toISOString(), reopenedAt: null,
++      sessionExercises: [], sets: [],
++    };
++    let order = 0;
++    const add = ([name, exerciseId], sets) => {
++      const se = { id: (id += 1), order: session.sessionExercises.length + 1, exerciseName: name, exerciseId, userExerciseId: null, notes: null, plan: null, workoutSessionId: sid };
++      session.sessionExercises.push(se);
++      for (const x of sets) session.sets.push({ id: (id += 1), order: (order += 1), rpe: null, notes: null, side: null, durationSec: null, drops: null, sessionExerciseId: se.id, ...x });
++    };
++    const squat = 270 + Math.floor(i / 2) * 10;
++    add(LIFTS[0], [s(squat, 9, 2), s(squat, 8, 1), s(squat, 8, 1)]);
++    add(LIFTS[1], [s(w, r + 1, 2), s(w, r, 1), s(w, r, 0, drops ? { drops: drops.map(([weight, reps]) => ({ weight, reps })) } : {})]);
++    const curl = 50 + Math.floor(i / 3) * 5;
++    add(LIFTS[2], [s(curl, 10, 1, { side: "L" }), s(curl, 11, 1, { side: "R" }), s(curl, 9, 1, { side: "L" }), s(curl, 10, 1, { side: "R" })]);
++    return session;
++  });
++  const start = new Date(now - 21 * 6e4).toISOString();
++  const live = {
++    ...sessions[0], id: 900, name: "Leg day", performedAt: start, startedAt: start, completedAt: null,
++    sessionExercises: LIFTS.map(([exerciseName, exerciseId], i) => ({ ...sessions[0].sessionExercises[i], id: 901 + i, exerciseName, exerciseId, workoutSessionId: 900 })),
++    sets: [
++      [901, 310, 9, 2], [901, 310, 8, 1], [901, 310, 8, 1],
++      [902, 150, 12, 2], [902, 150, 11, 1],
++    ].map(([sessionExerciseId, weight, reps, rir], i) => ({ id: 910 + i, order: i + 1, weight, reps, rir, rpe: null, notes: null, side: null, durationSec: null, drops: null, sessionExerciseId })),
++  };
++  return { next: 1000, sessions: [...sessions, live] };
++}
+diff --git a/client/src/styles/drop-sets.css b/client/src/styles/drop-sets.css
+new file mode 100644
+index 0000000..646eb15
+--- /dev/null
++++ b/client/src/styles/drop-sets.css
+@@ -0,0 +1,204 @@
++/* Drop sets: the button on an exercise, the open set, the folded one, and their graph. */
++.drop-btn {
++  position: relative;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 4px;
++  flex: 0 0 auto;
++  min-width: 48px;
++  height: 44px;
++  margin: 0;
++  padding: 0 6px;
++  border: 0;
++  border-radius: 12px;
++  background: none;
++  box-shadow: none;
++  color: var(--color-text-secondary);
++  font: 700 13px/1 var(--font-sans);
++  font-variant-numeric: tabular-nums;
++  cursor: pointer;
++}
++html[data-arena] #root .drop-btn {
++  border-radius: 0;
++}
++.drop-btn svg {
++  width: 17px;
++  height: 17px;
++  fill: currentColor;
++}
++.drop-btn:hover {
++  background: var(--color-surface-2);
++}
++.drop-btn.is-open {
++  background: var(--color-btn-primary-bg);
++  color: var(--color-btn-primary-fg);
++}
++.drop-btn:focus-visible,
++.drop-row__x:focus-visible,
++.drop-edit:focus-visible {
++  outline: 2px solid var(--color-interactive);
++  outline-offset: -2px;
++}
++
++/* The button takes room from the name: "Tracked" goes down to its tick. */
++.session-exercise-heading-row:has(.drop-btn) .session-exercise-tracked-slot-sizer {
++  display: none;
++}
++.session-exercise-heading-row:has(.drop-btn) .session-exercise-tracked-pill--resolved {
++  padding-inline: 5px;
++  gap: 0;
++  font-size: 0;
++}
++
++.session-detail-page .session-set-row-card.is-drop-open,
++html[data-arena] #root .session-detail-page .session-set-row-card.is-drop-open {
++  border: 2px solid var(--color-interactive);
++  background: color-mix(in srgb, var(--color-interactive) 13%, var(--color-surface-1));
++}
++.drop-tag {
++  color: var(--color-interactive-ink);
++  font-size: 13px;
++  font-weight: 700;
++}
++.drop-edit {
++  min-height: 44px;
++  padding: 0 8px;
++  border: 0;
++  background: none;
++  box-shadow: none;
++  color: var(--color-interactive-ink);
++  font: 650 14px/1 var(--font-sans);
++  cursor: pointer;
++}
++
++.drop-rows {
++  display: grid;
++  gap: 10px;
++  margin-top: 12px;
++}
++.drop-row {
++  display: grid;
++  grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr) 36px;
++  align-items: end;
++  gap: 8px;
++  padding-top: 10px;
++  border-top: 1px solid color-mix(in srgb, var(--color-interactive) 38%, var(--color-border));
++}
++.drop-row__name {
++  align-self: end;
++  padding-bottom: 13px;
++  font-size: 13px;
++  font-weight: 650;
++  white-space: nowrap;
++}
++.drop-row__x {
++  display: grid;
++  place-items: center;
++  width: 36px;
++  height: 46px;
++  padding: 0;
++  border: 0;
++  background: none;
++  box-shadow: none;
++  color: var(--color-text-secondary);
++  cursor: pointer;
++}
++.drop-rows__foot {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: 8px;
++}
++.drop-rows__foot .btn {
++  min-height: 48px;
++}
++
++.drop-steps ol {
++  display: grid;
++  gap: 4px;
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++.drop-steps li {
++  width: calc(var(--w) * 100%);
++  min-width: 104px;
++  padding: 6px 10px;
++  background: color-mix(in srgb, var(--color-interactive) calc(42% - var(--row) * 9%), var(--color-surface-1));
++  color: var(--color-text);
++  font: 650 16px/1.25 var(--font-display);
++  white-space: nowrap;
++}
++.drop-steps p {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 2px 10px;
++  margin: 10px 0 0;
++  font-size: 13px;
++  color: var(--color-text-secondary);
++}
++.drop-steps p b {
++  color: var(--color-text);
++}
++.session-summary__sets .drop-line td {
++  padding-top: 0;
++  border-top: 0;
++  color: var(--color-text-secondary);
++  font-size: 13px;
++}
++
++.drops-graph__step {
++  --ink: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) var(--shade), var(--color-bg));
++}
++.drops-graph__step polyline {
++  fill: none;
++  stroke: var(--ink);
++  stroke-width: 2.25;
++  stroke-linejoin: round;
++  stroke-linecap: round;
++}
++.drops-graph__step circle {
++  fill: var(--ink);
++  stroke: var(--color-surface-1);
++  stroke-width: 1.5;
++}
++
++/* The label says Left already, and the remove button stays on the line. */
++.set-row-head:has(.drop-edit) {
++  flex-wrap: nowrap !important;
++}
++.set-row-head:has(.drop-tag) .session-set-side-badge {
++  display: none;
++}
++
++@media (prefers-reduced-motion: no-preference) {
++  .drop-row,
++  .drop-steps li {
++    animation: drop-in 200ms ease-out both;
++  }
++  .drop-steps li {
++    animation-delay: calc(var(--row) * 40ms);
++  }
++}
++@keyframes drop-in {
++  from {
++    opacity: 0;
++    transform: translateY(-6px);
++  }
++}
++.session-detail-page .session-set-field-groups[hidden] {
++  display: none;
++}
++
++/* Five chips on a small phone: the longest one goes short. */
++.chip-narrow {
++  display: none;
++}
++@media (max-width: 400px) {
++  .chip-wide {
++    display: none;
++  }
++  .chip-narrow {
++    display: inline;
++  }
++}
+diff --git a/client/vite.config.js b/client/vite.config.js
+index 8b0f57b..8f07e1c 100644
+--- a/client/vite.config.js
++++ b/client/vite.config.js
+@@ -1,7 +1,3 @@
+ import { defineConfig } from 'vite'
+ import react from '@vitejs/plugin-react'
+-
+-// https://vite.dev/config/
+-export default defineConfig({
+-  plugins: [react()],
+-})
++export default defineConfig({ base: './', plugins: [react()], build: { modulePreload: false } })
