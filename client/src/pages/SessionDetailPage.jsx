@@ -1527,7 +1527,7 @@ const SessionSetRow = memo(function SessionSetRow({
       ]
         .filter(Boolean)
         .join(" ");
-  const cardClass = dropOpen ? `${shellClass} is-drop-open` : shellClass;
+  const cardClass = dropSet ? `${shellClass} ${dropOpen ? "is-drop-open" : "is-drop-done"}` : shellClass;
 
   const statusBadge =
     !isDraft && !disabled && coreLogged && synced ? (

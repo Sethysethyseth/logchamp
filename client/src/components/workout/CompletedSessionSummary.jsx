@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from "react";
 import "../../styles/drop-sets.css";
-import { dropsLifted, realDrops } from "../../lib/dropSets.js";
+import { dropsLifted, isDropSet, realDrops } from "../../lib/dropSets.js";
 import { formatEffort } from "../../lib/effortDisplay.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { formatWeight } from "../../lib/weightDisplay.js";
@@ -239,7 +239,7 @@ export function CompletedSessionSummary({
                       const timedLabel = timed ? formatTimedSetRow(s, weightUnit) : null;
                       return (
                         <Fragment key={s.id}>
-                        <tr className={pr ? "session-summary__set--pr" : undefined}>
+                        <tr className={[pr && "session-summary__set--pr", isDropSet(s) && "is-drop-start"].filter(Boolean).join(" ") || undefined}>
                           <td className="session-summary__col-set">
                             <span className="session-summary__set-no">{i + 1}</span>
                             {pr ? (
@@ -281,6 +281,7 @@ export function CompletedSessionSummary({
                             <td className="session-summary__col-set">drop {k + 1}</td>
                             <td className="session-summary__num">{formatWeight(d.weight, weightUnit)}</td>
                             <td className="session-summary__num">{formatRepsValue(d.reps)}</td>
+                            {[showEffort, showSide, showNotes].map((on, c) => (on ? <td key={c} /> : null))}
                           </tr>
                         ))}
                         </Fragment>

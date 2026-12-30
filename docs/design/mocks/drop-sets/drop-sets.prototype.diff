@@ -545,7 +545,7 @@ index 0000000..096e158
 +module.exports = { loadCatalog };
 diff --git b/client/src/preview/seed.js b/client/src/preview/seed.js
 new file mode 100644
-index 0000000..bcec77f
+index 0000000..1b8f5cf
 --- /dev/null
 +++ b/client/src/preview/seed.js
 @@ -0,0 +1,61 @@
@@ -582,7 +582,7 @@ index 0000000..bcec77f
 +    at.setHours(17, 20, 0, 0);
 +    const sid = i + 1;
 +    const session = {
-+      id: sid, userId: "p", name: "Leg day", notes: null, workoutTemplateId: null, workoutTemplate: null, blockRunId: null, blockWeekOrder: null,
++      id: sid, userId: "p", name: drops ? "Leg day + drop sets" : "Leg day", notes: null, workoutTemplateId: null, workoutTemplate: null, blockRunId: null, blockWeekOrder: null,
 +      performedAt: at.toISOString(), startedAt: at.toISOString(), completedAt: new Date(+at + 52 * 6e4).toISOString(), reopenedAt: null,
 +      sessionExercises: [], sets: [],
 +    };

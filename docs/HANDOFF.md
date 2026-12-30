@@ -3,7 +3,7 @@
 > **Dec 30, 2026 (cloud): DROP SETS ARE BUILT, in a PR into `dev` that must NOT merge before "migrate staging" (desktop).**
 > Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Why, what counts, what was checked:
 > `docs/design/mocks/drop-sets/README.md`. Preview (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
-> - A "Drop sets" chip puts a boxed "Drop set 3" button on every exercise; it acts on the set you are on. Each drop is a full set a week and
+> - A "Drop sets" chip puts a "Drop set" button on every exercise; it acts on the set you are on. Finished ones stay dimly lit. Each drop is a full set a week and
 >   lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and Graph > Drop sets.
 > - **NEXT:** 1) desktop: "migrate staging" from this branch, 2) merge the PR, 3) Seth's smoke, 4) log a few weeks of them on `test`.
 >   Not covered: block days, timed sets, the Table layout. What's New is not written yet.

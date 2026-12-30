@@ -14,15 +14,17 @@ you are on; volume goes up but it never reads as a decline; and a way to see dro
 
 - **Where:** a "Drop sets" chip in the row with RIR, Exercise notes, Repeat last and Timer, and a switch in Setup and Profile. Off by
   default. Under 400px "Exercise notes" says "Notes" so the row fits.
-- **The button:** on every exercise, next to the trash can: steps going down with an arrow, boxed, "Drop / set 3". The first one was three
-  bars with a number; Seth: "it looks like a wifi bar". It says "End" while one is open and "Edit" on a finished one. It needs the room, so
-  the set count leaves that header, and under 380px the "tracked" tick does too.
-- **Which set:** the button says the set it will act on ("set 3", or "set 1L" / "set 1R" on a one-arm lift). In order: the drop set that
+- **The button:** on every exercise, next to the trash can, just the words "Drop set": outlined, solid while one is open, dim when the set
+  you are on is a finished one. No icon (Seth, Dec 30: bars read as wifi, then steps with an arrow looked goofy). The set count leaves that
+  header to make room, and under 380px the "tracked" tick does too.
+- **Which set:** the set the button acts on (screen readers hear its number; you see it light up). In order: the drop set that
   is open, the set you were last in, the next empty set, the last set. Only ever this exercise. "+ Add set" makes the new set the one you
   are on. No sets yet: it adds the first one. A drop set as the LAST set works because the last set stays the one you are on.
 - **While open:** the set grows in place, the other sets stay visible. Drop weights fill in from last time (else about 20% less, to the
   nearest 5); last time's reps are hints, never filled. No rest between drops; rest starts at End. End with no drops undoes it.
-- **Folded:** a staircase, lbs lifted, and how it did against last time's drop set.
+- **Finished:** still highlighted, dimmer than an open one, so it stands out from plain sets (Seth, Dec 30). The steps sit side by side,
+  "150 x 10 | 120 x 9 | 95 x 8", then lbs lifted and how it did against last time's. The first version drew them as shrinking bars.
+  The finished workout tints the same rows.
 
 ## What counts
 
