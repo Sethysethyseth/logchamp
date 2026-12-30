@@ -1,6 +1,6 @@
 # Drop sets (built Dec 30, 2026)
 
-**Status: BUILT on `claude/trusting-bardeen-6dzasc`, waiting for the migration. This page is the why; the code is the truth.**
+**Status: BUILT, on `dev` since Dec 30, 2026 (PR 54). Prod still needs its migration. This page is the why; the code is the truth.**
 Preview (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
 It is the real client and the real analytics engine on twelve made-up leg days, most ending in a drop set. Nothing saves. The
 sunshine photo is left out on purpose.
@@ -49,7 +49,7 @@ you are on; volume goes up but it never reads as a decline; and a way to see dro
 - One nullable JSON column, `drops`, on `WorkoutSet`: `[{ weight, reps }]`, at most 10 (`20261230180000_drop_sets`). The row stays the
   starting weight and reps, so everything that reads sets cannot see the drops; only volume code adds them
   (`server/src/analytics/dropSets.js`). Replaces the `dropOfSetId` rows idea in `docs/parked/logging-reward-brainstorm-2026-07-10.md`.
-- **"migrate staging" from the desktop BEFORE the code reaches `dev`, "migrate prod" before `main`.** Prisma reads every column, so code
+- **"migrate prod" before `main`.** Staging runs it in its own build, before the new code starts; prod's build never does. Prisma reads every column, so code
   ahead of the column breaks every workout.
 - Assistants see `drops` in `get_workout` and `dropSets` in `get_exercise_detail`; they cannot change them.
 - **Not covered:** block days (their own rows, `components/blocks/log`), timed sets, the Table layout. What's New waits for the release.

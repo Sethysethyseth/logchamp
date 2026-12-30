@@ -1,11 +1,11 @@
 # HANDOFF - current state
 
-> **Dec 30, 2026 (cloud): DROP SETS ARE BUILT, in a PR into `dev` that must NOT merge before "migrate staging" (desktop).**
-> Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Why, what counts, what was checked:
+> **Dec 30, 2026 (cloud): DROP SETS ARE BUILT AND ON `dev` (PR 54). Prod does not have the migration: "migrate prod" BEFORE the next "push to main".**
+> Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Staging adds it itself when it builds the merge (Seth said "migrate staging"). Why, what counts, what was checked:
 > `docs/design/mocks/drop-sets/README.md`. Preview (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
 > - A "Drop sets" chip puts a "Drop set" button on every exercise; it acts on the set you are on. Finished ones stay dimly lit. Each drop is a full set a week and
 >   lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and Graph > Drop sets.
-> - **NEXT:** 1) desktop: "migrate staging" from this branch, 2) merge the PR, 3) Seth's smoke, 4) log a few weeks of them on `test`.
+> - **NEXT:** 1) Seth's smoke on staging, 2) "migrate prod", 3) What's New entry, 4) "push to main".
 >   Not covered: block days, timed sets, the Table layout. What's New is not written yet.
 > - **SMOKE (staging):** turn on Drop sets, log a set, tap the button, add two drops, End: it folds, rest starts. Reload: still there. Finish,
 >   open the lift in Analytics.
@@ -186,7 +186,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Drop sets, built. PR into `dev`, HAS A MIGRATION. | "migrate staging" from the desktop first, then merge: see the top. |
+| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 54). | Prune from the desktop. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
 ## Repo / deploy state (checked Dec 29)
@@ -199,7 +199,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
   is a staging migration). If staging looks stale, check Settings -> Branch.
 - **Prod Vercel** `https://workout-db-psi.vercel.app` builds from `main`.
-- **Prod migrations: nothing waiting.** Applied and verified Dec 23 ("migrate prod", `scripts/prod-db.mjs`):
+- **Prod migrations: `20261230180000_drop_sets` is waiting.** Before it: Applied and verified Dec 23 ("migrate prod", `scripts/prod-db.mjs`):
   `20261222210000_add_missing_exercises`, `20261223010000_user_exercise_gear`,
   `20261223020000_add_everyday_lifts` (66 of 66 lifts there, 939 in all),
   `20261223030000_ai_set_changes` (column, table, cascade key there).
