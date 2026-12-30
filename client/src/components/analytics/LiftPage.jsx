@@ -14,6 +14,7 @@ import { HowCalculatedButton } from "./HowCalculatedButton.jsx";
 import { GainNumber } from "./LiftNumbers.jsx";
 import { LiftRecords } from "./LiftRecords.jsx";
 import { LineHistoryChart } from "./LineHistoryChart.jsx";
+import { DropsHistory } from "./DropsHistory.jsx";
 import { SidesHistory } from "./SidesHistory.jsx";
 
 const HOW_REP_MAXES =
@@ -26,9 +27,13 @@ const HOW_E1RM =
 const HOW_SIDES =
   "Each side's best 1RM guess (Epley) in each workout. The percent is how much stronger one side is than the other. Under 5% counts as balanced: that is a rep or a small plate. It needs 3 workouts with both sides.";
 
+const HOW_DROPS =
+  "A line for each step of your heaviest drop set in each workout: weight and reps together, as a 1RM guess. The percent compares your newest with your first, step by step, on the steps both have. It needs 3 workouts with one. The lighter steps never touch your top set, records or 1RM guess. Each one counts as a set in your sets a week.";
+
 const GRAPHS = [
   { value: "top", label: "Top set" },
   { value: "sides", label: "Left and right" },
+  { value: "drops", label: "Drop sets" },
 ];
 
 const HOW_BY_SIDE =
@@ -134,12 +139,16 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
   const inRange = top ? (st.topSetSeries ?? []).map((p) => ({ at: p.performedAt, value: p.weight, text: setText(p) })) : [];
   /* An exercise with no muscles picked has no counted sets: no bars then, only the line. */
   const counted = detail?.weeklyVolume?.slice(-weeks).map((w) => w.effectiveSets);
+  const weekDrops = detail?.weeklyVolume?.slice(-weeks).map((w) => w.drops ?? 0);
   const weekSets = counted?.length === weeks && counted.some((n) => n > 0) ? counted : null;
   const rangeEnd = new Date(localDayRange(1).to).getTime() + 1; // midnight tonight
   /* Nothing by side in these weeks: all of it, like the 1RM guess. */
   const sideDays = detail?.sides ?? [];
   const sideFrom = rangeEnd - weeks * 7 * 864e5;
   const sidesInRange = sideDays.filter((d) => new Date(d.date).getTime() >= sideFrom);
+  const dropDays = detail?.dropSets ?? [];
+  const dropsInRange = dropDays.filter((d) => new Date(d.date).getTime() >= sideFrom);
+  const graphs = GRAPHS.filter((g) => ({ top: true, sides: sideDays.length > 0, drops: dropDays.length > 0 })[g.value]);
   const guesses = (detail?.e1rmHistory ?? []).map((p) => ({ at: p.date, value: p.e1rm }));
   const guessGraph = (
     <LineHistoryChart
@@ -181,7 +190,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
       all time <HowCalculatedButton title="1RM guess" copy={HOW_E1RM} />
     </>
   );
-  const whichGraph = sideDays.length ? (
+  const whichGraph = graphs.length > 1 ? (
     <div className="lp__which">
       <ChartTableToggle
         value={graph}
@@ -190,8 +199,13 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
           setGraph(v);
         }}
         cardName={name}
-        options={GRAPHS}
+        options={graphs}
       />
+      {graph === "drops" ? (
+        <span>
+          1RM guess, {dropsInRange.length ? `last ${weeks} weeks` : "all time"} <HowCalculatedButton title="Drop sets" copy={HOW_DROPS} />
+        </span>
+      ) : null}
       {graph === "sides" ? (
         <span>
           1RM guess, {sidesInRange.length ? `last ${weeks} weeks` : "all time"} <HowCalculatedButton title="Left and right" copy={HOW_SIDES} />
@@ -223,6 +237,16 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
           />
           {whichGraph}
         </>
+      ) : graph === "drops" && dropDays.length ? (
+        <>
+          <DropsHistory
+            name={name}
+            days={dropsInRange.length ? dropsInRange : dropDays}
+            span={dropsInRange.length ? { from: sideFrom, to: rangeEnd } : undefined}
+            height={window.innerHeight < 720 ? 184 : 230}
+          />
+          {whichGraph}
+        </>
       ) : inRange.length || guesses.length ? (
         <>
           <div className={`lp__graph${grown ? " is-grown" : ""}`} data-vt="graph">
@@ -230,7 +254,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
               <LineHistoryChart
                 height={window.innerHeight < 720 ? 168 : 218}
                 points={inRange}
-                weeks={detail && !weekSets ? undefined : { end: rangeEnd, count: weeks, sets: weekSets }}
+                weeks={detail && !weekSets ? undefined : { end: rangeEnd, count: weeks, sets: weekSets, drops: weekDrops }}
                 format={formatWeight}
                 label={`${name} top set`}
               />
@@ -238,7 +262,7 @@ export function LiftPage({ id, row, weeks, scope, record, onBack }) {
               guessGraph
             )}
           </div>
-          <p className="lp__hint">{inRange.length ? `Top set${weekSets ? " and sets a week" : ""}, last ${weeks} weeks` : <>1RM guess, {allTime}</>}</p>
+          <p className="lp__hint">{inRange.length ? `Top set${weekSets ? " and sets a week" : ""}${weekSets && weekDrops.some(Boolean) ? " (paler: drops)" : ""}, last ${weeks} weeks` : <>1RM guess, {allTime}</>}</p>
           {whichGraph}
         </>
       ) : detail ? (

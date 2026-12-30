@@ -1,10 +1,14 @@
 # HANDOFF - current state
 
-> **Dec 30, 2026 (cloud): DROP SETS, a preview on the side for Seth. Nothing in the app, nothing on `dev`.** Try it (private):
-> https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5. The why, what counts and how to rebuild it: `docs/design/mocks/drop-sets/README.md`.
-> - A "Drop sets" chip puts a button on every exercise that acts on the set you are on. Drops add volume only, never a decline; drop sets
->   get their own graph. Needs one nullable column on `WorkoutSet`: **"migrate staging" from the desktop BEFORE any of its code reaches `dev`.**
-> - **Waiting on Seth:** build it for real? Is each drop half a set in sets a week?
+> **Dec 30, 2026 (cloud): DROP SETS ARE BUILT, in a PR into `dev` that must NOT merge before "migrate staging" (desktop).**
+> Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Why, what counts, what was checked:
+> `docs/design/mocks/drop-sets/README.md`. Preview (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
+> - A "Drop sets" chip puts a boxed "Drop set 3" button on every exercise; it acts on the set you are on. Each drop is a full set a week and
+>   lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and Graph > Drop sets.
+> - **NEXT:** 1) desktop: "migrate staging" from this branch, 2) merge the PR, 3) Seth's smoke, 4) log a few weeks of them on `test`.
+>   Not covered: block days, timed sets, the Table layout. What's New is not written yet.
+> - **SMOKE (staging):** turn on Drop sets, log a set, tap the button, add two drops, End: it folds, rest starts. Reload: still there. Finish,
+>   open the lift in Analytics.
 
 > **Dec 29, 2026 (desktop, `Sethj`): THE FIVE TABS RELEASE IS MERGED TO MAIN `1a7e2e4` (ff, 59 commits). Vercel prod live on it (seen in its bundle).**
 > Prod API `/health` and `/health/db` answer ok, but Render's deploy of `1a7e2e4` was NOT confirmed: no Render key on this computer and the
@@ -182,7 +186,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Drop sets preview: docs only (`docs/design/mocks/drop-sets/`). PRs 34 to 53 merged. | Seth decides on drop sets: see the top. Do not prune yet. |
+| `claude/trusting-bardeen-6dzasc` | Drop sets, built. PR into `dev`, HAS A MIGRATION. | "migrate staging" from the desktop first, then merge: see the top. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
 ## Repo / deploy state (checked Dec 29)

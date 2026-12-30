@@ -63,6 +63,38 @@ function validateOptionalNonNegDecimal(value, opts) {
   return { ok: false, error: errMsg };
 }
 
+const MAX_DROPS = 10;
+
+/**
+ * The lighter steps of a drop set: [{ weight, reps }], both above zero.
+ * An empty list is the same as none. Anything else on a step is dropped.
+ *
+ * @returns {{ ok: true, value: { weight: number, reps: number }[] | null } | { ok: false, error: string }}
+ */
+function validateDrops(value) {
+  if (value === null || (Array.isArray(value) && value.length === 0)) return { ok: true, value: null };
+  if (!Array.isArray(value) || value.length > MAX_DROPS) {
+    return { ok: false, error: `drops must be a list of at most ${MAX_DROPS} steps, or null` };
+  }
+  const steps = [];
+  for (const raw of value) {
+    const step = {};
+    for (const field of ["weight", "reps"]) {
+      const parsed = validateOptionalNonNegDecimal(raw?.[field], {
+        maxDecimals: 2,
+        fieldName: `drops ${field}`,
+        allowZero: false,
+      });
+      if (!parsed.ok) return parsed;
+      if (parsed.value === null) return { ok: false, error: `every drop needs a ${field === "reps" ? "rep count" : "weight"}` };
+      step[field] = parsed.value;
+    }
+    steps.push(step);
+  }
+  return { ok: true, value: steps };
+}
+
 module.exports = {
+  validateDrops,
   validateOptionalNonNegDecimal,
 };

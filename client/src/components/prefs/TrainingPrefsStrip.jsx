@@ -60,8 +60,10 @@ export function TrainingPrefsStrip({ effortSignal, effortNote, edit = true, onEd
           className={`training-prefs-chip${prefs.useExerciseNotes ? " training-prefs-chip--lit" : ""}`}
           aria-pressed={prefs.useExerciseNotes}
           onClick={() => setTrainingPref("useExerciseNotes", !prefs.useExerciseNotes)}
+          aria-label="Exercise notes"
         >
-          Exercise notes
+          <span className="chip-wide">Exercise notes</span>
+          <span className="chip-narrow">Notes</span>
         </button>
         <button
           type="button"
@@ -71,6 +73,16 @@ export function TrainingPrefsStrip({ effortSignal, effortNote, edit = true, onEd
         >
           Repeat last
         </button>
+        {timer ? (
+          <button
+            type="button"
+            className={`training-prefs-chip${prefs.dropSets ? " training-prefs-chip--lit" : ""}`}
+            aria-pressed={prefs.dropSets}
+            onClick={() => setTrainingPref("dropSets", !prefs.dropSets)}
+          >
+            Drop sets
+          </button>
+        ) : null}
         {timer ? (
           <button
             type="button"

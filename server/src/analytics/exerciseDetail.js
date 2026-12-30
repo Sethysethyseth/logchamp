@@ -3,6 +3,7 @@ const { computeWeeksInRange, filterInRange, toDate, MS_PER_WEEK } = require("./a
 const { computeStandingPRs, computeWeightClimb } = require("./prs");
 const { isTimedSet } = require("./enrichSet");
 const { buildSideHistory, splitBySide } = require("./sides");
+const { buildDropHistory, hardCredit, setCredit } = require("./dropSets");
 
 // Fixed rep ladder for the rep-target calculator (N5). SETTLED July 10:
 // 15 is in for hypertrophy-range lifters; 20 is rejected - that far above
@@ -157,6 +158,7 @@ function computeWeeklyVolume(sets, { from, to }) {
   const buckets = Array.from({ length: weeks }, () => ({
     effectiveSetsTotal: 0,
     stimulatingSetsTotal: 0,
+    drops: 0,
     hasEffortData: false,
   }));
 
@@ -175,9 +177,10 @@ function computeWeeklyVolume(sets, { from, to }) {
       weeks - 1 - Math.floor((toMs - performedMs) / MS_PER_WEEK)
     );
     const bucket = buckets[k];
-    bucket.effectiveSetsTotal += 1;
+    bucket.effectiveSetsTotal += setCredit(set.input.drops);
+    bucket.drops += set.input.drops?.length ?? 0;
     if (set.metrics.stimulusMultiplier !== null) {
-      bucket.stimulatingSetsTotal += set.metrics.stimulusMultiplier;
+      bucket.stimulatingSetsTotal += hardCredit(set);
       bucket.hasEffortData = true;
     }
   }
@@ -188,6 +191,8 @@ function computeWeeklyVolume(sets, { from, to }) {
     stimulatingSets: bucket.hasEffortData
       ? round2(bucket.stimulatingSetsTotal)
       : null,
+    // How many of effectiveSets were the lighter steps of drop sets.
+    ...(bucket.drops > 0 && { drops: bucket.drops }),
   }));
 }
 
@@ -222,7 +227,7 @@ function dedupeTopSets(weightedSets, limit) {
  * Whole-exercise detail payload. `enrichedSets` may be the user's full
  * all-time set list - the identity filter runs here (controller fetches,
  * engine computes). Core stats (totals, topSet(s), bestE1rm, e1rmHistory,
- * matchedEffortTrend, repTargets, sides, bySide) are ALL-TIME - the detail is the long
+ * matchedEffortTrend, repTargets, sides, bySide, dropSets) are ALL-TIME - the detail is the long
  * view; `{ from, to }` bounds ONLY weeklyVolume (defaults to the trailing
  * DEFAULT_WEEKLY_VOLUME_WEEKS ending now). Returns null when the identity
  * has no sets. When `recordSets` is given, personalRecords is computed from
@@ -256,9 +261,9 @@ function buildExerciseDetail(
   for (const set of sets) {
     sessionKeys.add(set.performedAt.getTime());
     if (isTimedSet(set.input)) continue;
-    if (set.attribution.attributed) attributedCount += 1;
+    if (set.attribution.attributed) attributedCount += setCredit(set.input.drops);
     if (set.metrics.stimulusMultiplier !== null) {
-      stimulatingTotal += set.metrics.stimulusMultiplier;
+      stimulatingTotal += hardCredit(set);
       hasEffortData = true;
     }
     if (set.input.weight != null && isHeavier(set, topSet)) topSet = set;
@@ -314,6 +319,7 @@ function buildExerciseDetail(
     personalRecords: computeStandingPRs(forRecords),
     weightClimb: computeWeightClimb(forRecords),
     sides: buildSideHistory(sets),
+    dropSets: buildDropHistory(sets),
     bySide: buildBySide(sets, forRecords),
   };
 }

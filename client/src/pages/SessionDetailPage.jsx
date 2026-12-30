@@ -52,9 +52,12 @@ import {
 } from "../lib/quickSetSlots.js";
 import { keyboardLooksOpen, restLeaveDecision } from "../lib/restLeave.js";
 import { keyboardCap, nextKeyboardBaseline, readViewportReading, visibleBandFromReading } from "../lib/visibleBand.js";
-import { restDurationFor, startRestRun } from "../lib/restTimer.js";
+import { clearRestRun, restDurationFor, startRestRun } from "../lib/restTimer.js";
+import { isDropSet, nextWeight, realDrops } from "../lib/dropSets.js";
+import { DropRows, DropSetButton, DropSteps } from "../components/workout/DropSet.jsx";
 import { RestTimerBar } from "../components/workout/RestTimerBar.jsx";
 import { loadWeightUnit } from "../lib/weightUnitPref.js";
+import { makeId } from "../lib/makeId.js";
 import "../styles/training-prefs.css";
 import "../styles/logger.css";
 import "../styles/logger-motion.css";
@@ -1096,6 +1099,8 @@ const SessionSetRow = memo(function SessionSetRow({
   draftSlot = null,
   /** When set, this row's plan is last time: ghost placeholders and the set-number button. */
   lastTimeSetNumber = null,
+  /** This row is a drop set: { open, last, onEdit, rows(start) }. Absent on every other row. */
+  dropSet = null,
 }) {
   const rootRef = useRef(null);
   const [draft, setDraft] = useState(() =>
@@ -1507,6 +1512,9 @@ const SessionSetRow = memo(function SessionSetRow({
     prevSyncedRef.current = synced;
   }, [isDraft, synced]);
 
+  const dropOpen = Boolean(dropSet?.open);
+  /* Folded once it is done, unless it still has to be given an effort. */
+  const dropFolded = Boolean(dropSet && !dropOpen && !needsRirHighlight && !needsRpeHighlight);
   const showNextCue = Boolean(!disabled && isNext && !coreLogged);
   const shellClass = isDraft
     ? ["session-set-row-card", corePartial ? "session-set-row-card--partial" : ""].filter(Boolean).join(" ")
@@ -1519,6 +1527,7 @@ const SessionSetRow = memo(function SessionSetRow({
       ]
         .filter(Boolean)
         .join(" ");
+  const cardClass = dropOpen ? `${shellClass} is-drop-open` : shellClass;
 
   const statusBadge =
     !isDraft && !disabled && coreLogged && synced ? (
@@ -1589,8 +1598,9 @@ const SessionSetRow = memo(function SessionSetRow({
       <WorkoutSetRowShell
         label={setLabel}
         headerExtra={
-          isDraft && !showLastTimeButton ? null : (
+          isDraft && !showLastTimeButton && !dropSet ? null : (
             <>
+              {dropSet ? <span className="drop-tag">Drop set</span> : null}
               {showLastTimeButton ? (
                 <span className="logger-last-time-cue">
                   <AsPlannedControl
@@ -1608,13 +1618,18 @@ const SessionSetRow = memo(function SessionSetRow({
                   PR
                 </span>
               ) : null}
+              {dropFolded ? (
+                <button type="button" className="drop-edit" onClick={dropSet.onEdit}>
+                  Edit
+                </button>
+              ) : null}
             </>
           )
         }
         canRemove={!isDraft}
         onRemove={isDraft ? undefined : () => onDeleteSet(set.id)}
         disabled={isDraft ? false : disabled}
-        className={shellClass}
+        className={cardClass}
         removeButtonMode={isDraft || !disabled ? "icon" : "default"}
       >
         {showNextHint ? (
@@ -1629,7 +1644,8 @@ const SessionSetRow = memo(function SessionSetRow({
             <AsPlannedControl onFill={applyAsPlanned} disabled={disabled} />
           </div>
         ) : null}
-        <div key="set-fields" className="session-set-field-groups">
+        {dropFolded ? <DropSteps set={set} last={dropSet.last} /> : null}
+        <div key="set-fields" className="session-set-field-groups" hidden={dropFolded || undefined}>
           <div className="session-set-core-row grid-set-row" style={{ "--set-cols": 2 }}>
             <label
               className={[
@@ -1780,7 +1796,9 @@ const SessionSetRow = memo(function SessionSetRow({
           ) : null}
         </div>
 
-        {useSetNotes ? (
+        {dropOpen ? dropSet.rows({ weight: draft.weight, ready: coreLogged }) : null}
+
+        {useSetNotes && !dropFolded ? (
           <label className="session-set-notes-field mt-2">
             <span className="session-set-field-label session-set-field-label--secondary">Notes</span>
             <input
@@ -1854,6 +1872,12 @@ function SessionExerciseBlock({
   lastPerformance = null,
   /** Orders of every set in the workout: tells a deleted side from a set of another exercise. */
   sessionOrders = null,
+  /** The drop set button is on (Setup, or the chip at the top). Sets that are one show either way. */
+  dropSets = false,
+  /** The last drop set of this lift, whatever set it was. */
+  lastDropSet = null,
+  /** (sessionExerciseId, "start" | "end" | "edit" | "close"): holds rest back between drops. */
+  onDropSet,
 }) {
   const [draftResumeVersion, setDraftResumeVersion] = useState(0);
   const [draftTrackedStatus, setDraftTrackedStatus] = useState(null);
@@ -1866,6 +1890,12 @@ function SessionExerciseBlock({
   useEffect(() => saveRowChoices(sessionId, se.id, rowChoices), [sessionId, se.id, rowChoices]);
   /** Rows held in place while focus is inside the set stack: { rows, bindings } or null. */
   const [quickHold, setQuickHold] = useState(null);
+  /** The row you were last in: { key, setId }. What the drop set button acts on. */
+  const [at, setAt] = useState(null);
+  /** The drop set being logged: { key, setId, rows, ending, fresh } or null. */
+  const [drop, setDrop] = useState(null);
+  const dropSavedRef = useRef(null);
+  const addedRef = useRef(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a different exercise starts from its own defaults
@@ -2084,11 +2114,155 @@ function SessionExerciseBlock({
     const payload = side === "L" || side === "R" ? { ...draft, side, besideSetId } : draft;
     const created = await onPromoteDraftSet(se.id, payload);
     if (created?.id != null) {
+      const bind = (row) => (row && row.setId == null && row.key === slotKey ? { ...row, setId: created.id } : row);
+      setAt(bind);
+      setDrop(bind);
       setQuickHold((hold) =>
         hold ? { ...hold, bindings: new Map(hold.bindings).set(slotKey, created.id) } : hold
       );
     }
     return created;
+  }
+
+  const slots = (quickModel?.rows ?? []).flatMap((row) => (row.type === "pair" ? row.sides : [row]));
+  const isRow = (slot, row) => row != null && (row.setId != null ? slot.setId === row.setId : slot.setId == null && slot.key === row.key);
+  const setOf = (slot) => (slot?.setId != null ? sortedSets.find((s) => s.id === slot.setId) ?? null : null);
+  const openSlot = drop ? slots.find((slot) => isRow(slot, drop)) ?? null : null;
+  /* The set you are on: the open one, the one you were last in, else the next empty one, else the last. */
+  const dropTarget =
+    openSlot ??
+    slots.find((slot) => isRow(slot, at)) ??
+    slots.find((slot) => !sessionSetHasCoreLogged(setOf(slot))) ??
+    slots.at(-1) ??
+    null;
+  const dropTargetLabel = dropTarget
+    ? `${dropTarget.pairOrdinal ?? dropTarget.ordinal ?? ""}${dropTarget.side ?? ""}`
+    : perSideMode
+      ? "1L"
+      : "1";
+
+  const saveDrops = (setId, rows) => {
+    const drops = realDrops(rows);
+    const key = JSON.stringify(drops);
+    if (setId == null || key === dropSavedRef.current) return;
+    dropSavedRef.current = key;
+    onUpdateSet(setId, { drops: drops.length ? drops : null });
+  };
+  const focusIn = (selector) => document.querySelector(selector)?.focus();
+  const newRow = (weight) => ({ id: makeId(), weight, reps: "" });
+
+  function addDrop(from, open) {
+    const rows = open.rows;
+    const blank = rows.find((r) => !(Number(r.reps) > 0));
+    if (blank) return focusIn(`[data-drop-field="${blank.id}-reps"]`);
+    const step = realDrops(lastDropSet?.drops)[rows.length] ?? null;
+    const row = newRow(nextWeight(rows.at(-1)?.weight ?? from, step, loadWeightUnit()));
+    flushSync(() => setDrop({ ...open, rows: [...rows, row] }));
+    return focusIn(`[data-drop-field="${row.id}-${row.weight ? "reps" : "weight"}"]`);
+  }
+
+  function openDrop(slot) {
+    const set = setOf(slot);
+    const rows = realDrops(set?.drops).map((d) => ({ id: makeId(), weight: String(d.weight), reps: String(d.reps) }));
+    const next = { key: slot.key, setId: slot.setId, rows, ending: false, fresh: rows.length === 0 };
+    dropSavedRef.current = JSON.stringify(realDrops(rows));
+    setAt({ key: slot.key, setId: slot.setId });
+    onActivateExercise?.();
+    onDropSet?.(se.id, next.fresh ? "start" : "edit");
+    if (next.fresh && sessionSetHasCoreLogged(set)) return addDrop(set.weight, next);
+    flushSync(() => setDrop(next));
+    if (next.fresh) {
+      /* The weight may be filled in already: start at the first empty box. */
+      const boxes = [...document.querySelectorAll(`[data-drop-exercise="${se.id}"] .is-drop-open .session-set-core-row input`)];
+      (boxes.find((el) => el.value === "") ?? boxes[0])?.focus();
+    }
+    return undefined;
+  }
+
+  function endDrop() {
+    if (!drop) return;
+    document.activeElement?.blur?.();
+    /* Its first weight and reps are still on their way: end it when they are in. */
+    const started = document.querySelector(`[data-drop-exercise="${se.id}"] .is-drop-open`);
+    const typed = [...(started?.querySelectorAll(".session-set-core-row input") ?? [])].every((el) => el.value !== "");
+    if (drop.setId == null && typed) {
+      setDrop({ ...drop, ending: true });
+      return;
+    }
+    closeDrop(drop);
+  }
+  function closeDrop(open) {
+    saveDrops(open.setId, open.rows);
+    const done = open.setId != null && realDrops(open.rows).length > 0;
+    if (done && open.fresh) sceneSignal("set");
+    const logged = sessionSetHasCoreLogged(sortedSets.find((s) => s.id === open.setId));
+    onDropSet?.(se.id, open.fresh && logged ? "end" : "close"); // also when it was undone: the set itself still earns a rest
+    setDrop(null);
+  }
+
+  const dropFlushRef = useRef(null);
+  useLayoutEffect(() => {
+    dropFlushRef.current = () => drop && saveDrops(drop.setId, drop.rows);
+  });
+  useEffect(() => registerLiveSetDraftFlush(() => dropFlushRef.current?.()), []);
+  useEffect(() => {
+    if (!drop || drop.setId == null) return undefined;
+    if (drop.ending) {
+      closeDrop(drop);
+      return undefined;
+    }
+    const t = setTimeout(() => dropFlushRef.current?.(), 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeDrop reads only what `drop` holds
+  }, [drop]);
+  /* Its set was deleted. */
+  const dropGone = drop != null && drop.setId != null && !sortedSets.some((s) => s.id === drop.setId);
+  useEffect(() => {
+    if (!dropGone) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the set it was on is no longer there
+    setDrop(null);
+    onDropSet?.(se.id, "close");
+  }, [dropGone, onDropSet, se.id]);
+  /* "+ Add set": the new set is the one you are on. */
+  useEffect(() => {
+    if (!addedRef.current) return;
+    const forDrop = addedRef.current === "drop";
+    const newest = [...sortedSets].sort((a, b) => b.id - a.id)[0];
+    if (!newest) return;
+    addedRef.current = false;
+    const pair = (quickModel?.rows ?? []).find((row) => row.type === "pair" && row.sides.some((x) => x.setId === newest.id));
+    const row = { key: null, setId: pair?.sides[0]?.setId ?? newest.id };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the set the button just made
+    setAt(row);
+    if (forDrop) queueMicrotask(() => openDrop(row));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new set moves it
+  }, [sortedSets]);
+
+  const addSet = (then) => {
+    onActivateExercise?.();
+    addedRef.current = then;
+    onCreateSet(se.id, perSideMode ? { perSide: true } : undefined);
+  };
+
+  function dropPropFor(slot, set) {
+    const open = openSlot === slot;
+    if (!open && !isDropSet(set)) return null;
+    return {
+      open,
+      last: lastDropSet,
+      onEdit: () => openDrop(slot),
+      rows: ({ weight, ready }) => (
+        <DropRows
+          rows={drop.rows}
+          last={lastDropSet}
+          ready={ready}
+          onChange={(id, edit) => setDrop((d) => d && { ...d, rows: d.rows.map((r) => (r.id === id ? { ...r, ...edit } : r)) })}
+          onRemove={(id) => setDrop((d) => d && { ...d, rows: d.rows.filter((r) => r.id !== id) })}
+          onAdd={() => addDrop(weight, drop)}
+          onEnd={endDrop}
+        />
+      ),
+    };
   }
 
   function renderQuickSlot(slot, pair) {
@@ -2120,7 +2294,11 @@ function SessionExerciseBlock({
           useRIR={useRIR}
           useRPE={useRPE}
           useSetNotes={useSetNotes}
-          onInteractStart={onActivateExercise}
+          onInteractStart={() => {
+            setAt({ key: slot.key, setId: null });
+            onActivateExercise?.();
+          }}
+          dropSet={dropPropFor(slot, null)}
           onPromoteDraft={(d) => promoteQuickSlot(slot.key, slot.side, d, besideSetId)}
           onUpdateSet={onUpdateSet}
           writesFrozenRef={writesFrozenRef}
@@ -2147,7 +2325,15 @@ function SessionExerciseBlock({
         useRPE={useRPE}
         useSetNotes={useSetNotes || String(set.notes ?? "").trim() !== ""}
         isNext={!isCompleted && nextIncompleteSetId != null && set.id === nextIncompleteSetId}
-        onInteractStart={!writesFrozen ? onActivateExercise : undefined}
+        dropSet={dropPropFor(slot, set)}
+        onInteractStart={
+          !writesFrozen
+            ? () => {
+                setAt({ key: slot.key, setId: set.id });
+                onActivateExercise?.();
+              }
+            : undefined
+        }
         onUpdateSet={onUpdateSet}
         onDeleteSet={() => handleDeleteSet(set)}
         hasPR={false}
@@ -2159,7 +2345,7 @@ function SessionExerciseBlock({
   }
 
   return (
-    <div className={blockClass}>
+    <div className={blockClass} data-drop-exercise={se.id}>
       <div
         className={
           isLiveCollapsible
@@ -2193,6 +2379,15 @@ function SessionExerciseBlock({
             {trackedIndicator}
             {headingSummary}
           </div>
+          {dropSets && quickLive ? (
+            <DropSetButton
+              setLabel={dropTargetLabel}
+              open={drop != null}
+              on={isDropSet(setOf(dropTarget))}
+              disabled={writesFrozen}
+              onClick={() => (drop ? endDrop() : dropTarget ? openDrop(dropTarget) : addSet("drop"))}
+            />
+          ) : null}
           {!isCompleted && onDeleteExercise ? (
             <button
               type="button"
@@ -2637,10 +2832,7 @@ function SessionExerciseBlock({
                   <button
                     type="button"
                     className="btn btn-secondary session-add-set-footer-btn"
-                    onClick={() => {
-                      onActivateExercise?.();
-                      onCreateSet(se.id, perSideMode ? { perSide: true } : undefined);
-                    }}
+                    onClick={() => addSet("add")}
                     disabled={setCountBusy || writesFrozen}
                   >
                     + Add set
@@ -2818,8 +3010,9 @@ export function SessionDetailPage() {
 
   const [lastPerformanceById, setLastPerformanceById] = useState(() => new Map());
   const mirrorLast = trainingPrefs.mirrorLast === true;
+  const wantsLast = mirrorLast || trainingPrefs.dropSets;
   const mirrorExerciseKey =
-    mirrorLast && session && !session.completedAt
+    wantsLast && session && !session.completedAt
       ? orderedSessionExercises
           .map((e) =>
             [e.id, e.exerciseId ?? "", e.userExerciseId ?? "", e.exerciseName ?? ""].join(":")
@@ -2828,7 +3021,7 @@ export function SessionDetailPage() {
       : "";
 
   useEffect(() => {
-    if (!mirrorLast || session?.id == null || session.completedAt || !Number.isInteger(sessionId)) {
+    if (!wantsLast || session?.id == null || session.completedAt || !Number.isInteger(sessionId)) {
       setLastPerformanceById((prev) => (prev.size === 0 ? prev : new Map()));
       return;
     }
@@ -2849,7 +3042,25 @@ export function SessionDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [mirrorLast, session?.id, session?.completedAt, sessionId, mirrorExerciseKey]);
+  }, [wantsLast, session?.id, session?.completedAt, sessionId, mirrorExerciseKey]);
+
+  /* No rest between drops: it starts when the drop set ends. */
+  const droppingRef = useRef(new Set());
+  const onDropSet = useCallback(
+    (sessionExerciseId, what) => {
+      if (what === "start") {
+        droppingRef.current.add(sessionExerciseId);
+        clearRestRun(sessionId);
+        return;
+      }
+      droppingRef.current.delete(sessionExerciseId);
+      const rest = getTrainingPrefs().restTimer;
+      if (what !== "end" || !rest.enabled) return;
+      const name = sessionRef.current?.sessionExercises?.find((e) => e.id === sessionExerciseId)?.exerciseName;
+      startRestRun(sessionId, { durationSec: rest.seconds, exerciseName: String(name ?? "").trim() || "Exercise" });
+    },
+    [sessionId]
+  );
 
   const nextIncompleteSetId = useMemo(() => {
     if (!session || session.completedAt) return null;
@@ -3328,6 +3539,7 @@ export function SessionDetailPage() {
       const prefs = getTrainingPrefs();
       if (!prefs.restTimer.enabled) return;
       const set = (session.sets || []).find((s) => String(s.id) === String(id));
+      if (droppingRef.current.has(set?.sessionExerciseId)) return;
       const names = new Map();
       for (const se of session.sessionExercises || []) {
         const n = String(se.exerciseName ?? "").trim();
@@ -3965,6 +4177,7 @@ export function SessionDetailPage() {
             rir: "rir" in apiSet ? apiSet.rir : nextSets[idx].rir,
             notes: "notes" in apiSet ? apiSet.notes : nextSets[idx].notes,
             side: "side" in apiSet ? apiSet.side : nextSets[idx].side,
+            drops: "drops" in apiSet ? apiSet.drops : nextSets[idx].drops,
             durationSec:
               "durationSec" in apiSet ? apiSet.durationSec : nextSets[idx].durationSec,
           };
@@ -4916,6 +5129,9 @@ export function SessionDetailPage() {
                       lastPerformance={
                         mirrorLast ? lastPerformanceById.get(se.id) ?? null : null
                       }
+                      dropSets={trainingPrefs.dropSets}
+                      lastDropSet={(lastPerformanceById.get(se.id)?.sets ?? []).findLast(isDropSet) ?? null}
+                      onDropSet={onDropSet}
                     />
                   </div>
                 );

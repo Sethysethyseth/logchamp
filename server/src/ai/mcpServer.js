@@ -265,7 +265,9 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
       title: "Exercise detail",
       description:
         "Returns LogChamp's already-computed detail for one exercise (PRs, top sets, matched-effort trend, " +
-        "rep targets, weekly volume). Pass exactly one of exerciseId or userExerciseId; from/to are optional. " +
+        "rep targets, weekly volume, drop sets). dropSets is the heaviest drop set of each workout, to be compared " +
+        "only with other drop sets; each lighter step counts as a full set in weekly volume and never as a top " +
+        "set or a record. Pass exactly one of exerciseId or userExerciseId; from/to are optional. " +
         "Numbers are precomputed — do not re-derive e1RM, trends, or volume. Coverage caveats travel with the " +
         "payload (effortCoverage from the same window when available); surface them to the user instead of " +
         "presenting bare numbers as high-confidence. " +
@@ -580,7 +582,8 @@ function createMcpServerForUser(connectorUserId, boundEmail, deps = {}) {
       title: "One workout, set by set",
       description:
         "Returns one workout's exercises and individual sets, each with the setId that propose_set_changes " +
-        "takes. Only works while the user lets assistants see and fix sets. " +
+        "takes. A drop set is one set: weight and reps are what it started with, drops are the lighter steps after " +
+        "it (they cannot be changed here). Only works while the user lets assistants see and fix sets. " +
         UNIT_NOTE,
       inputSchema: {
         workoutId: z.number().int().describe("Workout id from get_recent_sessions"),

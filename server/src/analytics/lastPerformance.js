@@ -1,5 +1,6 @@
 const { resolveExercise } = require("./resolve");
 const { normalizeExerciseName } = require("./normalize");
+const { realDrops } = require("./dropSets");
 
 /**
  * Last logged performance for the exercises in one session.
@@ -119,6 +120,7 @@ function coreLoggedSets(exercise) {
       durationSec: asNumber(set.durationSec),
       rir: asNumber(set.rir),
       rpe: asNumber(set.rpe),
+      ...(realDrops(set.drops).length > 0 && { drops: realDrops(set.drops) }),
     }));
 }
 

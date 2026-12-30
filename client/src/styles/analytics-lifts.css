@@ -111,6 +111,12 @@
   fill: var(--chart-accent, var(--color-interactive));
 }
 
+/* The lighter steps of drop sets, on top of the bar. */
+.line-history__week rect.is-drops {
+  fill: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 22%, var(--color-bg));
+  stroke: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) 60%, var(--color-bg));
+}
+
 .line-history__week.is-at text {
   fill: var(--color-text);
   font-weight: 700;
@@ -119,7 +125,6 @@
 .line-history__tip {
   position: absolute;
   top: 0;
-  transform: translateX(-50%);
   padding: 3px 8px;
   border-radius: 8px;
   background: var(--color-surface-3);
