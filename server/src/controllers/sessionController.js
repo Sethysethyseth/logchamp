@@ -1,6 +1,7 @@
+const { Prisma } = require("@prisma/client");
 const prisma = require("../lib/prisma");
 const { defaultWorkoutSessionName } = require("../lib/defaultWorkoutSessionName");
-const { validateOptionalNonNegDecimal } = require("../lib/numericValidators");
+const { validateDrops, validateOptionalNonNegDecimal } = require("../lib/numericValidators");
 const { buildUserExerciseIndex } = require("../analytics/userExercises");
 const { buildLastPerformance } = require("../analytics/lastPerformance");
 const { loadCatalog } = require("../analytics");
@@ -892,6 +893,7 @@ async function getMySessions(req, res, next) {
           select: {
             weight: true,
             reps: true,
+            drops: true,
             sessionExercise: { select: { exerciseName: true } },
           },
         },
@@ -1058,6 +1060,7 @@ async function getLastPerformance(req, res, next) {
                 durationSec: true,
                 rir: true,
                 rpe: true,
+                drops: true,
               },
             },
           },
@@ -1475,6 +1478,7 @@ async function updateSet(req, res, next) {
       notes: rawNotes,
       side: rawSide,
       durationSec: rawDurationSec,
+      drops: rawDrops,
     } = req.body || {};
 
     const data = {};
@@ -1566,6 +1570,14 @@ async function updateSet(req, res, next) {
         return res.status(400).json({ error: durationResult.error });
       }
       data.durationSec = durationResult.value;
+    }
+
+    if (rawDrops !== undefined) {
+      const dropsResult = validateDrops(rawDrops);
+      if (!dropsResult.ok) {
+        return res.status(400).json({ error: dropsResult.error });
+      }
+      data.drops = dropsResult.value ?? Prisma.DbNull;
     }
 
     if (Object.keys(data).length === 0) {

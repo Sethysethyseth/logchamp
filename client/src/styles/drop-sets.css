@@ -1,0 +1,217 @@
+/* Drop sets: the button on an exercise, the open set, the folded one, and their graph. */
+.drop-btn,
+.is-drop-done,
+.drop-line,
+.is-drop-start {
+  --drop-line: color-mix(in srgb, var(--color-interactive) 42%, var(--color-border));
+  --drop-dim: color-mix(in srgb, var(--color-interactive) 8%, var(--color-surface-1));
+}
+.drop-btn {
+  position: relative;
+  flex: 0 0 auto;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1.5px solid color-mix(in srgb, var(--color-interactive) 70%, var(--color-border));
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--color-interactive-ink);
+  font: 700 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* A full size target around it. */
+.drop-btn::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+html[data-arena] #root .drop-btn {
+  border-radius: 0;
+}
+.drop-btn.is-done {
+  border-color: var(--drop-line);
+  background: var(--drop-dim);
+}
+.drop-btn:hover {
+  background: color-mix(in srgb, var(--color-interactive) 18%, var(--color-surface-1));
+}
+.drop-btn.is-open {
+  border-color: var(--color-btn-primary-bg);
+  background: var(--color-btn-primary-bg);
+  color: var(--color-btn-primary-fg);
+}
+.drop-btn:focus-visible,
+.drop-row__x:focus-visible,
+.drop-edit:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+}
+/* The button takes room from the name: "Tracked" goes down to its tick, and the
+   set count goes. */
+.session-exercise-heading-row:has(.drop-btn) :is(.session-exercise-tracked-slot-sizer, .session-exercise-heading-meta) {
+  display: none;
+}
+.session-exercise-heading-row:has(.drop-btn) .session-exercise-tracked-pill--resolved {
+  padding-inline: 5px;
+  gap: 0;
+  font-size: 0;
+}
+
+.session-detail-page .session-set-row-card.is-drop-open,
+html[data-arena] #root .session-detail-page .session-set-row-card.is-drop-open {
+  border: 2px solid var(--color-interactive);
+  background: color-mix(in srgb, var(--color-interactive) 13%, var(--color-surface-1));
+}
+/* Done: the same highlight, dimmer, so it still reads as a drop set next to plain ones. */
+.session-detail-page .session-set-row-card.is-drop-done,
+html[data-arena] #root .session-detail-page .session-set-row-card.is-drop-done {
+  border: 1px solid var(--drop-line);
+  background: var(--drop-dim);
+}
+.drop-tag {
+  color: var(--color-interactive-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.drop-edit {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-interactive-ink);
+  font: 650 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.drop-rows {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.drop-row {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+}
+.drop-row__name {
+  color: var(--color-interactive-ink);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.drop-row__x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.drop-rows__foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.drop-rows__foot .btn {
+  min-height: 48px;
+}
+
+/* Side by side: the weight big, each one after it a little quieter. */
+.drop-steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin: 2px 0 0 -15px; /* with the clip, no divider starts a line */
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.drop-steps li {
+  margin-left: -1px;
+  padding: 0 14px 0 15px;
+  border-left: 1px solid var(--drop-line);
+  color: color-mix(in srgb, var(--color-text) calc(100% - min(var(--row), 3) * 9%), var(--color-surface-1));
+  white-space: nowrap;
+}
+.drop-steps li b {
+  font: 700 22px/1.1 var(--font-display);
+}
+.drop-steps li span {
+  font: 600 15px/1.1 var(--font-display);
+}
+.drop-steps p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.session-summary__sets :is(.drop-line, .is-drop-start) td {
+  background: var(--drop-dim);
+}
+.session-summary__sets .drop-line td {
+  padding-block: 5px;
+  border-top: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.drops-graph__step {
+  --ink: color-mix(in srgb, var(--chart-accent, var(--color-interactive)) var(--shade), var(--color-bg));
+}
+.drops-graph__step polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.drops-graph__step circle {
+  fill: var(--ink);
+  stroke: var(--color-surface-1);
+  stroke-width: 1.5;
+}
+
+/* The label says Left already, and the remove button stays on the line. */
+.set-row-head:has(.drop-edit) {
+  flex-wrap: nowrap !important;
+}
+.set-row-head:has(.drop-tag) .session-set-side-badge {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop-row,
+  .drop-steps li {
+    animation: drop-in 200ms ease-out both;
+  }
+  .drop-steps li {
+    animation-delay: calc(var(--row) * 40ms);
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.session-detail-page .session-set-field-groups[hidden] {
+  display: none;
+}
+
+/* A small phone: the name before the tick. Untracked still shows, it is a button. */
+@media (max-width: 380px) {
+  .session-exercise-heading-row:has(.drop-btn) .session-exercise-tracked-pill--resolved {
+    display: none;
+  }
+}

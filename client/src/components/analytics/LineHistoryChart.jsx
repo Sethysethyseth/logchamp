@@ -43,9 +43,10 @@ const longDate = (ms) =>
  * @param {{ at: string|number|Date, value: number }[]} props.points - chronological
  * @param {(n: number) => string} props.format
  * @param {string} props.label - what the line is, for assistive tech
- * @param {{ end: number, count: number, sets: (number[] | null) }} [props.weeks] - sets a week as
+ * @param {{ end: number, count: number, sets: (number[] | null), drops?: number[] }} [props.weeks] - sets a week as
  *   bars under the line, on the same dates: `count` weeks up to `end`, oldest first. `sets` is
- *   null while it loads, so the line never moves when the bars arrive. A point's `text` is what
+ *   null while it loads, so the line never moves when the bars arrive. `drops` is how many of them
+ *   were the lighter steps of drop sets: the paler top of a bar. A point's `text` is what
  *   its tip says in place of the bare value.
  */
 export function LineHistoryChart({ points, format, label, height: H = 180, weeks }) {
@@ -98,7 +99,10 @@ export function LineHistoryChart({ points, format, label, height: H = 180, weeks
   const barW = Math.min(BAR_MAX, slot - 4);
   const weekOf = (at) => Math.min(weeks.count - 1, Math.max(0, Math.floor((at - t0) / WEEK_MS)));
   const lit = weeks && shown != null ? weekOf(data[shown].at) : null;
-  const setsText = (k) => `${sets[k]} ${sets[k] === 1 ? "set" : "sets"} that week`;
+  const dropped = (k) => weeks?.drops?.[k] ?? 0;
+  const count = (v, word) => `${v} ${word}${v === 1 ? "" : "s"}`;
+  const setsText = (k) =>
+    dropped(k) ? `${count(sets[k] - dropped(k), "set")} + ${count(dropped(k), "drop")}` : `${count(sets[k], "set")} that week`;
   const tail = lit != null && sets[lit] > 0 ? `, ${setsText(lit)}` : "";
 
   function nearest(clientX) {
@@ -168,6 +172,9 @@ export function LineHistoryChart({ points, format, label, height: H = 180, weeks
             return (
               <g key={k} className={`line-history__week${k === lit ? " is-at" : ""}`} style={{ "--row": k }}>
                 <rect x={mid - barW / 2} y={H - PAD_BOTTOM - h} width={barW} height={h} />
+                {dropped(k) ? (
+                  <rect className="is-drops" x={mid - barW / 2} y={H - PAD_BOTTOM - h} width={barW} height={(h * dropped(k)) / v - 1.5} />
+                ) : null}
                 {v > 0 ? (
                   <text x={mid} y={H - PAD_BOTTOM - h - 4} textAnchor="middle">
                     {v}
@@ -217,7 +224,8 @@ export function LineHistoryChart({ points, format, label, height: H = 180, weeks
       {shown != null ? (
         <div
           className="line-history__tip"
-          style={{ left: Math.min(Math.max(x[shown], 60), Math.max(60, width - 60)) }}
+          /* Centred on its point in the middle, flush with the graph at either end. */
+          style={{ left: x[shown], transform: `translateX(${(-100 * x[shown]) / width}%)` }}
         >
           <b>{data[shown].text}</b> {weeks ? shortDate(data[shown].at) : longDate(data[shown].at)}
 {tail}

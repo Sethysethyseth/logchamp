@@ -1,3 +1,4 @@
+import { dropsLifted } from "./dropSets.js";
 import { formatWeight } from "./weightDisplay.js";
 
 /**
@@ -21,7 +22,7 @@ export function sessionTonnage(session) {
   const sets = Array.isArray(session?.sets) ? session.sets : [];
   let total = 0;
   for (const s of sets) {
-    if (s?.weight != null && s?.reps != null) total += Number(s.weight) * Number(s.reps);
+    if (s?.weight != null && s?.reps != null) total += Number(s.weight) * Number(s.reps) + dropsLifted(s);
   }
   return total;
 }

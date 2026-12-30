@@ -14,6 +14,7 @@
 
 const prismaDefault = require("../lib/prisma");
 const { setEditsAllowed } = require("./consent");
+const { realDrops } = require("../analytics/dropSets");
 const { validateOptionalNonNegDecimal } = require("../lib/numericValidators");
 
 const MAX_SETS_PER_CHANGE = 50;
@@ -74,6 +75,7 @@ async function loadWorkout(userId, workoutId, { prisma = prismaDefault } = {}) {
               rpe: true,
               side: true,
               durationSec: true,
+              drops: true,
             },
           },
         },
@@ -98,6 +100,7 @@ async function loadWorkout(userId, workoutId, { prisma = prismaDefault } = {}) {
           rir: s.rir,
           rpe: s.rpe,
           ...(s.durationSec != null && { durationSec: s.durationSec }),
+          ...(realDrops(s.drops).length > 0 && { drops: realDrops(s.drops) }),
         })),
       };
     }),

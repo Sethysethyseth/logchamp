@@ -179,6 +179,8 @@ model WorkoutSet {
   notes              String?
   side               String?
   durationSec        Int?
+  /// Drop set: the lighter steps after this one, [{ weight, reps }]. Null = a plain set.
+  drops              Json?
   workoutSessionId   Int
   workoutSession     WorkoutSession    @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
   templateExerciseId Int?

@@ -125,6 +125,12 @@ export function TrainingPrefsForm({ variant = "page", effortNote, layout = null 
           checked={prefs.mirrorLast}
           onChange={(on) => setTrainingPref("mirrorLast", on)}
         />
+        <PrefSwitch
+          label="Drop sets"
+          helper="Puts a drop set button on every exercise. It acts on the set you are on."
+          checked={prefs.dropSets}
+          onChange={(on) => setTrainingPref("dropSets", on)}
+        />
       </Group>
 
       <Group variant={variant} title="Rest timer">

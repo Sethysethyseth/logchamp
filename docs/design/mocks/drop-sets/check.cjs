@@ -1,0 +1,10 @@
+const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const root=__dirname+'/w/client/dist';const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+exports.run=async(fn,ctx={})=>{const srv=http.createServer((q,r)=>{fs.readFile(path.join(root,decodeURIComponent(q.url.split('?')[0])),(e,b)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(q.url.split('?')[0])]||'application/octet-stream'});r.end(b)})});
+await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY,bypass:'localhost,127.0.0.1'}:undefined});
+const p0=0;const cx=await b.newContext({...devices['Pixel 7'],deviceScaleFactor:1,ignoreHTTPSErrors:true,...ctx});const p=await cx.newPage();p.setDefaultTimeout(4000);
+p.on('pageerror',e=>console.log('ERR',e.message.slice(0,400)));p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log('CON',m.text().slice(0,250))});
+if(ctx.ls)await p.addInitScript(o=>{for(const k in o)localStorage.setItem(k,o[k])},ctx.ls);
+await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`);await p.waitForTimeout(3500);
+const shot=async n=>{await p.screenshot({path:`${__dirname}/${n}.png`});const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(w>0)console.log(n,'WIDER',w)};
+try{await fn(p,shot)}catch(e){console.log('FAIL',e.message.slice(0,500));await shot('fail')}await b.close();srv.close()};

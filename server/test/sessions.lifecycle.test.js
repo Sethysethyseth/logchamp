@@ -668,5 +668,37 @@ describe("Session exercise id-only identity PATCH", () => {
       });
     }
   });
+
 });
 
+describe("Drop sets", () => {
+  test("saves on its set, shows up everywhere it is read, and clears", async () => {
+    const agent = request.agent(app);
+    await registerAndLogin(agent, { email: "drops@example.com", password: "Password123!", username: "dropsuser" });
+    const session = await startSessionFromTemplate(agent, (await createTemplate(agent)).id);
+    const { body } = await agent
+      .post(`/sessions/${session.id}/sets`)
+      .send({ sessionExerciseId: session.sessionExercises[0].id, order: 1, weight: 150, reps: 10, rir: 0 });
+    const url = `/sessions/sets/${body.set.id}`;
+    expect(body.set.drops).toBeNull();
+
+    const drops = [{ weight: 120, reps: 9 }, { weight: 95, reps: 8 }];
+    expect((await agent.patch(url).send({ drops })).body.set).toMatchObject({ weight: 150, reps: 10, drops });
+    expect((await agent.patch(url).send({ reps: 11 })).body.set.drops).toEqual(drops);
+    expect((await agent.patch(url).send({ drops: [{ weight: 120 }] })).status).toBe(400);
+    expect((await agent.get(`/sessions/${session.id}`)).body.session.sets[0].drops).toEqual(drops);
+    expect((await agent.get("/sessions/mine")).body.sessions[0].sets[0].drops).toEqual(drops);
+
+    expect((await agent.patch(url).send({ drops: null })).body.set.drops).toBeNull();
+    await agent.patch(url).send({ drops });
+    expect((await agent.post(`/sessions/${session.id}/complete`).send({})).status).toBe(200);
+    expect((await agent.patch(url).send({ drops: null })).status).toBe(400);
+
+    const next = await startSessionFromTemplate(agent, session.workoutTemplateId);
+    const last = await agent.get(`/sessions/${next.id}/last-performance`);
+    expect(last.body.exercises[0].sets[0].drops).toEqual(drops);
+    const range = `from=${new Date(Date.now() - 864e5).toISOString()}&to=${new Date(Date.now() + 864e5).toISOString()}`;
+    const summary = await agent.get(`/analytics/summary?${range}`);
+    expect(summary.body.perExercise[0].topSet).toMatchObject({ weight: 150, reps: 11 });
+  });
+});

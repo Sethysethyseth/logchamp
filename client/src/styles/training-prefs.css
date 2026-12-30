@@ -361,3 +361,16 @@
     transition: none;
   }
 }
+
+/* Five chips on a small phone: the longest one goes short. */
+.chip-narrow {
+  display: none;
+}
+@media (max-width: 400px) {
+  .chip-wide {
+    display: none;
+  }
+  .chip-narrow {
+    display: inline;
+  }
+}

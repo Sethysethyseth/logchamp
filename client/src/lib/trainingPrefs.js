@@ -4,6 +4,7 @@ import { loadQuickWorkoutLogPrefs, saveQuickWorkoutLogPrefs } from "./quickWorko
 import { loadWeightUnit, saveWeightUnit } from "./weightUnitPref.js";
 
 const MIRROR_KEY = "workoutdb-mirror-last";
+const DROP_KEY = "workoutdb-drop-sets";
 const REST_KEY = "workoutdb-rest-timer";
 const PREF_EVENT = "workoutdb-training-prefs";
 
@@ -19,6 +20,14 @@ function clampRestSeconds(value) {
 function loadMirrorLast() {
   try {
     return localStorage.getItem(MIRROR_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function loadDropSets() {
+  try {
+    return localStorage.getItem(DROP_KEY) === "true";
   } catch {
     return false;
   }
@@ -56,6 +65,7 @@ export function getTrainingPrefs() {
     useExerciseNotes: loadUseExerciseNotes(),
     useSetNotes: loadUseSetNotes(),
     mirrorLast: loadMirrorLast(),
+    dropSets: loadDropSets(),
     restTimer: loadRestTimer(),
   };
 }
@@ -68,7 +78,7 @@ function notify() {
   }
 }
 
-/** @param {"weightUnit"|"effortSignal"|"useExerciseNotes"|"useSetNotes"|"mirrorLast"|"restTimer"} name */
+/** @param {"weightUnit"|"effortSignal"|"useExerciseNotes"|"useSetNotes"|"mirrorLast"|"dropSets"|"restTimer"} name */
 export function setTrainingPref(name, value) {
   if (name === "weightUnit") {
     if (value !== "lbs" && value !== "kg") return;
@@ -82,10 +92,10 @@ export function setTrainingPref(name, value) {
   } else if (name === "useSetNotes") {
     if (typeof value !== "boolean") return;
     saveQuickWorkoutLogPrefs({ useSetNotes: value });
-  } else if (name === "mirrorLast") {
+  } else if (name === "mirrorLast" || name === "dropSets") {
     if (typeof value !== "boolean") return;
     try {
-      localStorage.setItem(MIRROR_KEY, value ? "true" : "false");
+      localStorage.setItem(name === "dropSets" ? DROP_KEY : MIRROR_KEY, value ? "true" : "false");
     } catch {
       /* quota / private mode */
     }

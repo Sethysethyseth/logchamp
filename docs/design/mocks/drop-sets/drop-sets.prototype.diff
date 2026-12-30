@@ -1,0 +1,625 @@
+diff --git a/client/index.html b/client/index.html
+index 546e061..27d0382 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -2,24 +2,20 @@
+ <html lang="en">
+   <head>
+     <meta charset="UTF-8" />
+-    <!-- Icons are drawn by docs/design/mocks/app-icon/gen.py (--ship). -->
+-    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
+-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+-    <link rel="manifest" href="/manifest.webmanifest" />
+-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+-    <meta name="theme-color" content="#060913" />
+-    <meta name="color-scheme" content="dark light" />
+-    <title>LogChamp</title>
+-    <!-- Display face only (titles, hero headlines, headline numerals); the
+-         system stack carries body text. Falls back cleanly when offline. -->
+-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
++    <title>Drop set mock</title>
++    <meta name="claude:search" content="Clickable preview of drop sets in the LogChamp workout tracker, on a made-up leg day. A Drop sets switch at the top of the workout puts a small button on every exercise; it shows the set number it acts on. Log the lighter steps, end it, and it folds into a staircase. The lift page gets a drop set graph that compares drop sets only with each other. Dark arena look, phone size." />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <link
+       rel="stylesheet"
+       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap"
+     />
+-    <!-- vercel-preview: verify staging API via Network tab -->
++    <script>
++      /* A fresh preview starts with the options this is about switched on. */
++      try {
++        localStorage.setItem("authToken", "preview");
++        for (const [k, v] of [["workoutdb-drop-sets", "true"], ["workoutdb-mirror-last", "true"], ["workoutdb-analytics-weeks", "12"]]) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
++      } catch { /* storage off */ }
++    </script>
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/client/src/api/http.js b/client/src/api/http.js
+index d837be0..a0d4cef 100644
+--- a/client/src/api/http.js
++++ b/client/src/api/http.js
+@@ -1,33 +1,11 @@
+-const rawBaseUrl = import.meta.env.VITE_API_URL?.trim();
+-const BASE_URL =
+-  rawBaseUrl ||
+-  (import.meta.env.DEV ? "http://localhost:3000" : "");
+-
+-if (!BASE_URL) {
+-  throw new Error(
+-    "Missing VITE_API_URL. In production you must set VITE_API_URL (e.g. https://workout-db-l3gc.onrender.com)."
+-  );
+-}
+-
+-const normalizedBaseUrl = BASE_URL.replace(/\/+$/, "");
+-
+-/** Resolved API origin, for callers that must stream (coach) instead of reading JSON. */
+-export const API_BASE_URL = normalizedBaseUrl;
+-
+-if (import.meta.env.DEV) {
+-  console.log("[API] BASE_URL =", BASE_URL);
+-}
+-
+-async function readJsonSafely(res) {
+-  const text = await res.text();
+-  if (!text) return null;
+-  try {
+-    return JSON.parse(text);
+-  } catch {
+-    return null;
+-  }
+-}
+-
++/* PREVIEW ONLY: a small made-up account in memory, read by the app's own analytics. Nothing is sent anywhere. */
++import { seed } from "../preview/seed.js";
++import analytics from "../preview/engine/index.js";
++import lastPerformance from "../preview/engine/lastPerformance.js";
++import nextTargets from "../preview/engine/nextTargets.js";
++import similar from "../preview/engine/similarLift.js";
++
++export const API_BASE_URL = "";
+ export class ApiError extends Error {
+   constructor(message, { status, body } = {}) {
+     super(message);
+@@ -36,114 +14,103 @@ export class ApiError extends Error {
+     this.body = body;
+   }
+ }
+-
+-function payloadTooLargeError(body) {
+-  return new ApiError(
+-    "That's too large to send. Try a smaller file or paste less text.",
+-    { status: 413, body }
++export const readAuthToken = () => "preview";
++
++const hot = window.claude?.hot;
++const db = hot?.data?.db ?? seed();
++hot?.snapshot(() => ({ db }));
++const find = (id) => db.sessions.find((s) => s.id === Number(id));
++const user = { id: "p", username: "you", usernameKey: "you", email: "", createdAt: "2026-08-01T00:00:00.000Z" };
++
++const enriched = (keep = () => true) =>
++  db.sessions.filter(keep).flatMap((s) =>
++    s.sets.map((set) => {
++      const se = s.sessionExercises.find((e) => e.id === set.sessionExerciseId);
++      return analytics.enrichSet({ ...set, performedAt: s.performedAt, exerciseName: se?.exerciseName, exerciseId: se?.exerciseId });
++    })
+   );
+-}
+-
+-export function readAuthToken() {
+-  try {
+-    if (typeof window === "undefined") return null;
+-    const t = window.localStorage.getItem("authToken");
+-    return t && t.trim() ? t.trim() : null;
+-  } catch {
+-    return null;
++const full = (s) => ({
++  ...s,
++  _count: { sets: s.sets.length, sessionExercises: s.sessionExercises.length },
++  sets: [...s.sets].sort((a, b) => a.order - b.order).map((set) => ({ ...set, sessionExercise: s.sessionExercises.find((e) => e.id === set.sessionExerciseId) ?? null })),
++});
++const prior = () => db.sessions.filter((s) => s.completedAt).map((s) => ({ performedAt: s.performedAt, exercises: s.sessionExercises.map((se) => ({ ...se, sets: s.sets.filter((x) => x.sessionExerciseId === se.id) })) }));
++const num = (v) => (v === "" || v == null ? null : Number(v));
++const NUMBERS = ["order", "weight", "reps", "rir", "rpe", "durationSec"];
++const clean = (body) => Object.fromEntries(Object.entries(body).map(([k, v]) => [k, NUMBERS.includes(k) ? num(v) : v === "" ? null : v]));
++const resolved = (name) => {
++  const r = analytics.resolveExercise({ exerciseName: name });
++  return { name, resolved: Boolean(r.resolved), source: r.resolved ? "catalog" : null, catalogId: r.catalogEntry?.id ?? null, userExerciseId: null, canonicalName: r.catalogEntry?.name ?? null };
++};
++const muscles = () => [...new Set([...analytics.loadCatalog().byId.values()].flatMap((e) => [...e.primaryMuscles, ...e.secondaryMuscles]))].sort();
++
++const ROUTES = [
++  ["GET", /^\/auth\/me$/, () => ({ user })],
++  ["GET", /^\/health\/db$/, () => ({ ok: true })],
++  ["GET", /^\/sessions\/mine$/, () => ({ sessions: [...db.sessions].sort((a, b) => (a.performedAt < b.performedAt ? 1 : -1)).map(full) })],
++  ["GET", /^\/sessions\/next-targets$/, () => ({ source: { kind: "top", name: null }, rows: nextTargets.buildNextTargets({ targets: nextTargets.rankTopLifts({ sessions: prior() }), priorSessions: prior() }) })],
++  ["GET", /^\/sessions\/(\d+)$/, ([id]) => find(id) && { session: full(find(id)) }],
++  ["GET", /^\/sessions\/(\d+)\/last-performance$/, ([id]) => ({ exercises: lastPerformance.buildLastPerformance({ targets: find(id).sessionExercises.map((e) => ({ ...e, sessionExerciseId: e.id })), priorSessions: prior() }) })],
++  ["POST", /^\/sessions$/, () => {
++    const now = new Date().toISOString();
++    const s = { ...find(900), id: (db.next += 1), name: null, notes: null, performedAt: now, startedAt: now, completedAt: null, sessionExercises: [], sets: [] };
++    db.sessions.push(s);
++    return { session: full(s) };
++  }],
++  ["PATCH", /^\/sessions\/(\d+)$/, ([id], body) => ({ session: full(Object.assign(find(id), body)) })],
++  ["POST", /^\/sessions\/(\d+)\/complete$/, ([id], body) => ({ session: full(Object.assign(find(id), body, { completedAt: new Date().toISOString() })) })],
++  ["POST", /^\/sessions\/(\d+)\/reopen$/, ([id]) => ({ session: full(Object.assign(find(id), { completedAt: null, reopenedAt: new Date().toISOString() })) })],
++  ["POST", /^\/sessions\/(\d+)\/discard$|^\/sessions\/(\d+)$/, ([id]) => { db.sessions = db.sessions.filter((s) => s.id !== Number(id)); return {}; }],
++  ["POST", /^\/sessions\/(\d+)\/sets$/, ([id], body) => {
++    const set = { id: (db.next += 1), weight: null, reps: null, rir: null, rpe: null, notes: null, side: null, durationSec: null, drops: null, ...clean(body) };
++    const s = find(id);
++    for (const x of s.sets) if (x.order >= set.order && s.sets.some((y) => y.order === set.order)) x.order += 1;
++    s.sets.push(set);
++    return { set };
++  }],
++  ["PATCH", /^\/sessions\/sets\/(\d+)$/, ([id], body) => ({ set: Object.assign(db.sessions.flatMap((s) => s.sets).find((x) => x.id === Number(id)), clean(body)) })],
++  ["DELETE", /^\/sessions\/sets\/(\d+)$/, ([id]) => { for (const s of db.sessions) s.sets = s.sets.filter((x) => x.id !== Number(id)); return {}; }],
++  ["POST", /^\/sessions\/(\d+)\/exercises$/, ([id], body) => {
++    const s = find(id);
++    const se = { id: (db.next += 1), order: s.sessionExercises.length + 1, exerciseId: null, userExerciseId: null, notes: null, plan: null, workoutSessionId: s.id, ...body };
++    s.sessionExercises.push(se);
++    return { sessionExercise: se };
++  }],
++  ["PATCH", /^\/sessions\/(\d+)\/exercises\/(\d+)$/, ([id, eid], body) => ({ sessionExercise: Object.assign(find(id).sessionExercises.find((e) => e.id === Number(eid)), body) })],
++  ["DELETE", /^\/sessions\/exercises\/(\d+)$/, ([id]) => { for (const s of db.sessions) { s.sets = s.sets.filter((x) => x.sessionExerciseId !== Number(id)); s.sessionExercises = s.sessionExercises.filter((e) => e.id !== Number(id)); } return {}; }],
++  ["POST", /^\/exercises\/resolve$/, (_, body) => ({ results: body.names.map(resolved) })],
++  ["GET", /^\/exercises\/search$/, (_, __, q) => ({ ...analytics.searchCatalog(analytics.loadCatalog(), new Map(), q.get("q"), { limit: Number(q.get("limit")) || 10 }) })],
++  ["GET", /^\/exercises\/similar$/, (_, __, q) => ({ similar: similar.similarLift(analytics.loadCatalog(), q.get("name")), existing: null })],
++  ["GET", /^\/exercises\/muscles$/, () => ({ muscles: muscles() })],
++  ["GET", /^\/exercises\/custom$/, () => ({ exercises: [] })],
++  ["GET", /^\/analytics\/summary$/, (_, __, q) => {
++    const [from, to] = [new Date(q.get("from")), new Date(q.get("to"))];
++    const all = enriched();
++    const sum = analytics.buildSummary(all.filter((s) => s.performedAt >= from && s.performedAt <= to), { from, to, planLookup: {}, userExercises: [], allTimeEnrichedSets: all });
++    return { ...sum, meta: { ...sum.meta, scope: q.get("scope") || "all", blockWorkouts: 0 } };
++  }],
++  ["GET", /^\/analytics\/exercises$/, () => ({ exercises: analytics.buildExerciseIndex(enriched()) })],
++  ["GET", /^\/analytics\/exercise$/, (_, __, q) => analytics.buildExerciseDetail(enriched(), { exerciseId: q.get("exerciseId"), from: new Date(q.get("from")), to: new Date(q.get("to")) })],
++  ["GET", /^\/analytics\/block-runs$/, () => ({ runs: [] })],
++  ["GET", /^\/block-runs\/active$/, () => ({ run: null })],
++  ["GET", /^\/block-runs\/left-off$/, () => ({ leftOff: null })],
++  ["GET", /^\/block-templates\/mine$/, () => ({ blockTemplates: [] })],
++  ["GET", /^\/templates\/mine$/, () => ({ templates: [] })],
++  ["GET", /^\/ai\/consent$/, () => ({ enabled: false })],
++  ["GET", /^\/ai\/set-changes$/, () => ({ changes: [] })],
++  ["GET", /^\/coach\/status$/, () => ({ configured: false })],
++  ["GET", /^\/coach\/old-chats$/, () => ({ chats: [] })],
++];
++
++export async function http(path, { method = "GET", body } = {}) {
++  await new Promise((r) => setTimeout(r, 60));
++  const [p, q] = path.split("?");
++  for (const [m, re, answer] of ROUTES) {
++    const hit = m === method && p.match(re);
++    if (!hit) continue;
++    const out = answer(hit.slice(1).filter((x) => x != null), body ?? {}, new URLSearchParams(q || ""));
++    if (out) return structuredClone(out);
+   }
++  if (method === "GET") console.warn("preview has no answer for", path);
++  throw new ApiError("This part isn't in the preview.", { status: 404 });
+ }
+-
+-export async function http(
+-  path,
+-  { method = "GET", body, headers, credentials = "include", signal } = {}
+-) {
+-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+-  const url = `${normalizedBaseUrl}${normalizedPath}`;
+-
+-  const token = readAuthToken();
+-
+-  const res = await fetch(url, {
+-    method,
+-    credentials,
+-    signal,
+-    headers: {
+-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+-      ...(headers || {}),
+-    },
+-    body: body !== undefined ? JSON.stringify(body) : undefined,
+-  });
+-
+-  const data = await readJsonSafely(res);
+-
+-  if (!res.ok) {
+-    if (res.status === 413) {
+-      throw payloadTooLargeError(data);
+-    }
+-
+-    const skipGlobalUnauthorized =
+-      res.status === 401 && method === "GET" && path === "/auth/me";
+-
+-    if (res.status === 401 && typeof window !== "undefined") {
+-      let retryToken = null;
+-      try {
+-        const t = window.localStorage.getItem("authToken");
+-        retryToken = t && t.trim() ? t.trim() : null;
+-      } catch {
+-        retryToken = null;
+-      }
+-
+-      if (retryToken) {
+-        const resRetry = await fetch(url, {
+-          method,
+-          credentials,
+-          signal,
+-          headers: {
+-            ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+-            Authorization: `Bearer ${retryToken}`,
+-            ...(headers || {}),
+-          },
+-          body: body !== undefined ? JSON.stringify(body) : undefined,
+-        });
+-        const dataRetry = await readJsonSafely(resRetry);
+-        if (resRetry.ok) {
+-          return dataRetry;
+-        }
+-        if (resRetry.status === 413) {
+-          throw payloadTooLargeError(dataRetry);
+-        }
+-        if (resRetry.status === 401) {
+-          if (!skipGlobalUnauthorized) {
+-            window.dispatchEvent(new Event("auth:unauthorized"));
+-          }
+-          const messageRetry =
+-            (dataRetry && dataRetry.error) ||
+-            `Request failed (${resRetry.status} ${resRetry.statusText})`;
+-          throw new ApiError(messageRetry, {
+-            status: resRetry.status,
+-            body: dataRetry,
+-          });
+-        }
+-        const messageRetry =
+-          (dataRetry && dataRetry.error) ||
+-          `Request failed (${resRetry.status} ${resRetry.statusText})`;
+-        throw new ApiError(messageRetry, {
+-          status: resRetry.status,
+-          body: dataRetry,
+-        });
+-      }
+-
+-      if (!skipGlobalUnauthorized) {
+-        window.dispatchEvent(new Event("auth:unauthorized"));
+-      }
+-    }
+-
+-    const message =
+-      (data && data.error) || `Request failed (${res.status} ${res.statusText})`;
+-    throw new ApiError(message, { status: res.status, body: data });
+-  }
+-
+-  return data;
+-}
+-
+diff --git a/client/src/components/whatsnew/WhatsNewGate.jsx b/client/src/components/whatsnew/WhatsNewGate.jsx
+index 3be99c2..cebc422 100644
+--- a/client/src/components/whatsnew/WhatsNewGate.jsx
++++ b/client/src/components/whatsnew/WhatsNewGate.jsx
+@@ -1,75 +1,2 @@
+-import { useEffect, useState } from "react";
+-import { useLocation } from "react-router-dom";
+-import { useAuth } from "../../context/AuthContext.jsx";
+-import { useTheme } from "../../context/ThemeContext.jsx";
+-import { LATEST_RELEASE } from "../../data/whatsNew.js";
+-import { loadLastSeenRelease, saveLastSeenRelease } from "../../lib/whatsNewStorage.js";
+-import { sendLeftoverSlop } from "../../lib/slopDraft.js";
+-import { isProdEnv } from "../../lib/appEnv.js";
+-import { setWhatsNewTour, useWhatsNewTour } from "../../lib/whatsNewTour.js";
+-import { useCrownInPlay } from "../motion/crownIntroStore.js";
+-import { SlopSun } from "./SlopSun.jsx";
+-import { UpdateHello } from "./UpdateHello.jsx";
+-import { WhatsNewModal } from "./WhatsNewModal.jsx";
+-
+-/* Never over someone who is lifting. */
+-const LOGGING = /^\/(log-workout|sessions\/.+)/;
+-
+-/**
+- * Shows What's New once per device per release: only in prod (never staging
+- * or local dev), only when logged in, and only while the latest release id
+- * differs from the stored last-seen id. A release with a `hello` opens with
+- * that message above the bullets (UpdateHello.jsx), any other as the bullets. Closing it, by any way out, marks the release seen. It waits for a
+- * loader crown still in someone's hand, and for a workout page to be left. The
+- * card also opens when the What's New page asks (lib/whatsNewTour.js), on any
+- * environment.
+- * With a `hello`, the sunshine is on every page, on any environment: press it
+- * for the slop meter (SlopSun.jsx). It took the place of the tour, its ghost
+- * and its restart button (Seth, Dec 26); those files are not used any more.
+- * Scores that could not be sent earlier go out from here.
+- */
+-export function WhatsNewGate() {
+-  const { currentUser } = useAuth();
+-  const { theme } = useTheme();
+-  const userId = currentUser?.id;
+-  const crownInPlay = useCrownInPlay();
+-  const { pathname } = useLocation();
+-  const helloOpen = useWhatsNewTour();
+-  const [calling, setCalling] = useState(false);
+-  const [lastSeen, setLastSeen] = useState(() => loadLastSeenRelease());
+-
+-  const due = isProdEnv() && Boolean(LATEST_RELEASE) && lastSeen !== LATEST_RELEASE.id;
+-  useEffect(() => {
+-    if (userId) sendLeftoverSlop(userId, theme);
+-  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps -- not again on a theme change
+-
+-  const popUp = due && Boolean(userId) && !crownInPlay && !LOGGING.test(pathname);
+-  const hasHello = Boolean(LATEST_RELEASE?.hello);
+-  useEffect(() => {
+-    if (popUp && hasHello) setWhatsNewTour(true);
+-  }, [popUp, hasHello]);
+-  useEffect(() => {
+-    if (!userId) setWhatsNewTour(false);
+-  }, [userId]);
+-
+-  if (!currentUser) return null;
+-
+-  const dismiss = () => {
+-    setWhatsNewTour(false);
+-    setCalling(true);
+-    if (!isProdEnv()) return;
+-    saveLastSeenRelease(LATEST_RELEASE.id);
+-    setLastSeen(LATEST_RELEASE.id);
+-  };
+-
+-  if (hasHello) {
+-    if (crownInPlay) return null;
+-    return (
+-      <>
+-        <SlopSun key={userId} userId={userId} releaseId={LATEST_RELEASE.id} calling={calling} onAnswer={() => setCalling(false)} />
+-        {helloOpen ? <UpdateHello release={LATEST_RELEASE} onClose={dismiss} /> : null}
+-      </>
+-    );
+-  }
+-  return popUp ? <WhatsNewModal release={LATEST_RELEASE} onDismiss={dismiss} /> : null;
+-}
++/* PREVIEW ONLY: no pop-up and no sunshine here. */
++export const WhatsNewGate = () => null;
+diff --git a/client/src/main.jsx b/client/src/main.jsx
+index 4bfdc88..0f42372 100644
+--- a/client/src/main.jsx
++++ b/client/src/main.jsx
+@@ -1,6 +1,7 @@
+ import { StrictMode } from "react";
+ import { createRoot } from "react-dom/client";
+-import { BrowserRouter } from "react-router-dom";
++import { MemoryRouter } from "react-router-dom";
++import { PreviewNav } from "./preview/PreviewNav.jsx";
+ import "./index.css";
+ import "./styles/arena-skin.css";
+ import App from "./App.jsx";
+@@ -11,16 +12,17 @@ import { SessionLiveLoggingGuardProvider } from "./context/SessionLiveLoggingGua
+ 
+ createRoot(document.getElementById('root')).render(
+   <StrictMode>
+-    <BrowserRouter>
++    <MemoryRouter initialEntries={["/sessions/900"]}>
+       <SessionLiveLoggingGuardProvider>
+         <ThemeProvider>
+           <AuthProvider>
+             <ActiveSessionProvider>
+               <App />
++              <PreviewNav />
+             </ActiveSessionProvider>
+           </AuthProvider>
+         </ThemeProvider>
+       </SessionLiveLoggingGuardProvider>
+-    </BrowserRouter>
++    </MemoryRouter>
+   </StrictMode>,
+ )
+diff --git a/client/src/pages/ProfilePage.jsx b/client/src/pages/ProfilePage.jsx
+index 1054807..edf1132 100644
+--- a/client/src/pages/ProfilePage.jsx
++++ b/client/src/pages/ProfilePage.jsx
+@@ -8,7 +8,7 @@ import { canReviewFeedback } from "../lib/reviewerEmails.js";
+ import { isProdEnv, isWhatsNewPreview } from "../lib/appEnv.js";
+ import { LatestUpdateCard } from "../components/whatsnew/LatestUpdateCard.jsx";
+ import { LayoutMap } from "../components/board/LayoutMap.jsx";
+-import sunshine from "../assets/sunshine.webp";
++const sunshine = ""; // PREVIEW ONLY: the photo stays out
+ import { LATEST_RELEASE } from "../data/whatsNew.js";
+ import { useLayout } from "../lib/layoutPref.js";
+ import { setSunshineHidden, useSunshineHidden } from "../lib/sunshine.js";
+diff --git b/client/src/preview/PreviewNav.jsx b/client/src/preview/PreviewNav.jsx
+new file mode 100644
+index 0000000..34299b2
+--- /dev/null
++++ b/client/src/preview/PreviewNav.jsx
+@@ -0,0 +1,10 @@
++import { useEffect } from "react";
++import { useNavigate } from "react-router-dom";
++/* Lets the screenshot script move around: the preview has no address bar of its own. */
++export function PreviewNav() {
++  const navigate = useNavigate();
++  useEffect(() => {
++    window.__go = (to) => navigate(to);
++  }, [navigate]);
++  return null;
++}
+diff --git b/client/src/preview/engine/catalog.js b/client/src/preview/engine/catalog.js
+new file mode 100644
+index 0000000..096e158
+--- /dev/null
++++ b/client/src/preview/engine/catalog.js
+@@ -0,0 +1,98 @@
++const {
++  normalizeExerciseName,
++  foldExerciseNamePlural,
++} = require("./normalize");
++
++const exercisesPath = require("../data/exercises.json");
++const addedPath = require("../data/exercises-added.json");
++const weightsPath = require("../data/muscle-weights.json");
++const aliasesPath = require("../data/exercise-aliases.json");
++const searchTermsPath = require("../data/exercise-search-terms.json");
++const popularityPath = require("../data/exercise-popularity.json");
++
++let cache = null;
++
++const readJson = (p) => p;
++
++function loadCatalog() {
++  if (cache) return cache;
++
++  // `added`: ours, not upstream's. The resolver lets a custom exercise of the
++  // same name win over these, since people could have made it first.
++  const added = readJson(addedPath).map((entry) => ({ ...entry, added: true }));
++  const exercises = [...readJson(exercisesPath), ...added];
++  const muscleWeights = readJson(weightsPath);
++  const aliases = readJson(aliasesPath);
++
++  const byId = new Map();
++  const byNormalizedName = new Map();
++  const byAlias = new Map();
++
++  for (const entry of exercises) {
++    byId.set(entry.id, entry);
++
++    const normalized = normalizeExerciseName(entry.name);
++    if (byNormalizedName.has(normalized)) {
++      const existing = byNormalizedName.get(normalized);
++      console.warn(
++        `catalog: normalized-name collision for "${normalized}" - keeping "${existing.id}", ignoring "${entry.id}"`
++      );
++      continue;
++    }
++    byNormalizedName.set(normalized, entry);
++  }
++
++  // Curated aliases first (deliberate mappings win over mechanical folds).
++  // Invalid rows warn and skip, matching the name-collision pattern above.
++  for (const [alias, targetId] of Object.entries(aliases)) {
++    const key = normalizeExerciseName(alias);
++    if (!key) {
++      console.warn(`catalog: alias "${alias}" normalizes to empty - ignoring`);
++      continue;
++    }
++    if (byNormalizedName.has(key)) {
++      console.warn(
++        `catalog: alias "${alias}" shadows catalog entry "${byNormalizedName.get(key).id}" - ignoring`
++      );
++      continue;
++    }
++    if (byAlias.has(key)) {
++      console.warn(`catalog: duplicate alias "${key}" - keeping first`);
++      continue;
++    }
++    if (!byId.has(targetId)) {
++      console.warn(
++        `catalog: alias "${alias}" targets unknown id "${targetId}" - ignoring`
++      );
++      continue;
++    }
++    byAlias.set(key, byId.get(targetId));
++  }
++
++  // Mechanical plural folds of catalog names ("Seated Cable Rows" ->
++  // "seated cable row") fill only vacant slots.
++  for (const [normalized, entry] of byNormalizedName) {
++    const folded = foldExerciseNamePlural(normalized);
++    if (
++      folded !== normalized &&
++      !byNormalizedName.has(folded) &&
++      !byAlias.has(folded)
++    ) {
++      byAlias.set(folded, entry);
++    }
++  }
++
++  // Search ranking only: how common a lift is. Unlisted = rare.
++  const popularity = new Map();
++  for (const [tier, ids] of Object.entries(readJson(popularityPath))) {
++    for (const id of ids) popularity.set(id, tier);
++  }
++
++  // Search only, never the resolver: other names people type for a lift.
++  const searchTerms = new Map(Object.entries(readJson(searchTermsPath)));
++
++  cache = { byId, byNormalizedName, byAlias, muscleWeights, popularity, searchTerms };
++  return cache;
++}
++
++module.exports = { loadCatalog };
+diff --git b/client/src/preview/seed.js b/client/src/preview/seed.js
+new file mode 100644
+index 0000000..1b8f5cf
+--- /dev/null
++++ b/client/src/preview/seed.js
+@@ -0,0 +1,61 @@
++/* Made-up training: a leg day a week for twelve weeks. Leg Extensions ends in a drop set most weeks,
++   the curl on its last left and right sets since November. */
++const DAY = 864e5;
++const LIFTS = [
++  ["Hack Squat", "Hack_Squat"],
++  ["Leg Extensions", "Leg_Extensions"],
++  ["Single-Leg Curl", "Single-Leg_Curl"],
++];
++const s = (weight, reps, rir, extra) => ({ weight, reps, rir, ...extra });
++const legExt = [
++  [125, 12, null],
++  [130, 11, null],
++  [130, 12, [[105, 7]]],
++  [130, 13, [[105, 9]]],
++  [135, 11, [[110, 7], [85, 7]]],
++  [135, 12, [[110, 8], [85, 8]]],
++  [140, 10, null],
++  [140, 11, [[110, 9], [90, 7]]],
++  [140, 12, [[110, 11], [90, 8]]],
++  [145, 10, [[115, 8], [90, 9]]],
++  [145, 11, [[115, 9], [90, 10]]],
++  [150, 10, [[120, 8], [95, 8], [75, 9]]],
++];
++const curlDrops = [null, null, null, null, null, [6, 7], [7, 8], [8, 8], null, [8, 9], [9, 9], [9, 10]];
++
++export function seed() {
++  let id = 100;
++  const now = Date.now();
++  const sessions = legExt.map(([w, r, drops], i) => {
++    const at = new Date(now - (legExt.length - i) * 7 * DAY);
++    at.setHours(17, 20, 0, 0);
++    const sid = i + 1;
++    const session = {
++      id: sid, userId: "p", name: drops ? "Leg day + drop sets" : "Leg day", notes: null, workoutTemplateId: null, workoutTemplate: null, blockRunId: null, blockWeekOrder: null,
++      performedAt: at.toISOString(), startedAt: at.toISOString(), completedAt: new Date(+at + 52 * 6e4).toISOString(), reopenedAt: null,
++      sessionExercises: [], sets: [],
++    };
++    let order = 0;
++    const add = ([name, exerciseId], sets) => {
++      const se = { id: (id += 1), order: session.sessionExercises.length + 1, exerciseName: name, exerciseId, userExerciseId: null, notes: null, plan: null, workoutSessionId: sid };
++      session.sessionExercises.push(se);
++      for (const x of sets) session.sets.push({ id: (id += 1), order: (order += 1), rpe: null, notes: null, side: null, durationSec: null, drops: null, sessionExerciseId: se.id, ...x });
++    };
++    const squat = 270 + Math.floor(i / 2) * 10;
++    add(LIFTS[0], [s(squat, 9, 2), s(squat, 8, 1), s(squat, 8, 1)]);
++    add(LIFTS[1], [s(w, r + 1, 2), s(w, r, 1), s(w, r, 0, drops ? { drops: drops.map(([weight, reps]) => ({ weight, reps })) } : {})]);
++    const curl = 50 + Math.floor(i / 3) * 5;
++    add(LIFTS[2], [s(curl, 10, 1, { side: "L" }), s(curl, 11, 1, { side: "R" }), ...["L", "R"].map((side, k) => s(curl, 9 + k, 1, { side, ...(curlDrops[i] && { drops: [{ weight: curl - 10, reps: curlDrops[i][k] }] }) }))]);
++    return session;
++  });
++  const start = new Date(now - 21 * 6e4).toISOString();
++  const live = {
++    ...sessions[0], id: 900, name: "Leg day", performedAt: start, startedAt: start, completedAt: null,
++    sessionExercises: LIFTS.map(([exerciseName, exerciseId], i) => ({ ...sessions[0].sessionExercises[i], id: 901 + i, exerciseName, exerciseId, workoutSessionId: 900 })),
++    sets: [
++      [901, 310, 9, 2], [901, 310, 8, 1], [901, 310, 8, 1],
++      [902, 150, 12, 2], [902, 150, 11, 1],
++    ].map(([sessionExerciseId, weight, reps, rir], i) => ({ id: 910 + i, order: i + 1, weight, reps, rir, rpe: null, notes: null, side: null, durationSec: null, drops: null, sessionExerciseId })),
++  };
++  return { next: 1000, sessions: [...sessions, live] };
++}
+diff --git a/client/vite.config.js b/client/vite.config.js
+index 8b0f57b..8f07e1c 100644
+--- a/client/vite.config.js
++++ b/client/vite.config.js
+@@ -1,7 +1,3 @@
+ import { defineConfig } from 'vite'
+ import react from '@vitejs/plugin-react'
+-
+-// https://vite.dev/config/
+-export default defineConfig({
+-  plugins: [react()],
+-})
++export default defineConfig({ base: './', plugins: [react()], build: { modulePreload: false } })

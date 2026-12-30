@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
+import "../../styles/drop-sets.css";
+import { dropsLifted, isDropSet, realDrops } from "../../lib/dropSets.js";
 import { formatEffort } from "../../lib/effortDisplay.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { formatWeight } from "../../lib/weightDisplay.js";
@@ -102,7 +104,7 @@ export function CompletedSessionSummary({
     let reps = 0;
     for (const s of allSets) {
       // Volume stays strength-only - timed sets (reps null) add nothing.
-      if (s.weight != null && s.reps != null) volume += Number(s.weight) * Number(s.reps);
+      if (s.weight != null && s.reps != null) volume += Number(s.weight) * Number(s.reps) + dropsLifted(s);
       if (s.reps != null) reps += Number(s.reps);
     }
     return {
@@ -177,7 +179,7 @@ export function CompletedSessionSummary({
           const seenPR = new Set();
           const exerciseVolume = sets.reduce(
             (sum, s) =>
-              s.weight != null && s.reps != null ? sum + Number(s.weight) * Number(s.reps) : sum,
+              s.weight != null && s.reps != null ? sum + Number(s.weight) * Number(s.reps) + dropsLifted(s) : sum,
             0
           );
           return (
@@ -236,7 +238,8 @@ export function CompletedSessionSummary({
                       const timed = s.durationSec != null;
                       const timedLabel = timed ? formatTimedSetRow(s, weightUnit) : null;
                       return (
-                        <tr key={s.id} className={pr ? "session-summary__set--pr" : undefined}>
+                        <Fragment key={s.id}>
+                        <tr className={[pr && "session-summary__set--pr", isDropSet(s) && "is-drop-start"].filter(Boolean).join(" ") || undefined}>
                           <td className="session-summary__col-set">
                             <span className="session-summary__set-no">{i + 1}</span>
                             {pr ? (
@@ -273,6 +276,15 @@ export function CompletedSessionSummary({
                             </td>
                           ) : null}
                         </tr>
+                        {realDrops(s.drops).map((d, k) => (
+                          <tr key={k} className="drop-line">
+                            <td className="session-summary__col-set">drop {k + 1}</td>
+                            <td className="session-summary__num">{formatWeight(d.weight, weightUnit)}</td>
+                            <td className="session-summary__num">{formatRepsValue(d.reps)}</td>
+                            {[showEffort, showSide, showNotes].map((on, c) => (on ? <td key={c} /> : null))}
+                          </tr>
+                        ))}
+                        </Fragment>
                       );
                     })}
                   </tbody>
