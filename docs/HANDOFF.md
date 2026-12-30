@@ -1,5 +1,11 @@
 # HANDOFF - current state
 
+> **Dec 29, 2026 (desktop, `Sethj`): THE FIVE TABS RELEASE IS MERGED TO MAIN `1a7e2e4` (ff, 59 commits). Vercel prod live on it (seen in its bundle).**
+> Prod API `/health` and `/health/db` answer ok, but Render's deploy of `1a7e2e4` was NOT confirmed: no Render key on this computer and the
+> dashboard was signed out. Seth: Render > `workout-db` > Events should say live on `1a7e2e4`. No migration, no package change.
+> - **Next: Seth's phone smoke on prod** (the SMOKE lines below, on the prod link), and the new icon: remove the old LogChamp icon, add it again.
+> - Every "on `dev`, not on prod" / "part of the next release" below now means shipped. The next What's New goes in a NEW entry.
+
 > **Dec 29, 2026 (cloud): Analytics search is a quiet line above the lifts** ("Find any of your N lifts"), in place of the icon Seth kept
 > missing. `FindLift` in `AnalyticsPage.jsx`; styled by id because the arena boxes every input in. Part of the next release, no migration.
 > - **SMOKE (staging):** Analytics, tap the line, type part of a name, open a lift, Back: the search is still there.
@@ -28,15 +34,14 @@
 > - **SMOKE (staging):** a one-arm lift with Repeat last on: log 2 sets, delete the right of set 2, log set 3 both sides, tap away: set 2
 >   has only its left. Tap "+ Right side" and log it. Then lower Pairs: no set is added.
 
-> **Dec 29, 2026 (desktop, `Sethj`): `dev` IS READY FOR "push to main", rechecked on `144a3cd` with the left / right work and the search line in.**
+> **Dec 29, 2026 (desktop, `Sethj`): `dev` was ready for "push to main" (now pushed), checked on `144a3cd` with the left / right work and the search line in.**
 > Fast-forwards onto `main` `f649d46`; no migration, package or env change; 1300 unit tests and the client build pass; CI green; staging API healthy.
-> PR 25 has the only waiting migration and is not in this push. What's New is dated `2026-12-29`: change it if the push slips a day.
+> PR 25 has the only waiting migration and is not in this push. What's New is dated `2026-12-29`.
 > - **Real saves checked** on the local rig (throwaway Postgres, phone-size Chromium, Champ dark): start the next block day from Blocks, log,
 >   finish, see it in Progress; start a saved workout, log, finish, open the lift, Back; left / right with Repeat last (delete the right of
 >   set 2, reload, log set 3: pairs hold); a copy of an existing lift is refused; Change gear on your own exercise saves. Every tab opens with no
 >   page errors and no sideways scroll.
-> - **Still NOT checked:** a real phone and Safari. Seth's short staging smoke is his call before or after the push.
-> - Then: "push to main". The desktop can confirm prod came up.
+> - **Still NOT checked:** a real phone and Safari. see the top.
 
 > **Dec 28, 2026 (cloud): no custom copy of a lift that already exists (Seth). Part of the next release below. No migration.**
 > Exact names and aliases were refused already; now so is the same lift said another way ("Incline DB press", "Hack Squat Machine",
@@ -82,7 +87,7 @@
 >   People who already installed it: What's New tells them how ("Getting the new icon"); findings in the same README.
 > - Then audio logging: `docs/ideas/audio-logging.md` on the same branch. `client/vercel.json` blocks the microphone today.
 
-**PROD: THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
+**PROD BEFORE THAT: THE BIG UPDATE SHIPPED Dec 27, 2026. MERGED TO MAIN `f649d46` (ff, 179 commits), Render prod live.**
 Vercel prod live on it, checked by its text. No migration was needed. AI access now speaks to any AI that supports MCP, not just Claude.
 What is left, one at a time with Seth:
 1. **Prod smoke on his phone:** "Smoke on PROD after the big push" below. Not done yet.
@@ -119,10 +124,10 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## PICK UP HERE (next session)
 
-1. **Seth's critique, then "push to main": the top.** Then the phone app. Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
+1. **Phone smoke on prod: the top.** Then the phone app. Waiting on Seth: the ~30 rarer lifts (`docs/specs/missing-lifts.md` section 2, NOT approved: he
    picks). Known and left alone: an assistant's on-plan number counts differently from "Sets done"; wrong muscle guesses for some
    made-up names. When search changes, compare `similarLift` on many names.
-2. New user-visible work goes in ONE new What's New entry (written Dec 28: add to it until it ships).
+2. New user-visible work goes in ONE new What's New entry (`2026-12-five-tabs` shipped Dec 29: start another).
 3. **Prod migration-history drift. Reconcile under "migrate prod" before
    anyone points `prisma migrate deploy` at prod** (found Oct 9):
    - prod HAS the schema for `20260929120000_blocks_v2` and
@@ -164,21 +169,21 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 
 ## Open branches (work NOT on main) - verified Dec 28 from git
 
-`dev` (home branch) is about 60 commits ahead of `main`: the next release, see the top. No migration among them.
+`dev` (home branch) is ahead of `main` only by the note that records the Dec 29 push.
 
 | Branch | State | What happens next |
 |---|---|---|
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 47, and this session's notes). | Prune from the desktop. |
+| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 53). | Prune from the desktop. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
-## Repo / deploy state (`dev` checked Dec 28, prod Dec 27)
+## Repo / deploy state (checked Dec 29)
 
-- **`main` = `f649d46`** (Dec 27; before it `bb77683`). Any push to `main` is prod-bound (gate 2).
+- **`main` = `1a7e2e4`** (Dec 29; before it `f649d46`). Any push to `main` is prod-bound (gate 2).
 - **Prod Render** `workout-db` (`srv-d7fsvlhj2pic73bq5rd0`): branch `main`,
-  live on the Dec 27 push (seen by a route only the new code has, not in the Render dashboard). Build never migrates. Root dir `server`: it only
+  last confirmed live on the Dec 27 push; the Dec 29 deploy still needs a look (top note). Build never migrates. Root dir `server`: it only
   redeploys when `server/` changes.
 - **Staging Render** `workout-db-staging` (`srv-d7gnb2vavr4c73ae3pu0`): branch
   `dev`, STAYS there. Its build runs `prisma migrate deploy` (a staging deploy
