@@ -9,8 +9,10 @@ import { prefersReducedMotion } from "../../lib/useReducedMotion.js";
 import { playSunshineTune, stopSunshineTune } from "../../lib/sunshineTune.js";
 import { isGhostRoute } from "../../lib/tourGhost.js";
 import { NAV_SECTIONS, sectionIndexOf } from "../motion/navOrder.js";
+import { navTarget, scatterBar } from "../motion/pixelScatter.js";
 import { useCrownThrow } from "../motion/useCrownThrow.js";
 import { useSwipeDismiss } from "../motion/useSwipeDismiss.js";
+import { playDunk, preloadDunk } from "./dunkPixels.js";
 import { suckIntoProfile } from "./suckIntoProfile.js";
 import "../../styles/whats-new-tour.css";
 import "../../styles/slop-sun.css";
@@ -30,6 +32,66 @@ const GULP = [
   { transform: "scale(1)" },
 ];
 const GULP_MS = 460;
+
+/* The note's pixels turn into the dunk (dunkPixels.js). Picture not there: they just
+   scatter, and the button's fly to the Profile tab, because that is where he is. */
+function breakNote(el, throwIt) {
+  if (playDunk(el, throwIt)) return;
+  scatterBar(el, { ...throwIt, accentSelector: ".btn", into: () => navTarget("/profile")?.icon });
+}
+const NOTE_SCATTER = { play: breakNote };
+
+/**
+ * "LeBron is gone". Drag it any way and it breaks into pixels, like the
+ * resume-workout bar; left alone it does that by itself. Held, it waits.
+ */
+function GoneNote({ onGone, onUndo }) {
+  const [held, setHeld] = useState(false);
+  const { ref, handlers } = useSwipeDismiss({ onDismiss: onGone, scatter: NOTE_SCATTER });
+  useEffect(preloadDunk, []);
+  const goneRef = useRef(onGone);
+  useEffect(() => {
+    goneRef.current = onGone;
+  });
+  useEffect(() => {
+    if (held) return undefined;
+    const timer = window.setTimeout(() => {
+      if (ref.current && !prefersReducedMotion()) breakNote(ref.current, { ux: 0, uy: 1 });
+      goneRef.current();
+    }, GONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [held, ref]);
+
+  return (
+    <div
+      ref={ref}
+      className="slop-gone"
+      role="status"
+      data-no-tab-swipe=""
+      data-no-arena-pull=""
+      {...handlers}
+      onPointerDown={(e) => {
+        setHeld(true);
+        handlers.onPointerDown(e);
+      }}
+      onPointerUp={(e) => {
+        setHeld(false);
+        handlers.onPointerUp(e);
+      }}
+      onPointerCancel={(e) => {
+        setHeld(false);
+        handlers.onPointerCancel(e);
+      }}
+    >
+      <p className="slop-gone__line">
+        <span>you just fucking killed him! nah just go to your profile and he&apos;ll be there.</span>
+      </p>
+      <button type="button" className="btn btn-secondary" onClick={onUndo}>
+        Undo
+      </button>
+    </div>
+  );
+}
 
 /**
  * The sunshine in the top left (Seth, Dec 26): press it on any page and the
@@ -64,6 +126,7 @@ export function SlopSun({ userId, releaseId, calling, onAnswer }) {
   const busy = sending === "busy";
   const shown = isGhostRoute(pathname) && !hidden;
   if (open && !shown) setOpen(false); // left for a workout: he is not open over the page you come back to
+  if (gone && !isGhostRoute(pathname)) setGone(false); // nor is his note
   const sunRef = useCrownThrow(shown, { threshold: 6, onPlay: nothing });
   const { ref: panelRef, handlers: swipe } = useSwipeDismiss({
     onDismiss: () => {
@@ -108,12 +171,6 @@ export function SlopSun({ userId, releaseId, calling, onAnswer }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, sunRef]);
 
-  useEffect(() => {
-    if (!gone) return undefined;
-    const timer = window.setTimeout(() => setGone(false), GONE_MS);
-    return () => window.clearTimeout(timer);
-  }, [gone]);
-
   useEffect(() => stopSunshineTune, []);
 
   useEffect(() => {
@@ -124,19 +181,13 @@ export function SlopSun({ userId, releaseId, calling, onAnswer }) {
 
   if (hidden && gone && isGhostRoute(pathname)) {
     return (
-      <div className="slop-gone" role="status">
-        <p className="slop-gone__line">you just fucking killed him! nah just go to your profile and he&apos;ll be there.</p>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => {
-            setGone(false);
-            setSunshineHidden(releaseId, false);
-          }}
-        >
-          Undo
-        </button>
-      </div>
+      <GoneNote
+        onGone={() => setGone(false)}
+        onUndo={() => {
+          setGone(false);
+          setSunshineHidden(releaseId, false);
+        }}
+      />
     );
   }
   if (!shown) return null;

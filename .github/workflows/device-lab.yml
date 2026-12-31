@@ -1,0 +1,72 @@
+# Can GitHub's free machines show us a phone's lock screen? Pictures and a short film come out as an artifact.
+# No app, no secrets, no database. Runs only when this file changes, or by hand.
+name: Device lab
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/device-lab.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot, post a notification, lock, look
+        run: |
+          set -x
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME" # both tools must look in the same place
+          IMG="system-images;android-36;google_apis;x86_64"
+          (yes || true) | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n lab -k "$IMG" -d pixel_7
+          mkdir -p out
+          emulator -avd lab -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > out/emulator.log 2>&1 &
+          sleep 10; cat out/emulator.log; kill -0 $! # it is still alive
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 20
+          adb shell locksettings set-pin 1234
+          adb shell cmd notification post -S bigtext -t 'Deadlift' lab '315 x 2, RPE 8. Rest 2:41'
+          adb shell input keyevent KEYCODE_SLEEP; sleep 2
+          adb shell screenrecord --time-limit 8 /sdcard/lock.mp4 &
+          sleep 1; adb shell input keyevent KEYCODE_WAKEUP; sleep 4
+          adb exec-out screencap -p > out/android-lock.png
+          adb shell dumpsys window | grep -iE 'mDreamingLockscreen|isKeyguardShowing|showing=' | head | tee out/android-lock.txt || true
+          wait %2 || true; sleep 2
+          adb pull /sdcard/lock.mp4 out/android-lock.mp4 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: out }
+
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Boot an iPhone and take its picture
+        run: |
+          set -x
+          mkdir -p out
+          xcodebuild -version | tee out/xcode.txt
+          xcrun simctl list runtimes | tee out/runtimes.txt
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9] Pro|iPhone 1[5-9]' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$ID" -b
+          sleep 20
+          xcrun simctl io "$ID" screenshot out/iphone-home.png
+          open -a Simulator; sleep 15
+          osascript -e 'tell application "Simulator" to activate' -e 'delay 2' -e 'tell application "System Events" to keystroke "l" using command down' 2>&1 | tee out/lock.txt || true
+          sleep 3
+          xcrun simctl io "$ID" screenshot out/iphone-after-lock.png || true
+          osascript -e 'tell application "System Events" to keystroke "h" using {command down, shift down}' 2>&1 | tee -a out/lock.txt || true
+          sleep 3
+          xcrun simctl io "$ID" screenshot out/iphone-lock.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: out }

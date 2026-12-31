@@ -78,14 +78,21 @@ describe("drop sets", () => {
   });
 
   test("half-filled steps never count", () => {
-    expect(realDrops([{ weight: "120", reps: 8 }, { weight: 90, reps: "" }, null, { weight: 0, reps: 5 }])).toEqual([{ weight: 120, reps: 8 }]);
+    expect(realDrops([{ weight: "120", reps: 8 }, { weight: 90, reps: "" }, null, { weight: null, reps: 5 }])).toEqual([{ weight: 120, reps: 8 }]);
     expect(realDrops("nope")).toEqual([]);
+  });
+
+  test("a bodyweight step counts as a set and lifts nothing extra", () => {
+    const [plain, dropped] = [set("22", 25, 6), set("22", 25, 6, [{ weight: 0, reps: 5 }])];
+    expect(detail([dropped]).weeklyVolume.find((w) => w.effectiveSets > 0)).toMatchObject({ effectiveSets: 2, drops: 1 });
+    expect(dropped.metrics.volumeLoad).toBe(plain.metrics.volumeLoad);
   });
 });
 
 describe("validateDrops", () => {
   test("keeps weight and reps only, and an empty list is none", () => {
     expect(validateDrops([{ weight: "102.5", reps: 8, note: "x" }])).toEqual({ ok: true, value: [{ weight: 102.5, reps: 8 }] });
+    expect(validateDrops([{ weight: 0, reps: 5 }])).toEqual({ ok: true, value: [{ weight: 0, reps: 5 }] }); // bodyweight
     expect(validateDrops([])).toEqual({ ok: true, value: null });
     expect(validateDrops(null)).toEqual({ ok: true, value: null });
   });
@@ -93,7 +100,7 @@ describe("validateDrops", () => {
     ["not a list", { weight: 1, reps: 1 }],
     ["text", "120x8"],
     ["no reps", [{ weight: 120 }]],
-    ["zero weight", [{ weight: 0, reps: 8 }]],
+    ["zero reps", [{ weight: 100, reps: 0 }]],
     ["minus reps", [{ weight: 100, reps: -1 }]],
     ["an empty step", [null]],
     ["too many", Array(11).fill({ weight: 10, reps: 10 })],

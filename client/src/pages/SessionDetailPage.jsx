@@ -1895,7 +1895,12 @@ function SessionExerciseBlock({
   /** The drop set being logged: { key, setId, rows, ending, fresh } or null. */
   const [drop, setDrop] = useState(null);
   const dropSavedRef = useRef(null);
-  const addedRef = useRef(false);
+  const dropRef = useRef(null);
+  useLayoutEffect(() => {
+    dropRef.current = drop;
+  }, [drop]);
+  /** "+ Add set" was tapped: { then, had: the set ids before it }. */
+  const addedRef = useRef(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a different exercise starts from its own defaults
@@ -2117,6 +2122,9 @@ function SessionExerciseBlock({
       const bind = (row) => (row && row.setId == null && row.key === slotKey ? { ...row, setId: created.id } : row);
       setAt(bind);
       setDrop(bind);
+      /* Right now, not after the next render: Finish waits only for what is already on its way. */
+      const open = dropRef.current;
+      if (open && open.setId == null && open.key === slotKey) saveDrops(created.id, open.rows);
       setQuickHold((hold) =>
         hold ? { ...hold, bindings: new Map(hold.bindings).set(slotKey, created.id) } : hold
       );
@@ -2162,6 +2170,11 @@ function SessionExerciseBlock({
   }
 
   function openDrop(slot) {
+    /* Another one is open: keep what is in it first. */
+    if (drop && !isRow(slot, drop)) {
+      if (drop.setId == null && realDrops(drop.rows).length > 0) return endDrop();
+      saveDrops(drop.setId, drop.rows);
+    }
     const set = setOf(slot);
     const rows = realDrops(set?.drops).map((d) => ({ id: makeId(), weight: String(d.weight), reps: String(d.reps) }));
     const next = { key: slot.key, setId: slot.setId, rows, ending: false, fresh: rows.length === 0 };
@@ -2226,10 +2239,11 @@ function SessionExerciseBlock({
   /* "+ Add set": the new set is the one you are on. */
   useEffect(() => {
     if (!addedRef.current) return;
-    const forDrop = addedRef.current === "drop";
-    const newest = [...sortedSets].sort((a, b) => b.id - a.id)[0];
-    if (!newest) return;
-    addedRef.current = false;
+    const { then, had } = addedRef.current;
+    const forDrop = then === "drop";
+    const newest = sortedSets.filter((s) => !had.has(s.id)).sort((a, b) => b.id - a.id)[0];
+    if (!newest) return; // some other save came back first
+    addedRef.current = null;
     const pair = (quickModel?.rows ?? []).find((row) => row.type === "pair" && row.sides.some((x) => x.setId === newest.id));
     const row = { key: null, setId: pair?.sides[0]?.setId ?? newest.id };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the set the button just made
@@ -2240,7 +2254,7 @@ function SessionExerciseBlock({
 
   const addSet = (then) => {
     onActivateExercise?.();
-    addedRef.current = then;
+    addedRef.current = { then, had: new Set(sortedSets.map((s) => s.id)) };
     onCreateSet(se.id, perSideMode ? { perSide: true } : undefined);
   };
 
@@ -4205,6 +4219,12 @@ export function SessionDetailPage() {
   const onUpdateSet = useCallback(
     (setId, patch) => {
       if (writesFrozenRef.current) return Promise.resolve();
+      /* A folded drop set is drawn from here, so it shows its drops at once, also with no signal. */
+      if ("drops" in patch) {
+        setSession((prev) =>
+          prev?.sets ? { ...prev, sets: prev.sets.map((s) => (s.id === setId ? { ...s, drops: patch.drops } : s)) } : prev
+        );
+      }
       const chains = setPatchChainsRef.current;
       const prev = chains.get(setId) ?? Promise.resolve();
       const next = prev.then(() => applyUpdateSet(setId, patch));

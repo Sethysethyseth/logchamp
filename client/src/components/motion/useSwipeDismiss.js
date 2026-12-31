@@ -35,6 +35,7 @@ import { createShedder, scatterBar } from "./pixelScatter.js";
  *   with `toHome` its accent pixels fly to the Home tab. Otherwise it
  *   springs back. Reduced motion: same recognition, zero motion.
  *   Its other options go straight to `scatterBar` (`picture`, `into`, `onLand`).
+ *   `play(el, { ux, uy, speed })` breaks the bar up some other way instead.
  *
  * @param {{ onDismiss?: () => void, resetKey?: unknown, scatter?: { toHome?: boolean, accentSelector?: string } }} opts
  *   `resetKey` - when it changes, any thrown-out / mid-gesture styling is
@@ -248,7 +249,7 @@ export function useSwipeDismiss({ onDismiss, resetKey, scatter } = {}) {
       if (scatterRef.current) {
         /* The canvas takes over from exactly where the bar is; the bar
            itself is done. */
-        scatterBar(el, { ux: sign, speed: velocity, ...scatterRef.current });
+        (scatterRef.current.play ?? scatterBar)(el, { ux: sign, speed: velocity, ...scatterRef.current });
         el.style.transition = "";
         el.style.opacity = "0";
         el.setAttribute("data-swipe", "gone");
@@ -397,7 +398,7 @@ export function useSwipeDismiss({ onDismiss, resetKey, scatter } = {}) {
         if (!reducedRef.current) {
           /* Square the bar up where it is, then hand it to the canvas. */
           el.style.transform = `translate3d(${(g.tx || 0).toFixed(1)}px,${(g.ty || 0).toFixed(1)}px,0)`;
-          scatterBar(el, { ux: out.ux, uy: out.uy, speed: out.speed, ...scatterRef.current });
+          (scatterRef.current.play ?? scatterBar)(el, { ux: out.ux, uy: out.uy, speed: out.speed, ...scatterRef.current });
           el.style.transition = "";
           el.style.opacity = "0";
         }

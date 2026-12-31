@@ -1,3 +1,22 @@
+## ARCHIVED December 31, 2026 (cloud, later: moved from HANDOFF; release made ready for prod)
+
+> **Dec 31, 2026 (cloud): THE NEXT RELEASE IS ON `dev` AND STAGING (`9103c02`, PRs 54 to 57). It HAS A MIGRATION prod does not have.**
+> 1. **Drop sets** (PR 54). A "Drop sets" chip, off by default, puts a "Drop set" button on every exercise; it acts on the set you are on.
+>    Each drop is a full set a week and lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and
+>    Graph > Drop sets. Why, what counts, what was checked: `docs/design/mocks/drop-sets/README.md`. Seth saw the preview and likes it.
+> 2. **Analytics weeks always show** (2w / 4w / 8w / 12w, PR 56), in place of the "Last N weeks" fold. `Cover` in `AnalyticsPage.jsx`.
+> 3. **The lift graph's label no longer runs off the right edge** (in PR 54). Seth found it on prod, which still has it.
+> 4. **Switching range or block always animates** (PR 57). Back from a lift still replays nothing. `still` in `AnalyticsPage`, `BlocksPage`.
+> - **NEXT, in this order:** 1) Seth's phone smoke on staging. 2) What's New: a NEW entry on top of `client/src/data/whatsNew.js`, dated the
+>   ship day. Ask him first: the sunshine only shows while the newest entry has a `hello`, so without one it leaves prod. 3) "migrate prod" on a
+>   desktop that has `C:\dev\secrets`: `20261230180000_drop_sets`, one nullable column, `WorkoutSet.drops`. 4) "push to main" (it halts until 3 is done).
+> - **Checked:** 1319 unit tests, the 62 database tests on a throwaway Postgres, real saves on staging, a phone-size Chromium at 320 to 412.
+>   **NOT checked:** a real phone, Safari. **Not covered by drop sets:** block days, timed sets, the Table layout.
+> - **SMOKE (staging):** turn on Drop sets, log a set, tap the button, add two drops, End: it stays dimly lit, rest starts. Reload: still there.
+>   Try one on the last set, and on a one-arm lift. As `test`: open the Dec 29 "Leg day + drop sets" in Workouts, then Analytics > Leg Extensions
+>   on 12w, Graph > Drop sets. Tap the last block: the whole label shows. Back (nothing replays), 8w, 12w: both draw in. Blocks: same with two blocks.
+> - Preview of drop sets (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
+
 ## ARCHIVED December 31, 2026 (cloud: moved from HANDOFF; the Dec 29 release shipped, drop sets on `dev`)
 
 > **Dec 30, 2026 (cloud): DROP SETS ARE BUILT AND ON `dev` (PR 54). Prod does not have the migration: "migrate prod" BEFORE the next "push to main".**

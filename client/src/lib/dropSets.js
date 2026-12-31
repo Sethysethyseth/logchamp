@@ -1,12 +1,16 @@
 /* A drop set is one set: its row holds what you started with, `drops` the lighter steps after it. */
 
-const filled = (v) => Number(v) > 0;
+export const MAX_DROPS = 10; // the server's limit (numericValidators.js)
 
-/** The steps that count: weight and reps both in. */
+const typed = (v) => v != null && String(v).trim() !== "";
+const toHundredths = (v) => Math.round(Number(v) * 100) / 100; // what the server keeps
+
+/** The steps that count: weight and reps both in. Weight 0 is bodyweight: a pull-up after the belt comes off. */
 export function realDrops(drops) {
   return (Array.isArray(drops) ? drops : [])
-    .filter((d) => filled(d?.weight) && filled(d?.reps))
-    .map((d) => ({ weight: Number(d.weight), reps: Number(d.reps) }));
+    .filter((d) => typed(d?.weight) && typed(d?.reps))
+    .map((d) => ({ weight: toHundredths(d.weight), reps: toHundredths(d.reps) }))
+    .filter((d) => d.weight >= 0 && d.reps > 0);
 }
 
 export const isDropSet = (set) => realDrops(set?.drops).length > 0;
@@ -35,13 +39,16 @@ export const stepScore = (s) => s.weight * (1 + s.reps / 30);
  * Drop set against drop set, step by step (start with start, first drop with
  * first drop), on the steps both have. Not by pounds lifted: going up in weight
  * costs reps, and would read as getting weaker. Percent, or null when there is
- * nothing to compare.
+ * nothing to compare. A bodyweight step compares on reps.
  */
 export function dropGain(steps, before) {
   const n = Math.min(steps?.length ?? 0, before?.length ?? 0);
   if (n < 2) return null;
   let sum = 0;
-  for (let i = 0; i < n; i += 1) sum += stepScore(steps[i]) / stepScore(before[i]) - 1;
+  for (let i = 0; i < n; i += 1) {
+    const onReps = !(steps[i].weight > 0 && before[i].weight > 0);
+    sum += (onReps ? steps[i].reps / before[i].reps : stepScore(steps[i]) / stepScore(before[i])) - 1;
+  }
   return (sum / n) * 100;
 }
 

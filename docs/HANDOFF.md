@@ -1,21 +1,24 @@
 # HANDOFF - current state
 
-> **Dec 31, 2026 (cloud): THE NEXT RELEASE IS ON `dev` AND STAGING (`9103c02`, PRs 54 to 57). It HAS A MIGRATION prod does not have.**
-> 1. **Drop sets** (PR 54). A "Drop sets" chip, off by default, puts a "Drop set" button on every exercise; it acts on the set you are on.
->    Each drop is a full set a week and lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and
->    Graph > Drop sets. Why, what counts, what was checked: `docs/design/mocks/drop-sets/README.md`. Seth saw the preview and likes it.
-> 2. **Analytics weeks always show** (2w / 4w / 8w / 12w, PR 56), in place of the "Last N weeks" fold. `Cover` in `AnalyticsPage.jsx`.
-> 3. **The lift graph's label no longer runs off the right edge** (in PR 54). Seth found it on prod, which still has it.
-> 4. **Switching range or block always animates** (PR 57). Back from a lift still replays nothing. `still` in `AnalyticsPage`, `BlocksPage`.
-> - **NEXT, in this order:** 1) Seth's phone smoke on staging. 2) What's New: a NEW entry on top of `client/src/data/whatsNew.js`, dated the
->   ship day. Ask him first: the sunshine only shows while the newest entry has a `hello`, so without one it leaves prod. 3) "migrate prod" on a
->   desktop that has `C:\dev\secrets`: `20261230180000_drop_sets`, one nullable column, `WorkoutSet.drops`. 4) "push to main" (it halts until 3 is done).
-> - **Checked:** 1319 unit tests, the 62 database tests on a throwaway Postgres, real saves on staging, a phone-size Chromium at 320 to 412.
->   **NOT checked:** a real phone, Safari. **Not covered by drop sets:** block days, timed sets, the Table layout.
-> - **SMOKE (staging):** turn on Drop sets, log a set, tap the button, add two drops, End: it stays dimly lit, rest starts. Reload: still there.
->   Try one on the last set, and on a one-arm lift. As `test`: open the Dec 29 "Leg day + drop sets" in Workouts, then Analytics > Leg Extensions
->   on 12w, Graph > Drop sets. Tap the last block: the whole label shows. Back (nothing replays), 8w, 12w: both draw in. Blocks: same with two blocks.
-> - Preview of drop sets (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
+> **Dec 31, 2026 (cloud): THE NEXT RELEASE IS READY ON `dev`. TWO STEPS LEFT, ON A DESKTOP WITH `C:\dev\secrets`:**
+> 1. Seth says **"migrate prod"**: `node scripts/prod-db.mjs status`, then `apply 20261230180000_drop_sets` (one nullable column, `WorkoutSet.drops`).
+> 2. Seth says **"push to main"**. Change `date` of the top entry in `client/src/data/whatsNew.js` to that day first if it is not Dec 31.
+> - **In it:** drop sets, Analytics weeks always showing, the lift graph's label, animations on switching (archive, top entry), What's New written
+>   (Seth let Claude write the hello), and the "LeBron is gone" note: throw it any way, or leave it 7 seconds, and its pixels turn into the dunk,
+>   hold, and crumble (`dunkPixels.js`; reduced motion: it just goes). Seth saw the film and said ship it.
+> - **Seth signed off on staging Dec 31.** Pre-main review (subagent): PASS WITH FIXES.
+>   Fixed the same day, replayed in a browser on a local database: Finish could lose a new set's drops; opening another drop set's Edit lost what was
+>   just typed; a bodyweight drop vanished (weight 0 counts now); offline drops looked erased; "+ Add set" pointed the button at the old set; no 11th drop.
+> - **Left from that review, small:** no rest timer on a lift while a drop set is left open; "Add RIR" at Finish folds the card on the first digit; the
+>   finished workout's Reps total leaves drops out while Volume has them; the assistant's training summary does not say sets include drops.
+> - **Deploy order:** wait for Render to be live on the new code before trying drop sets (Vercel is faster; the old server refuses drops).
+> - **The dunk is a press photo made small, in a PUBLIC repo**, like the sunshine. Seth was told; swap or remove any time (`dunk-pixels.png`).
+> - **SMOKE on prod after:** log a drop set, reload; Analytics 8w, 12w; press the sunshine, Hide LeBron, throw the note.
+
+> **TALKING ABOUT NEXT: the lock screen card and voice logging.** `docs/specs/voice-logging.md` (options, a real test of small models, what the
+> phones allow). Device lab: `.github/workflows/device-lab.yml` boots an iPhone and an Android phone on GitHub's free machines. Dec 31: both booted, free (public repo),
+> Android locked with a PIN and a notification posted. The pictures are in the run's artifacts; nobody has looked at them yet.
+> - **Waiting on Seth:** his OK on Capacitor (or a tiny test app first), and about 30 sets recorded by voice in his gym.
 
 > **ON PROD: `main` = `1a7e2e4`, shipped Dec 29** (five tabs, gear models, new icon, left / right on the lift page, the search line). Vercel is
 > live on it. Render's deploy of it was never confirmed: Seth, Render > `workout-db` > Events should say live on `1a7e2e4`.
@@ -136,7 +139,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 57, and the note after them). | Prune from the desktop. |
+| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 59). | Prune from the desktop. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
 ## Repo / deploy state (checked Dec 31)

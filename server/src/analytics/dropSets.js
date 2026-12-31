@@ -3,12 +3,13 @@
 // top sets, 1RM guesses, set counts and plans only ever read the row, so a
 // lighter step can never look like lost strength. Pure.
 
-/** The steps that count: weight and reps both filled in, in order. */
+/** The steps that count: weight and reps both filled in, in order. Weight 0 is bodyweight. */
 function realDrops(drops) {
   if (!Array.isArray(drops)) return [];
   return drops
-    .map((d) => ({ weight: Number(d?.weight), reps: Number(d?.reps) }))
-    .filter((d) => d.weight > 0 && d.reps > 0);
+    .filter((d) => d?.weight != null && d?.reps != null)
+    .map((d) => ({ weight: Number(d.weight), reps: Number(d.reps) }))
+    .filter((d) => d.weight >= 0 && d.reps > 0);
 }
 
 /** Sets a week: every step is a full set (Seth, Dec 30, 2026). A drop set with two drops is 3. */

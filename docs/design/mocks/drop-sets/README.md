@@ -46,7 +46,7 @@ you are on; volume goes up but it never reads as a decline; and a way to see dro
 
 ## How it is stored
 
-- One nullable JSON column, `drops`, on `WorkoutSet`: `[{ weight, reps }]`, at most 10 (`20261230180000_drop_sets`). The row stays the
+- One nullable JSON column, `drops`, on `WorkoutSet`: `[{ weight, reps }]`, at most 10, weight 0 for bodyweight (`20261230180000_drop_sets`). The row stays the
   starting weight and reps, so everything that reads sets cannot see the drops; only volume code adds them
   (`server/src/analytics/dropSets.js`). Replaces the `dropOfSetId` rows idea in `docs/parked/logging-reward-brainstorm-2026-07-10.md`.
 - **"migrate prod" before `main`.** Staging runs it in its own build, before the new code starts; prod's build never does. Prisma reads every column, so code
