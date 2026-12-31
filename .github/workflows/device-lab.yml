@@ -39,7 +39,12 @@ jobs:
           (yes || true) | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n lab -k "$IMG" -d pixel_7
           mkdir -p "$RUNNER_TEMP/out"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd lab -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/out/emulator.log" 2>&1 &
+          # A pretend microphone: what we play is what the phone hears.
+          sudo apt-get install -y -q pulseaudio pulseaudio-utils > /dev/null
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=voice
+          pactl set-default-sink voice; pactl set-default-source voice.monitor
+          nohup "$ANDROID_HOME/emulator/emulator" -avd lab -no-window -allow-host-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/out/emulator.log" 2>&1 &
       - name: Test and build the app
         working-directory: phone-lab
         run: |
@@ -53,7 +58,7 @@ jobs:
       - name: Tap the card on the locked phone
         run: |
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          sleep 15; pip install -q pillow --break-system-packages
+          sleep 45; pip install -q pillow --break-system-packages
           phone-lab/lab-test.sh "$RUNNER_TEMP/out" "$RUNNER_TEMP/logchamp-lab.apk"
       - uses: actions/upload-artifact@v4
         if: always()

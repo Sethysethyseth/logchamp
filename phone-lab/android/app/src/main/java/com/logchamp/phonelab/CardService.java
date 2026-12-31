@@ -41,7 +41,7 @@ public class CardService extends Service {
     private Ear ear;
     private boolean hasMic;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable restOver = this::draw;
+    private final Runnable later = this::draw;
 
     static void send(Context c, String what) {
         ContextCompat.startForegroundService(c, new Intent(c, CardService.class).setAction(what));
@@ -65,7 +65,7 @@ public class CardService extends Service {
 
     @Override
     public void onDestroy() {
-        main.removeCallbacks(restOver);
+        main.removeCallbacks(later);
         ear.close();
         super.onDestroy();
     }
@@ -91,7 +91,7 @@ public class CardService extends Service {
         if (say) {
             if (ear.listening()) ear.stop();
             else if (hasMic) ear.listen(s, locked());
-            else Workout.change(this, x -> x.put("say", "Open the app once to use the mic"));
+            else Workout.change(this, x -> Workout.tell(x, "Open the app to use the mic", Workout.ASK_MS));
         } else if (!SHOW.equals(what)) {
             ear.cancel();
             Workout.change(this, x -> tapped(x, what));
@@ -104,11 +104,11 @@ public class CardService extends Service {
         switch (what) {
             case "up": Workout.step(s, 1); break;
             case "down": Workout.step(s, -1); break;
-            case "weight": s.put("pick", "weight"); break;
-            case "reps": s.put("pick", "reps"); break;
+            case "weight": s.put("pick", "weight"); Workout.tell(s, "", 0); break;
+            case "reps": s.put("pick", "reps"); Workout.tell(s, "", 0); break;
             case "log": Workout.log(s, "tap"); break;
             case "undo": Workout.undo(s); break;
-            case "next": Workout.moveTo(s, (s.optInt("on") + 1) % Math.max(1, s.getJSONArray("lifts").length())); s.put("say", ""); break;
+            case "next": Workout.moveTo(s, (s.optInt("on") + 1) % Math.max(1, s.getJSONArray("lifts").length())); Workout.tell(s, "", 0); break;
             default: break;
         }
     }
@@ -132,9 +132,13 @@ public class CardService extends Service {
 
     void draw() {
         getSystemService(NotificationManager.class).notify(ID, card());
-        main.removeCallbacks(restOver);
-        long left = Workout.read(this).optLong("restUntil") - System.currentTimeMillis();
-        if (left > 0) main.postDelayed(restOver, left + 50);
+        // Draw again when the line on the card has had its time, and when the rest is over.
+        main.removeCallbacks(later);
+        JSONObject s = Workout.read(this);
+        for (String until : new String[] { "sayUntil", "restUntil" }) {
+            long left = s.optLong(until) - System.currentTimeMillis();
+            if (left > 0) main.postDelayed(later, left + 50);
+        }
         CardPlugin.tellPage();
     }
 
@@ -146,7 +150,7 @@ public class CardService extends Service {
         JSONObject s = Workout.read(this);
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_mic)
+            .setSmallIcon(R.drawable.ic_crown)
             .setContentIntent(open)
             .setContentTitle(Workout.lift(s).optString("name"))
             .setContentText(Workout.setText(s))
@@ -176,6 +180,12 @@ public class CardService extends Service {
             int id = getResources().getIdentifier(b[0], "id", getPackageName());
             v.setOnClickPendingIntent(id, tap(b[0]));
             v.setContentDescription(id, b[1]);
+        }
+        if (layout == R.layout.card_row) {
+            String line = listening ? "Listening..." : s.optLong("sayUntil") > System.currentTimeMillis() ? s.optString("say") : "";
+            v.setTextViewText(R.id.line, line);
+            v.setViewVisibility(R.id.line, line.isEmpty() ? View.GONE : View.VISIBLE);
+            v.setViewVisibility(R.id.numbers, line.isEmpty() ? View.VISIBLE : View.GONE);
         }
         if (layout == R.layout.card_open) {
             String name = Workout.lift(s).optString("name");

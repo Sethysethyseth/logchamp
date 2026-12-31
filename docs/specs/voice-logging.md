@@ -1,28 +1,55 @@
 # Lock screen card + voice logging - where it stands (Dec 31, 2026)
 
-Status: BEING DISCUSSED with Seth. Nothing built. Replaces `docs/ideas/audio-logging.md` on `claude/bold-curie-s6vatv`.
+Status: BUILDING, Dec 31, 2026. An Android test app exists: `phone-lab/` (its README says how to install and test it). Nothing is in the real
+app. Replaces `docs/ideas/audio-logging.md` on `claude/bold-curie-s6vatv`.
 
-Seth: press a button on the lock screen card or in the app and say "deadlift 315 for 2 rpe 8", or just "315 2 8" because the app
-knows the lift you are on. Card and voice could be something people pay for.
+## What Seth wants (his words, shortened)
+- Press a button on the lock screen card or in the app and say "deadlift 315 for 2 rpe 8", or just "315 2 8": the app knows the lift.
+- **At least 95% right.** "There has to be some secondary function" that looks over what the listener heard and corrects it. That is
+  the second pass, below.
+- Card and voice could be something people pay for.
+- **No Mac.** GitHub's free Macs build and test the iPhone app; he should never need to own or rent one.
+- He said yes to Capacitor and to building the test app.
 
 ## Pick up here
-1. **Ask Seth:** OK to build a small test app (Capacitor, a new package, gate item 5)? It needs no store and no fee on his Pixel.
-   Capacitor's own docs were not reachable, so that it can run our own Kotlin and Swift next to the web app is from memory: check first.
-2. **Ask Seth for recordings:** about 30 sets said out loud in his gym, on his phone, with what he meant written down.
-3. **First thing the test app proves, on a LOCKED Pixel:** do the card's buttons work, and does the mic start from the card?
-4. **Then** the phone's own listening against his recordings, with today's lifts given as hints.
-5. **Look at the pictures** from the device lab: GitHub > Actions > Device lab > a run > Artifacts. Run `53022046429` has the Android lock screen
-   (`android`), `53020398273` the iPhone (`iphone`). Nobody has seen them. They expire. The cloud session could not download them.
-- **Seth said no to more network access on Dec 31** because of the environment he was in: `dl.google.com` (build Android here), GitHub's artifact
-  storage (`productionresultssa*.blob.core.windows.net`). Ask again only if he brings it up or is somewhere else. The voice models did
-  not need it: they are on GitHub.
+1. **Seth installs the test app on his Pixel** and says about 30 sets in his gym, marking each right or wrong. This is the number that
+   counts: nobody has measured the phone's own listener yet.
+2. Read what he sends. Under 95%: tune `phone-lab/www/understand.js` on the REAL misses. Fails on hearing, not on understanding: try a
+   second listener next to the first (measured below, it helps).
+3. iPhone next: the card in Swift, built and tested by the `iphone` job in the device lab.
+4. When it is good: move the second pass into `client/src/lib`, feed it the real workout, and wrap the real app.
+- **More network access was turned down Dec 31** because of the environment he was in (`dl.google.com`, `*.blob.core.windows.net`). Not
+  needed: GitHub builds the app, and the lab prints its pictures into the log (`PIC` lines, base64).
+- Open: seeing an iPhone LIVE without a Mac. Appetize runs iPhones in a browser; whether it shows the lock screen and this kind of card is
+  not confirmed (their site is closed to the cloud session). On his own iPhone would need Apple's developer account.
+
+## The second pass
+`phone-lab/www/understand.js`. No AI, no network. It does not trust the words. It lists every set that makes sense right now (today's
+lifts, real weights, reps, RPE) and picks the one that SOUNDS most like what was heard, leaning a little to last time's weight and reps.
+- It knows how sure it is. Sure: logged, with Undo. Not sure: filled in, waiting for the check. A doubtful set is never saved by itself.
+- It takes several guesses at once: phones give up to five.
+
+100 new made-up sets, 7 computer voices, 3 noise levels, opened once after the logic was frozen (whole set right: lift, weight, reps, RPE):
+
+| Listener | Quiet | Gym noise | Loud gym | Saved by itself | ...of those, right |
+|---|---|---|---|---|---|
+| Whisper base, words only | 71% | 61% | 34% | | |
+| Whisper base + second pass | 94% | 82% | 64% | 59% | 96% |
+| Whisper small, words only | 76% | 71% | 49% | | |
+| Whisper small + second pass | 96% | 90% | 78% | 64% | 97% |
+| Parakeet + second pass | 97% | 86% | 74% | 64% | 95% |
+| **Small and Parakeet together + second pass** | **98%** | **92%** | **81%** | 65% | 97% |
+
+"Words only" does not even check the lift name. So: 95% is reached in quiet, not yet in noise. Limits: computer voices, made-up noise, short
+clips with the noise right on top of the voice. The phone's own listener, with word hints, is still untested. The two big models are several hundred MB,
+too big to put in an app; they stand in for a good listener. Rerun: `docs/ideas/voice-bench/README.md`.
 
 ## Two jobs, not one
 1. **Hear:** sound to words. This is the hard part.
 2. **Understand:** words to a set. No AI needed: a small parser that knows the lift you are on, last time's weight and today's lifts.
    A trial version read "315 2 8", "three fifteen two eight" and "3, 15, 2, 8." all as 315 x 2, RPE 8.
 
-## What was measured
+## The first test (words only)
 22 phrases, 4 computer voices, three noise levels (264 clips), small free models on this computer, that parser on top.
 "Right" = lift, weight, reps and RPE all correct.
 
@@ -66,9 +93,8 @@ told what to expect. Limits: computer voices, made-up noise, no real person, the
 | | What it shows | Live? | Cost |
 |---|---|---|---|
 | `client/lock-screen-demo.html` (on `claude/bold-curie-s6vatv`) | the look and the taps, drawn, not a real phone | yes, in a browser | free |
-| Device lab (`.github/workflows/device-lab.yml`) | a real Android lock screen; an iPhone 17 Pro simulator on a Mac | no: pictures and film after each push, a few minutes later | free while the repo is public |
+| Device lab (`.github/workflows/device-lab.yml`) | our card on a locked Android, buttons really tapped; an iPhone 17 Pro simulator (by hand) | no: pictures a few minutes after each push | free while the repo is public |
 | Android Studio's emulator on Seth's computer, or his Pixel on a cable | the real Android lock screen | yes | free |
-| A rented Mac | the real iPhone simulator | yes | not priced |
 
 A simulator cannot settle Face ID, the mic in a loud gym, or battery: those need a real phone.
 

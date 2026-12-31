@@ -9,6 +9,8 @@ import org.json.JSONObject;
 /** The workout both the page and the lock screen card read and change. Made up: nothing here reaches LogChamp's server. */
 final class Workout {
     static final int REST_MS = 150_000;
+    static final int FLASH_MS = 3_500;
+    static final int ASK_MS = 60_000;
     private static final int KEEP_HEARS = 200;
 
     private Workout() {}
@@ -48,7 +50,8 @@ final class Workout {
 
     static void start(Context c, JSONArray lifts, boolean holdMic) {
         change(c, s -> {
-            s.put("lifts", lifts).put("open", true).put("holdMic", holdMic).put("logged", new JSONArray()).put("restUntil", 0).put("say", "");
+            s.put("lifts", lifts).put("open", true).put("holdMic", holdMic).put("logged", new JSONArray()).put("restUntil", 0);
+            tell(s, "", 0);
             if (!s.has("hears")) s.put("hears", new JSONArray());
             moveTo(s, 0);
         });
@@ -72,10 +75,15 @@ final class Workout {
         return s.optInt("on");
     }
 
+    /** A line on the card. The small card shows it in place of the numbers for `ms`, then the numbers are back. */
+    static void tell(JSONObject s, String text, long ms) throws JSONException {
+        s.put("say", text).put("sayUntil", text.isEmpty() ? 0 : System.currentTimeMillis() + ms);
+    }
+
     static void step(JSONObject s, int way) throws JSONException {
         if ("reps".equals(s.optString("pick"))) s.put("reps", Math.max(1, s.optInt("reps") + way));
         else s.put("weight", Math.max(0, s.optDouble("weight") + way * 5));
-        s.put("say", "");
+        tell(s, "", 0);
     }
 
     static void log(JSONObject s, String how) throws JSONException {
@@ -84,14 +92,16 @@ final class Workout {
             .put("lift", lift(s).optString("name")).put("weight", s.optDouble("weight")).put("reps", s.optInt("reps"))
             .put("rpe", s.isNull("rpe") ? JSONObject.NULL : s.opt("rpe")).put("how", how).put("at", now));
         lift(s).put("last", s.optDouble("weight")).put("lastReps", s.optInt("reps"));
-        s.put("restUntil", now + REST_MS).put("say", "Logged " + setText(s)).put("rpe", JSONObject.NULL);
+        tell(s, "Logged " + setText(s), FLASH_MS);
+        s.put("restUntil", now + REST_MS).put("rpe", JSONObject.NULL);
     }
 
     static void undo(JSONObject s) throws JSONException {
         JSONArray logged = s.getJSONArray("logged");
         if (logged.length() == 0) return;
         logged.remove(logged.length() - 1);
-        s.put("restUntil", 0).put("say", "Undone");
+        s.put("restUntil", 0);
+        tell(s, "Undone", FLASH_MS);
     }
 
     static int setsOf(JSONObject s) {

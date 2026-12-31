@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionSupport;
+import android.speech.RecognitionSupportCallback;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.util.Log;
@@ -33,6 +35,9 @@ final class Ear implements RecognitionListener {
     private final CardService card;
     private final Handler main = new Handler(Looper.getMainLooper());
     private SpeechRecognizer phone;
+    private SpeechRecognizer pack;
+    private boolean hasPack = true; // until told otherwise
+    private boolean onPhone;
     private WebView brain;
     private JSONObject now;
     private long since;
@@ -40,6 +45,34 @@ final class Ear implements RecognitionListener {
     Ear(CardService card) {
         this.card = card;
         main.post(this::wake);
+        main.post(this::packUp);
+    }
+
+    private static Intent ask(Context c) {
+        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, c.getPackageName())
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+    }
+
+    /** Listening on the phone itself needs its English pack. Look when the workout starts, and fetch it if it is missing. */
+    private void packUp() {
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(card)) return;
+        pack = SpeechRecognizer.createOnDeviceSpeechRecognizer(card);
+        pack.checkRecognitionSupport(ask(card), card.getMainExecutor(), new RecognitionSupportCallback() {
+            @Override
+            public void onSupportResult(RecognitionSupport has) {
+                hasPack = has.getInstalledOnDeviceLanguages().contains("en-US");
+                Log.i(CardService.TAG, "pack installed=" + has.getInstalledOnDeviceLanguages() + " pending=" + has.getPendingOnDeviceLanguages() + " can fetch en-US=" + has.getSupportedOnDeviceLanguages().contains("en-US"));
+                if (!hasPack && pack != null) pack.triggerModelDownload(ask(card));
+            }
+
+            @Override
+            public void onError(int code) {
+                Log.i(CardService.TAG, "pack check failed=" + code);
+            }
+        });
     }
 
     boolean listening() {
@@ -68,26 +101,34 @@ final class Ear implements RecognitionListener {
         now = new JSONObject();
         try {
             now.put("at", since).put("locked", locked).put("on", Workout.lift(s).optString("name")).put("lifts", s.optJSONArray("lifts"));
-            boolean onPhone = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(card);
+            onPhone = hasPack && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(card);
             now.put("ear", onPhone ? "on the phone" : SpeechRecognizer.isRecognitionAvailable(card) ? "phone's default" : "none");
             Log.i(CardService.TAG, "ear=" + now.optString("ear"));
             if ("none".equals(now.optString("ear"))) {
                 failed("This phone has no listener");
                 return;
             }
-            phone = onPhone ? SpeechRecognizer.createOnDeviceSpeechRecognizer(card) : SpeechRecognizer.createSpeechRecognizer(card);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
+        open();
+    }
+
+    private void open() {
+        if (phone != null) phone.destroy();
+        phone = onPhone && Build.VERSION.SDK_INT >= 31 ? SpeechRecognizer.createOnDeviceSpeechRecognizer(card) : SpeechRecognizer.createSpeechRecognizer(card);
         phone.setRecognitionListener(this);
-        Intent ask = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
-            .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, card.getPackageName())
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-        if (Build.VERSION.SDK_INT >= 33) ask.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints(s));
+        Intent ask = ask(card).putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, onPhone);
+        if (Build.VERSION.SDK_INT >= 33) ask.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints(Workout.read(card)));
         phone.startListening(ask);
+    }
+
+    private void put(String key, String value) {
+        try {
+            now.put(key, value);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The words to expect: today's lifts, RPE, and the weights around last time's. */
@@ -114,6 +155,8 @@ final class Ear implements RecognitionListener {
     void close() {
         cancel();
         main.removeCallbacksAndMessages(null);
+        if (pack != null) pack.destroy();
+        pack = null;
         if (brain != null) brain.destroy();
         brain = null;
     }
@@ -153,7 +196,7 @@ final class Ear implements RecognitionListener {
             if (at != s.optInt("on")) Workout.moveTo(s, at);
             s.put("weight", got.getDouble("weight")).put("reps", got.getInt("reps")).put("rpe", got.isNull("rpe") ? JSONObject.NULL : got.get("rpe"));
             if (got.optBoolean("log")) Workout.log(s, "voice");
-            else s.put("say", Workout.setText(s) + "? Tap the check");
+            else Workout.tell(s, Workout.setText(s) + "?", Workout.ASK_MS);
             Workout.heard(s, hear);
         });
         Log.i(CardService.TAG, "heard=" + hear);
@@ -163,7 +206,16 @@ final class Ear implements RecognitionListener {
 
     @Override
     public void onError(int code) {
-        if (now != null) failed(code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Didn't catch that" : "Listening failed (" + code + ")");
+        if (now == null) return;
+        if (onPhone && (code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
+            // No English pack on this phone yet: use its other listener now.
+            Log.i(CardService.TAG, "no pack (" + code + "), trying the default");
+            hasPack = onPhone = false;
+            put("ear", "phone's default");
+            open();
+            return;
+        }
+        failed(code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Didn't catch that" : "Listening failed (" + code + ")");
     }
 
     /** Says so on the card, and notes whether the mic itself gave us sound: that tells a blocked mic from a missing listener. */
@@ -175,7 +227,7 @@ final class Ear implements RecognitionListener {
             Log.i(CardService.TAG, "failed=" + why + " locked=" + hear.optBoolean("locked") + " rawMic=" + mic);
             Workout.change(card, s -> {
                 Workout.heard(s, hear.put("error", why).put("rawMic", mic));
-                s.put("say", why);
+                Workout.tell(s, why, Workout.FLASH_MS);
             });
             main.post(card::draw);
         }).start();
