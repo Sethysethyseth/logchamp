@@ -36,6 +36,50 @@
  */
 export const RELEASES = [
   {
+    id: "2026-12-drop-sets",
+    date: "2026-12-31",
+    title: "Drop sets",
+    action: { label: "See it on Analytics", to: "/analytics" },
+    // Claude's words this time; Seth handed it over (Dec 31).
+    hello:
+      "yo, drop sets are in. turn them on up top in your next workout, burn yourself out, and let me know what you think via lebron",
+    sections: [
+      {
+        heading: "Drop sets",
+        items: [
+          "Turn on Drop sets at the top of a workout and every exercise gets a Drop set button.",
+          "Drops add to your sets and pounds for the week. They never count as a record or make a lift look like it's slipping.",
+          "Tap a lift, then Drop sets under its graph, to see each drop get stronger.",
+        ],
+      },
+      {
+        heading: "Analytics",
+        items: [
+          "2, 4, 8 and 12 weeks are always right there to tap, and the graphs draw in every time you switch.",
+          "Tap the last point on a graph and you can read the whole label now.",
+        ],
+      },
+    ],
+    details: [
+      {
+        heading: "Logging a drop set",
+        body: [
+          "Log your set, tap Drop set, then add each drop. The weights fill in for you and you can change them. Rest starts when you tap End.",
+          "Drop sets are off until you turn them on. They aren't in block days, timed sets or the Table layout yet.",
+        ],
+        where: "In a workout, the row of options at the top",
+      },
+      {
+        heading: "What a drop counts as",
+        body: [
+          "Each drop is one more set for the week, so a set with two drops is three sets. The bars under a lift show drops in a paler color.",
+          "Your top set, records and rep maxes only look at the set you started with.",
+        ],
+        where: "Analytics, then tap a lift",
+      },
+    ],
+  },
+  {
     id: "2026-12-five-tabs",
     date: "2026-12-29",
     title: "Sneaky little second update",
