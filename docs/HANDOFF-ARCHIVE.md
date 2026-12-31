@@ -1,3 +1,92 @@
+## ARCHIVED December 31, 2026 (cloud: moved from HANDOFF; the Dec 29 release shipped, drop sets on `dev`)
+
+> **Dec 30, 2026 (cloud): DROP SETS ARE BUILT AND ON `dev` (PR 54). Prod does not have the migration: "migrate prod" BEFORE the next "push to main".**
+> Migration `20261230180000_drop_sets`: one nullable column, `WorkoutSet.drops`. Staging has it (its build ran it on the merge, Seth said "migrate staging"; saving and reading drops checked on the live API). Why, what counts, what was checked:
+> `docs/design/mocks/drop-sets/README.md`. Preview (private): https://claude.ai/artifact/JXMABWKDU5Pp4U1DvjtcD5
+> - A "Drop sets" chip puts a "Drop set" button on every exercise; it acts on the set you are on. Finished ones stay dimly lit. Each drop is a full set a week and
+>   lbs lifted (Seth), never a top set, a record or a decline. Lift page: paler tops on the bars, and Graph > Drop sets.
+> - **NEXT:** 1) Seth's smoke on staging, 2) "migrate prod", 3) What's New entry, 4) "push to main".
+>   Not covered: block days, timed sets, the Table layout. What's New is not written yet.
+> - **SMOKE (staging):** turn on Drop sets, log a set, tap the button, add two drops, End: it folds, rest starts. Reload: still there. Finish,
+>   open the lift in Analytics.
+
+> **Dec 29, 2026 (desktop, `Sethj`): THE FIVE TABS RELEASE IS MERGED TO MAIN `1a7e2e4` (ff, 59 commits). Vercel prod live on it (seen in its bundle).**
+> Prod API `/health` and `/health/db` answer ok, but Render's deploy of `1a7e2e4` was NOT confirmed: no Render key on this computer and the
+> dashboard was signed out. Seth: Render > `workout-db` > Events should say live on `1a7e2e4`. No migration, no package change.
+> - **Next: Seth's phone smoke on prod** (the SMOKE lines below, on the prod link), and the new icon: remove the old LogChamp icon, add it again.
+> - Every "on `dev`, not on prod" / "part of the next release" below now means shipped. The next What's New goes in a NEW entry.
+
+> **Dec 30, 2026 (cloud): Analytics weeks (2w / 4w / 8w / 12w) always show**, in place of the "Last N weeks" fold Seth found hard to
+> spot. `Cover` in `AnalyticsPage.jsx`. No migration. Same release fixes the lift graph's label running off the right edge (live app has it).
+> - **SMOKE (staging):** Analytics, tap 12w on Lifts, then Muscles: same range. Open a lift, tap the last block: the whole label shows.
+> - **Dec 31: switching ranges always animates.** The "Back from a lift stays still" memory (`still`) was never cleared, so the range (or block)
+>   you had opened a lift on never played again; and a second visit rushed the range it started on. Fixed in `AnalyticsPage` and `BlocksPage`.
+>   **SMOKE:** on 12w open a lift, Back (nothing replays), 8w, 12w: both draw in. Same on Blocks with two blocks.
+
+> **Dec 29, 2026 (cloud): Analytics search is a quiet line above the lifts** ("Find any of your N lifts"), in place of the icon Seth kept
+> missing. `FindLift` in `AnalyticsPage.jsx`; styled by id because the arena boxes every input in. Part of the next release, no migration.
+> - **SMOKE (staging):** Analytics, tap the line, type part of a name, open a lift, Back: the search is still there.
+
+> **Dec 29, 2026 (cloud): LEFT AND RIGHT on the lift page: graph, records, rep maxes. On `dev` (PR 52, Seth said add it), part of the next release.**
+> Any lift with left / right sets gets "Top set | Left and right" under its Graph, like a lift in Blocks: each side's best 1RM guess per
+> workout, the space between filled in, and the difference in percent under it. Wording and limits are the ones settled in
+> `docs/specs/strength-score-per-side.md` (under 5% balanced, over 10% leads, 3 workouts with both sides), except it covers the weeks picked
+> on the page, not a fixed 8. Code: `buildSideHistory` (`server/src/analytics/sides.js`, sent as `sides` with the lift, so AI assistants
+> see it too), `client/src/lib/sideGap.js`, `SidesHistory.jsx`. No migration. Seen in Champ, Crimson, Forest, Iron, light and dark.
+> - **Records and Rep maxes by arm too** (Seth asked, same PR): a Left | Right switch on top of both, plus Both when some sets were logged
+>   without a side (kept apart: on a machine that is usually both legs together). Before, they were always the stronger arm's. `buildBySide`
+>   in `exerciseDetail.js`, sent as `bySide`. On these lifts the 1RM guess over time is in Graph > Left and right, not in Rep maxes.
+> - Still counted for the whole lift, not by arm: the top number and its gain, the Lifts list, and which new records Home announces.
+> - Preview on made-up numbers (private): https://claude.ai/artifact/3Q6mi3o1woxjsxrEcoMsdQ
+> - `test` on staging has a one-arm lift to try it on: One-Arm Dumbbell Row, the left catching up to the right on Dec 28.
+> - In What's New (`2026-12-five-tabs`, "Left and right"). Seth turned down new records by arm on Home (clutter): it stays by lift. Offered, not decided: the gap in the Lifts list.
+> - **SMOKE (staging):** Analytics, open a one-arm lift: Graph > Left and right, drag along it; Records and Rep maxes: switch sides, tap one
+>   to load it. A normal lift has no switch.
+
+> **Dec 29, 2026 (cloud): left/right logging fixed again (Seth's report), part of the next release. No migration.** A side is now saved right next to its partner (`orderForSide`, `client/src/lib/quickSetSlots.js`), so a pair
+> stays a pair whatever was deleted or logged since; two halves of different sets no longer merge; a deleted side or set stays gone
+> with Repeat last on, also after a reload (`quickRowChoices.js`, on the device), and "+ Right side" / "+ Left side" brings it back;
+> lowering Pairs or Sets only hides empty rows. Block days use their own rows and did not change. Checked in a phone-size browser.
+> Known: in a superset, logging both lefts and then the SECOND right first can still pair it with the first left.
+> - **SMOKE (staging):** a one-arm lift with Repeat last on: log 2 sets, delete the right of set 2, log set 3 both sides, tap away: set 2
+>   has only its left. Tap "+ Right side" and log it. Then lower Pairs: no set is added.
+
+> **Dec 29, 2026 (desktop, `Sethj`): `dev` was ready for "push to main" (now pushed), checked on `144a3cd` with the left / right work and the search line in.**
+> Fast-forwards onto `main` `f649d46`; no migration, package or env change; 1300 unit tests and the client build pass; CI green; staging API healthy.
+> PR 25 has the only waiting migration and is not in this push. What's New is dated `2026-12-29`.
+> - **Real saves checked** on the local rig (throwaway Postgres, phone-size Chromium, Champ dark): start the next block day from Blocks, log,
+>   finish, see it in Progress; start a saved workout, log, finish, open the lift, Back; left / right with Repeat last (delete the right of
+>   set 2, reload, log set 3: pairs hold); a copy of an existing lift is refused; Change gear on your own exercise saves. Every tab opens with no
+>   page errors and no sideways scroll.
+> - **Still NOT checked:** a real phone and Safari. see the top.
+
+> **Dec 28, 2026 (cloud): no custom copy of a lift that already exists (Seth). Part of the next release below. No migration.**
+> Exact names and aliases were refused already; now so is the same lift said another way ("Incline DB press", "Hack Squat Machine",
+> "Cable Lateral Raise"), from the catalog or your own list, on create and rename. `server/src/analytics/sameLift.js` (whole words only:
+> typos and extra words still pass), sent to the sheet as `existing` on `/exercises/similar`. Custom exercises made before are left alone,
+> and what logged names count toward did not change.
+> - **SMOKE (staging):** in a workout type "Hack Squat Machine", tap "Not tracked - add?": it offers Hack Squat, tap "Use it". A made-up
+>   name still saves. Saved > Your own exercises > Edit: renaming one to "Incline DB press" is refused.
+
+> **Dec 28, 2026 (cloud): THE NEXT RELEASE IS ON `dev` AND STAGING, not on prod. No migration, no new packages.** The five tabs, 39 gear
+> models, the app icon, and Seth's critique of the lift page (PRs 34 to 47). Why each thing is where it is:
+> `docs/design/mocks/five-tabs/README.md`, `docs/design/mocks/gear-models/README.md`. Code map and what was checked: archive, top entry.
+> - **NEXT: Seth finishes his critique of the tabs' wording, then "push to main".** Not raised by him yet: Home still says "Browse
+>   templates" (Saved everywhere else); "same effort, 1 rep left"; "9 days off" on Muscles; "Plan and what you did". Blocks: leave it
+>   alone for now (his words), including its 1RM lines.
+> - **Done from the critique:** a lift has three tabs, Graph (top set, sets a week under it, weeks split), Records (`LiftRecords.jsx`, server
+>   `weightClimb`), Rep maxes (with the 1RM guess graph). The 1 rep max is the 1RM guess itself, and a logged single is its own 1RM
+>   (`setMetrics.js`; guesses that came from a single drop about 3%). 1RM guesses are records nowhere (`getSummary` drops them once).
+>   No "Play the climb" (he turned it down).
+> - **What's New is written** (`2026-12-five-tabs`, his message word for word: don't tidy it). Set its date to the ship day.
+>   Staging: `/profile/whats-new?preview=1`.
+> - **Clickable copy for the critique** (private, saved answers from `test`): https://claude.ai/artifact/LQWYsjNCpQUUarLMiVZ9JQ
+> - **NOT checked:** a real phone, Safari, real writes from the new pages.
+> - **SMOKE (staging):** tap a lift in the middle of the list, then Back (same place, no redraw); drag along its graph; tap records and rep
+>   maxes; Muscles, tap one; Blocks > Progress, the big graph, then a lift; Home > This week, each number, then a row; start the next
+>   block day from Blocks; start a saved workout; throw the crown in the weight room; swipe through all five tabs; tap the gear on a
+>   few machine lifts; Change gear on one of your own exercises.
+
 ## ARCHIVED December 28, 2026 (cloud: moved from HANDOFF after the lift page critique)
 
 **From HANDOFF, the five tabs note:**

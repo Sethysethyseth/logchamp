@@ -148,9 +148,24 @@ Where things live under `client/src/`, for anyone changing the arena.
 - Test the opening crown on a build: a long-running vite dev server can hold
   two copies of `crownIntroStore.js` and the crown misses the board.
 
+## Desktop test rig (moved from HANDOFF Dec 31, 2026)
+
+- **Desktop test rig (Dec 21, `Sethj` computer), `C:\dev\logchamp-rig` (outside the repo):**
+  throwaway local Postgres + Playwright, never staging or prod. In Git Bash:
+  `. ./env.sh`, `node db.mjs`; then the API from `server/`
+  (`node src/server.js`, `PORT=3001`, `CLIENT_ORIGIN_MOBILE=http://<lan-ip>:5173`);
+  then Vite from `client/` with `VITE_API_URL=http://<lan-ip>:3001`,
+  `--host 0.0.0.0 --port 5173`. Local login `test` / `password`. Block test logins
+  (database `logchamp_blocks`, all `password`): `blocks@`, `blockonly@`, `blockfresh@`,
+  `plain@` example.com. Seth likes the
+  app open in the side pane while we test. Checks in `fl1/`: `stress3.cjs`
+  (random drags), `ghost.cjs` (hide / show), `lock.cjs` (Analytics; `smooth`
+  = frame times), `misc.cjs` (swipe, desktop, reduced motion), `tabs.cjs`.
+
 ## Cloud smoke rig (Nov 12, 2026)
 
-A Claude Code cloud session cannot reach staging, but it can run the whole
+A Claude Code cloud session cannot open the staging site (it does reach the
+staging API: HANDOFF, "Lanes + verification"), but it can run the whole
 app itself and smoke it in a phone-profile browser. `bash
 scripts/cloud-smoke-up.sh` stands up local Postgres + the real API + the
 seeded smoke account (dates slid so "last 7 days" has data) + the Vite
