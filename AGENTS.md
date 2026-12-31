@@ -137,7 +137,8 @@ laptop. GitHub redirects the old URL. Since Dec 25, 2026 the local folder is
   hidden (`locked`) is the registry in `client/src/lib/screenLayout.js`;
   ids there are a stored contract. Never build a second editor.
 - A chart plays its entrance when you scroll to it (`useHoldUntilSeen.js`),
-  and never twice when you come Back to it (`data-still`). Keep both when
+  and never twice when you come Back to it (`data-still`). Showing
+  something else (another range, view or block) always plays in full. Keep both when
   you touch a page with charts (Seth, Dec 28, 2026: never lose animations).
 - Scene layer is a fixed `body::before` (full-viewport, `z-index 0`); `#root`
   is `position: relative; z-index: 1` as the stacking fix - check anything
