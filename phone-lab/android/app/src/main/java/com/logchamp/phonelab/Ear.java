@@ -206,10 +206,13 @@ final class Ear implements RecognitionListener {
         Workout.change(card, s -> {
             hear.put("got", got).put("loudest", loudest).put("ms", System.currentTimeMillis() - since);
             int at = Workout.liftNamed(s, got.getString("lift"));
-            if (at != s.optInt("on")) Workout.moveTo(s, at);
+            boolean moved = at != s.optInt("on");
+            if (moved) Workout.moveTo(s, at);
             s.put("weight", got.getDouble("weight")).put("reps", got.getInt("reps")).put("rpe", got.isNull("rpe") ? JSONObject.NULL : got.get("rpe"));
-            if (got.optBoolean("log")) Workout.log(s, "voice");
-            else Workout.tell(s, Workout.setText(s) + "?", Workout.ASK_MS);
+            String set = (moved ? got.getString("lift") + " " : "") + Workout.setText(s); // a new lift is always named
+            boolean log = got.optBoolean("log");
+            if (log) Workout.log(s, "voice");
+            Workout.tell(s, log ? "Logged " + set : set + "?", log ? Workout.FLASH_MS : Workout.ASK_MS);
             Workout.heard(s, hear);
         });
         Log.i(CardService.TAG, "heard=" + hear);

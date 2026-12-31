@@ -28,6 +28,8 @@ app. Replaces `docs/ideas/audio-logging.md` on `claude/bold-curie-s6vatv`.
 lifts, real weights, reps, RPE) and picks the one that SOUNDS most like what was heard, leaning a little to last time's weight and reps.
 - It knows how sure it is. Sure: logged, with Undo. Not sure: filled in, waiting for the check. A doubtful set is never saved by itself.
 - It takes several guesses at once: phones give up to five.
+- Tried on the locked phone in the device lab, handed the words: "Refifting to 8" filled in 315 x 2 @ 8, "Pinch press 1 85 freeze" bench press
+  185 x 8, and the clear one was logged by itself. 21 to 498 ms.
 
 100 new made-up sets, 7 computer voices, 3 noise levels, opened once after the logic was frozen (whole set right: lift, weight, reps, RPE):
 
