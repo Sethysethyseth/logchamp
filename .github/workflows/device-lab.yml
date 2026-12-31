@@ -40,7 +40,8 @@ jobs:
           echo no | avdmanager create avd -n lab -k "$IMG" -d pixel_7
           mkdir -p "$RUNNER_TEMP/out"
           # A pretend microphone: what we play is what the phone hears.
-          sudo apt-get install -y -q pulseaudio pulseaudio-utils > /dev/null
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y -q --no-install-recommends pulseaudio pulseaudio-utils > /dev/null
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=voice
           pactl load-module module-remap-source master=voice.monitor source_name=mouth

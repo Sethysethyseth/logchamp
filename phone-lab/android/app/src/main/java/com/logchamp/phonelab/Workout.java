@@ -124,6 +124,7 @@ final class Workout {
     }
 
     static String setText(JSONObject s) {
-        return number(s.optDouble("weight")) + " x " + s.optInt("reps") + (s.isNull("rpe") ? "" : " @ " + number(s.optDouble("rpe")));
+        String set = number(s.optDouble("weight")) + " x " + s.optInt("reps") + (s.isNull("rpe") ? "" : " @ " + number(s.optDouble("rpe")));
+        return set.replace(' ', '\u00A0'); // never broken over two lines
     }
 }
