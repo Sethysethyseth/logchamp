@@ -1,6 +1,6 @@
 import "../../styles/drop-sets.css";
 import { GlyphIcon } from "../GlyphIcon.jsx";
-import { dropGain, lifted, realDrops, stepsOf } from "../../lib/dropSets.js";
+import { MAX_DROPS, dropGain, lifted, realDrops, stepsOf } from "../../lib/dropSets.js";
 import { formatRepsValue } from "../../lib/repsDisplay.js";
 import { formatWeight, plainWeight } from "../../lib/weightDisplay.js";
 
@@ -74,9 +74,11 @@ export function DropRows({ rows, last, ready, onChange, onAdd, onRemove, onEnd }
         );
       })}
       <div className="drop-rows__foot">
-        <button type="button" className="btn btn-secondary" disabled={!ready} onClick={onAdd}>
-          + Add drop
-        </button>
+        {rows.length < MAX_DROPS ? (
+          <button type="button" className="btn btn-secondary" disabled={!ready} onClick={onAdd}>
+            + Add drop
+          </button>
+        ) : null}
         <button type="button" className="btn" onClick={onEnd}>
           End drop set
         </button>

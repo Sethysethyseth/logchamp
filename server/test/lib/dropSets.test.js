@@ -2,8 +2,8 @@ const fs = require("fs");
 const path = require("path");
 
 const src = fs.readFileSync(path.join(__dirname, "../../../client/src/lib/dropSets.js"), "utf8");
-const { dropGain, dropsLifted, dropsVerdict, nextWeight, stepsOf } = new Function(
-  `${src.replace(/^export /gm, "")}\nreturn { dropGain, dropsLifted, dropsVerdict, nextWeight, stepsOf };`
+const { dropGain, dropsLifted, dropsVerdict, nextWeight, realDrops, stepsOf } = new Function(
+  `${src.replace(/^export /gm, "")}\nreturn { dropGain, dropsLifted, dropsVerdict, nextWeight, realDrops, stepsOf };`
 )();
 const steps = (...pairs) => pairs.map(([weight, reps]) => ({ weight, reps }));
 
@@ -20,6 +20,11 @@ describe("drop sets on the client", () => {
     const before = steps([145, 11], [115, 9], [90, 9]);
     expect(dropGain(steps([150, 10], [120, 8], [95, 8]), before)).toBeGreaterThan(0);
     expect(dropGain(steps([150, 10]), before)).toBeNull();
+  });
+
+  test("down to bodyweight compares on reps; a blank box is not zero; a third decimal is rounded off", () => {
+    expect(dropGain(steps([25, 6], [0, 6]), steps([25, 6], [0, 5]))).toBeCloseTo(10);
+    expect(realDrops([{ weight: "", reps: "5" }, { weight: "0", reps: "5" }, { weight: "100.126", reps: "4" }])).toEqual(steps([0, 5], [100.13, 4]));
   });
 
   test("the verdict needs 3 workouts", () => {

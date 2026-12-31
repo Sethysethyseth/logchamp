@@ -6,7 +6,12 @@
 > - **In it:** drop sets, Analytics weeks always showing, the lift graph's label, animations on switching (archive, top entry), What's New written
 >   (Seth let Claude write the hello), and the "LeBron is gone" note: throw it any way, or leave it 7 seconds, and its pixels turn into the dunk,
 >   hold, and crumble (`dunkPixels.js`; reduced motion: it just goes). Seth saw the film and said ship it.
-> - **Seth signed off on staging Dec 31.** Pre-main review: still running when this was written.
+> - **Seth signed off on staging Dec 31.** Pre-main review (subagent): PASS WITH FIXES.
+>   Fixed the same day, replayed in a browser on a local database: Finish could lose a new set's drops; opening another drop set's Edit lost what was
+>   just typed; a bodyweight drop vanished (weight 0 counts now); offline drops looked erased; "+ Add set" pointed the button at the old set; no 11th drop.
+> - **Left from that review, small:** no rest timer on a lift while a drop set is left open; "Add RIR" at Finish folds the card on the first digit; the
+>   finished workout's Reps total leaves drops out while Volume has them; the assistant's training summary does not say sets include drops.
+> - **Deploy order:** wait for Render to be live on the new code before trying drop sets (Vercel is faster; the old server refuses drops).
 > - **The dunk is a press photo made small, in a PUBLIC repo**, like the sunshine. Seth was told; swap or remove any time (`dunk-pixels.png`).
 > - **SMOKE on prod after:** log a drop set, reload; Analytics 8w, 12w; press the sunshine, Hide LeBron, throw the note.
 
