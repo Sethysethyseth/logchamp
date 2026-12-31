@@ -326,7 +326,9 @@
   border-top: 2px solid color-mix(in srgb, var(--color-warn-accent) 70%, var(--color-border));
   background: var(--color-surface-1);
   box-shadow: var(--shadow-card);
-  animation: slop-gone-in var(--mx-reveal) var(--mx-ease-out-expo) 500ms both;
+  animation: slop-gone-in var(--mx-reveal) var(--mx-ease-out-expo) 500ms backwards;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .slop-gone__line {
