@@ -125,8 +125,9 @@ function LiftsAndMuscles() {
   const index = useLiftIndex();
   const pick = useSyncExternalStore(subscribeArenaPick, readArenaPick, readArenaPick);
 
-  /* A second visit replays the entrance faster; a new range plays it in full. */
-  const [first] = useState(() => ({ quiet: hasPlayedEntrance(), weeks }));
+  /* A second visit replays the entrance faster. Once you pick a range, every range plays in full, the first one too. */
+  const [first, setFirst] = useState(() => ({ quiet: hasPlayedEntrance(), weeks }));
+  if (first.quiet && weeks !== first.weeks) setFirst({ quiet: false, weeks });
   const quiet = first.quiet && weeks === first.weeks;
   setAnalyticsQuiet(quiet);
   useEffect(() => {
@@ -142,9 +143,10 @@ function LiftsAndMuscles() {
   const { host, open, close } = useOpenLift(wanted, (id) => go(id ? { exercise: id } : {}));
   const inside = Boolean(wanted);
   const listKey = `${view}:${shownKey}`;
-  /* The list is kept while a lift is open, so Back finds it as you left it: nothing in it plays again. */
+  /* The list is kept while a lift is open, so Back finds it as you left it: nothing in it plays again,
+     until you show something else (another range, the other view). */
   const [still, setStill] = useState(null);
-  if (inside && still !== listKey) setStill(listKey);
+  if (inside ? still !== listKey : still && still !== listKey) setStill(inside ? listKey : null);
 
   const slide = useSlideIn(view === "lifts" ? 0 : 1);
   /* Tapped while it is stuck to the top: the new view starts at its top too. */
