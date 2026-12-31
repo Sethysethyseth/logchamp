@@ -178,7 +178,7 @@ export function BlocksPage() {
   /* Back finds the list as you left it: nothing in it plays again. */
   const listKey = `progress:${summary?.run.id ?? ""}`;
   const [still, setStill] = useState(null);
-  if (opened && still !== listKey) setStill(listKey);
+  if (opened ? still !== listKey : still && still !== listKey) setStill(opened ? listKey : null); // another block plays
   useHoldUntilSeen(host, ".li-group, .bv-all", view === "progress" && summary && !inside ? listKey : null);
 
   const ready = view === "next" ? my.runs.ready && my.status !== "loading" : Boolean(summary || plan.none || plan.error);
