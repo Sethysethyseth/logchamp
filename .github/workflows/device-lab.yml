@@ -24,12 +24,14 @@ jobs:
         run: |
           set -x
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME" # both tools must look in the same place
           IMG="system-images;android-36;google_apis;x86_64"
           (yes || true) | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n lab -k "$IMG" -d pixel_7
           mkdir -p out
           emulator -avd lab -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > out/emulator.log 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 10; cat out/emulator.log; kill -0 $! # it is still alive
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 20
           adb shell locksettings set-pin 1234
           adb shell cmd notification post -S bigtext -t 'Deadlift' lab '315 x 2, RPE 8. Rest 2:41'
