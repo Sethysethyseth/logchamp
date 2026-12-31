@@ -78,7 +78,7 @@ told what to expect. Limits: computer voices, made-up noise, no real person, the
 | | iPhone | Android |
 |---|---|---|
 | Buttons while locked | No: "On a locked device, buttons and toggles are inactive" until it is unlocked. Face ID often does that as you look at it. | **Yes, tried Dec 31** (Android 16 in the device lab, PIN set, still locked after the taps). Another maker's phone could differ. |
-| Mic from the card, app closed | Not proven. One developer's report (iOS 26, error 561015905) has no answer, and going through the app asks for Face ID first. | **Yes, tried Dec 31**: a mic held since the workout started, and a mic asked for at the tap. Both recorded, not silenced, phone still locked. |
+| Mic from the card, app closed | Not proven. One developer's report (iOS 26, error 561015905) has no answer, and going through the app asks for Face ID first. | **Yes, tried Dec 31**: a mic held since the workout started, and a mic asked for at the tap. Android opened it and did not silence it, phone still locked. No voice has gone through it yet: the cloud phone has no working mic (two tries at feeding it sound read zero). |
 | Safe version | Tap opens LogChamp already listening. | Same. |
 | Telling it what words to expect | `contextualStrings`: up to 100 phrases, one or two words each (iOS 10+). iOS 26 has a newer way (`AnalysisContext`). | `EXTRA_BIASING_STRINGS`, Android 13+, no limit given. |
 | Works with no signal | Yes on newer phones; which ones was not found | Asked for with `EXTRA_PREFER_OFFLINE`; depends on the phone and its language pack |

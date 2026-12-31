@@ -39,15 +39,7 @@ jobs:
           (yes || true) | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n lab -k "$IMG" -d pixel_7
           mkdir -p "$RUNNER_TEMP/out"
-          # A pretend microphone: what we play is what the phone hears.
-          sudo apt-get update -q > /dev/null
-          sudo apt-get install -y -q --no-install-recommends pulseaudio pulseaudio-utils > /dev/null
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=voice
-          pactl load-module module-remap-source master=voice.monitor source_name=mouth
-          pactl set-default-sink voice; pactl set-default-source mouth
-          sed -i "/hw.audioInput/d" "$ANDROID_AVD_HOME/lab.avd/config.ini"; echo "hw.audioInput=yes" >> "$ANDROID_AVD_HOME/lab.avd/config.ini"
-          QEMU_AUDIO_DRV=pa nohup "$ANDROID_HOME/emulator/emulator" -avd lab -no-window -allow-host-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/out/emulator.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd lab -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/out/emulator.log" 2>&1 &
       - name: Test and build the app
         working-directory: phone-lab
         run: |

@@ -97,23 +97,34 @@ final class Ear implements RecognitionListener {
         }
     }
 
-    void listen(JSONObject s, boolean locked) {
+    private void begin(JSONObject s, boolean locked) {
         since = System.currentTimeMillis();
         loudest = -99;
         now = new JSONObject();
         try {
             now.put("at", since).put("locked", locked).put("on", Workout.lift(s).optString("name")).put("lifts", s.optJSONArray("lifts"));
-            onPhone = hasPack && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(card);
-            now.put("ear", onPhone ? "on the phone" : SpeechRecognizer.isRecognitionAvailable(card) ? "phone's default" : "none");
-            Log.i(CardService.TAG, "ear=" + now.optString("ear"));
-            if ("none".equals(now.optString("ear"))) {
-                failed("This phone has no listener");
-                return;
-            }
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
-        open();
+    }
+
+    /** As if the listener had written this. */
+    void pretend(JSONObject s, boolean locked, String text) {
+        cancel();
+        begin(s, locked);
+        put("ear", "pretend");
+        Bundle results = new Bundle();
+        results.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(Collections.singletonList(text)));
+        onResults(results);
+    }
+
+    void listen(JSONObject s, boolean locked) {
+        begin(s, locked);
+        onPhone = hasPack && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(card);
+        put("ear", onPhone ? "on the phone" : SpeechRecognizer.isRecognitionAvailable(card) ? "phone's default" : "none");
+        Log.i(CardService.TAG, "ear=" + now.optString("ear"));
+        if ("none".equals(now.optString("ear"))) failed("This phone has no listener");
+        else open();
     }
 
     private void open() {

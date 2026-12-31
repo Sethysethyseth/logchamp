@@ -92,6 +92,8 @@ public class CardService extends Service {
             if (ear.listening()) ear.stop();
             else if (hasMic) ear.listen(s, locked());
             else Workout.change(this, x -> Workout.tell(x, "Open the app to use the mic", Workout.ASK_MS));
+        } else if ("pretend".equals(what)) {
+            ear.pretend(s, locked(), intent.getStringExtra("text")); // the GitHub test: its phone has no working mic
         } else if (!SHOW.equals(what)) {
             ear.cancel();
             Workout.change(this, x -> tapped(x, what));

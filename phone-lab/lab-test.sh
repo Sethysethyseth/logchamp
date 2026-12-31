@@ -3,8 +3,6 @@
 # Pictures are also printed into the log as text (PIC lines), so a session that cannot open artifacts can still see them.
 set -u
 APP=com.logchamp.phonelab
-HERE=$(cd "$(dirname "$0")" && pwd)
-MIC="0 0"
 OUT=${1:-out}; mkdir -p "$OUT"
 say() { echo "LAB $*" | tee -a "$OUT/report.txt"; }
 picture() {
@@ -31,18 +29,14 @@ except E.ParseError: pass
 P
 )
   if [ -z "$at" ]; then say "button '$1' is NOT on the screen"; return 1; fi
-  [ "$1" = "Say your set" ] && MIC=$at
   adb shell input tap $at; sleep 3
 }
 lock() { adb shell input keyevent KEYCODE_SLEEP; sleep 3; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; }
 locked() { adb shell dumpsys window | grep -oE 'isKeyguardShowing=(true|false)' | head -1; }
-# Taps the mic and plays a voice into it.
+# Hands the locked phone what a listener would have written.
 hear() {
-  local name; name=$(basename "$2" .wav)
-  say "$1: playing $name"
-  adb shell input tap $MIC; sleep 1.2
-  pactl list short source-outputs | sed 's/^/LAB phone is reading: /'
-  paplay "$2"; sleep 4; picture "$1-$name"
+  say "$1: heard \"$3\""
+  adb shell "am start-foreground-service -n $APP/.CardService -a pretend --es text '$3'" > /dev/null; sleep 2; picture "$1-$2"; sleep 3
 }
 round() { # $1 name, $2 holdMic
   adb logcat -c; adb shell am force-stop $APP
@@ -53,15 +47,17 @@ round() { # $1 name, $2 holdMic
   lock; say "$1: $(locked)"; picture "$1-locked"
   press "More"; press "Log set"; picture "$1-logged"
   press "Say your set"; sleep 1; picture "$1-listening"; sleep 5
-  for clip in "$HERE"/clips/*.wav; do hear "$1" "$clip"; done
+  hear "$1" sure "deadlift 315 for 2 rpe 8"
+  hear "$1" fixed "Refifting to 8"
+  hear "$1" other-lift "Pinch press 1 85 freeze"
   say "$1: after the taps $(locked)"
   adb logcat -d -s PhoneLab:V AndroidRuntime:E ActivityManager:W | grep -E "PhoneLab|$APP" | sed 's/^/LOG /' | tail -60 | tee -a "$OUT/report.txt"
   adb shell locksettings clear --old 1234 > /dev/null; adb shell wm dismiss-keyguard; sleep 2
 }
 adb install -r -g "$2"
-adb emu avd hostmicon | sed 's/^/LAB mic: /'
+adb root > /dev/null; adb wait-for-device # so the test may talk to the card directly
 adb shell cmd package list packages | grep -iE 'speech|googlequicksearchbox|\.tts|android\.as' | sed 's/^/LAB has /'
-round held true 40
+round held true 5
 round at-tap false 0
 cp "$OUT/ui.xml" "$OUT/last-ui.xml" 2> /dev/null
 grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui.xml" | sort -u | head -40 | sed 's/^/LAB on screen: /'

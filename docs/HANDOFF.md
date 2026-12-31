@@ -17,7 +17,8 @@
 
 > **BEING BUILT: the lock screen card and voice logging.** Start at "Pick up here" in `docs/specs/voice-logging.md`. The Android test app is
 > `phone-lab/` (its README: how Seth installs it, no computer or store). It is not the real app and never talks to our server.
-> - **Proved Dec 31 on a locked Android 16 phone in the cloud:** the card's buttons work and the mic records, without unlocking.
+> - **Proved Dec 31 on a locked Android 16 phone in the cloud:** the card's buttons work and Android opens the mic, without unlocking.
+>   Real speech has not gone through it: the cloud phone cannot be given sound.
 > - **The goal is 95% right.** A second pass (`phone-lab/www/understand.js`) corrects what the listener heard. On sealed computer voices, the best pair
 >   of listeners: 98% quiet, 92% gym noise, 81% loud. Not measured with a real person.
 > - **Waiting on Seth:** install it on his Pixel, say about 30 sets in his gym, tap "Send results".
