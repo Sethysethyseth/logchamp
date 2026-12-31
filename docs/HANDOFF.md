@@ -15,8 +15,8 @@
 > - **The dunk is a press photo made small, in a PUBLIC repo**, like the sunshine. Seth was told; swap or remove any time (`dunk-pixels.png`).
 > - **SMOKE on prod after:** log a drop set, reload; Analytics 8w, 12w; press the sunshine, Hide LeBron, throw the note.
 
-> **TALKING ABOUT NEXT: the lock screen card and voice logging.** `docs/specs/voice-logging.md` (options, a real test of small models, what the
-> phones allow). Device lab: `.github/workflows/device-lab.yml` boots an iPhone and an Android phone on GitHub's free machines. Dec 31: both booted, free (public repo),
+> **TALKING ABOUT NEXT: the lock screen card and voice logging.** `docs/specs/voice-logging.md` (start at "Pick up here": options, a real test of
+> small models, what each phone allows). Device lab: `.github/workflows/device-lab.yml` boots an iPhone and an Android phone on GitHub's free machines. Dec 31: both booted, free (public repo),
 > Android locked with a PIN and a notification posted. The pictures are in the run's artifacts; nobody has looked at them yet.
 > - **Waiting on Seth:** his OK on Capacitor (or a tiny test app first), and about 30 sets recorded by voice in his gym.
 
