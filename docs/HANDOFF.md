@@ -16,7 +16,9 @@
 > - **SMOKE on prod after:** log a drop set, reload; Analytics 8w, 12w; press the sunshine, Hide LeBron, throw the note.
 
 > **TALKING ABOUT NEXT: the lock screen card and voice logging.** `docs/specs/voice-logging.md` (options, a real test of small models, what the
-> phones allow). Device lab: `.github/workflows/device-lab.yml` boots an iPhone and an Android phone on GitHub's free machines. The iPhone booted; Android was still running when this was written.
+> phones allow). Device lab: `.github/workflows/device-lab.yml` boots an iPhone and an Android phone on GitHub's free machines. Dec 31: both booted, free (public repo),
+> Android locked with a PIN and a notification posted. The pictures are in the run's artifacts; nobody has looked at them yet.
+> - **Waiting on Seth:** his OK on Capacitor (or a tiny test app first), and about 30 sets recorded by voice in his gym.
 
 > **ON PROD: `main` = `1a7e2e4`, shipped Dec 29** (five tabs, gear models, new icon, left / right on the lift page, the search line). Vercel is
 > live on it. Render's deploy of it was never confirmed: Seth, Render > `workout-db` > Events should say live on `1a7e2e4`.
@@ -137,7 +139,7 @@ Staging API = `workout-db-staging` on Render, also `dev`.
 | `claude/bold-curie-s6vatv` | Lock screen card + tiny HUD + audio logging idea. Not on `dev`. | Merge it when the phone app starts: see the top. |
 | `claude/exciting-galileo-a1sro8` | Draft PR 4: the first version of the same card. All of it is in the branch above. | Close PR 4 when that one lands. |
 | `claude/hopeful-archimedes-n3j89l` | PR 25: connector time zone, units, plans, exercise lookup, workout drafts. Has a migration. | Seth decides; staging migrates when it merges. |
-| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 57, and the note after them). | Prune from the desktop. |
+| `claude/trusting-bardeen-6dzasc` | Merged (PRs 34 to 59). | Prune from the desktop. |
 | Merged or superseded, still on GitHub | `node scripts/prune-branches.mjs` lists them; `claude/laughing-hawking-5jgf10` is 1 old docs commit. | Prune from the desktop, but KEEP `ai-connector-wave` (WorkOS points at its preview). |
 
 ## Repo / deploy state (checked Dec 31)

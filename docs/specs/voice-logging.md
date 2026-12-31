@@ -42,6 +42,16 @@ told what to expect. Limits: computer voices, made-up noise, no real person, the
   otherwise. Must be tried on a phone.
 - `client/vercel.json` blocks the mic on the website today.
 
+## Seeing it while we build
+| | What it shows | Live? | Cost |
+|---|---|---|---|
+| `client/lock-screen-demo.html` (on `claude/bold-curie-s6vatv`) | the look and the taps, drawn, not a real phone | yes, in a browser | free |
+| Device lab (`.github/workflows/device-lab.yml`) | a real Android lock screen; an iPhone 17 Pro simulator on a Mac | no: pictures and film after each push, a few minutes later | free while the repo is public |
+| Android Studio's emulator on Seth's computer, or his Pixel on a cable | the real Android lock screen | yes | free |
+| A rented Mac | the real iPhone simulator | yes | not priced |
+
+A simulator cannot settle Face ID, the mic in a loud gym, or battery: those need a real phone.
+
 ## Rules for the design
 Show what was heard, log it, one tap to undo. If a number is unsure, fill the row and wait for a tap instead of saving.
 
