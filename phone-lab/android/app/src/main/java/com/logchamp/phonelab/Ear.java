@@ -41,6 +41,7 @@ final class Ear implements RecognitionListener {
     private WebView brain;
     private JSONObject now;
     private long since;
+    private float loudest; // how loud it got, by the listener's own scale
 
     Ear(CardService card) {
         this.card = card;
@@ -98,6 +99,7 @@ final class Ear implements RecognitionListener {
 
     void listen(JSONObject s, boolean locked) {
         since = System.currentTimeMillis();
+        loudest = -99;
         now = new JSONObject();
         try {
             now.put("at", since).put("locked", locked).put("on", Workout.lift(s).optString("name")).put("lifts", s.optJSONArray("lifts"));
@@ -191,7 +193,7 @@ final class Ear implements RecognitionListener {
             return;
         }
         Workout.change(card, s -> {
-            hear.put("got", got).put("ms", System.currentTimeMillis() - since);
+            hear.put("got", got).put("loudest", loudest).put("ms", System.currentTimeMillis() - since);
             int at = Workout.liftNamed(s, got.getString("lift"));
             if (at != s.optInt("on")) Workout.moveTo(s, at);
             s.put("weight", got.getDouble("weight")).put("reps", got.getInt("reps")).put("rpe", got.isNull("rpe") ? JSONObject.NULL : got.get("rpe"));
@@ -224,9 +226,9 @@ final class Ear implements RecognitionListener {
         cancel();
         new Thread(() -> {
             String mic = tryMic();
-            Log.i(CardService.TAG, "failed=" + why + " locked=" + hear.optBoolean("locked") + " rawMic=" + mic);
+            Log.i(CardService.TAG, "failed=" + why + " locked=" + hear.optBoolean("locked") + " rawMic=" + mic + " loudest=" + loudest);
             Workout.change(card, s -> {
-                Workout.heard(s, hear.put("error", why).put("rawMic", mic));
+                Workout.heard(s, hear.put("error", why).put("rawMic", mic).put("loudest", loudest));
                 Workout.tell(s, why, Workout.FLASH_MS);
             });
             main.post(card::draw);
@@ -243,7 +245,9 @@ final class Ear implements RecognitionListener {
             short[] sound = new short[8000];
             int got = mic.read(sound, 0, sound.length);
             AudioRecordingConfiguration live = Build.VERSION.SDK_INT >= 29 ? mic.getActiveRecordingConfiguration() : null;
-            return "read " + got + (live == null ? "" : live.isClientSilenced() ? ", SILENCED by Android" : ", allowed");
+            int peak = 0;
+            for (int i = 0; i < got; i += 1) peak = Math.max(peak, Math.abs(sound[i]));
+            return "read " + got + ", peak " + peak + (live == null ? "" : live.isClientSilenced() ? ", SILENCED by Android" : ", allowed");
         } catch (RuntimeException e) {
             return "refused: " + e.getMessage();
         } finally {
@@ -253,7 +257,7 @@ final class Ear implements RecognitionListener {
 
     @Override public void onReadyForSpeech(Bundle params) { Log.i(CardService.TAG, "listening after ms=" + (System.currentTimeMillis() - since)); }
     @Override public void onBeginningOfSpeech() {}
-    @Override public void onRmsChanged(float db) {}
+    @Override public void onRmsChanged(float db) { loudest = Math.max(loudest, db); }
     @Override public void onBufferReceived(byte[] buffer) {}
     @Override public void onEndOfSpeech() {}
     @Override public void onPartialResults(Bundle partial) {}

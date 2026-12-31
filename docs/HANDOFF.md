@@ -15,10 +15,12 @@
 > - **The dunk is a press photo made small, in a PUBLIC repo**, like the sunshine. Seth was told; swap or remove any time (`dunk-pixels.png`).
 > - **SMOKE on prod after:** log a drop set, reload; Analytics 8w, 12w; press the sunshine, Hide LeBron, throw the note.
 
-> **TALKING ABOUT NEXT: the lock screen card and voice logging.** `docs/specs/voice-logging.md` (start at "Pick up here": options, a real test of
-> small models, what each phone allows). Device lab: `.github/workflows/device-lab.yml` boots an iPhone and an Android phone on GitHub's free machines. Dec 31: both booted, free (public repo),
-> Android locked with a PIN and a notification posted. The pictures are in the run's artifacts; nobody has looked at them yet.
-> - **Waiting on Seth:** his OK on Capacitor (or a tiny test app first), and about 30 sets recorded by voice in his gym.
+> **BEING BUILT: the lock screen card and voice logging.** Start at "Pick up here" in `docs/specs/voice-logging.md`. The Android test app is
+> `phone-lab/` (its README: how Seth installs it, no computer or store). It is not the real app and never talks to our server.
+> - **Proved Dec 31 on a locked Android 16 phone in the cloud:** the card's buttons work and the mic records, without unlocking.
+> - **The goal is 95% right.** A second pass (`phone-lab/www/understand.js`) corrects what the listener heard. On sealed computer voices, the best pair
+>   of listeners: 98% quiet, 92% gym noise, 81% loud. Not measured with a real person.
+> - **Waiting on Seth:** install it on his Pixel, say about 30 sets in his gym, tap "Send results".
 
 > **ON PROD: `main` = `1a7e2e4`, shipped Dec 29** (five tabs, gear models, new icon, left / right on the lift page, the search line). Vercel is
 > live on it. Render's deploy of it was never confirmed: Seth, Render > `workout-db` > Events should say live on `1a7e2e4`.
@@ -30,8 +32,7 @@
 
 > **AFTER THAT: THE PHONE APP, THEN THE LOCK SCREEN CARD (planned with Seth Dec 28, 2026).** Read `docs/specs/phone-app.md` first: what is
 > decided, what is not, the steps for Android and Apple.
-> - **Waiting on his computer:** he has no access to it for now. When he is back: ask for his OK on Capacitor (new package, gate item 5),
->   then a bare Android app on his Pixel to prove the card's buttons work while it is locked.
+> - **Capacitor: yes (Seth, Dec 31).** GitHub builds the app, so neither his computer nor a Mac is needed.
 > - **Decided:** app first; the ONE-ROW card (it replaces the bigger card, the pinned one is out); Apple-style on both phones; room to grow.
 > - **Earlier work is on `claude/bold-curie-s6vatv`** (spec, two mocks, a working demo, shared logic + tests). It holds all of
 >   `claude/exciting-galileo-a1sro8` (draft PR 4), so PR 4 can close once it lands. Start: branch from `dev`, merge it. Tried Dec 28 on

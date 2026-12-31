@@ -41,6 +41,7 @@ hear() {
   local name; name=$(basename "$2" .wav)
   say "$1: playing $name"
   adb shell input tap $MIC; sleep 1.2
+  pactl list short source-outputs | sed 's/^/LAB phone is reading: /'
   paplay "$2"; sleep 4; picture "$1-$name"
 }
 round() { # $1 name, $2 holdMic
@@ -60,7 +61,7 @@ round() { # $1 name, $2 holdMic
 adb install -r -g "$2"
 adb emu avd hostmicon | sed 's/^/LAB mic: /'
 adb shell cmd package list packages | grep -iE 'speech|googlequicksearchbox|\.tts|android\.as' | sed 's/^/LAB has /'
-round held true 25
+round held true 40
 round at-tap false 0
 cp "$OUT/ui.xml" "$OUT/last-ui.xml" 2> /dev/null
 grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui.xml" | sort -u | head -40 | sed 's/^/LAB on screen: /'
