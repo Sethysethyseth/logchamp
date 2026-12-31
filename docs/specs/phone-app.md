@@ -1,5 +1,7 @@
 # Phone app + lock screen card - the plan
 
+> Newer (Dec 31): `docs/specs/voice-logging.md` has the voice options, what each phone allows, the device lab and what to do next.
+
 Status: PLANNED Dec 28, 2026 with Seth. Nothing built. Waiting for a session with his computer.
 Earlier design work: `docs/specs/lock-screen-card.md` on `claude/bold-curie-s6vatv` ("Tiny HUD").
 Where the two disagree, this file is newer.

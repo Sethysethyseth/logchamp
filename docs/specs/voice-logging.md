@@ -1,9 +1,21 @@
-# Voice logging - options (Dec 31, 2026)
+# Lock screen card + voice logging - where it stands (Dec 31, 2026)
 
 Status: BEING DISCUSSED with Seth. Nothing built. Replaces `docs/ideas/audio-logging.md` on `claude/bold-curie-s6vatv`.
 
 Seth: press a button on the lock screen card or in the app and say "deadlift 315 for 2 rpe 8", or just "315 2 8" because the app
 knows the lift you are on. Card and voice could be something people pay for.
+
+## Pick up here
+1. **Ask Seth:** OK to build a small test app (Capacitor, a new package, gate item 5)? It needs no store and no fee on his Pixel.
+   Capacitor's own docs were not reachable, so that it can run our own Kotlin and Swift next to the web app is from memory: check first.
+2. **Ask Seth for recordings:** about 30 sets said out loud in his gym, on his phone, with what he meant written down.
+3. **First thing the test app proves, on a LOCKED Pixel:** do the card's buttons work, and does the mic start from the card?
+4. **Then** the phone's own listening against his recordings, with today's lifts given as hints.
+5. **Look at the pictures** from the device lab: GitHub > Actions > Device lab > a run > Artifacts. Run `53022046429` has the Android lock screen
+   (`android`), `53020398273` the iPhone (`iphone`). Nobody has seen them. They expire. The cloud session could not download them.
+- **Seth said no to more network access on Dec 31** because of the environment he was in: `dl.google.com` (build Android here), GitHub's artifact
+  storage (`productionresultssa*.blob.core.windows.net`). Ask again only if he brings it up or is somewhere else. The voice models did
+  not need it: they are on GitHub.
 
 ## Two jobs, not one
 1. **Hear:** sound to words. This is the hard part.
@@ -35,12 +47,20 @@ told what to expect. Limits: computer voices, made-up noise, no real person, the
 
 **Suggested:** A plus our parser, C only as a fallback if a real test shows A is weak, D later if people use it.
 
-## Lock screen rules (read Dec 31)
-- **iPhone:** card buttons do nothing until the phone is unlocked (Apple, "Adding interactivity to widgets and Live Activities"). Starting the
-  mic from the card with the app closed is not proven: developers report error 561015905. Safe version: the tap opens LogChamp already listening.
-- **Android:** Google lists "interacting with a notification" as an allowed way to start the mic from the background, but the same page also says
-  otherwise. Must be tried on a phone.
+## What each phone allows (their docs, read Dec 31)
+| | iPhone | Android |
+|---|---|---|
+| Buttons while locked | No: "On a locked device, buttons and toggles are inactive" until it is unlocked. Face ID often does that as you look at it. | The phone decides, unless the app asks for a lock (`setAuthenticationRequired`, Android 12+). Try it. |
+| Mic from the card, app closed | Not proven. One developer's report (iOS 26, error 561015905) has no answer, and going through the app asks for Face ID first. | Google lists "interacting with a notification" as an allowed way; the same page also says otherwise. Try it. |
+| Safe version | Tap opens LogChamp already listening. | Same. |
+| Telling it what words to expect | `contextualStrings`: up to 100 phrases, one or two words each (iOS 10+). iOS 26 has a newer way (`AnalysisContext`). | `EXTRA_BIASING_STRINGS`, Android 13+, no limit given. |
+| Works with no signal | Yes on newer phones; which ones was not found | Asked for with `EXTRA_PREFER_OFFLINE`; depends on the phone and its language pack |
+| Card size and drawing | 160 points tall, drawn in Swift | Our own row is a normal notification; the pinned kind bans our own layout |
+
+- Push to talk, never always listening: Google says its listener is not for continuous use, and it drains the battery.
 - `client/vercel.json` blocks the mic on the website today.
+- Pages: Apple "Adding interactivity to widgets and Live Activities", "contextualStrings", "DictationTranscriber", forum thread 836958. Google
+  "Restrictions on starting a foreground service from the background", "Live Updates", `Notification.Action.Builder`, `RecognizerIntent`.
 
 ## Seeing it while we build
 | | What it shows | Live? | Cost |
@@ -58,6 +78,3 @@ Show what was heard, log it, one tap to undo. If a number is unsure, fill the ro
 ## Paying
 Other apps already do voice logging: EchoLift $4.99 once, GymNote $2.99 a month or $29.99 for life, Copper $12.99 a month or $39.99 a year
 (their store pages, Dec 31). Voice alone is not rare; knowing the lift, last time and the plan is. Not decided.
-
-## Next
-Seth records about 30 sets in his gym on his phone. That replaces the computer voices, and A can be tried on the same words.
